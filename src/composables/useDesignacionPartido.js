@@ -100,6 +100,10 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     !!seleccionArbitro.value && (seleccionArbitro.value.numero === 1 || seleccionArbitro.value.numero === 2)
   )
 
+  // Árbitro externo (nombre a mano, fuera del padrón): solo árbitro 1 y 2.
+  // Observador, delegados y mesa se guardan por id, no admiten texto libre.
+  const permiteExterno = permiteSinArbitro
+
   // Texto del modal de confirmación: lista simple de avisos (un solo árbitro).
   const textoAvisosDesignacionPendiente = computed(() => {
     return avisosDesignacionPendiente.value.map(a => `• ${a}`).join('\n')
@@ -357,7 +361,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
   // Al no tener id no hay contra qué calcular avisos: se guarda directo.
   const asignarArbitroLibre = async (texto) => {
     const sel = seleccionArbitro.value
-    if (!sel) return
+    if (!sel || (sel.numero !== 1 && sel.numero !== 2)) return
     const nombre = capitalizarNombre(texto)
     if (!nombre) return
     const p = sel.partido
@@ -650,7 +654,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
 
   return {
     // selector de árbitro
-    mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, zIndexSelector,
+    mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector,
     abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
     // segundo delegado técnico (desde el selector del delegado)
     opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,

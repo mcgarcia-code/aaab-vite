@@ -57,6 +57,13 @@
     >
 
     <div class="lista-arbitros border rounded">
+      <div
+        v-if="!permiteExterno && texto.trim() && arbitros.length === 0"
+        class="px-3 py-2 small text-muted"
+      >
+        No hay nadie en el padrón con "{{ texto.trim() }}"
+      </div>
+
       <button type="button" @click="emit('asignar', null)" class="opcion-arbitro text-danger fw-bold">
         — Sin asignar —
       </button>
@@ -72,7 +79,7 @@
       </button>
 
       <button
-        v-if="texto.trim() && arbitros.length === 0"
+        v-if="permiteExterno && texto.trim() && arbitros.length === 0"
         type="button"
         @click="emit('externo', texto)"
         class="opcion-arbitro text-danger fw-bold d-flex align-items-center gap-2"
@@ -92,7 +99,7 @@
       </button>
 
       <button
-        v-if="texto.trim() && arbitros.length > 0"
+        v-if="permiteExterno && texto.trim() && arbitros.length > 0"
         type="button"
         @click="emit('externo', texto)"
         class="opcion-arbitro text-danger d-flex align-items-center gap-2 border-top"
@@ -102,7 +109,7 @@
       </button>
     </div>
 
-    <p class="text-muted small mt-2 mb-0">
+    <p v-if="permiteExterno" class="text-muted small mt-2 mb-0">
       <i class="bi bi-info-circle me-1"></i>
       Si el árbitro no está en el padrón (ej: viene del interior), escribí su nombre y usá la opción en rojo. Queda designado pero no le aparece en su panel.
     </p>
@@ -124,6 +131,8 @@ const props = defineProps({
   busqueda: { type: String, default: '' },
   arbitros: { type: Array, default: () => [] },
   permiteSinArbitro: { type: Boolean, default: false },
+  // Opción de árbitro externo (nombre a mano): solo para árbitro 1 y 2
+  permiteExterno: { type: Boolean, default: false },
   textoSinArbitro: { type: String, default: 'Sin Árbitro' },
   // Opción de segundo delegado técnico: { modo: 'delegado' | 'delegado_2', nombre } o null
   segundoDelegado: { type: Object, default: null }
