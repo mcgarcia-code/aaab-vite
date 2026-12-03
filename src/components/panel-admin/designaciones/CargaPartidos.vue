@@ -65,7 +65,7 @@
             <button
               @click="semanaSiguiente"
               class="btn btn-outline-secondary btn-sm shadow-sm d-flex align-items-center gap-1"
-              :disabled="cargando || (semanaAtras <= 0 && !hayPosteriores)"
+              :disabled="cargando || !puedeSemanaSiguiente"
             >
               <span class="fw-bold small">Semana siguiente</span>
               <i class="bi bi-chevron-right"></i>
@@ -394,7 +394,7 @@ const esAdmin = computed(() => auth.getUser()?.rol === 'admin')
 //  - usePublicarDesignaciones: publicar y descargar
 const carga = useCargaPartidos({ toast })
 const {
-  designaciones, labelSemana, cargando, semanaAtras, hayPosteriores, camposJuego,
+  designaciones, labelSemana, cargando, puedeSemanaSiguiente, camposJuego,
   iniciar, semanaAnterior, semanaSiguiente,
   avisosMap, totalConflictos, cantidadAvisosPorColor,
   mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
