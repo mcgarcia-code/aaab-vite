@@ -192,12 +192,8 @@ export function useCargaPartidos({ toast }) {
     await cargarAvisos()
   }
 
-  // Siempre se puede ir hasta la semana que viene (semanaAtras = -1) para cargar
-  // partidos por adelantado; más allá, solo si ya hay partidos cargados después
-  const puedeSemanaSiguiente = computed(() => semanaAtras.value > -1 || hayPosteriores.value)
-
   const semanaSiguiente = async () => {
-    if (!puedeSemanaSiguiente.value) return
+    if (semanaAtras.value <= 0 && !hayPosteriores.value) return
     semanaAtras.value--
     await cargarDesignaciones()
     await cargarAvisos()
@@ -554,7 +550,7 @@ export function useCargaPartidos({ toast }) {
 
   return {
     // datos de la semana
-    designaciones, labelSemana, arbitros, camposJuego, cargando, semanaAtras, hayPosteriores, puedeSemanaSiguiente,
+    designaciones, labelSemana, arbitros, camposJuego, cargando, semanaAtras, hayPosteriores,
     iniciar, cargarDesignaciones, cargarAvisos, semanaAnterior, semanaSiguiente,
     // avisos
     avisosMap, totalConflictos, cantidadAvisosPorColor,
