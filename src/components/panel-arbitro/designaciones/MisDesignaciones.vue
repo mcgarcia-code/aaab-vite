@@ -86,7 +86,7 @@
                       </div>
                       <div v-if="p.delegado" class="small d-flex align-items-start gap-1 text-dark mt-1">
                         <i class="bi bi-person text-danger flex-shrink-0 texto-15px"></i>
-                        <span class="text-break"><strong>Delegado Técnico:</strong> {{ p.delegado }}</span>
+                        <span class="text-break"><strong>{{ p.delegado.includes(' / ') ? 'Delegados Técnicos:' : 'Delegado Técnico:' }}</strong> {{ p.delegado }}</span>
                       </div>
                     </template>
 
@@ -243,7 +243,7 @@
                               </div>
                               <div v-if="p.delegado" class="small d-flex align-items-start gap-1 text-dark mt-1">
                                 <i class="bi bi-person text-secondary flex-shrink-0 texto-15px"></i>
-                                <span class="text-break"><strong>Delegado Técnico:</strong> {{ p.delegado }}</span>
+                                <span class="text-break"><strong>{{ p.delegado.includes(' / ') ? 'Delegados Técnicos:' : 'Delegado Técnico:' }}</strong> {{ p.delegado }}</span>
                               </div>
                             </template>
 

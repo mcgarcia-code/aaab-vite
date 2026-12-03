@@ -246,10 +246,14 @@
       :arbitros="arbitrosFiltrados"
       :permite-sin-arbitro="permiteSinArbitro"
       :texto-sin-arbitro="SIN_ARBITRO"
+      :segundo-delegado="opcionSegundoDelegado"
       @close="cerrarSelectorArbitro"
       @asignar="asignarArbitro"
       @sin-arbitro="asignarSinArbitro"
       @externo="asignarArbitroLibre"
+      @segundo-delegado="elegirSegundoDelegado"
+      @delegado-principal="volverADelegadoPrincipal"
+      @quitar-segundo-delegado="quitarSegundoDelegado"
     />
     <ModalAvisos
       :show="mostrarModalConfirmarDesignacion"
@@ -405,6 +409,7 @@ const {
 const {
   mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, zIndexSelector,
   abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
+  opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
   mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,
   mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
   mostrarSelectorColor, tituloSelectorColor, abrirSelectorColor, cerrarSelectorColor, asignarColor,

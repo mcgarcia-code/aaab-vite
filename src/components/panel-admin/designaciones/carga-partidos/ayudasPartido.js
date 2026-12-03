@@ -131,7 +131,11 @@ export const colorClase = (p, numero) => {
 // La etiqueta del delegado técnico (solo lectura para el admin): la fija el
 // backend cuando el delegado rechaza el partido ('reemplazar'). Se limpia sola
 // al cambiar de delegado (ver asignarObservadorDelegado / editarObservadorDelegado).
-export const colorClaseDelegado = (p) => (p._estadoDel ? 'estado-' + p._estadoDel : '')
+// numero: 1 = delegado técnico, 2 = segundo delegado técnico
+export const colorClaseDelegado = (p, numero = 1) => {
+  const estado = numero === 2 ? p._estadoDel2 : p._estadoDel
+  return estado ? 'estado-' + estado : ''
+}
 
 /* ====================================================
    CELDA DE ÁRBITRO (sin árbitro, externo, sin match)
@@ -166,15 +170,22 @@ export const tituloCelda = (p, numero) => {
 }
 
 // Observador / delegado sin id = puesto a mano (externo)
+// tipo: 'observador' | 'delegado' | 'delegado_2'
+const CAMPOS_ROL = {
+  observador: { nombre: 'observador', id: 'id_observador', etiqueta: 'Observador' },
+  delegado: { nombre: 'delegado', id: 'id_delegado', etiqueta: 'Delegado técnico' },
+  delegado_2: { nombre: 'delegado_2', id: 'id_delegado_2', etiqueta: 'Segundo delegado técnico' }
+}
+
 export const esExternoRol = (p, tipo) => {
-  const nombre = tipo === 'observador' ? p.observador : p.delegado
-  const id = tipo === 'observador' ? p.id_observador : p.id_delegado
-  return !!nombre && !id
+  const campos = CAMPOS_ROL[tipo]
+  return !!p[campos.nombre] && !p[campos.id]
 }
 
 export const tituloCeldaRol = (p, tipo) => {
-  const nombre = tipo === 'observador' ? p.observador : p.delegado
-  const etiqueta = tipo === 'observador' ? 'Observador' : 'Delegado técnico'
+  const campos = CAMPOS_ROL[tipo]
+  const nombre = p[campos.nombre]
+  const etiqueta = campos.etiqueta
   if (!nombre) return 'Asignar ' + etiqueta.toLowerCase()
   return etiqueta + ': ' + nombre
 }

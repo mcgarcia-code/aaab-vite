@@ -8,6 +8,46 @@
     :zIndex="zIndex"
     @close="emit('close')"
   >
+    <!-- Segundo delegado técnico (solo en casos excepcionales) -->
+    <div v-if="segundoDelegado" class="mb-3">
+      <template v-if="segundoDelegado.modo === 'delegado'">
+        <div
+          v-if="segundoDelegado.nombre"
+          class="d-flex flex-wrap align-items-center gap-2 border rounded px-3 py-2 small"
+        >
+          <span class="flex-grow-1">
+            <span class="text-muted">2° delegado:</span>
+            <strong>{{ segundoDelegado.nombre }}</strong>
+          </span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @click="emit('segundo-delegado')">
+            Cambiar
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" @click="emit('quitar-segundo-delegado')">
+            Quitar
+          </button>
+        </div>
+        <button
+          v-else
+          type="button"
+          class="btn btn-sm btn-outline-secondary w-100 d-flex align-items-center justify-content-center gap-2"
+          @click="emit('segundo-delegado')"
+        >
+          <i class="bi bi-person-plus texto-16px"></i>
+          Agregar un segundo delegado técnico
+        </button>
+      </template>
+
+      <div v-else class="d-flex flex-wrap align-items-center gap-2 border rounded px-3 py-2 small">
+        <span class="flex-grow-1">
+          <span class="text-muted">Delegado principal:</span>
+          <strong>{{ segundoDelegado.nombre || 'sin asignar' }}</strong>
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" @click="emit('delegado-principal')">
+          <i class="bi bi-arrow-left me-1"></i>Volver
+        </button>
+      </div>
+    </div>
+
     <input
       v-model="texto"
       aria-label="Buscar por apellido o nombre"
@@ -84,10 +124,15 @@ const props = defineProps({
   busqueda: { type: String, default: '' },
   arbitros: { type: Array, default: () => [] },
   permiteSinArbitro: { type: Boolean, default: false },
-  textoSinArbitro: { type: String, default: 'Sin Árbitro' }
+  textoSinArbitro: { type: String, default: 'Sin Árbitro' },
+  // Opción de segundo delegado técnico: { modo: 'delegado' | 'delegado_2', nombre } o null
+  segundoDelegado: { type: Object, default: null }
 })
 
-const emit = defineEmits(['close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda'])
+const emit = defineEmits([
+  'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda',
+  'segundo-delegado', 'delegado-principal', 'quitar-segundo-delegado'
+])
 
 const texto = computed({
   get: () => props.busqueda,

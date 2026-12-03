@@ -168,6 +168,12 @@
                 :class="[colorClaseDelegado(p), { 'externo': esExternoRol(p, 'delegado'), 'vacio': !p.delegado }]"
               >
                 {{ p.delegado || '— Asignar —' }}
+                <span
+                  v-if="p.delegado_2"
+                  class="badge rounded-pill border text-bg-light ms-1"
+                  :class="colorClaseDelegado(p, 2)"
+                  :title="'2° delegado: ' + p.delegado_2"
+                >+1</span>
               </button>
               <button
                 v-if="p.delegado"

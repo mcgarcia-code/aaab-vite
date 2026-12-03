@@ -51,6 +51,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     const versus = `${p.local || '?'} vs ${p.visitante || '?'}`
     if (num === 'observador') return `Observador — ${versus}`
     if (num === 'delegado') return `Delegado técnico — ${versus}`
+    if (num === 'delegado_2') return `Segundo delegado técnico — ${versus}`
     if (num === 'planillero') return `Planillero — ${versus}`
     if (num === 'cronometrista') return `Cronometrista — ${versus}`
     return `Árbitro ${num} — ${versus}`
@@ -61,6 +62,38 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     if (!busqueda) return arbitros.value
     return arbitros.value.filter(a => normalizarTexto(`${a.apellido} ${a.nombre}`).includes(busqueda))
   })
+
+  // Segundo delegado técnico (excepcional): se ofrece desde el mismo selector
+  // del delegado, nunca como una celda aparte en la grilla.
+  //  - modo 'delegado': se está eligiendo el delegado principal y ya hay uno asignado
+  //  - modo 'delegado_2': se está eligiendo el segundo delegado
+  const opcionSegundoDelegado = computed(() => {
+    const sel = seleccionArbitro.value
+    if (!sel) return null
+    const p = sel.partido
+    if (sel.numero === 'delegado' && (p.delegado || p.delegado_2)) {
+      return { modo: 'delegado', nombre: p.delegado_2 || '' }
+    }
+    if (sel.numero === 'delegado_2') {
+      return { modo: 'delegado_2', nombre: p.delegado || '' }
+    }
+    return null
+  })
+
+  const cambiarPuestoDelegado = (numero) => {
+    if (!seleccionArbitro.value) return
+    seleccionArbitro.value = { partido: seleccionArbitro.value.partido, numero }
+    busquedaArbitro.value = ''
+  }
+
+  const elegirSegundoDelegado = () => cambiarPuestoDelegado('delegado_2')
+  const volverADelegadoPrincipal = () => cambiarPuestoDelegado('delegado')
+
+  const quitarSegundoDelegado = () => {
+    const sel = seleccionArbitro.value
+    if (!sel) return
+    asignarObservadorDelegado(null, 'delegado_2', sel.partido)
+  }
 
   // "Sin Árbitro" solo para los puestos de árbitro 1 y 2
   const permiteSinArbitro = computed(() =>
@@ -205,17 +238,23 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
      OBSERVADOR / DELEGADO TÉCNICO
      Se persiste con la acción editarObservadorDelegado.
      Payload: { id, tipo, id_arbitro }.
-     tipo: 'observador' | 'delegado'. id_arbitro null = sin asignar.
+     tipo: 'observador' | 'delegado' | 'delegado_2'. id_arbitro null = sin asignar.
+     El segundo delegado técnico es opcional (partidos que lo necesiten).
      Actualización optimista con reversión si falla.
      ==================================================== */
+  const CAMPOS_OBSERVADOR_DELEGADO = {
+    observador: { nombre: 'observador', id: 'id_observador', estado: null },
+    delegado: { nombre: 'delegado', id: 'id_delegado', estado: '_estadoDel' },
+    delegado_2: { nombre: 'delegado_2', id: 'id_delegado_2', estado: '_estadoDel2' }
+  }
+
   const asignarObservadorDelegado = async (arbitro, tipo, p) => {
-    const campoNombre = tipo === 'observador' ? 'observador' : 'delegado'
-    const campoId = tipo === 'observador' ? 'id_observador' : 'id_delegado'
+    const { nombre: campoNombre, id: campoId, estado: campoEstado } = CAMPOS_OBSERVADOR_DELEGADO[tipo]
 
     // Guardo valores anteriores por si hay que revertir
     const nombreAnterior = p[campoNombre]
     const idAnterior = p[campoId]
-    const estadoDelAnterior = p._estadoDel
+    const estadoDelAnterior = campoEstado ? p[campoEstado] : ''
 
     // Actualización optimista
     if (!arbitro) {
@@ -228,7 +267,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
 
     // Al cambiar el delegado técnico, su etiqueta ('reemplazar' por rechazo del
     // delegado anterior) deja de corresponder: se limpia acá y en el backend.
-    if (tipo === 'delegado') p._estadoDel = ''
+    if (campoEstado) p[campoEstado] = ''
 
     cerrarSelectorArbitro()
 
@@ -238,7 +277,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
         action: 'editarObservadorDelegado',
         payload: {
           idPartido: p.id,
-          tipo,                        // 'observador' | 'delegado'
+          tipo,                        // 'observador' | 'delegado' | 'delegado_2'
           idArbitro: arbitro ? arbitro.id : null
         }
       })
@@ -251,7 +290,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
       // Revertir
       p[campoNombre] = nombreAnterior
       p[campoId] = idAnterior
-      if (tipo === 'delegado') p._estadoDel = estadoDelAnterior
+      if (campoEstado) p[campoEstado] = estadoDelAnterior
       toast({ titulo: 'Error', mensaje: 'No se pudo guardar el observador/delegado técnico.', tipo: 'danger' })
     }
   }
@@ -271,7 +310,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     }
 
     // ---- Observador / Delegado técnico (acción propia) ----
-    if (sel.numero === 'observador' || sel.numero === 'delegado') {
+    if (sel.numero === 'observador' || sel.numero === 'delegado' || sel.numero === 'delegado_2') {
       await asignarObservadorDelegado(arbitro, sel.numero, p)
       return
     }
@@ -344,7 +383,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
   const mostrarSelectorColor = ref(false)
   const seleccionColor = ref(null)
 
-  // numero: 1 | 2 para árbitros, o 'delegado' para el delegado técnico.
+  // numero: 1 | 2 para árbitros, o 'delegado' / 'delegado_2' para los delegados técnicos.
   const abrirSelectorColor = (partido, numero) => {
     seleccionColor.value = { partido, numero }
     mostrarSelectorColor.value = true
@@ -356,7 +395,9 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
   }
 
   const tituloSelectorColor = computed(() =>
-    seleccionColor.value?.numero === 'delegado' ? 'Estado del delegado técnico' : 'Estado del árbitro'
+    seleccionColor.value?.numero === 'delegado' || seleccionColor.value?.numero === 'delegado_2'
+      ? 'Estado del delegado técnico'
+      : 'Estado del árbitro'
   )
 
   const asignarColor = async (valor) => {
@@ -365,12 +406,13 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     const p = sel.partido
     const numero = sel.numero
 
-    // ---- Delegado técnico ----
-    if (numero === 'delegado') {
-      const valorAnterior = p._estadoDel
+    // ---- Delegado técnico (1 o 2) ----
+    if (numero === 'delegado' || numero === 'delegado_2') {
+      const campoEstado = numero === 'delegado_2' ? '_estadoDel2' : '_estadoDel'
+      const valorAnterior = p[campoEstado]
 
       // Actualización optimista
-      p._estadoDel = valor
+      p[campoEstado] = valor
       cerrarSelectorColor()
 
       try {
@@ -379,6 +421,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
           action: 'editarEtiquetaDelegado',
           payload: {
             idPartido: p.id,
+            numero: numero === 'delegado_2' ? 2 : 1,
             etiqueta: valor
           }
         })
@@ -389,7 +432,7 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
       } catch (err) {
         console.error('Error al editar etiqueta del delegado:', err)
         // Revertir
-        p._estadoDel = valorAnterior
+        p[campoEstado] = valorAnterior
         toast({ titulo: 'Error', mensaje: 'No se pudo guardar la etiqueta del delegado técnico.', tipo: 'danger' })
       }
       return
@@ -609,6 +652,8 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     // selector de árbitro
     mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, zIndexSelector,
     abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
+    // segundo delegado técnico (desde el selector del delegado)
+    opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
     // confirmación con avisos
     mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,
     // mesa de control

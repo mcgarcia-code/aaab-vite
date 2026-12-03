@@ -150,9 +150,15 @@
                   @click="emit('arbitro', p, 'delegado')"
                   class="celda-arbitro"
                   :class="[colorClaseDelegado(p), { 'externo': esExternoRol(p, 'delegado'), 'vacio': !p.delegado }]"
-                  :title="tituloCeldaRol(p, 'delegado')"
+                  :title="tituloCeldaRol(p, 'delegado') + (p.delegado_2 ? ' · ' + tituloCeldaRol(p, 'delegado_2') : '')"
                 >
                   {{ p.delegado || '— Asignar —' }}
+                  <span
+                    v-if="p.delegado_2"
+                    class="badge rounded-pill border text-bg-light ms-1"
+                    :class="colorClaseDelegado(p, 2)"
+                    :title="tituloCeldaRol(p, 'delegado_2')"
+                  >+1</span>
                 </button>
                 <button
                   v-if="p.delegado"

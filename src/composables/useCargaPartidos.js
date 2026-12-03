@@ -154,6 +154,9 @@ export function useCargaPartidos({ toast }) {
     delegado: p.delegado || '',
     id_delegado: p.id_delegado || null,
     _estadoDel: p.etiqueta_delegado || '',
+    delegado_2: p.delegado_2 || '',
+    id_delegado_2: p.id_delegado_2 || null,
+    _estadoDel2: p.etiqueta_delegado_2 || '',
     planillero: p.planillero || '',
     id_planillero: p.id_planillero || null,
     cronometrista: p.cronometrista || '',
@@ -243,7 +246,7 @@ export function useCargaPartidos({ toast }) {
 
       if (!busqueda) return true
       const textoPartido = normalizarTexto(
-        `${p.cancha} ${p.local} ${p.visitante} ${p.arbitro_1} ${p.arbitro_2} ${p.observador} ${p.delegado} ${p.categoria_division}`
+        `${p.cancha} ${p.local} ${p.visitante} ${p.arbitro_1} ${p.arbitro_2} ${p.observador} ${p.delegado} ${p.delegado_2} ${p.categoria_division}`
       )
       return textoPartido.includes(busqueda)
     })
