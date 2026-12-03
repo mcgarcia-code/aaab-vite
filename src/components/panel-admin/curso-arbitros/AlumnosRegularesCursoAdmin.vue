@@ -182,7 +182,7 @@
         <div class="d-flex flex-column gap-2 mb-3" role="radiogroup" aria-label="Nota final">
           <label v-for="(op, clave) in NOTA_FINAL" :key="clave" class="opcion-final d-flex align-items-center gap-2" :class="{ activa: notaFinal.valor === clave }">
             <input v-model="notaFinal.valor" class="form-check-input m-0" type="radio" :value="clave">
-            <span class="badge" :class="op.clase">{{ op.etiqueta }}</span>
+            <span class="estado-pill" :class="op.clase">{{ op.etiqueta }}</span>
           </label>
         </div>
         <label for="nf-motivo" class="form-label small fw-bold text-dark">Observación (opcional)</label>
