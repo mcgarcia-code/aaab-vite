@@ -523,9 +523,9 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
 
     guardandoEdicion.value = true
     try {
-      // Si el partido todavía no está en la base (recién cargado del Excel),
-      // primero lo persistimos para que tenga id
-      if (!p.id) {
+      // Si el partido todavía no está en la base (recién cargado del Excel) o tiene
+      // árbitros sin guardar, primero se persiste: así se publica con lo último cargado
+      if (!p.id || p._dirty) {
         const ok = await ejecutarGuardado()
         if (!ok || !p.id) throw new Error('No se pudo guardar el partido antes de editarlo')
       }
@@ -540,7 +540,8 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
           horario: datos.horario,
           idCategoria: datos.idCategoria,
           local: datos.local,
-          visitante: datos.visitante
+          visitante: datos.visitante,
+          estado: datos.estado
         }
       })
 
@@ -560,8 +561,12 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
         id_categoria: r.id_categoria,
         categoria_division: r.categoria_division,
         local: r.local,
-        visitante: r.visitante
+        visitante: r.visitante,
+        estado: r.estado
       })
+      if (datos.estado === 'publicado' && r.estado === 'publicado') {
+        toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}`, tipo: 'success' })
+      }
       cerrarModalEditar()
       cargarAvisos()
     } catch (err) {

@@ -88,6 +88,26 @@
           :invalido="intentoGuardar && (!form.visitante || mismoEquipo)"
         />
       </div>
+
+      <div class="col-12">
+        <label for="editar-estado" class="form-label small fw-bold mb-1">Estado</label>
+        <select
+          id="editar-estado"
+          v-model="form.estado"
+          class="form-select shadow-none border-secondary-subtle"
+          :disabled="estadoOriginal === 'a_designar'"
+        >
+          <option v-if="estadoOriginal === 'a_designar'" value="a_designar">Sin designar</option>
+          <option value="designado">Designado (sin publicar)</option>
+          <option value="publicado" :disabled="!tieneArbitrosDelPadron">Publicado</option>
+        </select>
+        <div class="form-text">
+          <template v-if="estadoOriginal === 'a_designar'">Asigná árbitros para poder publicarlo.</template>
+          <template v-else-if="!tieneArbitrosDelPadron">Para publicarlo tiene que tener al menos un árbitro del padrón.</template>
+          <template v-else-if="vaAPublicar">Al guardar se publica solo este partido y se avisa a los árbitros que cambiaron.</template>
+          <template v-else-if="vaADespublicar">Al guardar el partido deja de estar publicado.</template>
+        </div>
+      </div>
     </div>
 
     <div v-if="intentoGuardar && errorValidacion" class="alert alert-danger small py-2 mt-3 mb-0">
@@ -121,8 +141,10 @@ import { reactive, ref, computed, watch } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import { normalizarTexto } from '@/utils/texto'
+import { estadoDesignacion } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
-// Editar cancha, fecha, horario, categoría y equipos de un partido.
+// Editar cancha, fecha, horario, categoría, equipos y estado de un partido.
+// Elegir "Publicado" publica solo este partido.
 // Disponible para admin, secretaría y designaciones.
 // categorias: [{ id, nombre, equipos: ['Club', 'Club B', ...] }]
 const props = defineProps({
@@ -136,8 +158,16 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'confirmar'])
 
-const form = reactive({ idCampoJuego: '', fecha: '', horario: '', idCategoria: '', local: '', visitante: '' })
+const form = reactive({ idCampoJuego: '', fecha: '', horario: '', idCategoria: '', local: '', visitante: '', estado: '' })
 const intentoGuardar = ref(false)
+
+const estadoOriginal = computed(() => (props.partido ? estadoDesignacion(props.partido) : ''))
+
+// El backend solo publica partidos con al menos un árbitro del padrón (id_arb1 / id_arb2)
+const tieneArbitrosDelPadron = computed(() => !!(props.partido?.id_arb1 || props.partido?.id_arb2))
+
+const vaAPublicar = computed(() => form.estado === 'publicado' && estadoOriginal.value !== 'publicado')
+const vaADespublicar = computed(() => form.estado === 'designado' && estadoOriginal.value === 'publicado')
 
 // Valor de la opción "cancha actual": el partido ya tiene cancha pero no está en el listado
 const CANCHA_ACTUAL = 'actual'
@@ -222,6 +252,7 @@ const cargarFormulario = () => {
   form.idCategoria = idCategoriaOriginal()
   form.local = p.local || ''
   form.visitante = p.visitante || ''
+  form.estado = estadoDesignacion(p)
   intentoGuardar.value = false
 }
 
@@ -253,6 +284,7 @@ const confirmar = () => {
     fecha: form.fecha,
     horario: form.horario,
     idCategoria: form.idCategoria,
+    estado: form.estado === estadoOriginal.value ? '' : form.estado,
     local: form.local,
     visitante: form.visitante
   })
