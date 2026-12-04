@@ -3,6 +3,7 @@
     <table class="table align-middle mb-0 grilla-designaciones">
     <thead>
       <tr>
+        <th v-if="puedeEditar" style="width: 3%;"></th>
         <th class="text-uppercase text-muted" style="width: 12%;">Categoría / División</th>
         <th class="text-uppercase text-muted text-center" style="width: 6%;">Horario</th>
         <th class="text-uppercase text-muted" style="width: 14%;">Local</th>
@@ -13,14 +14,14 @@
         <th class="text-uppercase text-muted" style="width: 10%;">Observador</th>
         <th class="text-uppercase text-muted" style="width: 10%;">Del. Técnico</th>
         <th class="text-uppercase text-muted text-center" style="width: 4%;">Mesa</th>
-        <th style="width: 5%;"></th>
+        <th style="width: 3%;"></th>
       </tr>
     </thead>
       <tbody>
         <template v-for="c in canchas" :key="fechaSeleccionada + '-' + c.nombre">
 
     <tr class="fila-cancha">
-      <td colspan="11">
+      <td :colspan="puedeEditar ? 12 : 11">
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-geo-alt fs-5"></i>
 
@@ -55,6 +56,17 @@
               { 'fila-suspendida': p.suspendido, 'fila-resaltada': partidoResaltado === (p.id || p._uid) }
             ]"
           >
+            <td v-if="puedeEditar" class="text-center">
+              <button
+                type="button"
+                class="btn-editar-partido"
+                title="Editar cancha, fecha, horario, categoría y equipos"
+                aria-label="Editar partido"
+                @click="emit('editar', p)"
+              >
+                <i class="bi bi-pencil texto-14px"></i>
+              </button>
+            </td>
             <td>
               <span class="celda-texto d-flex align-items-center gap-2">
                 <span class="punto-estado" :class="'punto-' + estadoDesignacion(p)" :title="tituloEstado(p)"></span>
@@ -170,16 +182,6 @@
           </td>
             <td class="text-center">
               <div class="d-flex align-items-center justify-content-center gap-1">
-                <button
-                  v-if="puedeEditar"
-                  type="button"
-                  class="btn-editar-partido"
-                  title="Editar cancha, fecha, horario, categoría y equipos"
-                  aria-label="Editar partido"
-                  @click="emit('editar', p)"
-                >
-                  <i class="bi bi-pencil texto-14px"></i>
-                </button>
                 <div
                   v-if="cantidadAvisos(avisosMap, p) > 0"
                   class="aviso-barra"
