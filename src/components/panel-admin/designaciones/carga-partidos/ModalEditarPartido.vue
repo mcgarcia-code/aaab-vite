@@ -139,11 +139,40 @@ const emit = defineEmits(['close', 'confirmar'])
 const form = reactive({ idCampoJuego: '', fecha: '', horario: '', idCategoria: '', local: '', visitante: '' })
 const intentoGuardar = ref(false)
 
-const opcionesCanchas = computed(() => props.camposJuego.map(cj => ({
-  valor: cj.cj_id,
-  etiqueta: cj.cj_nombre,
-  detalle: cj.club_nombre
-})))
+// Valor de la opción "cancha actual": el partido ya tiene cancha pero no está en el listado
+const CANCHA_ACTUAL = 'actual'
+
+const nombreCompletoCancha = (cj) => (cj.club_nombre ? `${cj.cj_nombre} (${cj.club_nombre})` : cj.cj_nombre)
+
+// La cancha que ya tiene el partido: por id y, si el Excel no lo resolvió, por el nombre
+const canchaDelPartido = () => {
+  const p = props.partido
+  if (!p) return null
+  const porId = p.id_campo_juego && props.camposJuego.find(cj => String(cj.cj_id) === String(p.id_campo_juego))
+  if (porId) return porId
+  const nombre = normalizarTexto(p.cancha)
+  if (!nombre) return null
+  return props.camposJuego.find(cj => normalizarTexto(nombreCompletoCancha(cj)) === nombre)
+    || props.camposJuego.find(cj => normalizarTexto(cj.cj_nombre) === nombre)
+    || null
+}
+
+const idCanchaOriginal = () => {
+  if (!props.partido?.cancha && !props.partido?.id_campo_juego) return ''
+  return canchaDelPartido()?.cj_id || CANCHA_ACTUAL
+}
+
+const opcionesCanchas = computed(() => {
+  const opciones = props.camposJuego.map(cj => ({
+    valor: cj.cj_id,
+    etiqueta: cj.cj_nombre,
+    detalle: cj.club_nombre
+  }))
+  if (props.partido?.cancha && !canchaDelPartido()) {
+    opciones.unshift({ valor: CANCHA_ACTUAL, etiqueta: props.partido.cancha, detalle: 'Cancha actual del partido' })
+  }
+  return opciones
+})
 
 const opcionesCategorias = computed(() => props.categorias.map(c => ({ valor: c.id, etiqueta: c.nombre })))
 
@@ -187,7 +216,7 @@ const idCategoriaOriginal = () => {
 const cargarFormulario = () => {
   const p = props.partido
   if (!p) return
-  form.idCampoJuego = p.id_campo_juego || ''
+  form.idCampoJuego = idCanchaOriginal()
   form.fecha = p.fecha || ''
   form.horario = p.horario || ''
   form.idCategoria = idCategoriaOriginal()
@@ -197,6 +226,11 @@ const cargarFormulario = () => {
 }
 
 watch(() => props.show, (visible) => { if (visible) cargarFormulario() })
+
+// Si las canchas terminan de cargar con el modal abierto, se vuelve a buscar la del partido
+watch(() => props.camposJuego, () => {
+  if (props.show && (!form.idCampoJuego || form.idCampoJuego === CANCHA_ACTUAL)) form.idCampoJuego = idCanchaOriginal()
+})
 
 // Las categorías se cargan al abrir el modal la primera vez
 watch(() => props.categorias, () => {
@@ -215,7 +249,7 @@ const confirmar = () => {
   intentoGuardar.value = true
   if (errorValidacion.value) return
   emit('confirmar', {
-    idCampoJuego: form.idCampoJuego,
+    idCampoJuego: form.idCampoJuego === CANCHA_ACTUAL ? '' : form.idCampoJuego,
     fecha: form.fecha,
     horario: form.horario,
     idCategoria: form.idCategoria,
