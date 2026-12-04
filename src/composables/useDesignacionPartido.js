@@ -1,10 +1,11 @@
 // Acciones sobre un partido de la carga de designaciones: árbitros 1/2 (con avisos),
 // sin árbitro y externos, marcas de color, mesa de control, observador / delegado técnico,
-// cancha, fecha y horario, suspender y borrar.
+// editar partido (cancha, fecha, horario, categoría y equipos), suspender y borrar.
 // Recibe lo que devuelve useCargaPartidos (partidos, padrón, guardado).
 import { ref, computed } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
+import { usePermisos } from '@/composables/usePermisos'
 import { SIN_ARBITRO, capitalizarNombre } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 // Marcas de color del árbitro / delegado (se persisten con editarEtiquetaArbitro / editarEtiquetaDelegado)
@@ -16,8 +17,9 @@ export const OPCIONES_COLOR = [
   { valor: 'posible', etiqueta: 'Posible cambio', color: 'verde' }
 ]
 
-export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
-  const { designaciones, arbitros, camposJuego, marcar, ejecutarGuardado } = carga
+export function useDesignacionPartido({ carga, toast, notificar }) {
+  const { designaciones, arbitros, marcar, ejecutarGuardado, cargarAvisos } = carga
+  const { tienePermiso } = usePermisos()
 
   /* ====================================================
      SELECTOR DE ARBITRO (modal compartido con buscador)
@@ -474,115 +476,99 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
   }
 
   /* ====================================================
-     CANCHA (editable cuando llega vacía desde el Excel)
-     Se persiste con la acción editarCampoDeJuego.
-     Payload: { idPartido, cancha, idCampoJuego }.
+     EDITAR PARTIDO (lápiz de cada fila)
+     Cancha, fecha, horario, categoría y equipos.
+     Disponible para admin, secretaría y designaciones.
+     Se persiste con la acción editarPartido.
      ==================================================== */
-  const mostrarSelectorCancha = ref(false)
-  const partidoCancha = ref(null)
-  const campoJuegoSeleccionado = ref('')
-  const guardandoCancha = ref(false)
+  const mostrarModalEditar = ref(false)
+  const partidoEditar = ref(null)
+  const guardandoEdicion = ref(false)
+  const categoriasPartido = ref([])
+  const cargandoCategorias = ref(false)
 
-  const abrirSelectorCancha = (partido) => {
-    partidoCancha.value = partido
-    campoJuegoSeleccionado.value = partido.id_campo_juego || ''
-    mostrarSelectorCancha.value = true
+  // Categorías con sus equipos: se piden una sola vez, al abrir el primer partido
+  const cargarCategoriasPartido = async () => {
+    if (categoriasPartido.value.length > 0 || cargandoCategorias.value) return
+    cargandoCategorias.value = true
+    try {
+      const resultado = await api.get({ entity: 'designaciones', action: 'obtenerCategoriasEquiposPartido', payload: {} })
+      if (resultado.ok && Array.isArray(resultado.payload)) categoriasPartido.value = resultado.payload
+      else toast({ titulo: 'Error', mensaje: 'No se pudieron cargar las categorías.', tipo: 'danger' })
+    } catch (err) {
+      console.error('Error al cargar categorías:', err)
+      toast({ titulo: 'Error', mensaje: 'No se pudieron cargar las categorías.', tipo: 'danger' })
+    } finally {
+      cargandoCategorias.value = false
+    }
   }
 
-  const cerrarSelectorCancha = () => {
-    mostrarSelectorCancha.value = false
-    partidoCancha.value = null
-    campoJuegoSeleccionado.value = ''
+  const puedeEditarPartido = computed(() => tienePermiso('designaciones') || tienePermiso('secretaria'))
+
+  const abrirModalEditar = (p) => {
+    if (!puedeEditarPartido.value) return
+    partidoEditar.value = p
+    mostrarModalEditar.value = true
+    cargarCategoriasPartido()
   }
 
-  const confirmarCancha = async () => {
-    const p = partidoCancha.value
-    const campo = camposJuego.value.find(cj => cj.cj_id === campoJuegoSeleccionado.value)
-    if (!p || !campo) return
+  const cerrarModalEditar = () => {
+    mostrarModalEditar.value = false
+    partidoEditar.value = null
+  }
 
-    guardandoCancha.value = true
+  const confirmarEdicion = async (datos) => {
+    const p = partidoEditar.value
+    if (!p) return
+
+    guardandoEdicion.value = true
     try {
       // Si el partido todavía no está en la base (recién cargado del Excel),
-      // primero lo persistimos para que tenga id; editarCampoDeJuego lo necesita.
+      // primero lo persistimos para que tenga id
       if (!p.id) {
         const ok = await ejecutarGuardado()
-        if (!ok || !p.id) {
-          throw new Error('No se pudo guardar el partido antes de asignar la cancha')
-        }
+        if (!ok || !p.id) throw new Error('No se pudo guardar el partido antes de editarlo')
       }
 
       const resultado = await api.post({
         entity: 'designaciones',
-        action: 'editarCampoDeJuego',
+        action: 'editarPartido',
         payload: {
           idPartido: p.id,
-          cancha: campo.cj_nombre,
-          idCampoJuego: campo.cj_id
+          idCampoJuego: datos.idCampoJuego,
+          fecha: datos.fecha,
+          horario: datos.horario,
+          idCategoria: datos.idCategoria,
+          local: datos.local,
+          visitante: datos.visitante
         }
       })
 
       if (!resultado.ok) {
-        throw new Error((resultado.payload && resultado.payload.mensaje) ? resultado.payload.mensaje : 'Error del servidor')
+        toast({ titulo: 'Error', mensaje: resultado.message || 'No se pudo guardar el partido.', tipo: 'danger' })
+        return
       }
 
-      p.cancha = campo.cj_nombre
-      p.id_campo_juego = campo.cj_id
-      cerrarSelectorCancha()
+      const r = resultado.payload
+      Object.assign(p, {
+        cancha: r.cancha,
+        id_campo_juego: r.id_campo_juego,
+        cj_domicilio: r.cj_domicilio,
+        cj_localidad: r.cj_localidad,
+        fecha: String(r.fecha).slice(0, 10),
+        horario: String(r.horario).slice(0, 5),
+        id_categoria: r.id_categoria,
+        categoria_division: r.categoria_division,
+        local: r.local,
+        visitante: r.visitante
+      })
+      cerrarModalEditar()
+      cargarAvisos()
     } catch (err) {
-      console.error('Error al editar cancha:', err)
-      toast({ titulo: 'Error', mensaje: 'No se pudo guardar la cancha.', tipo: 'danger' })
+      console.error('Error al editar partido:', err)
+      toast({ titulo: 'Error', mensaje: 'No se pudo guardar el partido.', tipo: 'danger' })
     } finally {
-      guardandoCancha.value = false
-    }
-  }
-
-  /* ====================================================
-     FECHA Y HORARIO (solo admin)
-     Se persiste reutilizando guardarPartidos, que ya acepta
-     fecha/horario por partido (ver limpiarPartidoParaEnviar).
-     ==================================================== */
-  const mostrarModalFechaHorario = ref(false)
-  const partidoFechaHorario = ref(null)
-  const fechaEditada = ref('')
-  const horarioEditada = ref('')
-  const guardandoFechaHorario = ref(false)
-
-  const abrirModalFechaHorario = (p) => {
-    if (!esAdmin.value) return
-    partidoFechaHorario.value = p
-    fechaEditada.value = p.fecha || ''
-    horarioEditada.value = p.horario || ''
-    mostrarModalFechaHorario.value = true
-  }
-
-  const cerrarModalFechaHorario = () => {
-    mostrarModalFechaHorario.value = false
-    partidoFechaHorario.value = null
-    fechaEditada.value = ''
-    horarioEditada.value = ''
-  }
-
-  const confirmarFechaHorario = async () => {
-    const p = partidoFechaHorario.value
-    if (!p || !fechaEditada.value || !horarioEditada.value) return
-
-    const fechaAnterior = p.fecha
-    const horarioAnterior = p.horario
-
-    guardandoFechaHorario.value = true
-    p.fecha = fechaEditada.value
-    p.horario = horarioEditada.value
-    marcar(p)
-
-    const ok = await ejecutarGuardado()
-    guardandoFechaHorario.value = false
-
-    if (ok) {
-      cerrarModalFechaHorario()
-    } else {
-      p.fecha = fechaAnterior
-      p.horario = horarioAnterior
-      toast({ titulo: 'Error', mensaje: 'No se pudo guardar la fecha/horario.', tipo: 'danger' })
+      guardandoEdicion.value = false
     }
   }
 
@@ -664,11 +650,9 @@ export function useDesignacionPartido({ carga, esAdmin, toast, notificar }) {
     mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
     // marca de color
     mostrarSelectorColor, tituloSelectorColor, abrirSelectorColor, cerrarSelectorColor, asignarColor,
-    // cancha
-    mostrarSelectorCancha, partidoCancha, campoJuegoSeleccionado, guardandoCancha, abrirSelectorCancha, cerrarSelectorCancha, confirmarCancha,
-    // fecha y horario
-    mostrarModalFechaHorario, partidoFechaHorario, fechaEditada, horarioEditada, guardandoFechaHorario,
-    abrirModalFechaHorario, cerrarModalFechaHorario, confirmarFechaHorario,
+    // editar partido (cancha, fecha, horario, categoría y equipos)
+    puedeEditarPartido, mostrarModalEditar, partidoEditar, guardandoEdicion, categoriasPartido, cargandoCategorias,
+    abrirModalEditar, cerrarModalEditar, confirmarEdicion,
     // suspender y borrar
     toggleSuspendido, borrarPartido
   }

@@ -3,7 +3,7 @@
     <table class="table align-middle mb-0 grilla-designaciones">
     <thead>
       <tr>
-        <th class="text-uppercase text-muted" style="width: 15%;">Categoría / División</th>
+        <th class="text-uppercase text-muted" style="width: 12%;">Categoría / División</th>
         <th class="text-uppercase text-muted text-center" style="width: 6%;">Horario</th>
         <th class="text-uppercase text-muted" style="width: 14%;">Local</th>
         <th class="text-uppercase text-muted" style="width: 14%;">Visitante</th>
@@ -13,7 +13,7 @@
         <th class="text-uppercase text-muted" style="width: 10%;">Observador</th>
         <th class="text-uppercase text-muted" style="width: 10%;">Del. Técnico</th>
         <th class="text-uppercase text-muted text-center" style="width: 4%;">Mesa</th>
-        <th style="width: 2%;"></th>
+        <th style="width: 5%;"></th>
       </tr>
     </thead>
       <tbody>
@@ -60,26 +60,13 @@
                 <span class="punto-estado" :class="'punto-' + estadoDesignacion(p)" :title="tituloEstado(p)"></span>
                 {{ p.categoria_division || '—' }}
               </span>
-              <button
-                v-if="!p.cancha"
-                @click="emit('cancha', p)"
-                class="badge-sin-cancha"
-                title="Asignar cancha a este partido"
-              >
+              <span v-if="!p.cancha" class="badge-sin-cancha" title="Asignale la cancha con el lápiz de la fila">
                 <i class="bi bi-geo-alt" style="font-size: 12px; vertical-align: middle;"></i>
                 SIN CANCHA
-              </button>
+              </span>
             </td>
             <td class="text-center">
-              <button
-                v-if="esAdmin"
-                @click="emit('fecha-horario', p)"
-                class="celda-arbitro"
-                title="Editar fecha y horario (admin)"
-              >
-                {{ p.horario || '—' }}
-              </button>
-              <span v-else class="celda-texto">{{ p.horario || '—' }}</span>
+              <span class="celda-texto">{{ p.horario || '—' }}</span>
             </td>
             <td><span class="celda-texto">{{ p.local || '—' }}</span></td>
             <td><span class="celda-texto">{{ p.visitante || '—' }}</span></td>
@@ -183,6 +170,16 @@
           </td>
             <td class="text-center">
               <div class="d-flex align-items-center justify-content-center gap-1">
+                <button
+                  v-if="puedeEditar"
+                  type="button"
+                  class="btn-editar-partido"
+                  title="Editar cancha, fecha, horario, categoría y equipos"
+                  aria-label="Editar partido"
+                  @click="emit('editar', p)"
+                >
+                  <i class="bi bi-pencil texto-14px"></i>
+                </button>
                 <div
                   v-if="cantidadAvisos(avisosMap, p) > 0"
                   class="aviso-barra"
@@ -217,13 +214,13 @@ import {
 defineProps({
   canchas: { type: Array, default: () => [] },
   fechaSeleccionada: { type: String, default: '' },
-  esAdmin: { type: Boolean, default: false },
+  puedeEditar: { type: Boolean, default: false },
   partidoResaltado: { type: [String, Number], default: '' },
   avisosMap: { type: Object, default: () => ({}) }
 })
 
 // Acciones sobre un partido: las resuelve CargaPartidos (abren modales o guardan)
-const emit = defineEmits(['cancha', 'fecha-horario', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar'])
+const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar'])
 </script>
 
 <style scoped>

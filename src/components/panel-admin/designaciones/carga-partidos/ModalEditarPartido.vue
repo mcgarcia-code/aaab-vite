@@ -1,0 +1,226 @@
+<template>
+  <ModalBase
+    :show="show"
+    titulo="Editar partido"
+    icono="edit"
+    colorIcono="bg-danger text-white"
+    maxWidth="520px"
+    @close="emit('close')"
+  >
+    <p class="text-muted small mb-3" v-if="partido">
+      {{ partido.local || '?' }} vs {{ partido.visitante || '?' }}
+    </p>
+
+    <div class="row g-3">
+      <div class="col-12">
+        <label for="editar-cancha" class="form-label small fw-bold mb-1">Cancha (campo de juego)</label>
+        <SelectBuscador
+          id="editar-cancha"
+          v-model="form.idCampoJuego"
+          :opciones="opcionesCanchas"
+          placeholder="Elegí la cancha"
+          placeholder-busqueda="Buscar por cancha o club..."
+          texto-vacio="No hay canchas cargadas"
+          :invalido="intentoGuardar && !form.idCampoJuego"
+        />
+      </div>
+
+      <div class="col-6">
+        <label for="editar-fecha" class="form-label small fw-bold mb-1">Fecha</label>
+        <input
+          id="editar-fecha"
+          v-model="form.fecha"
+          type="date"
+          class="form-control shadow-none border-secondary-subtle"
+          :class="{ 'is-invalid': intentoGuardar && !form.fecha }"
+        >
+      </div>
+
+      <div class="col-6">
+        <label for="editar-horario" class="form-label small fw-bold mb-1">Horario</label>
+        <input
+          id="editar-horario"
+          v-model="form.horario"
+          type="time"
+          class="form-control shadow-none border-secondary-subtle"
+          :class="{ 'is-invalid': intentoGuardar && !form.horario }"
+        >
+      </div>
+
+      <div class="col-12">
+        <label for="editar-categoria" class="form-label small fw-bold mb-1">Categoría</label>
+        <SelectBuscador
+          id="editar-categoria"
+          v-model="form.idCategoria"
+          :opciones="opcionesCategorias"
+          :cargando="cargandoCategorias"
+          placeholder="Elegí la categoría"
+          placeholder-busqueda="Buscar categoría..."
+          texto-vacio="No hay categorías cargadas"
+          :invalido="intentoGuardar && !form.idCategoria"
+        />
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label for="editar-local" class="form-label small fw-bold mb-1">Local</label>
+        <SelectBuscador
+          id="editar-local"
+          v-model="form.local"
+          :opciones="opcionesEquipos"
+          :deshabilitado="!form.idCategoria"
+          :placeholder="form.idCategoria ? 'Elegí el equipo' : 'Primero elegí la categoría'"
+          placeholder-busqueda="Buscar equipo..."
+          texto-vacio="La categoría no tiene equipos"
+          :invalido="intentoGuardar && (!form.local || mismoEquipo)"
+        />
+      </div>
+
+      <div class="col-12 col-md-6">
+        <label for="editar-visitante" class="form-label small fw-bold mb-1">Visitante</label>
+        <SelectBuscador
+          id="editar-visitante"
+          v-model="form.visitante"
+          :opciones="opcionesEquipos"
+          :deshabilitado="!form.idCategoria"
+          :placeholder="form.idCategoria ? 'Elegí el equipo' : 'Primero elegí la categoría'"
+          placeholder-busqueda="Buscar equipo..."
+          texto-vacio="La categoría no tiene equipos"
+          :invalido="intentoGuardar && (!form.visitante || mismoEquipo)"
+        />
+      </div>
+    </div>
+
+    <div v-if="intentoGuardar && errorValidacion" class="alert alert-danger small py-2 mt-3 mb-0">
+      <i class="bi bi-exclamation-circle me-1"></i>{{ errorValidacion }}
+    </div>
+
+    <template #footer>
+      <button
+        type="button"
+        @click="emit('close')"
+        class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-md-0"
+        :disabled="guardando"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        @click="confirmar"
+        class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100"
+        :disabled="guardando || cargandoCategorias"
+      >
+        <span v-if="guardando" class="spinner-border spinner-border-sm me-2"></span>
+        {{ guardando ? 'Guardando...' : 'Guardar' }}
+      </button>
+    </template>
+  </ModalBase>
+</template>
+
+<script setup>
+import { reactive, ref, computed, watch } from 'vue'
+import ModalBase from '@/components/ModalBase.vue'
+import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
+import { normalizarTexto } from '@/utils/texto'
+
+// Editar cancha, fecha, horario, categoría y equipos de un partido.
+// Disponible para admin, secretaría y designaciones.
+// categorias: [{ id, nombre, equipos: ['Club', 'Club B', ...] }]
+const props = defineProps({
+  show: { type: Boolean, default: false },
+  partido: { type: Object, default: null },
+  camposJuego: { type: Array, default: () => [] },
+  categorias: { type: Array, default: () => [] },
+  cargandoCategorias: { type: Boolean, default: false },
+  guardando: { type: Boolean, default: false }
+})
+
+const emit = defineEmits(['close', 'confirmar'])
+
+const form = reactive({ idCampoJuego: '', fecha: '', horario: '', idCategoria: '', local: '', visitante: '' })
+const intentoGuardar = ref(false)
+
+const opcionesCanchas = computed(() => props.camposJuego.map(cj => ({
+  valor: cj.cj_id,
+  etiqueta: cj.cj_nombre,
+  detalle: cj.club_nombre
+})))
+
+const opcionesCategorias = computed(() => props.categorias.map(c => ({ valor: c.id, etiqueta: c.nombre })))
+
+const categoriaElegida = computed(() => props.categorias.find(c => String(c.id) === String(form.idCategoria)) || null)
+
+// Equipos de la categoría elegida. Si es la categoría original del partido, se suman
+// los equipos que ya tenía aunque no figuren en el padrón de equipos.
+const opcionesEquipos = computed(() => {
+  if (!categoriaElegida.value) return []
+  const nombres = [...categoriaElegida.value.equipos]
+  if (props.partido && String(form.idCategoria) === String(idCategoriaOriginal())) {
+    [props.partido.local, props.partido.visitante].forEach(equipo => {
+      if (equipo && !nombres.includes(equipo)) nombres.push(equipo)
+    })
+  }
+  return nombres.map(nombre => ({ valor: nombre, etiqueta: nombre }))
+})
+
+const mismoEquipo = computed(() =>
+  !!form.local && !!form.visitante && normalizarTexto(form.local) === normalizarTexto(form.visitante)
+)
+
+const errorValidacion = computed(() => {
+  if (!form.idCampoJuego) return 'Elegí la cancha.'
+  if (!form.fecha || !form.horario) return 'Completá la fecha y el horario.'
+  if (!form.idCategoria) return 'Elegí la categoría.'
+  if (!form.local || !form.visitante) return 'Elegí el equipo local y el visitante.'
+  if (mismoEquipo.value) return 'El local y el visitante no pueden ser el mismo equipo.'
+  return ''
+})
+
+// id_categoria puede venir en 0 desde el Excel: se busca por el nombre de la categoría
+const idCategoriaOriginal = () => {
+  const p = props.partido
+  if (!p) return ''
+  if (Number(p.id_categoria) > 0) return p.id_categoria
+  const nombre = normalizarTexto(p.categoria_division)
+  return props.categorias.find(c => normalizarTexto(c.nombre) === nombre)?.id || ''
+}
+
+const cargarFormulario = () => {
+  const p = props.partido
+  if (!p) return
+  form.idCampoJuego = p.id_campo_juego || ''
+  form.fecha = p.fecha || ''
+  form.horario = p.horario || ''
+  form.idCategoria = idCategoriaOriginal()
+  form.local = p.local || ''
+  form.visitante = p.visitante || ''
+  intentoGuardar.value = false
+}
+
+watch(() => props.show, (visible) => { if (visible) cargarFormulario() })
+
+// Las categorías se cargan al abrir el modal la primera vez
+watch(() => props.categorias, () => {
+  if (props.show && !form.idCategoria) form.idCategoria = idCategoriaOriginal()
+})
+
+// Al cambiar de categoría se descartan los equipos que no juegan en ella
+watch(() => form.idCategoria, () => {
+  if (!categoriaElegida.value) return
+  const validos = opcionesEquipos.value.map(o => o.valor)
+  if (form.local && !validos.includes(form.local)) form.local = ''
+  if (form.visitante && !validos.includes(form.visitante)) form.visitante = ''
+})
+
+const confirmar = () => {
+  intentoGuardar.value = true
+  if (errorValidacion.value) return
+  emit('confirmar', {
+    idCampoJuego: form.idCampoJuego,
+    fecha: form.fecha,
+    horario: form.horario,
+    idCategoria: form.idCategoria,
+    local: form.local,
+    visitante: form.visitante
+  })
+}
+</script>

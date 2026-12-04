@@ -171,11 +171,10 @@
               v-else
               :canchas="canchas"
               :fecha-seleccionada="fechaSeleccionada"
-              :es-admin="esAdmin"
+              :puede-editar="puedeEditarPartido"
               :partido-resaltado="partidoResaltado"
               :avisos-map="avisosMap"
-              @cancha="abrirSelectorCancha"
-              @fecha-horario="abrirModalFechaHorario"
+              @editar="abrirModalEditar"
               @suspender="toggleSuspendido"
               @arbitro="abrirSelectorArbitro"
               @color="abrirSelectorColor"
@@ -189,11 +188,10 @@
             <TarjetasPartidosCelular
               :canchas="canchas"
               :fecha-seleccionada="fechaSeleccionada"
-              :es-admin="esAdmin"
+              :puede-editar="puedeEditarPartido"
               :partido-resaltado="partidoResaltado"
               :avisos-map="avisosMap"
-              @cancha="abrirSelectorCancha"
-              @fecha-horario="abrirModalFechaHorario"
+              @editar="abrirModalEditar"
               @suspender="toggleSuspendido"
               @arbitro="abrirSelectorArbitro"
               @color="abrirSelectorColor"
@@ -286,23 +284,16 @@
       @close="cerrarModalMesa"
       @elegir="abrirSelectorMesa"
     />
-    <ModalCancha
-      v-model="campoJuegoSeleccionado"
-      :show="mostrarSelectorCancha"
-      :partido="partidoCancha"
+    <!-- Lápiz de cada fila: cancha, fecha, horario, categoría y equipos -->
+    <ModalEditarPartido
+      :show="mostrarModalEditar"
+      :partido="partidoEditar"
       :campos-juego="camposJuego"
-      :guardando="guardandoCancha"
-      @close="cerrarSelectorCancha"
-      @confirmar="confirmarCancha"
-    />
-    <ModalFechaHorario
-      v-model:fecha="fechaEditada"
-      v-model:horario="horarioEditada"
-      :show="mostrarModalFechaHorario"
-      :partido="partidoFechaHorario"
-      :guardando="guardandoFechaHorario"
-      @close="cerrarModalFechaHorario"
-      @confirmar="confirmarFechaHorario"
+      :categorias="categoriasPartido"
+      :cargando-categorias="cargandoCategorias"
+      :guardando="guardandoEdicion"
+      @close="cerrarModalEditar"
+      @confirmar="confirmarEdicion"
     />
     <ModalPublicar
       :show="mostrarModalPublicar"
@@ -352,13 +343,11 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { onMounted, computed, inject } from 'vue'
-import { auth } from '@/api/auth'
+import { onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import ModalAvisos from '@/components/panel-admin/designaciones/carga-partidos/ModalAvisos.vue'
 import ModalCargaExcel from '@/components/panel-admin/designaciones/carga-partidos/ModalCargaExcel.vue'
-import ModalCancha from '@/components/panel-admin/designaciones/carga-partidos/ModalCancha.vue'
-import ModalFechaHorario from '@/components/panel-admin/designaciones/carga-partidos/ModalFechaHorario.vue'
+import ModalEditarPartido from '@/components/panel-admin/designaciones/carga-partidos/ModalEditarPartido.vue'
 import ModalPublicar from '@/components/panel-admin/designaciones/carga-partidos/ModalPublicar.vue'
 import ModalDescarga from '@/components/panel-admin/designaciones/carga-partidos/ModalDescarga.vue'
 import ModalSelectorColor from '@/components/panel-admin/designaciones/carga-partidos/ModalSelectorColor.vue'
@@ -386,7 +375,6 @@ useHead({
 const toast = inject('toast')
 const notificar = inject('notificar')
 
-const esAdmin = computed(() => auth.getUser()?.rol === 'admin')
 
 // La lógica vive en los composables; acá solo se arma la pantalla.
 //  - useCargaPartidos: semana, días, filtros, canchas, avisos, guardado, Excel y pendientes
@@ -414,11 +402,10 @@ const {
   mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,
   mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
   mostrarSelectorColor, tituloSelectorColor, abrirSelectorColor, cerrarSelectorColor, asignarColor,
-  mostrarSelectorCancha, partidoCancha, campoJuegoSeleccionado, guardandoCancha, abrirSelectorCancha, cerrarSelectorCancha, confirmarCancha,
-  mostrarModalFechaHorario, partidoFechaHorario, fechaEditada, horarioEditada, guardandoFechaHorario,
-  abrirModalFechaHorario, cerrarModalFechaHorario, confirmarFechaHorario,
+  puedeEditarPartido, mostrarModalEditar, partidoEditar, guardandoEdicion, categoriasPartido, cargandoCategorias,
+  abrirModalEditar, cerrarModalEditar, confirmarEdicion,
   toggleSuspendido, borrarPartido
-} = useDesignacionPartido({ carga, esAdmin, toast, notificar })
+} = useDesignacionPartido({ carga, toast, notificar })
 
 const {
   mostrarModalPublicar, publicando, fechasSeleccionadas, toggleFechaSeleccionada,

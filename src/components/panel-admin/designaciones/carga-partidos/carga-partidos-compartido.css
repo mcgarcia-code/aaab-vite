@@ -150,7 +150,7 @@
   color: #fff;
 }
 
-/* Cancha sin asignar: chip clickeable que abre el selector de cancha */
+/* Cancha sin asignar: aviso (se asigna con el lápiz de editar) */
 :is(.carga-partidos, .modal-carga-partidos) .badge-sin-cancha {
   display: inline-flex;
   align-items: center;
@@ -163,11 +163,23 @@
   color: var(--o-ambar-texto, #854d0e);
   font-size: 0.7rem;
   font-weight: 700;
+}
+
+/* Lápiz para editar cancha, fecha, horario, categoría y equipos */
+:is(.carga-partidos, .modal-carga-partidos) .btn-editar-partido {
+  border: 1px solid var(--o-borde, #ced4da);
+  border-radius: 4px;
+  background: var(--o-tarjeta, #fff);
+  color: var(--o-texto-medio, #495057);
+  padding: 3px 6px;
+  display: inline-flex;
+  align-items: center;
   cursor: pointer;
 }
 
-:is(.carga-partidos, .modal-carga-partidos) .badge-sin-cancha:hover {
-  background-color: var(--o-ambar-fondo, #fef08a);
+:is(.carga-partidos, .modal-carga-partidos) .btn-editar-partido:hover {
+  background: var(--o-superficie, #f8f9fa);
+  color: var(--o-texto, #212529);
 }
 
 /* Ícono para borrar un partido sin designar */

@@ -40,6 +40,16 @@
               :title="textoAvisos(avisosMap, p)"
               @click="emit('avisos', p)"
             ></div>
+            <button
+              v-if="puedeEditar"
+              type="button"
+              class="btn-editar-partido flex-shrink-0"
+              title="Editar cancha, fecha, horario, categoría y equipos"
+              aria-label="Editar partido"
+              @click="emit('editar', p)"
+            >
+              <i class="bi bi-pencil texto-14px"></i>
+            </button>
             <i
               v-if="estadoDesignacion(p) === 'a_designar'"
               class="bi bi-x-circle text-danger borrar-partido flex-shrink-0"
@@ -51,28 +61,14 @@
           <!-- Horario -->
           <div class="d-flex align-items-center gap-2 mb-2">
             <i class="bi bi-clock text-danger texto-18px"></i>
-            <button
-              v-if="esAdmin"
-              @click="emit('fecha-horario', p)"
-              class="btn btn-sm btn-outline-secondary py-0 px-2 d-flex align-items-center gap-1"
-              title="Editar fecha y horario (admin)"
-            >
-              <span class="fw-bold">{{ p.horario || '—' }}</span>
-              <i class="bi bi-pencil texto-14px"></i>
-            </button>
-            <span v-else class="fw-bold">{{ p.horario || '—' }}</span>
+            <span class="fw-bold">{{ p.horario || '—' }}</span>
           </div>
 
-          <!-- Cancha sin asignar (tocar para elegir) -->
-          <button
-            v-if="!p.cancha"
-            @click="emit('cancha', p)"
-            class="badge-sin-cancha w-100 text-start mb-2"
-            title="Asignar cancha a este partido"
-          >
+          <!-- Cancha sin asignar (se asigna con el lápiz) -->
+          <span v-if="!p.cancha" class="badge-sin-cancha w-100 mb-2">
             <i class="bi bi-geo-alt texto-14px" style="vertical-align: middle;"></i>
-            SIN CANCHA — Tocá para asignar
-          </button>
+            SIN CANCHA — Asignala con el lápiz
+          </span>
 
           <!-- Equipos -->
           <div class="bg-light rounded p-2 mb-2">
@@ -213,13 +209,13 @@ import {
 defineProps({
   canchas: { type: Array, default: () => [] },
   fechaSeleccionada: { type: String, default: '' },
-  esAdmin: { type: Boolean, default: false },
+  puedeEditar: { type: Boolean, default: false },
   partidoResaltado: { type: [String, Number], default: '' },
   avisosMap: { type: Object, default: () => ({}) }
 })
 
 // Acciones sobre un partido: las resuelve CargaPartidos (abren modales o guardan)
-const emit = defineEmits(['cancha', 'fecha-horario', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar'])
+const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar'])
 </script>
 
 <style scoped>
