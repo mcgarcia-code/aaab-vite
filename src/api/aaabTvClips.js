@@ -1,14 +1,14 @@
 import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
-import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
 // colecciones oficiales y publicación. (Los montajes quedaron en pausa hasta definir cómo se quieren.)
 //
 // Igual que los eventos (api/aaabTvEventos.js), dos formas con las mismas funciones:
-// - Con servidor (VITE_AAAB_TV_SERVIDOR=true): los datos van al backend del hosting
-//   (entity 'aaab_tv') y el video se sube a la VPS, que corta los clips y los sirve.
+// - Con servidor (VITE_AAAB_TV_SERVIDOR=true): todo va al servicio Go de la VPS (repo Backend-Go,
+//   VITE_GO_BASE_URL): los datos (entity 'aaab_tv') y el video, que la VPS corta y sirve.
 // - Sin servidor (maqueta): todo queda en este navegador.
 //
 // Canales: el canal público (idGrupo null) y uno por cada grupo de la asociación (idGrupo = id del grupo).
@@ -139,7 +139,7 @@ const subirVideo = async (archivo, alProgresar, control = {}) => {
     entity: ENTIDAD,
     action: 'iniciarSubida',
     payload: { nombre: archivo.name, tamanio: archivo.size, tipo: archivo.type, huella: huellaDe(archivo) }
-  })
+  }, DESTINO_AAAB_TV)
 
   const permiso = await pedirPermiso()
   if (!permiso?.ok) return permiso
@@ -210,8 +210,8 @@ const subirVideos = async (archivos, alProgresar, control = {}) => {
 }
 
 // ─── Con servidor ─────────────────────────────────────────────
-const pedir = (action, payload = {}) => api.get({ entity: ENTIDAD, action, payload })
-const enviar = (action, payload = {}) => api.post({ entity: ENTIDAD, action, payload })
+const pedir = (action, payload = {}) => api.get({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
+const enviar = (action, payload = {}) => api.post({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
 const idsDe = (arbitros) => (arbitros || []).map(a => a.id)
 
 const conServidor = {

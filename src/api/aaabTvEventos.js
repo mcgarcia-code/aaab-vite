@@ -5,7 +5,7 @@ import { api, listaDe } from '@/api/api'
 // (ej. marcar en vivo hoy desde el celular y mañana cargar el video en la computadora).
 //
 // Dos formas con las mismas funciones; la pantalla no sabe cuál usa:
-// - Con servidor (VITE_AAAB_TV_SERVIDOR=true en .env): backend aaab_tv.php. Los eventos son del
+// - Con servidor (VITE_AAAB_TV_SERVIDOR=true en .env): servicio Go (VITE_GO_BASE_URL). Los eventos son del
 //   usuario logueado y se ven desde cualquier dispositivo.
 // - Sin servidor (maqueta): se guardan en este navegador.
 //
@@ -25,6 +25,10 @@ import { api, listaDe } from '@/api/api'
 
 export const AAAB_TV_CON_SERVIDOR = import.meta.env.VITE_AAAB_TV_SERVIDOR === 'true'
 
+// Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
+// token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido
+export const DESTINO_AAAB_TV = { baseUrl: import.meta.env.VITE_GO_BASE_URL }
+
 const ENTIDAD = 'aaab_tv'
 
 // Resumen para la lista (sin los tags, que pueden ser muchos)
@@ -41,12 +45,12 @@ export const resumirEvento = (ev) => ({
 // ─── Con servidor ─────────────────────────────────────────────
 const conServidor = {
   listar: async () => {
-    const res = await api.get({ entity: ENTIDAD, action: 'listarEventos' })
+    const res = await api.get({ entity: ENTIDAD, action: 'listarEventos' }, DESTINO_AAAB_TV)
     return res?.ok ? { ok: true, payload: listaDe(res) } : res
   },
-  obtener: (id) => api.get({ entity: ENTIDAD, action: 'obtenerEvento', payload: { id } }),
-  guardar: (evento) => api.post({ entity: ENTIDAD, action: 'guardarEvento', payload: { evento } }),
-  borrar: (id) => api.post({ entity: ENTIDAD, action: 'borrarEvento', payload: { id } })
+  obtener: (id) => api.get({ entity: ENTIDAD, action: 'obtenerEvento', payload: { id } }, DESTINO_AAAB_TV),
+  guardar: (evento) => api.post({ entity: ENTIDAD, action: 'guardarEvento', payload: { evento } }, DESTINO_AAAB_TV),
+  borrar: (id) => api.post({ entity: ENTIDAD, action: 'borrarEvento', payload: { id } }, DESTINO_AAAB_TV)
 }
 
 // ─── Sin servidor (este navegador) ────────────────────────────
