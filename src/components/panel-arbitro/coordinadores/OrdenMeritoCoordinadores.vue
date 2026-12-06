@@ -72,14 +72,32 @@
               </div>
             </div>
 
-            <div class="alert alert-light border small py-2 px-3 mb-3 d-flex gap-2">
-              <i class="bi bi-info-circle text-muted"></i>
-              <span>{{ textoAviso }}</span>
-            </div>
+            <section class="explicacion border rounded-3 p-3 mb-3 small" aria-labelledby="titulo-explicacion">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <h2 id="titulo-explicacion" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                  <i class="bi bi-info-circle text-danger"></i>Cómo está ordenado
+                </h2>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold" :aria-expanded="mostrarExplicacion" @click="mostrarExplicacion = !mostrarExplicacion">
+                  {{ mostrarExplicacion ? 'Ocultar' : 'Ver' }}
+                </button>
+              </div>
 
-            <div v-if="tramosLeyenda.length" class="d-flex flex-wrap gap-1 mb-3">
-              <span v-for="t in tramosLeyenda" :key="t.texto" class="badge rounded-pill border" :class="t.clase">{{ t.texto }}</span>
-            </div>
+              <div v-if="mostrarExplicacion" class="d-flex flex-column gap-2 mt-2">
+                <p class="mb-0">{{ explicacion.intro }}</p>
+                <ol class="mb-0 ps-3 d-flex flex-column gap-1">
+                  <li v-for="c in explicacion.criterios" :key="c.texto">
+                    <span v-if="c.clase" class="badge rounded-pill border me-1" :class="c.clase">{{ c.etiqueta }}</span>{{ c.texto }}
+                  </li>
+                </ol>
+                <p v-if="explicacion.desempate" class="mb-0"><strong>Desempate:</strong> {{ explicacion.desempate }}</p>
+                <ul class="mb-0 ps-3 text-muted d-flex flex-column gap-1">
+                  <li v-if="esAutomatico(pestana)">Podés ajustar el orden con las flechas y guardarlo.</li>
+                  <li v-else class="text-body"><strong>Este orden está ajustado a mano.</strong> Si cambian los datos, no se mueve. Con «Orden automático» volvés al cálculo.</li>
+                  <li>En «Parejas», cada pareja ocupa un puesto y se mueve junta. En el orden automático va según el integrante que queda más abajo.</li>
+                  <li>Las marcas de licencia y suspensión son avisos: no cambian el orden.</li>
+                </ul>
+              </div>
+            </section>
 
             <EstadoCargando v-if="cargando" texto="Cargando árbitros" />
 
@@ -111,6 +129,7 @@
                           <span class="badge rounded-pill border" :class="TRAMOS_DISPONIBILIDAD[tramoDisponibilidad(porId[id])].clase">{{ TRAMOS_DISPONIBILIDAD[tramoDisponibilidad(porId[id])].texto }}</span>
                           <span>Sáb <span class="badge rounded-pill border" :class="claseDia(porId[id].sabado)">{{ textoDia(porId[id].sabado) }}</span></span>
                           <span>Dom <span class="badge rounded-pill border" :class="claseDia(porId[id].domingo)">{{ textoDia(porId[id].domingo) }}</span></span>
+                          <span>· {{ Math.round(horasDisponibles(porId[id])) }} h disp.</span>
                         </template>
                         <template v-else-if="pestana === 'notas'">
                           <span class="badge rounded-pill border" :class="TRAMOS_NOTAS[tramoNotas(porId[id])].clase">{{ TRAMOS_NOTAS[tramoNotas(porId[id])].texto }}</span>
@@ -152,7 +171,9 @@
                       <template v-if="pestana === 'disponibilidad'">
                         <th class="text-uppercase text-muted text-center">Sábado</th>
                         <th class="text-uppercase text-muted text-center">Domingo</th>
-                        <th class="text-uppercase text-muted text-center">Horas</th>
+                        <th class="text-uppercase text-muted text-center" title="Horas disponibles entre sábado y domingo. Un día FT cuenta como 14 h; un horario, la diferencia entre desde y hasta. Desempata dentro de cada tramo.">
+                          Horas disp. (sáb + dom) <i class="bi bi-question-circle"></i>
+                        </th>
                       </template>
                       <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted text-center" title="Puesto del árbitro en la pestaña Nivel. Desempata cuando dos árbitros quedan iguales.">
                         Puesto nivel <i class="bi bi-question-circle"></i>
@@ -267,24 +288,50 @@ const nombreGrupo = (g) => [g.nombre, g.subgrupo].filter(Boolean).join(' · ')
 const nombreUnidad = (u) => u.map(id => nombreArbitro(porId.value[id])).join(' y ')
 const esMovida = (u) => u.some(id => movidos.value.includes(id))
 
-const tramosLeyenda = computed(() => {
-  if (pestana.value === 'notas') return TRAMOS_NOTAS
-  if (pestana.value === 'disponibilidad') return TRAMOS_DISPONIBILIDAD.filter((t, i) => i !== 2)
-  return []
-})
+const mostrarExplicacion = ref(true)
 
-const textoAviso = computed(() => {
-  const parejasTexto = vista.value === 'parejas' ? ' Cada pareja ocupa un puesto y se mueve junta.' : ''
-  const bases = {
-    nivel: 'Ordenado por el promedio del puntaje final de las observaciones aprobadas del año elegido. Este orden desempata Notas y Disponibilidad.',
-    notas: 'Ordenado por la asamblea elegida y su recuperatorio: en cada examen vale el recuperatorio si lo aprobó ahí.',
-    disponibilidad: 'Ordenado por la disponibilidad que cargó cada árbitro.'
+// Explicación de cada pestaña: criterios en orden (con el color del tramo) y desempate
+const DESCRIPCION_TRAMOS = {
+  notas: [
+    'Aprobó el teórico y el físico.',
+    'Aprobó solo el teórico.',
+    'Aprobó solo el físico.',
+    'Desaprobó los dos.',
+    'No tiene nota cargada o estuvo ausente.'
+  ],
+  disponibilidad: [
+    'Full time (FT) el sábado y el domingo.',
+    'FT un día y un horario el otro.',
+    'FT un solo día.',
+    'Un horario el sábado y otro el domingo.',
+    'Un horario un solo día.',
+    'No cargó disponibilidad para el fin de semana.'
+  ]
+}
+
+const explicacion = computed(() => {
+  if (pestana.value === 'nivel') {
+    return {
+      intro: `Se usa el puntaje final de las observaciones aprobadas de ${anioObservaciones.value} (las pendientes, rechazadas y anuladas no cuentan). Cada observación cuenta para los dos árbitros del partido.`,
+      criterios: [
+        { texto: 'Primero los que tienen observaciones ese año, del mayor promedio al menor.' },
+        { texto: 'Al final, los que no tienen observaciones aprobadas ese año.' }
+      ],
+      desempate: 'a igual promedio, va primero el que tiene más observaciones; si también empatan, por apellido. Este orden se usa además para desempatar Notas y Disponibilidad (columna «Puesto nivel»).'
+    }
   }
-  const base = bases[pestana.value]
-  const ajuste = esAutomatico(pestana.value)
-    ? ' Podés ajustarlo con las flechas y guardarlo.'
-    : ' Lo ajustaste a mano: si cambian los datos tu orden no se toca. Con «Orden automático» volvés al cálculo.'
-  return base + ajuste + parejasTexto
+  if (pestana.value === 'notas') {
+    return {
+      intro: 'Se usa la asamblea elegida y su recuperatorio. En cada examen (teórico y físico) vale el recuperatorio si lo aprobó ahí.',
+      criterios: TRAMOS_NOTAS.map((t, i) => ({ etiqueta: t.texto, clase: t.clase, texto: DESCRIPCION_TRAMOS.notas[i] })),
+      desempate: 'dentro de cada tramo, mayor nota del teórico, después mayor nivel del físico y después el puesto en Nivel.'
+    }
+  }
+  return {
+    intro: 'Se usa la disponibilidad que cargó cada árbitro para el sábado y el domingo.',
+    criterios: TRAMOS_DISPONIBILIDAD.map((t, i) => ({ etiqueta: t.texto, clase: t.clase, texto: DESCRIPCION_TRAMOS.disponibilidad[i] })),
+    desempate: 'dentro de cada tramo, más horas disponibles en el fin de semana (un día FT cuenta como 14 h) y después el puesto en Nivel.'
+  }
 })
 
 const textoGuardado = computed(() => {
@@ -359,6 +406,11 @@ onMounted(() => cargar())
 
 <style scoped>
 .min-w-0 { min-width: 0; }
+
+.explicacion {
+  background: var(--t-superficie, #f8fafc);
+  color: var(--t-texto, #0f172a);
+}
 .texto-075 { font-size: 0.75rem; }
 .texto-08 { font-size: 0.8rem; }
 
