@@ -190,7 +190,7 @@ const routes = [
       { path: 'designaciones/disponibilidad-licencias', name: 'DisponibilidadLicencias', component: () => import('@/components/panel-admin/designaciones/DisponibilidadLicencias.vue'), meta: { modulo: 'designaciones' } },
       { path: 'designaciones/partidos', name: 'CargaPartidos', component: () => import('@/components/panel-admin/designaciones/CargaPartidos.vue'), meta: { modulo: 'designaciones' } },
       { path: 'designaciones/designaciones-rechazadas', name: 'DesignacionesRechazadas', component: () => import('@/components/panel-admin/designaciones/DesignacionesRechazadas.vue'), meta: { modulo: 'designaciones' }, },
-      { path: 'designaciones/parejas-arbitrales', name: 'ParejasArbitrales', component: () => import('@/components/panel-admin/designaciones/ParejasArbitrales.vue'), meta: { modulo: ['designaciones', 'secretaria'] } },
+      { path: 'designaciones/orden-merito', name: 'OrdenMeritoAdmin', component: () => import('@/components/panel-admin/designaciones/OrdenMeritoAdmin.vue'), meta: { modulo: ['designaciones', 'secretaria'], rolesAdmin: ['coordinador general'] } },
 
       // --- TRIBUNAL ---
 
@@ -301,11 +301,12 @@ router.beforeEach(async (to, from, next) => {
       return esAutoridad ? next('/panel-admin') : next('/panel-arbitro')
     }
 
-    const moduloRequerido = [...to.matched].reverse().find(record => record.meta.modulo)?.meta.modulo
+    const registroModulo = [...to.matched].reverse().find(record => record.meta.modulo)
+    const moduloRequerido = registroModulo?.meta.modulo
     if (moduloRequerido) {
-      const { cargarPermisos, tienePermiso } = usePermisos()
+      const { cargarPermisos, tieneAcceso } = usePermisos()
       await cargarPermisos()
-      if (!tienePermiso(moduloRequerido)) return next('/panel-admin')
+      if (!tieneAcceso(moduloRequerido, registroModulo.meta.rolesAdmin)) return next('/panel-admin')
     }
 
     next()

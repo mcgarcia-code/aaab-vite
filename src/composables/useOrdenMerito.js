@@ -148,7 +148,8 @@ export const textoUltimaObservacion = (r) => (r.ultima ? `${numeroCorto(r.ultima
 /* ====================================================
    COMPOSABLE
    ==================================================== */
-export function useOrdenMerito({ toast }) {
+// modo: 'coordinador' (sus grupos, editable) o 'admin' (todos los grupos, solo lectura)
+export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const cargando = ref(false)
   const guardando = ref(false)
   const grupos = ref([])
@@ -293,7 +294,7 @@ export function useOrdenMerito({ toast }) {
     try {
       const resultado = await api.get({
         entity: 'orden_merito',
-        action: 'obtenerOrdenMerito',
+        action: modo === 'admin' ? 'obtenerOrdenMeritoAdmin' : 'obtenerOrdenMerito',
         payload: { idGrupo: idGrupo.value, idAsamblea: idAsamblea.value }
       })
       if (!resultado.ok) throw new Error(resultado.message || 'Error del servidor')

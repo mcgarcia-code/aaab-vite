@@ -51,11 +51,16 @@ const tienePermiso = (modulo) => {
   return modulos.value.includes(modulo)
 }
 
+// Como tienePermiso, pero también pasa si el rol del usuario está en rolesAdmin (ej. 'coordinador general')
+const tieneAcceso = (modulo, rolesAdmin = []) =>
+  tienePermiso(modulo) || (Array.isArray(rolesAdmin) && rolesAdmin.includes(rol.value))
+
 export function usePermisos() {
   return {
     modulos: readonly(modulos),
     rol: readonly(rol),
     cargarPermisos,
-    tienePermiso
+    tienePermiso,
+    tieneAcceso
   }
 }

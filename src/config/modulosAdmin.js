@@ -69,7 +69,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'designaciones', to: '/panel-admin/designaciones/disponibilidad-licencias', title: 'Disponibilidad y licencias', icon: 'bi bi-calendar-date-fill', desc: 'Quién puede dirigir cada fecha' },
       { modulo: 'designaciones', to: '/panel-admin/designaciones/partidos', title: 'Partidos', icon: 'bi bi-clipboard2-data-fill', desc: 'Cargá y asigná partidos' },
       { modulo: 'designaciones', to: '/panel-admin/designaciones/designaciones-rechazadas', title: 'Designaciones rechazadas', icon: 'bi bi-x-octagon', desc: 'Rechazos de los árbitros', pendiente: 'rechazos' },
-      { modulo: ['designaciones', 'secretaria'], to: '/panel-admin/designaciones/parejas-arbitrales', title: 'Parejas arbitrales', icon: 'bi bi-people-fill', desc: 'Parejas que arman los coordinadores' }
+      { modulo: ['designaciones', 'secretaria'], rolesAdmin: ['coordinador general'], to: '/panel-admin/designaciones/orden-merito', title: 'Orden de mérito', icon: 'bi bi-award-fill', desc: 'Por grupo: nivel, notas, disponibilidad y parejas' }
     ]
   },
   {

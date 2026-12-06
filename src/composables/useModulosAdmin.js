@@ -26,7 +26,7 @@ const contadores = ref({})
 const cargandoPendientes = ref(false)
 
 export function useModulosAdmin() {
-  const { cargarPermisos, tienePermiso, modulos, rol } = usePermisos()
+  const { cargarPermisos, tienePermiso, tieneAcceso, modulos, rol } = usePermisos()
 
   const contadorDe = (item) => (item.pendiente ? Number(contadores.value[item.pendiente]) || 0 : 0)
 
@@ -38,7 +38,7 @@ export function useModulosAdmin() {
       .map(cat => ({
         ...cat,
         items: cat.items
-          .filter(item => tienePermiso(item.modulo))
+          .filter(item => tieneAcceso(item.modulo, item.rolesAdmin))
           .map(item => ({ ...item, badge: contadorDe(item) || null }))
       }))
       .filter(cat => cat.items.length > 0)
