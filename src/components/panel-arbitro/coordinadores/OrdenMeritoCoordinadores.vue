@@ -10,7 +10,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
             <BotonHerramienta
-              v-if="pestana !== 'nivel' && !esAutomatico(pestana)"
+              v-if="!esAutomatico(pestana)"
               tipo="enlace"
               texto="Orden automático"
               icono="bi-arrow-repeat"
@@ -42,6 +42,12 @@
                 <label for="merito-grupo" class="form-label small fw-bold text-muted mb-1">Grupo</label>
                 <select id="merito-grupo" class="form-select form-select-sm shadow-none" :value="idGrupo" :disabled="cargando" @change="cambiarFiltro('grupo', Number($event.target.value), $event)">
                   <option v-for="g in grupos" :key="g.id" :value="g.id">{{ nombreGrupo(g) }}</option>
+                </select>
+              </div>
+              <div v-if="pestana === 'nivel'" class="col-12 col-md-3">
+                <label for="merito-anio" class="form-label small fw-bold text-muted mb-1">Observaciones de</label>
+                <select id="merito-anio" v-model="anioObservaciones" class="form-select form-select-sm shadow-none">
+                  <option v-for="anio in aniosObservaciones" :key="anio" :value="anio">{{ anio }}</option>
                 </select>
               </div>
               <div v-if="pestana === 'notas'" class="col-12 col-md-5">
@@ -106,10 +112,15 @@
                           <span>Sáb <span class="badge rounded-pill border" :class="claseDia(porId[id].sabado)">{{ textoDia(porId[id].sabado) }}</span></span>
                           <span>Dom <span class="badge rounded-pill border" :class="claseDia(porId[id].domingo)">{{ textoDia(porId[id].domingo) }}</span></span>
                         </template>
-                        <template v-else>
-                          <span v-if="pestana === 'notas'" class="badge rounded-pill border" :class="TRAMOS_NOTAS[tramoNotas(porId[id])].clase">{{ TRAMOS_NOTAS[tramoNotas(porId[id])].texto }}</span>
+                        <template v-else-if="pestana === 'notas'">
+                          <span class="badge rounded-pill border" :class="TRAMOS_NOTAS[tramoNotas(porId[id])].clase">{{ TRAMOS_NOTAS[tramoNotas(porId[id])].texto }}</span>
                           <span>T {{ textoExamen(porId[id].teorico) }}</span>
                           <span>F {{ textoExamen(porId[id].fisico) }}</span>
+                        </template>
+                        <template v-else>
+                          <span class="fw-bold text-body">Promedio {{ textoPromedio(resumenDe(porId[id])) }}</span>
+                          <span v-if="resumenDe(porId[id]).cantidad">· {{ resumenDe(porId[id]).cantidad }} {{ resumenDe(porId[id]).cantidad === 1 ? 'observación' : 'observaciones' }}</span>
+                          <span v-if="resumenDe(porId[id]).ultima">· Última {{ textoUltimaObservacion(resumenDe(porId[id])) }}</span>
                         </template>
                       </div>
                     </div>
@@ -128,17 +139,24 @@
                     <tr>
                       <th class="text-uppercase text-muted text-center" style="width: 56px;">#</th>
                       <th class="text-uppercase text-muted">Árbitro</th>
-                      <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted">Tramo</th>
-                      <template v-if="pestana !== 'disponibilidad'">
+                      <template v-if="pestana === 'nivel'">
+                        <th class="text-uppercase text-muted text-center">Promedio</th>
+                        <th class="text-uppercase text-muted text-center">Observaciones</th>
+                        <th class="text-uppercase text-muted">Última</th>
+                      </template>
+                      <th v-else class="text-uppercase text-muted">Tramo</th>
+                      <template v-if="pestana === 'notas'">
                         <th class="text-uppercase text-muted">Teórico</th>
                         <th class="text-uppercase text-muted">Físico</th>
                       </template>
-                      <template v-if="pestana !== 'notas'">
+                      <template v-if="pestana === 'disponibilidad'">
                         <th class="text-uppercase text-muted text-center">Sábado</th>
                         <th class="text-uppercase text-muted text-center">Domingo</th>
+                        <th class="text-uppercase text-muted text-center">Horas</th>
                       </template>
-                      <th v-if="pestana === 'disponibilidad'" class="text-uppercase text-muted text-center">Horas</th>
-                      <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted text-center">Puesto nivel</th>
+                      <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted text-center" title="Puesto del árbitro en la pestaña Nivel. Desempata cuando dos árbitros quedan iguales.">
+                        Puesto nivel <i class="bi bi-question-circle"></i>
+                      </th>
                       <th class="text-uppercase text-muted text-center" style="width: 90px;">Mover</th>
                     </tr>
                   </thead>
@@ -161,11 +179,16 @@
                         </td>
                         <td v-if="pestana === 'notas'"><span class="badge rounded-pill border" :class="TRAMOS_NOTAS[tramoNotas(porId[id])].clase">{{ TRAMOS_NOTAS[tramoNotas(porId[id])].texto }}</span></td>
                         <td v-if="pestana === 'disponibilidad'"><span class="badge rounded-pill border" :class="TRAMOS_DISPONIBILIDAD[tramoDisponibilidad(porId[id])].clase">{{ TRAMOS_DISPONIBILIDAD[tramoDisponibilidad(porId[id])].texto }}</span></td>
-                        <template v-if="pestana !== 'disponibilidad'">
+                        <template v-if="pestana === 'nivel'">
+                          <td class="text-center fw-bold">{{ textoPromedio(resumenDe(porId[id])) }}</td>
+                          <td class="text-center">{{ resumenDe(porId[id]).cantidad }}</td>
+                          <td>{{ textoUltimaObservacion(resumenDe(porId[id])) }}</td>
+                        </template>
+                        <template v-if="pestana === 'notas'">
                           <td>{{ textoExamen(porId[id].teorico) }}</td>
                           <td>{{ textoExamen(porId[id].fisico) }}</td>
                         </template>
-                        <template v-if="pestana !== 'notas'">
+                        <template v-if="pestana === 'disponibilidad'">
                           <td class="text-center"><span class="badge rounded-pill border" :class="claseDia(porId[id].sabado)">{{ textoDia(porId[id].sabado) }}</span></td>
                           <td class="text-center"><span class="badge rounded-pill border" :class="claseDia(porId[id].domingo)">{{ textoDia(porId[id].domingo) }}</span></td>
                         </template>
@@ -217,7 +240,7 @@ import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumn
 import {
   useOrdenMerito, PESTANAS_MERITO, TRAMOS_NOTAS, TRAMOS_DISPONIBILIDAD,
   tramoNotas, tramoDisponibilidad, horasDisponibles, textoExamen, textoDia, claseDia,
-  textoLicencia, textoSuspension, nombreArbitro
+  textoLicencia, textoSuspension, nombreArbitro, textoPromedio, textoUltimaObservacion
 } from '@/composables/useOrdenMerito'
 
 useHead({
@@ -232,6 +255,7 @@ const router = useRouter()
 const {
   cargando, guardando, grupos, idGrupo, asambleas, idAsamblea, parejas,
   pestana, vista, infoGuardado, movidos,
+  anioObservaciones, aniosObservaciones, resumenDe,
   porId, delGrupo, unidades, puestoNivel,
   esAutomatico, hayCambios, hayCambiosSinGuardar,
   cargar, guardar, mover, volverAutomatico
@@ -251,20 +275,22 @@ const tramosLeyenda = computed(() => {
 
 const textoAviso = computed(() => {
   const parejasTexto = vista.value === 'parejas' ? ' Cada pareja ocupa un puesto y se mueve junta.' : ''
-  if (pestana.value === 'nivel') return 'Ordená a mano con las flechas y guardá. Este orden también desempata Notas y Disponibilidad.' + parejasTexto
-  const base = pestana.value === 'notas'
-    ? 'Ordenado por la asamblea elegida y su recuperatorio: en cada examen vale el recuperatorio si lo aprobó ahí.'
-    : 'Ordenado por la disponibilidad que cargó cada árbitro.'
+  const bases = {
+    nivel: 'Ordenado por el promedio del puntaje final de las observaciones aprobadas del año elegido. Este orden desempata Notas y Disponibilidad.',
+    notas: 'Ordenado por la asamblea elegida y su recuperatorio: en cada examen vale el recuperatorio si lo aprobó ahí.',
+    disponibilidad: 'Ordenado por la disponibilidad que cargó cada árbitro.'
+  }
+  const base = bases[pestana.value]
   const ajuste = esAutomatico(pestana.value)
     ? ' Podés ajustarlo con las flechas y guardarlo.'
-    : ' Lo ajustaste a mano: si cambian las notas o los horarios tu orden no se toca. Con «Orden automático» volvés al cálculo.'
+    : ' Lo ajustaste a mano: si cambian los datos tu orden no se toca. Con «Orden automático» volvés al cálculo.'
   return base + ajuste + parejasTexto
 })
 
 const textoGuardado = computed(() => {
   if (hayCambios(pestana.value)) return 'Cambios sin guardar'
   const info = infoGuardado.value[pestana.value]
-  if (!info) return pestana.value === 'nivel' ? 'Todavía no se guardó: está por apellido.' : 'Orden automático.'
+  if (!info) return 'Orden automático.'
   return `Guardado el ${fechaHoraArg(info.fecha)} por ${info.por || '—'}`
 })
 
@@ -305,7 +331,7 @@ onBeforeRouteLeave((to) => {
 const exportarExcel = async () => {
   const etiqueta = PESTANAS_MERITO.find(p => p.clave === pestana.value)?.etiqueta || ''
   const { libro, hoja } = await crearPlanillaExcel(`Orden ${etiqueta}`)
-  hoja.addRow(['Puesto', 'Árbitro', 'Grupo', 'Pareja', 'Tramo', 'Teórico', 'Físico', 'Sábado', 'Domingo', 'Licencia', 'Suspensión'])
+  hoja.addRow(['Puesto', 'Árbitro', 'Grupo', 'Pareja', 'Tramo', `Promedio obs. ${anioObservaciones.value}`, 'Observaciones', 'Teórico', 'Físico', 'Sábado', 'Domingo', 'Licencia', 'Suspensión'])
   pintarCabeceraExcel(hoja, 30)
   unidades.value.forEach((u, i) => {
     u.forEach(id => {
@@ -316,13 +342,14 @@ const exportarExcel = async () => {
         : pestana.value === 'disponibilidad' ? TRAMOS_DISPONIBILIDAD[tramoDisponibilidad(a)].texto : ''
       const fila = hoja.addRow([
         i + 1, nombreArbitro(a), a.grupo || '', otro ? nombreArbitro(porId.value[otro]) : '', tramo,
+        textoPromedio(resumenDe(a)), resumenDe(a).cantidad,
         textoExamen(a.teorico), textoExamen(a.fisico), textoDia(a.sabado), textoDia(a.domingo),
         textoLicencia(a.licencia), textoSuspension(a.suspension)
       ])
       fila.eachCell({ includeEmpty: true }, (celda, columna) => pintarCeldaExcel(celda, '', { izquierda: columna > 1 }))
     })
   })
-  anchosColumnasExcel(hoja, [8, 30, 18, 30, 20, 28, 28, 14, 14, 30, 30])
+  anchosColumnasExcel(hoja, [8, 30, 18, 30, 20, 16, 14, 28, 28, 14, 14, 30, 30])
   const grupo = grupos.value.find(g => g.id === idGrupo.value)
   await descargarLibroExcel(libro, `Orden_merito_${etiqueta}_${grupo ? nombreGrupo(grupo).replace(/\W+/g, '_') : 'grupo'}.xlsx`)
 }

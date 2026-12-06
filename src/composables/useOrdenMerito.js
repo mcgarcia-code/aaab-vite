@@ -128,6 +128,24 @@ export const textoSuspension = (s) => {
 export const nombreArbitro = (a) => (a ? `${a.apellido}, ${a.nombre}` : '')
 
 /* ====================================================
+   NIVEL: observaciones aprobadas del año elegido
+   ==================================================== */
+export const anioActual = () => String(new Date().getFullYear())
+
+// { cantidad, promedio, ultima: { fecha, puntaje } } con las observaciones de ese año
+export const resumenObservaciones = (a, anio) => {
+  const lista = (a?.observaciones || []).filter(o => !anio || String(o.fecha || '').startsWith(anio))
+  if (!lista.length) return { cantidad: 0, promedio: null, ultima: null }
+  const total = lista.reduce((suma, o) => suma + Number(o.puntaje || 0), 0)
+  return { cantidad: lista.length, promedio: total / lista.length, ultima: lista[lista.length - 1] }
+}
+
+const numeroCorto = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 }))
+
+export const textoPromedio = (r) => (r.cantidad ? numeroCorto(r.promedio) : 'Sin observaciones')
+export const textoUltimaObservacion = (r) => (r.ultima ? `${numeroCorto(r.ultima.puntaje)} · ${fechaArg(r.ultima.fecha)}` : '—')
+
+/* ====================================================
    COMPOSABLE
    ==================================================== */
 export function useOrdenMerito({ toast }) {
@@ -141,7 +159,8 @@ export function useOrdenMerito({ toast }) {
   const parejas = ref([])
   const pestana = ref('nivel')
   const vista = ref('individual')
-  // null = orden automático (notas y disponibilidad); array de ids = orden a mano
+  const anioObservaciones = ref(anioActual())
+  // null = orden automático; array de ids = orden a mano
   const ordenes = ref({ nivel: null, notas: null, disponibilidad: null })
   const guardados = ref({ nivel: null, notas: null, disponibilidad: null })
   const infoGuardado = ref({ nivel: null, notas: null, disponibilidad: null })
@@ -167,13 +186,33 @@ export function useOrdenMerito({ toast }) {
     return [...validos, ...faltan]
   }
 
-  const ordenNivel = computed(() => completarOrden(ordenes.value.nivel))
+  // Años con observaciones en el grupo (siempre incluye el actual), del más nuevo al más viejo
+  const aniosObservaciones = computed(() => {
+    const anios = new Set([anioActual()])
+    arbitros.value.forEach(a => (a.observaciones || []).forEach(o => {
+      const anio = String(o.fecha || '').slice(0, 4)
+      if (anio) anios.add(anio)
+    }))
+    return [...anios].sort().reverse()
+  })
+
+  const resumenDe = (a) => resumenObservaciones(a, anioObservaciones.value)
+
+  const ordenNivel = computed(() => ordenIndividual('nivel'))
   const puestoNivel = (id) => {
     const i = ordenNivel.value.indexOf(id)
     return i === -1 ? Number.MAX_SAFE_INTEGER : i
   }
 
   const COMPARAR = {
+    // Con observaciones primero, mayor promedio, más observaciones y por apellido
+    nivel: (a, b) => {
+      const ra = resumenDe(a), rb = resumenDe(b)
+      return (ra.cantidad ? 0 : 1) - (rb.cantidad ? 0 : 1) ||
+        (rb.promedio ?? 0) - (ra.promedio ?? 0) ||
+        rb.cantidad - ra.cantidad ||
+        nombreArbitro(a).localeCompare(nombreArbitro(b))
+    },
     notas: (a, b) => {
       const ta = resultadoExamen(a.teorico), tb = resultadoExamen(b.teorico)
       const fa = resultadoExamen(a.fisico), fb = resultadoExamen(b.fisico)
@@ -188,10 +227,10 @@ export function useOrdenMerito({ toast }) {
       puestoNivel(a.id) - puestoNivel(b.id)
   }
 
-  const esAutomatico = (tipo) => tipo !== 'nivel' && ordenes.value[tipo] === null
+  const esAutomatico = (tipo) => ordenes.value[tipo] === null
 
-  const ordenIndividual = (tipo) => {
-    if (tipo === 'nivel' || !esAutomatico(tipo)) return completarOrden(ordenes.value[tipo])
+  function ordenIndividual(tipo) {
+    if (!esAutomatico(tipo)) return completarOrden(ordenes.value[tipo])
     return [...delGrupo.value].sort(COMPARAR[tipo]).map(a => a.id)
   }
 
@@ -233,7 +272,6 @@ export function useOrdenMerito({ toast }) {
   }
 
   const volverAutomatico = () => {
-    if (pestana.value === 'nivel') return
     ordenes.value = { ...ordenes.value, [pestana.value]: null }
   }
 
@@ -304,6 +342,7 @@ export function useOrdenMerito({ toast }) {
   return {
     cargando, guardando, grupos, idGrupo, asambleas, idAsamblea, arbitros, parejas,
     pestana, vista, ordenes, infoGuardado, movidos,
+    anioObservaciones, aniosObservaciones, resumenDe,
     porId, delGrupo, unidades, puestoNivel, companero,
     esAutomatico, hayCambios, hayCambiosSinGuardar,
     cargar, guardar, mover, volverAutomatico
