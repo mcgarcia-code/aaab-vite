@@ -43,7 +43,9 @@ const cargarPermisos = async (forzar = false) => {
   return cargaEnCurso
 }
 
+// modulo: una clave o una lista de claves (alcanza con tener una)
 const tienePermiso = (modulo) => {
+  if (Array.isArray(modulo)) return modulo.length === 0 || modulo.some(m => tienePermiso(m))
   if (!modulo) return true
   if (rol.value === 'admin') return true
   return modulos.value.includes(modulo)

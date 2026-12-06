@@ -102,6 +102,7 @@ const routes = [
       { path: 'coordinadores/resumen-arbitros', name: 'CoordinadoresResumen', component: () => import('@/components/panel-arbitro/coordinadores/PlanillaGeneralCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/reuniones-mensuales', name: 'CoordinadoresReuniones', component: () => import('@/components/panel-arbitro/coordinadores/ReunionesMensualesCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/disponibilidad-horaria', name: 'CoordinadoresDisponibilidad', component: () => import('@/components/panel-arbitro/coordinadores/DisponibilidadHorariaCoordinadores.vue'), meta: { roles: [4] } },
+      { path: 'coordinadores/orden-merito', name: 'CoordinadoresOrdenMerito', component: () => import('@/components/panel-arbitro/coordinadores/OrdenMeritoCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/planilla-general-observaciones', name: 'CoordinadoresPlanillaGeneralObservaciones', component: () => import('@/components/panel-arbitro/coordinadores/PlanillaGeneralObservacionesCoordinadores.vue'), meta: { roles: [4] } },
       {path: 'coordinadores/informes-coordinadores', name: 'InformesCoordinadores', component: () => import('@/components/panel-arbitro/coordinadores/InformesCoordinadores.vue'), meta: { roles: [4] } },
 
@@ -189,6 +190,7 @@ const routes = [
       { path: 'designaciones/disponibilidad-licencias', name: 'DisponibilidadLicencias', component: () => import('@/components/panel-admin/designaciones/DisponibilidadLicencias.vue'), meta: { modulo: 'designaciones' } },
       { path: 'designaciones/partidos', name: 'CargaPartidos', component: () => import('@/components/panel-admin/designaciones/CargaPartidos.vue'), meta: { modulo: 'designaciones' } },
       { path: 'designaciones/designaciones-rechazadas', name: 'DesignacionesRechazadas', component: () => import('@/components/panel-admin/designaciones/DesignacionesRechazadas.vue'), meta: { modulo: 'designaciones' }, },
+      { path: 'designaciones/parejas-arbitrales', name: 'ParejasArbitrales', component: () => import('@/components/panel-admin/designaciones/ParejasArbitrales.vue'), meta: { modulo: ['designaciones', 'secretaria'] } },
 
       // --- TRIBUNAL ---
 
