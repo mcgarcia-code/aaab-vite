@@ -148,7 +148,7 @@ export const textoUltimaObservacion = (r) => (r.ultima ? `${numeroCorto(r.ultima
 /* ====================================================
    COMPOSABLE
    ==================================================== */
-// modo: 'coordinador' (sus grupos, editable) o 'admin' (todos los grupos, solo lectura)
+// modo: 'coordinador' (sus grupos) o 'admin' (todos los grupos). Los dos pueden editar
 export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const cargando = ref(false)
   const guardando = ref(false)

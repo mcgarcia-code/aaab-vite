@@ -12,7 +12,7 @@
           <div v-if="idGrupo" class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
             <BotonHerramienta
-              v-if="!esAdmin && !esAutomatico(pestana)"
+              v-if="!esAutomatico(pestana)"
               tipo="enlace"
               texto="Orden automático"
               icono="bi-arrow-repeat"
@@ -20,7 +20,6 @@
               @click="volverAutomatico"
             />
             <BotonHerramienta
-              v-if="!esAdmin"
               tipo="nuevo"
               texto="Guardar orden"
               icono="bi-floppy"
@@ -62,7 +61,7 @@
               v-if="esAdmin && !idGrupo"
               icono="bi-diagram-3"
               titulo="Elegí un grupo"
-              mensaje="Vas a ver el orden de mérito y las parejas que armó su coordinador."
+              mensaje="Vas a ver y poder ajustar el orden de mérito y las parejas del grupo."
             />
 
             <template v-else>
@@ -97,7 +96,7 @@
                     <i class="bi bi-people me-1"></i>Parejas
                   </button>
                 </div>
-                <button v-if="!esAdmin" type="button" class="btn btn-sm btn-outline-danger fw-bold text-nowrap" @click="mostrarModalParejas = true">
+                <button type="button" class="btn btn-sm btn-outline-danger fw-bold text-nowrap" @click="mostrarModalParejas = true">
                   <i class="bi bi-pencil me-1"></i>Editar parejas
                 </button>
               </div>
@@ -122,15 +121,9 @@
                 </ol>
                 <p v-if="explicacion.desempate" class="mb-0"><strong>Desempate:</strong> {{ explicacion.desempate }}</p>
                 <ul class="mb-0 ps-3 text-muted d-flex flex-column gap-1">
-                  <template v-if="esAdmin">
-                    <li v-if="esAutomatico(pestana)">Es el orden automático: el coordinador del grupo no lo ajustó a mano.</li>
-                    <li v-else class="text-body"><strong>El coordinador ajustó este orden a mano.</strong> Si cambian los datos, no se mueve.</li>
-                    <li>El orden y las parejas los arman los coordinadores; acá se ven en modo lectura.</li>
-                  </template>
-                  <template v-else>
-                    <li v-if="esAutomatico(pestana)">Podés ajustar el orden con las flechas y guardarlo.</li>
-                    <li v-else class="text-body"><strong>Este orden está ajustado a mano.</strong> Si cambian los datos, no se mueve. Con «Orden automático» volvés al cálculo.</li>
-                  </template>
+                  <li v-if="esAutomatico(pestana)">Podés ajustar el orden con las flechas y guardarlo.</li>
+                  <li v-else class="text-body"><strong>Este orden está ajustado a mano.</strong> Si cambian los datos, no se mueve. Con «Orden automático» volvés al cálculo.</li>
+                  <li v-if="esAdmin">Los cambios que guardes acá los ve también el coordinador del grupo.</li>
                   <li>En «Parejas», cada pareja ocupa un puesto y se mueve junta. En el orden automático va según el integrante que queda más abajo.</li>
                   <li>Las marcas de licencia y suspensión son avisos: no cambian el orden.</li>
                 </ul>
@@ -182,7 +175,7 @@
                       </div>
                     </div>
                   </div>
-                  <div v-if="!esAdmin" class="d-flex flex-column gap-1">
+                  <div class="d-flex flex-column gap-1">
                     <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === 0" :aria-label="'Subir a ' + nombreUnidad(u)" @click="mover(i, -1)"><i class="bi bi-chevron-up"></i></button>
                     <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === unidades.length - 1" :aria-label="'Bajar a ' + nombreUnidad(u)" @click="mover(i, 1)"><i class="bi bi-chevron-down"></i></button>
                   </div>
@@ -216,7 +209,7 @@
                       <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted text-center" title="Puesto del árbitro en la pestaña Nivel. Desempata cuando dos árbitros quedan iguales.">
                         Puesto nivel <i class="bi bi-question-circle"></i>
                       </th>
-                      <th v-if="!esAdmin" class="text-uppercase text-muted text-center" style="width: 90px;">Mover</th>
+                      <th class="text-uppercase text-muted text-center" style="width: 90px;">Mover</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -253,7 +246,7 @@
                         </template>
                         <td v-if="pestana === 'disponibilidad'" class="text-center">{{ Math.round(horasDisponibles(porId[id])) }} h</td>
                         <td v-if="pestana !== 'nivel'" class="text-center">{{ porId[id].externo ? '—' : puestoNivel(id) + 1 }}</td>
-                        <td v-if="!esAdmin && k === 0" :rowspan="u.length" class="text-center">
+                        <td v-if="k === 0" :rowspan="u.length" class="text-center">
                           <div class="d-inline-flex gap-1">
                             <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === 0" :aria-label="'Subir a ' + nombreUnidad(u)" @click="mover(i, -1)"><i class="bi bi-chevron-up"></i></button>
                             <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === unidades.length - 1" :aria-label="'Bajar a ' + nombreUnidad(u)" @click="mover(i, 1)"><i class="bi bi-chevron-down"></i></button>
@@ -276,7 +269,6 @@
     </div>
 
     <ModalParejas
-      v-if="!esAdmin"
       :show="mostrarModalParejas"
       :parejas="parejas"
       :arbitros-grupo="delGrupo"
@@ -307,7 +299,7 @@ import {
 
 // Orden de mérito compartido:
 //  - modo 'coordinador': sus grupos, ordena a mano, guarda y arma parejas
-//  - modo 'admin' (admin, designaciones y secretaría): primero elige el grupo, solo lectura
+//  - modo 'admin' (admin, designaciones, secretaría y coordinador general): primero elige el grupo; también ordena, guarda y arma parejas
 const props = defineProps({
   modo: { type: String, default: 'coordinador', validator: v => ['coordinador', 'admin'].includes(v) }
 })
@@ -337,11 +329,21 @@ const mostrarModalParejas = ref(false)
 const nombreGrupo = (g) => [g.nombre, g.subgrupo].filter(Boolean).join(' · ')
 const opcionesGrupos = computed(() => grupos.value.map(g => ({ valor: g.id, etiqueta: nombreGrupo(g) })))
 
-// Panel admin: al elegir el grupo se cargan sus árbitros
+// Panel admin: al elegir el grupo se cargan sus árbitros (si hay orden sin guardar, pregunta antes)
 const elegirGrupoAdmin = (valor) => {
-  if (Number(valor) === idGrupo.value) return
-  idGrupo.value = Number(valor)
-  cargar()
+  if (!valor || Number(valor) === idGrupo.value) return
+  const aplicar = () => {
+    idGrupo.value = Number(valor)
+    cargar()
+  }
+  if (!hayCambiosSinGuardar.value) return aplicar()
+  notificar({
+    titulo: '¿Descartar los cambios?',
+    mensaje: 'Hay un orden sin guardar. Si seguís, se pierde.',
+    tipo: 'danger',
+    textoConfirmar: 'Descartar',
+    alConfirmar: aplicar
+  })
 }
 const nombreUnidad = (u) => u.map(id => nombreArbitro(porId.value[id])).join(' y ')
 const esMovida = (u) => u.some(id => movidos.value.includes(id))

@@ -12,7 +12,7 @@
 
     <div class="row g-2 mb-2">
       <div class="col-12 col-md-6">
-        <label for="pareja-arbitro" class="form-label small fw-bold mb-1">Árbitro de tu grupo</label>
+        <label for="pareja-arbitro" class="form-label small fw-bold mb-1">Árbitro del grupo</label>
         <SelectBuscador
           id="pareja-arbitro"
           v-model="idArbitro1"
@@ -50,7 +50,7 @@
       <i v-else class="bi bi-people me-1"></i>Guardar pareja
     </button>
 
-    <h3 class="h6 fw-bold mb-2">Parejas de tu grupo · {{ parejas.length }}</h3>
+    <h3 class="h6 fw-bold mb-2">Parejas del grupo · {{ parejas.length }}</h3>
     <ul v-if="parejas.length" class="list-group">
       <li v-for="p in parejas" :key="p.id" class="list-group-item d-flex align-items-center gap-2">
         <div class="flex-grow-1 min-w-0">
