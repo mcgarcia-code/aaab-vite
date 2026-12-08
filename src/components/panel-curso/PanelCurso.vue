@@ -13,7 +13,6 @@
         clave-almacenamiento="panelCurso.menuColapsado"
         :perfil-abierto="mostrarMenuPerfil"
         @perfil="mostrarMenuPerfil = !mostrarMenuPerfil"
-        @salir="cerrarSesion"
         @error-foto="(e) => e.target.src = FOTO_POR_DEFECTO"
       />
 

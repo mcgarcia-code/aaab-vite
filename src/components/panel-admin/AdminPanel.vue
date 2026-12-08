@@ -12,7 +12,6 @@
         perfil-interactivo
         :perfil-abierto="mostrarMenuPerfil"
         @perfil="mostrarMenuPerfil = !mostrarMenuPerfil"
-        @salir="cerrarSesion"
       />
 
       <div class="panel-principal">

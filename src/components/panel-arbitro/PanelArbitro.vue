@@ -13,7 +13,6 @@
       :perfil-abierto="mostrarMenuPerfil"
       clave-almacenamiento="panelArbitro.menuColapsado"
       @perfil="mostrarMenuPerfil = !mostrarMenuPerfil"
-      @salir="cerrarSesion"
       @error-foto="onErrorFoto"
     />
 

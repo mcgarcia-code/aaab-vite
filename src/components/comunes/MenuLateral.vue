@@ -56,10 +56,6 @@
 
     <!-- Apariencia (con el menú oculto no entra: se elige desde Menú) -->
     <SelectorTema compacto class="lateral-texto lateral-tema" />
-
-    <button type="button" class="lateral-link lateral-salir" @click="emit('salir')" title="Cerrar sesión">
-      <i class="bi bi-box-arrow-right"></i><span class="lateral-texto">Cerrar sesión</span>
-    </button>
   </aside>
 </template>
 
@@ -81,7 +77,7 @@ const props = defineProps({
   claveAlmacenamiento: { type: String, default: 'panel.menuColapsado' }
 })
 
-const emit = defineEmits(['perfil', 'salir', 'error-foto'])
+const emit = defineEmits(['perfil', 'error-foto'])
 
 const iniciales = computed(() =>
   props.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?'
@@ -253,14 +249,8 @@ const alternar = () => {
   justify-content: center;
 }
 
-.lateral-salir {
-  margin-top: auto;
-  color: var(--t-barra-salir);
-}
-/* Con el selector de apariencia, es el selector el que baja al pie */
+/* El selector de apariencia queda al pie (Cambiar de cuenta y Cerrar sesión están en el menú del perfil, arriba) */
 .lateral-tema { margin-top: auto; padding: 8px 4px 4px; }
-.lateral-tema + .lateral-salir { margin-top: 0; }
-.lateral-salir > .bi:first-child { color: var(--t-barra-salir); }
 
 .lateral-toggle { color: var(--t-barra-texto-suave); margin-bottom: 4px; }
 
