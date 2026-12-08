@@ -564,9 +564,9 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
         visitante: r.visitante,
         estado: r.estado
       })
-      // avisados: árbitros a los que se les avisó el cambio (mail + panel)
+      // avisados: personas designadas a las que se les avisó el cambio (mail + panel)
       const avisados = Number(r.avisados) || 0
-      const textoAvisados = avisados ? ` Se avisó a ${avisados} ${avisados === 1 ? 'árbitro' : 'árbitros'}.` : ''
+      const textoAvisados = avisados ? ` Se avisó a ${avisados} ${avisados === 1 ? 'persona designada' : 'personas designadas'}.` : ''
       if (datos.estado === 'publicado' && r.estado === 'publicado') {
         toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados}`, tipo: 'success' })
       } else if (avisados) {
