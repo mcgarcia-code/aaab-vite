@@ -9,7 +9,7 @@
   >
     <div class="alert alert-info small py-2 px-3 d-flex align-items-center gap-2">
       <i class="bi bi-info-circle-fill"></i>
-      <span>Se publicarán los <strong>{{ cantidadAPublicar }}</strong> partidos designados de las fechas tildadas como una <strong>publicación nueva</strong>: se genera el PDF para la web pública y cada árbitro verá sus partidos en su panel.</span>
+      <span>Se publicarán los <strong>{{ cantidadAPublicar }}</strong> partidos designados de las fechas tildadas como una <strong>publicación nueva</strong>: se genera el PDF para la web pública y cada árbitro verá sus partidos en su panel. Se avisa por email y en el panel <strong>solo a los árbitros con cambios</strong> desde el último aviso (designaciones nuevas, partidos modificados o quitados).</span>
     </div>
 
     <div class="mb-3">
