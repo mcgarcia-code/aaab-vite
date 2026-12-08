@@ -83,7 +83,9 @@ export function usePush() {
     procesando.value = true
     try {
       const resultado = await api.get({ entity: 'push', action: 'obtenerClavePush', payload: {} })
-      const clave = resultado.ok ? resultado.payload?.clave : null
+      // Error al consultar ≠ push sin configurar en el servidor (clave null)
+      if (!resultado.ok) throw new Error(resultado.message || 'No se pudo consultar el servidor')
+      const clave = resultado.payload?.clave
       if (!clave) {
         estado.value = 'no-configurado'
         return false
