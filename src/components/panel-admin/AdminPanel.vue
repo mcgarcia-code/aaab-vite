@@ -9,6 +9,9 @@
         :nombre="nombreAdmin"
         :subtitulo="etiquetaRol(admin.rol)"
         clave-almacenamiento="panelAdmin.menuColapsado"
+        perfil-interactivo
+        :perfil-abierto="mostrarMenuPerfil"
+        @perfil="mostrarMenuPerfil = !mostrarMenuPerfil"
         @salir="cerrarSesion"
       />
 
@@ -17,11 +20,16 @@
         <header class="panel-header">
           <div class="panel-header-inner d-flex align-items-center gap-2 px-3 px-md-4 py-2">
 
-            <!-- Inicio: fecha (celular) + saludo + cargo -->
-            <div v-if="esInicio" class="min-w-0">
-              <span class="fecha-hoy d-lg-none">{{ fechaHoy }}</span>
-              <h1 class="titulo-seccion text-truncate m-0">Hola, {{ primerNombre }}</h1>
-              <span class="cargo">{{ etiquetaRol(admin.rol) }}</span>
+            <!-- Inicio: iniciales (solo celular, llevan al Menú, como la foto del árbitro) + fecha (celular) + saludo + cargo -->
+            <div v-if="esInicio" class="d-flex align-items-center gap-3 min-w-0">
+              <RouterLink to="/panel-admin/menu" class="d-lg-none flex-shrink-0 text-decoration-none" aria-label="Ir al menú y perfil">
+                <span class="perfil-iniciales">{{ iniciales }}</span>
+              </RouterLink>
+              <div class="min-w-0">
+                <span class="fecha-hoy d-lg-none">{{ fechaHoy }}</span>
+                <h1 class="titulo-seccion text-truncate m-0">Hola, {{ primerNombre }}</h1>
+                <span class="cargo">{{ etiquetaRol(admin.rol) }}</span>
+              </div>
             </div>
 
             <!-- Pestaña Menú (celular): es una pestaña, no lleva flecha para volver -->
@@ -43,6 +51,15 @@
       </div>
     </div>
 
+    <!-- ============ MENÚ DE PERFIL (escritorio: al tocar el nombre en el menú lateral) ============ -->
+    <MenuPerfil
+      :abierto="mostrarMenuPerfil"
+      :nombre="nombreAdmin"
+      :subtitulo="etiquetaRol(admin.rol)"
+      @cerrar="mostrarMenuPerfil = false"
+      @salir="cerrarSesion"
+    />
+
     <!-- ============ BARRA INFERIOR (celular y tablet) ============ -->
     <BarraInferior :items="itemsBarraInferior" />
   </div>
@@ -56,6 +73,7 @@ import { useHead } from '@unhead/vue'
 import { etiquetaRol, buscarSeccionAdmin } from '@/config/modulosAdmin'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
+import MenuPerfil from '@/components/comunes/MenuPerfil.vue'
 import BarraInferior from '@/components/comunes/BarraInferior.vue'
 import '@/assets/css/panel.css'
 
@@ -71,6 +89,12 @@ const nombreAdmin = computed(() => {
 })
 
 const primerNombre = computed(() => nombreAdmin.value.split(' ')[0])
+const iniciales = computed(() =>
+  nombreAdmin.value.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?'
+)
+
+// Menú de perfil (escritorio): Cambiar de cuenta y Cerrar sesión, igual que en el panel del árbitro
+const mostrarMenuPerfil = ref(false)
 
 // Fecha de hoy para el saludo del Inicio en celular (ej. "Jueves 20 de noviembre")
 const fechaHoy = (() => {
@@ -140,6 +164,21 @@ useHead({
 </script>
 
 <style scoped>
+/* Iniciales del usuario (celular, en Inicio): mismo tamaño que la foto del árbitro */
+.perfil-iniciales {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  background: var(--t-icono-fondo);
+  color: var(--t-icono-texto);
+  border: 2px solid var(--t-avatar-borde);
+}
+
 .panel-layout {
   position: relative;
   min-height: 100vh;

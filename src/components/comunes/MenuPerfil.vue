@@ -5,7 +5,7 @@
     <div class="menu-perfil-asa d-md-none"></div>
 
     <div class="d-flex flex-column align-items-center gap-2 px-3 pt-3 pb-3">
-      <div class="perfil-wrap">
+      <div v-if="foto" class="perfil-wrap">
         <img :src="foto" @error="(e) => emit('error-foto', e)" class="perfil-img-grande" role="button" tabindex="0" alt="Ver foto de perfil ampliada"
              @keydown.enter.prevent="emit('ampliar-foto')" @keydown.space.prevent="emit('ampliar-foto')"
              @click="emit('ampliar-foto')">
@@ -13,11 +13,14 @@
           <i class="bi bi-camera-fill"></i>
         </button>
       </div>
+      <!-- Sin foto (panel admin): iniciales -->
+      <span v-else class="perfil-iniciales" aria-hidden="true">{{ iniciales }}</span>
       <span class="nombre-perfil text-center">{{ nombre }}</span>
       <span class="id-perfil">{{ subtitulo }}</span>
     </div>
 
-    <div class="border-top">
+    <!-- Datos, credencial y foto: solo árbitros y alumnos del curso -->
+    <div v-if="rutaDatos" class="border-top">
       <RouterLink :to="rutaDatos" class="opcion-perfil" @click="emit('cerrar')">
         <span class="opcion-icono"><i class="bi bi-person-lines-fill"></i></span>
         <span class="flex-grow-1">Datos personales</span>
@@ -50,19 +53,24 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useCuentas } from '@/composables/useCuentas'
 
-// Menú de perfil común a panel-arbitro y panel-curso
+// Menú de perfil común a panel-arbitro, panel-curso y panel-admin.
+// Sin rutaDatos (admin) muestra solo Cambiar de cuenta y Cerrar sesión; sin foto, las iniciales.
 const props = defineProps({
   abierto: { type: Boolean, default: false },
   foto: { type: String, default: '' },
   nombre: { type: String, default: '' },
   subtitulo: { type: String, default: '' },
-  rutaDatos: { type: String, required: true },
-  rutaCredencial: { type: String, required: true },
+  rutaDatos: { type: String, default: '' },
+  rutaCredencial: { type: String, default: '' },
   textoCredencial: { type: String, default: '' }
 })
+
+const iniciales = computed(() =>
+  props.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?'
+)
 
 const emit = defineEmits(['cerrar', 'cambiar-foto', 'ampliar-foto', 'salir', 'error-foto'])
 
@@ -164,6 +172,19 @@ onUnmounted(() => window.removeEventListener('keydown', alPresionarTecla))
   padding: 0;
 }
 .btn-editar-foto:hover { background: #334155; }
+
+.perfil-iniciales {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--t-icono-fondo);
+  color: var(--t-icono-texto);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+}
 
 .nombre-perfil { font-size: 1.1rem; font-weight: 800; color: var(--t-texto); }
 

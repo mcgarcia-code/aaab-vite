@@ -2,12 +2,24 @@
   <div class="menu-admin py-3 animate__animated animate__fadeIn">
 
     <!-- ============ PERFIL ============ -->
-    <section class="tarjeta-perfil d-flex align-items-center gap-3 p-3">
-      <span class="menu-iniciales">{{ iniciales }}</span>
-      <div class="min-w-0">
-        <p class="menu-nombre text-truncate m-0">{{ nombreAdmin }}</p>
-        <p class="menu-cargo m-0">{{ etiquetaRol(admin.rol) }}</p>
+    <!-- Igual que el Menú del árbitro: Cambiar de cuenta y Cerrar sesión van en la tarjeta del perfil -->
+    <section class="tarjeta-perfil">
+      <div class="d-flex align-items-center gap-3 p-3">
+        <span class="menu-iniciales">{{ iniciales }}</span>
+        <div class="min-w-0">
+          <p class="menu-nombre text-truncate m-0">{{ nombreAdmin }}</p>
+          <p class="menu-cargo m-0">{{ etiquetaRol(admin.rol) }}</p>
+        </div>
       </div>
+      <button type="button" class="opcion-perfil" @click="abrirCuentas">
+        <i class="bi bi-people"></i>
+        <span class="flex-grow-1">Cambiar de cuenta</span>
+        <i class="bi bi-chevron-right flecha"></i>
+      </button>
+      <button type="button" class="opcion-perfil opcion-salir" @click="cerrarSesion">
+        <i class="bi bi-box-arrow-right"></i>
+        <span class="flex-grow-1">Cerrar sesión</span>
+      </button>
     </section>
 
     <!-- ============ APARIENCIA ============ -->
@@ -26,15 +38,6 @@
     <ListaModulos v-if="gruposFiltrados.length" :grupos="gruposFiltrados" en-columnas />
     <p v-else class="sin-resultados">No hay módulos con “{{ busqueda }}”.</p>
 
-    <!-- ============ CERRAR SESIÓN ============ -->
-    <div class="d-flex flex-column gap-2">
-      <button type="button" class="btn-cambiar-cuenta" @click="abrirCuentas">
-        <i class="bi bi-people"></i> Cambiar de cuenta
-      </button>
-      <button type="button" class="btn-cerrar-sesion" @click="cerrarSesion">
-        <i class="bi bi-box-arrow-right"></i> Cerrar sesión
-      </button>
-    </div>
   </div>
 </template>
 
@@ -102,7 +105,30 @@ onMounted(() => cargarPermisos())
 .tarjeta-perfil {
   background: var(--t-tarjeta);
   border-radius: 16px;
+  overflow: hidden;
 }
+
+.opcion-perfil {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 0;
+  border-top: 1px solid var(--t-tarjeta-borde);
+  background: none;
+  color: var(--t-texto);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  text-align: left;
+}
+.opcion-perfil > .bi:first-child { color: var(--t-icono-texto); font-size: 1rem; width: 20px; text-align: center; }
+.opcion-perfil:hover { background: var(--t-tarjeta-hover); }
+.flecha { color: var(--t-texto-tenue); font-size: 0.8rem; }
+.opcion-salir,
+.opcion-perfil.opcion-salir > .bi:first-child { color: var(--t-peligro-texto); }
 
 .menu-iniciales {
   width: 56px;
@@ -167,33 +193,6 @@ onMounted(() => cargarPermisos())
 }
 
 /* ============ CERRAR SESIÓN ============ */
-.btn-cerrar-sesion {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  border-radius: 16px;
-  border: 1px solid var(--t-barra-salir-borde);
-  background: transparent;
-  color: var(--t-barra-salir);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-.btn-cerrar-sesion:hover { background: var(--t-barra-salir-hover); }
 
-.btn-cambiar-cuenta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  border-radius: 16px;
-  border: 1px solid var(--t-borde, #e2e8f0);
-  background: var(--t-superficie, #f8fafc);
-  color: var(--t-texto, #0f172a);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
 
 </style>

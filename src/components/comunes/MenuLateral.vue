@@ -57,10 +57,6 @@
     <!-- Apariencia (con el menú oculto no entra: se elige desde Menú) -->
     <SelectorTema compacto class="lateral-texto lateral-tema" />
 
-    <button type="button" class="lateral-link lateral-cuentas" @click="abrirCuentas" title="Cambiar de cuenta">
-      <i class="bi bi-people"></i><span class="lateral-texto">Cambiar de cuenta</span>
-    </button>
-
     <button type="button" class="lateral-link lateral-salir" @click="emit('salir')" title="Cerrar sesión">
       <i class="bi bi-box-arrow-right"></i><span class="lateral-texto">Cerrar sesión</span>
     </button>
@@ -70,7 +66,6 @@
 <script setup>
 import { ref, computed } from 'vue'
 import SelectorTema from '@/components/comunes/SelectorTema.vue'
-import { useCuentas } from '@/composables/useCuentas'
 
 // Menú lateral de escritorio, común a panel-arbitro y panel-admin.
 // grupos: [{ categoria, items: [{ to | href, title, icon, badge? }] }]
@@ -87,7 +82,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['perfil', 'salir', 'error-foto'])
-const { abrirCuentas } = useCuentas()
 
 const iniciales = computed(() =>
   props.nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0].toUpperCase()).join('') || '?'
@@ -266,9 +260,6 @@ const alternar = () => {
 /* Con el selector de apariencia, es el selector el que baja al pie */
 .lateral-tema { margin-top: auto; padding: 8px 4px 4px; }
 .lateral-tema + .lateral-salir { margin-top: 0; }
-/* Cambiar de cuenta va justo arriba de Cerrar sesión, al pie */
-.lateral-cuentas { margin-top: auto; }
-.lateral-tema + .lateral-cuentas, .lateral-cuentas + .lateral-salir { margin-top: 0; }
 .lateral-salir > .bi:first-child { color: var(--t-barra-salir); }
 
 .lateral-toggle { color: var(--t-barra-texto-suave); margin-bottom: 4px; }
