@@ -503,7 +503,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     }
   }
 
-  const puedeEditarPartido = computed(() => tienePermiso('designaciones') || tienePermiso('secretaria'))
+  const puedeEditarPartido = computed(() => tienePermiso('partidos'))
 
   const abrirModalEditar = (p) => {
     if (!puedeEditarPartido.value) return
