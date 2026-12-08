@@ -106,6 +106,7 @@
           <template v-else-if="!tieneArbitrosDelPadron">Para publicarlo tiene que tener al menos un árbitro del padrón.</template>
           <template v-else-if="vaAPublicar">Al guardar se publica solo este partido y se avisa a los árbitros que cambiaron.</template>
           <template v-else-if="vaADespublicar">Al guardar el partido deja de estar publicado.</template>
+          <template v-else-if="estadoOriginal === 'publicado'">Ya está publicado: si cambiás fecha, horario, cancha, equipos o categoría, al guardar se avisa a sus árbitros.</template>
         </div>
       </div>
     </div>

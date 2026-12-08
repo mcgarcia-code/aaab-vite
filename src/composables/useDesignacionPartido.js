@@ -564,8 +564,13 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
         visitante: r.visitante,
         estado: r.estado
       })
+      // avisados: árbitros a los que se les avisó el cambio (mail + panel)
+      const avisados = Number(r.avisados) || 0
+      const textoAvisados = avisados ? ` Se avisó a ${avisados} ${avisados === 1 ? 'árbitro' : 'árbitros'}.` : ''
       if (datos.estado === 'publicado' && r.estado === 'publicado') {
-        toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}`, tipo: 'success' })
+        toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados}`, tipo: 'success' })
+      } else if (avisados) {
+        toast({ titulo: 'Partido actualizado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados}`, tipo: 'success' })
       }
       cerrarModalEditar()
       cargarAvisos()
