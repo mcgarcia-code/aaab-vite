@@ -58,9 +58,7 @@
               </div>
 
               <!-- COL 3: MENSAJE (Ambos) -->
-              <div class="col-12 col-md-5 mb-0 mb-md-0 px-0 px-md-2 text-dark small lh-sm">
-                {{ notif.mensaje }}
-              </div>
+              <div class="col-12 col-md-5 mb-0 mb-md-0 px-0 px-md-2 text-dark small lh-sm texto-renglones">{{ notif.mensaje }}</div>
 
               <!-- COL 4: ESTADO (Escritorio) -->
               <div class="col-md-2 d-none d-md-flex justify-content-center pe-3">
@@ -164,6 +162,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* El mensaje respeta los renglones con que se escribió */
+.texto-renglones { white-space: pre-line; overflow-wrap: anywhere; }
+
 /* ====================================================
    1. ESTILOS DE LA LISTA Y ESTADOS
    ==================================================== */

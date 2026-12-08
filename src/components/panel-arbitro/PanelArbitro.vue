@@ -72,7 +72,7 @@
                           {{ notif.titulo }}
                           <span class="d-inline-block ms-1 bg-danger rounded-circle" style="width: 6px; height: 6px;"></span>
                         </p>
-                        <p class="mb-1 text-muted texto-075" style="line-height: 1.3;">{{ notif.mensaje }}</p>
+                        <p class="mb-1 text-muted texto-075 mensaje-notificacion" style="line-height: 1.3;">{{ notif.mensaje }}</p>
                         <small class="text-muted fw-bold texto-065">{{ notif.fecha }}</small>
                       </div>
                     </div>
@@ -493,6 +493,15 @@ useHead({
 .dropdown-item {
   transition: background-color 0.2s;
   white-space: normal;
+}
+
+/* Campanita: respeta los renglones y muestra hasta 4 líneas (completo en «Avisos») */
+.mensaje-notificacion {
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .dropdown-item:active {

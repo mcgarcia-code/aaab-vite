@@ -43,7 +43,7 @@
                   <span class="text-danger">{{ errores.mensaje }}</span>
                   <span class="text-muted">{{ form.mensaje.length }}/{{ LARGO_MENSAJE }}</span>
                 </div>
-                <div class="form-text">En el celular se ven las primeras líneas; el mensaje completo queda en «Avisos» del panel.</div>
+                <div class="form-text">El celular muestra un resumen (unos {{ LARGO_RESUMEN_PUSH }} caracteres) sin formato. El mensaje completo, con sus renglones, se lee en «Avisos» del panel y en el email. Poné lo importante al principio.</div>
               </div>
 
               <fieldset>
@@ -100,7 +100,7 @@
                       AAAB · ahora
                     </div>
                     <div class="fw-bold mt-1 text-break">{{ form.titulo.trim() || 'Título del mensaje' }}</div>
-                    <div class="small texto-previa text-break">{{ form.mensaje.trim() || 'El mensaje que escribas aparece acá.' }}</div>
+                    <div class="small texto-previa text-break">{{ resumen || 'El mensaje que escribas aparece acá.' }}</div>
                   </div>
                 </div>
               </div>
@@ -160,7 +160,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, inject, onMounted } from 'vue'
+import { ref, reactive, computed, watch, inject, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -178,7 +178,19 @@ const notificar = inject('notificar')
 const LARGO_TITULO = 80
 const LARGO_MENSAJE = 500
 
+// Igual que ColaEnvios::resumenPush en el back: lo que se ve en la notificación del celular
+const LARGO_RESUMEN_PUSH = 180
+
 const form = reactive({ titulo: '', mensaje: '', destino: 'todos', grupos: [], email: false })
+
+const resumen = computed(() => {
+  const texto = form.mensaje.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
+  if (texto.length <= LARGO_RESUMEN_PUSH) return texto
+  let corte = texto.slice(0, LARGO_RESUMEN_PUSH)
+  const espacio = Math.max(corte.lastIndexOf(' '), corte.lastIndexOf('\n'))
+  if (espacio > LARGO_RESUMEN_PUSH * 0.6) corte = corte.slice(0, espacio)
+  return corte.replace(/[\s,.;:]+$/, '') + '… Tocá para leer el mensaje completo.'
+})
 const errores = reactive({})
 const enviando = ref(false)
 
@@ -317,10 +329,6 @@ onMounted(() => {
   color: #0f172a;
 }
 .texto-previa {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
   white-space: pre-line;
 }
 
