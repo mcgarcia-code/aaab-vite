@@ -6,7 +6,7 @@
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">
-            {{ esAdmin ? 'Orden de mérito por grupo' : 'Orden de mérito de tu grupo' }}<template v-if="idGrupo"> · {{ delGrupo.length }} árbitros · {{ parejas.length }} parejas</template>
+            {{ esAdmin ? 'Orden de mérito por grupo' : 'Orden de mérito de tu grupo' }}<template v-if="idGrupo"> · {{ delGrupo.length }} árbitros · {{ parejas.length }} parejas · {{ sinPareja.length }} sin pareja</template>
           </p>
 
           <div v-if="idGrupo" class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
@@ -102,6 +102,28 @@
               </div>
             </div>
 
+            <!-- Árbitros del grupo sin pareja asignada -->
+            <section v-if="!cargando && delGrupo.length" class="border rounded-3 p-3 mb-3 small" :class="sinPareja.length ? 'sueltos' : 'sueltos-ok'" aria-labelledby="titulo-sueltos">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="titulo-sueltos" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
+                  <template v-if="sinPareja.length">
+                    <i class="bi bi-person-exclamation text-warning-emphasis"></i>Sin pareja · {{ sinPareja.length }}
+                  </template>
+                  <template v-else>
+                    <i class="bi bi-check-circle text-success"></i>Todos los árbitros del grupo tienen pareja
+                  </template>
+                </h2>
+                <button v-if="sinPareja.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-bold" @click="mostrarModalParejas = true">
+                  Armar parejas
+                </button>
+              </div>
+              <ul v-if="sinPareja.length" class="list-unstyled d-flex flex-wrap gap-1 mb-0 mt-2">
+                <li v-for="a in sinPareja" :key="a.id" class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle fw-semibold text-wrap text-start">
+                  {{ nombreArbitro(a) }}
+                </li>
+              </ul>
+            </section>
+
             <section class="explicacion border rounded-3 p-3 mb-3 small" aria-labelledby="titulo-explicacion">
               <div class="d-flex justify-content-between align-items-center gap-2">
                 <h2 id="titulo-explicacion" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
@@ -151,6 +173,7 @@
                     <div v-for="id in u" :key="id" class="miembro d-flex flex-column gap-1">
                       <span class="fw-bold small text-break">{{ nombreArbitro(porId[id]) }}</span>
                       <div class="d-flex flex-wrap gap-1">
+                        <span v-if="vista === 'individual' && !companero(id)" class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">Sin pareja</span>
                         <span v-if="porId[id].externo" class="badge rounded-pill text-bg-light border">Otro grupo: {{ porId[id].grupo || '—' }}</span>
                         <span v-if="porId[id].suspension" class="badge rounded-pill text-bg-danger"><i class="bi bi-slash-circle me-1"></i>{{ textoSuspension(porId[id].suspension) }}</span>
                         <span v-if="porId[id].licencia" class="badge rounded-pill text-bg-warning"><i class="bi bi-calendar-x me-1"></i>{{ textoLicencia(porId[id].licencia) }}</span>
@@ -224,6 +247,7 @@
                           <div class="fw-bold">{{ nombreArbitro(porId[id]) }}</div>
                           <div class="d-flex flex-wrap gap-1 mt-1">
                             <span v-if="u.length > 1 && k === 0" class="badge rounded-pill text-bg-primary"><i class="bi bi-people me-1"></i>Pareja</span>
+                            <span v-if="!companero(id)" class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">Sin pareja</span>
                             <span v-if="porId[id].externo" class="badge rounded-pill text-bg-light border">Otro grupo: {{ porId[id].grupo || '—' }}</span>
                             <span v-if="porId[id].suspension" class="badge rounded-pill text-bg-danger"><i class="bi bi-slash-circle me-1"></i>{{ textoSuspension(porId[id].suspension) }}</span>
                             <span v-if="porId[id].licencia" class="badge rounded-pill text-bg-warning"><i class="bi bi-calendar-x me-1"></i>{{ textoLicencia(porId[id].licencia) }}</span>
@@ -319,12 +343,17 @@ const {
   cargando, guardando, grupos, idGrupo, asambleas, idAsamblea, parejas,
   pestana, vista, infoGuardado, movidos,
   anioObservaciones, aniosObservaciones, resumenDe,
-  porId, delGrupo, unidades, puestoNivel,
+  porId, delGrupo, unidades, puestoNivel, companero,
   esAutomatico, hayCambios, hayCambiosSinGuardar,
   cargar, guardar, mover, volverAutomatico
 } = useOrdenMerito({ toast, modo: props.modo })
 
 const mostrarModalParejas = ref(false)
+
+// Árbitros del grupo que no tienen pareja asignada, por apellido
+const sinPareja = computed(() => delGrupo.value
+  .filter(a => !companero(a.id))
+  .sort((a, b) => nombreArbitro(a).localeCompare(nombreArbitro(b))))
 
 const nombreGrupo = (g) => [g.nombre, g.subgrupo].filter(Boolean).join(' · ')
 const opcionesGrupos = computed(() => grupos.value.map(g => ({ valor: g.id, etiqueta: nombreGrupo(g) })))
@@ -474,6 +503,15 @@ onMounted(() => cargar())
 .explicacion {
   background: var(--t-superficie, #f8fafc);
   color: var(--t-texto, #0f172a);
+}
+
+.sueltos {
+  background: var(--bs-warning-bg-subtle);
+  border-color: var(--bs-warning-border-subtle) !important;
+}
+.sueltos-ok {
+  background: var(--bs-success-bg-subtle);
+  border-color: var(--bs-success-border-subtle) !important;
 }
 .texto-075 { font-size: 0.75rem; }
 .texto-08 { font-size: 0.8rem; }
