@@ -200,6 +200,30 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     mostrarSelectorArbitro.value = true
   }
 
+  /* ====================================================
+     AVISOS ENVIADOS
+     El back devuelve a quiénes les avisó un cambio en un partido publicado:
+     [{ nombre, motivo: 'nueva' | 'cambio' | 'quitada', conEmail }]
+     ==================================================== */
+  const MOTIVOS_AVISO = { nueva: 'designado', cambio: 'cambio', quitada: 'quitado' }
+
+  // "Se notificó a 2 personas por email y en el panel: Pérez Juan (designado) y Gómez Ana (quitado, sin email: solo panel)."
+  const textoPersonasAvisadas = (personas) => {
+    if (!Array.isArray(personas) || !personas.length) return ''
+    const partes = personas.map(a => {
+      const detalle = [MOTIVOS_AVISO[a.motivo] || a.motivo, a.conEmail ? '' : 'sin email: solo panel'].filter(Boolean).join(', ')
+      return `${capitalizarNombre(a.nombre || '')} (${detalle})`
+    })
+    const cantidad = personas.length === 1 ? '1 persona' : `${personas.length} personas`
+    const ultima = partes.pop()
+    return `Se notificó a ${cantidad} por email y en el panel: ${partes.length ? partes.join(', ') + ' y ' : ''}${ultima}.`
+  }
+
+  const avisarPersonasNotificadas = (personas) => {
+    const texto = textoPersonasAvisadas(personas)
+    if (texto) toast({ titulo: 'Notificación enviada', mensaje: texto, tipo: 'success' })
+  }
+
   const asignarMesa = async (arbitro, tipo, p) => {
     const campoNombre = tipo === 'planillero' ? 'planillero' : 'cronometrista'
     const campoId = tipo === 'planillero' ? 'id_planillero' : 'id_cronometrista'
@@ -232,6 +256,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
       if (!resultado.ok) {
         throw new Error((resultado.payload && resultado.payload.mensaje) ? resultado.payload.mensaje : 'Error del servidor')
       }
+      avisarPersonasNotificadas(resultado.payload?.avisados)
     } catch (err) {
       console.error('Error al editar planillero/cronometrista:', err)
       p[campoNombre] = nombreAnterior
@@ -291,6 +316,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
       if (!resultado.ok) {
         throw new Error((resultado.payload && resultado.payload.mensaje) ? resultado.payload.mensaje : 'Error del servidor')
       }
+      avisarPersonasNotificadas(resultado.payload?.avisados)
     } catch (err) {
       console.error('Error al editar observador/delegado:', err)
       // Revertir
@@ -564,13 +590,12 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
         visitante: r.visitante,
         estado: r.estado
       })
-      // avisados: personas designadas a las que se les avisó el cambio (mail + panel)
-      const avisados = Number(r.avisados) || 0
-      const textoAvisados = avisados ? ` Se avisó a ${avisados} ${avisados === 1 ? 'persona designada' : 'personas designadas'}.` : ''
+      // personasAvisadas: a quiénes se les avisó el cambio (mail + panel)
+      const textoAvisados = textoPersonasAvisadas(r.personasAvisadas)
       if (datos.estado === 'publicado' && r.estado === 'publicado') {
-        toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados}`, tipo: 'success' })
-      } else if (avisados) {
-        toast({ titulo: 'Partido actualizado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados}`, tipo: 'success' })
+        toast({ titulo: 'Partido publicado', mensaje: `${r.local} vs ${r.visitante}.${textoAvisados ? ' ' + textoAvisados : ''}`, tipo: 'success' })
+      } else if (textoAvisados) {
+        toast({ titulo: 'Partido actualizado', mensaje: `${r.local} vs ${r.visitante}. ${textoAvisados}`, tipo: 'success' })
       }
       cerrarModalEditar()
       cargarAvisos()
