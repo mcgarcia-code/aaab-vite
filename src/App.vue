@@ -28,6 +28,9 @@
 
   <!-- App instalable: versión nueva, sin conexión, instalar -->
   <AvisosApp />
+
+  <!-- Cambiar de cuenta (se abre desde los menús de los paneles) -->
+  <SelectorCuentas />
 </template>
 
 <script setup>
@@ -37,6 +40,7 @@ import AppFooter from '@/components/AppFooter.vue'
 import ModalExito from '@/components/ModalExito.vue'
 import ToastNotificacion from '@/components/ToastNotificacion.vue'
 import AvisosApp from '@/components/comunes/AvisosApp.vue'
+import SelectorCuentas from '@/components/comunes/SelectorCuentas.vue'
 import { esAppInstalada } from '@/utils/app'
 
 const esApp = esAppInstalada()

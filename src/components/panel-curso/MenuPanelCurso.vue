@@ -24,6 +24,11 @@
         <i class="bi bi-camera"></i>
         <span class="flex-grow-1">Cambiar foto</span>
       </button>
+      <button type="button" class="opcion-perfil" @click="abrirCuentas">
+        <i class="bi bi-people"></i>
+        <span class="flex-grow-1">Cambiar de cuenta</span>
+        <i class="bi bi-chevron-right flecha"></i>
+      </button>
       <button type="button" class="opcion-perfil opcion-salir" @click="cerrarSesion">
         <i class="bi bi-box-arrow-right"></i>
         <span class="flex-grow-1">Cerrar sesión</span>
@@ -55,11 +60,13 @@ import { normalizarTexto } from '@/utils/texto'
 import { FOTO_POR_DEFECTO } from '@/composables/useCursoArbitro'
 import ListaModulos from '@/components/comunes/ListaModulos.vue'
 import SelectorTema from '@/components/comunes/SelectorTema.vue'
+import { useCuentas } from '@/composables/useCuentas'
 
 useHead({ title: 'Menú | Panel del Curso AAAB' })
 
 // Foto, datos y acciones de perfil: las maneja PanelCurso (cropper y cierre de sesión)
 const panel = inject('panelCurso')
+const { abrirCuentas } = useCuentas()
 const urlFoto = panel.urlFoto
 const abrirSelectorFoto = panel.abrirSelectorFoto
 const cerrarSesion = panel.cerrarSesion

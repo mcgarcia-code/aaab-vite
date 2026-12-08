@@ -8,6 +8,13 @@
         <p class="text-muted small mb-0">Ingresá con tu email de registro</p>
       </div>
 
+      <!-- Agregar otra cuenta (Cambiar de cuenta): la sesión actual sigue abierta -->
+      <div v-if="agregando" class="alert alert-info small p-3 border-0 rounded-3" role="status">
+        <div class="fw-bold mb-1"><i class="bi bi-person-plus me-2"></i>Agregá otra cuenta</div>
+        Ingresá con los datos de tu otra cuenta. La de <b>{{ nombreActual }}</b> sigue abierta y podés volver a ella desde «Cambiar de cuenta».
+        <a :href="rutaActual" class="d-block mt-2 fw-bold text-decoration-none">Cancelar y volver</a>
+      </div>
+
       <div v-if="avisoSesion && !errorMsg" class="alert alert-warning small p-3 text-center border-0 rounded-3 fw-bold" role="status">
         <i class="bi bi-clock-history me-2"></i>{{ avisoSesion }}
       </div>
@@ -56,8 +63,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { auth } from '@/api/auth'
+import { useRoute, useRouter } from 'vue-router'
+import { auth, rutaDe } from '@/api/auth'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import InputPassword from '@/components/comunes/InputPassword.vue'
@@ -74,6 +81,13 @@ useHead({
 })
 
 const router = useRouter()
+const route = useRoute()
+
+// Sumando otra cuenta: hay una sesión abierta y se llegó desde «Cambiar de cuenta»
+const usuarioActual = auth.getUser()
+const agregando = !!route.query.agregar && auth.isLoggedIn()
+const nombreActual = usuarioActual ? (usuarioActual.esAutoridad ? (usuarioActual.nombre || usuarioActual.usuario) : [usuarioActual.nombre, usuarioActual.apellido].filter(Boolean).join(' ')) : ''
+const rutaActual = rutaDe(usuarioActual)
 const email = ref('')
 const password = ref('')
 const errorMsg = ref('')
@@ -111,6 +125,12 @@ const iniciarSesion = async () => {
         token: res.payload.token
       }
       auth.setUser(userData)
+
+      // Cuenta agregada: se abre su panel desde cero (no quedan datos de la otra cuenta en memoria)
+      if (agregando) {
+        window.location.href = rutaDe(userData.arbitro)
+        return
+      }
 
       if (res.payload.admin) {
         router.push('/panel-admin')

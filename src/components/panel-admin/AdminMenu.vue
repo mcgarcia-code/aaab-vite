@@ -27,9 +27,14 @@
     <p v-else class="sin-resultados">No hay módulos con “{{ busqueda }}”.</p>
 
     <!-- ============ CERRAR SESIÓN ============ -->
-    <button type="button" class="btn-cerrar-sesion" @click="cerrarSesion">
-      <i class="bi bi-box-arrow-right"></i> Cerrar sesión
-    </button>
+    <div class="d-flex flex-column gap-2">
+      <button type="button" class="btn-cambiar-cuenta" @click="abrirCuentas">
+        <i class="bi bi-people"></i> Cambiar de cuenta
+      </button>
+      <button type="button" class="btn-cerrar-sesion" @click="cerrarSesion">
+        <i class="bi bi-box-arrow-right"></i> Cerrar sesión
+      </button>
+    </div>
   </div>
 </template>
 
@@ -37,6 +42,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { auth } from '@/api/auth'
+import { useCuentas } from '@/composables/useCuentas'
 import { etiquetaRol } from '@/config/modulosAdmin'
 import { normalizarTexto } from '@/utils/texto'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
@@ -46,6 +52,7 @@ import SelectorTema from '@/components/comunes/SelectorTema.vue'
 useHead({ title: 'Menú | Panel de Gestión AAAB' })
 
 const admin = ref(auth.getUser() || {})
+const { abrirCuentas } = useCuentas()
 
 const nombreAdmin = computed(() => {
   const nombre = admin.value.nombre || 'Administrador'
@@ -174,5 +181,19 @@ onMounted(() => cargarPermisos())
   font-weight: 700;
 }
 .btn-cerrar-sesion:hover { background: var(--t-barra-salir-hover); }
+
+.btn-cambiar-cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid var(--t-borde, #e2e8f0);
+  background: var(--t-superficie, #f8fafc);
+  color: var(--t-texto, #0f172a);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
 
 </style>

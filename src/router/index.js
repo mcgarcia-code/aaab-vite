@@ -38,7 +38,8 @@ const routes = [
     name: 'LoginArbitro',
     component: () => import('@/views/public/LoginArbitro.vue'),
     beforeEnter: (to, from, next) => {
-      if (auth.isLoggedIn()) {
+      // ?agregar=1: sumar otra cuenta sin cerrar la actual (Cambiar de cuenta)
+      if (auth.isLoggedIn() && !to.query.agregar) {
         next(rutaPanel(auth.getUser()))
       } else {
         next()

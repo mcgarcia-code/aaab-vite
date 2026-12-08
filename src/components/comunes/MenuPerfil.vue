@@ -37,6 +37,10 @@
       </button>
     </div>
     <div class="border-top">
+      <button type="button" class="opcion-perfil" @click="cambiarCuenta">
+        <span class="opcion-icono"><i class="bi bi-people"></i></span>
+        <span class="flex-grow-1">Cambiar de cuenta</span>
+      </button>
       <button type="button" class="opcion-perfil opcion-salir" @click="emit('salir')">
         <span class="opcion-icono"><i class="bi bi-box-arrow-right"></i></span>
         <span class="flex-grow-1">Cerrar sesión</span>
@@ -47,6 +51,7 @@
 
 <script setup>
 import { onMounted, onUnmounted } from 'vue'
+import { useCuentas } from '@/composables/useCuentas'
 
 // Menú de perfil común a panel-arbitro y panel-curso
 const props = defineProps({
@@ -60,6 +65,12 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['cerrar', 'cambiar-foto', 'ampliar-foto', 'salir', 'error-foto'])
+
+const { abrirCuentas } = useCuentas()
+const cambiarCuenta = () => {
+  emit('cerrar')
+  abrirCuentas()
+}
 
 const alPresionarTecla = (e) => {
   if (e.key === 'Escape' && props.abierto) emit('cerrar')

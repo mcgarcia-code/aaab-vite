@@ -24,6 +24,11 @@
         <i class="bi bi-camera"></i>
         <span class="flex-grow-1">Cambiar foto</span>
       </button>
+      <button type="button" class="opcion-perfil" @click="abrirCuentas">
+        <i class="bi bi-people"></i>
+        <span class="flex-grow-1">Cambiar de cuenta</span>
+        <i class="bi bi-chevron-right flecha"></i>
+      </button>
       <button type="button" class="opcion-perfil opcion-salir" @click="cerrarSesion">
         <i class="bi bi-box-arrow-right"></i>
         <span class="flex-grow-1">Cerrar sesión</span>
@@ -56,11 +61,13 @@ import { normalizarTexto } from '@/utils/texto'
 import { useModulosArbitro } from '@/composables/useModulosArbitro'
 import ListaModulos from '@/components/comunes/ListaModulos.vue'
 import SelectorTema from '@/components/comunes/SelectorTema.vue'
+import { useCuentas } from '@/composables/useCuentas'
 
 useHead({ title: 'Menú | AAAB' })
 
 // Foto y acciones de perfil: las maneja PanelArbitro (cropper y cierre de sesión)
 const panel = inject('panelArbitro')
+const { abrirCuentas } = useCuentas()
 const urlFoto = panel.urlFoto
 const abrirSelectorFoto = panel.abrirSelectorFoto
 const cerrarSesion = panel.cerrarSesion
