@@ -216,7 +216,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     })
     const cantidad = personas.length === 1 ? '1 persona' : `${personas.length} personas`
     const ultima = partes.pop()
-    return `Se notificó a ${cantidad} por email y en el panel: ${partes.length ? partes.join(', ') + ' y ' : ''}${ultima}.`
+    return `Se notificó a ${cantidad} por email, en el panel y en sus dispositivos con avisos activados: ${partes.length ? partes.join(', ') + ' y ' : ''}${ultima}.`
   }
 
   const avisarPersonasNotificadas = (personas) => {

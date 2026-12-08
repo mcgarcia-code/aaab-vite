@@ -24,6 +24,8 @@ export default defineConfig({
         // Librerías pesadas de exportación: se guardan recién la primera vez que se usan
         globIgnores: ['**/exceljs*', '**/html2pdf*', '**/html2canvas*'],
         cleanupOutdatedCaches: true,
+        // Notificaciones push (mostrar y abrir la pantalla al tocarlas): public/sw-push.js
+        importScripts: ['sw-push.js'],
         // Navegación sin conexión → index.html, salvo backend, archivos subidos y archivos con extensión
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/go-api\//, /^\/uploads\//, /^\/data\//, /\.[a-z0-9]+$/i],

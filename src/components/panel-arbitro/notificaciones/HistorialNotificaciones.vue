@@ -9,6 +9,8 @@
 
       <div class="card-body bg-white p-3 p-md-4">
 
+        <TarjetaAvisosPush />
+
         <EstadoCargando v-if="cargando" texto="Cargando historial" />
 
         <EstadoVacio v-else-if="notificaciones.length === 0" icono="bi-bell-slash"
@@ -96,6 +98,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import TarjetaAvisosPush from '@/components/panel-arbitro/notificaciones/TarjetaAvisosPush.vue'
 import { ref, onMounted } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'

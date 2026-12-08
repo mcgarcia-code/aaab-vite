@@ -143,6 +143,7 @@
 import { ref, onMounted, onUnmounted, computed, watch, provide } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { auth } from '@/api/auth'
+import { quitarDeEsteDispositivo } from '@/composables/usePush'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import EditorFotoPerfil from '@/components/comunes/EditorFotoPerfil.vue'
@@ -287,8 +288,13 @@ const handleVolver = () => {
   }
 }
 
-const cerrarSesion = () => {
+const cerrarSesion = async () => {
   cerrarMenuPerfil()
+  // Este dispositivo deja de recibir los avisos de quien sale (como mucho se espera 2 s)
+  await Promise.race([
+    quitarDeEsteDispositivo().catch(err => console.error('Error al quitar el push:', err)),
+    new Promise(resolver => setTimeout(resolver, 2000))
+  ])
   auth.logout()
 }
 
