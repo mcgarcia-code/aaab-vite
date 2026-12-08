@@ -109,10 +109,10 @@ const cerrarSesion = () => {
 // =======================================================
 const { cargarPermisos, tienePermiso, gruposModulos, cargarPendientes, totalPendientes } = useModulosAdmin()
 
-// Barra inferior (celular): Inicio (con el total de pendientes) · Eventos (si tiene Secretaría) · Menú
+// Barra inferior (celular): Inicio (con el total de pendientes) · Eventos (si tiene ese permiso) · Menú
 const itemsBarraInferior = computed(() => [
   { to: '/panel-admin', label: 'Inicio', icono: 'bi-house-door', iconoActivo: 'bi-house-door-fill', exacta: true, badge: totalPendientes.value || null },
-  ...(tienePermiso('secretaria')
+  ...(tienePermiso('eventos')
     ? [{ to: '/panel-admin/secretaria/eventos-notificaciones', label: 'Eventos', icono: 'bi-calendar-event' }]
     : []),
   { to: '/panel-admin/menu', label: 'Menú', icono: 'bi-list' }

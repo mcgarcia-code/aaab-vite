@@ -1,6 +1,7 @@
 import { ref, readonly } from 'vue'
 import { api } from '@/api/api'
 import { auth } from '@/api/auth'
+import { PERMISOS_ADMIN } from '@/config/modulosAdmin'
 
 const modulos = ref([])
 const rol = ref(null)
@@ -43,12 +44,14 @@ const cargarPermisos = async (forzar = false) => {
   return cargaEnCurso
 }
 
-// modulo: una clave o una lista de claves (alcanza con tener una)
+// modulo: un ítem (ej. 'licencias'), un módulo (ej. 'secretaria': alcanza con uno de sus ítems)
+// o una lista de claves (alcanza con tener una)
 const tienePermiso = (modulo) => {
   if (Array.isArray(modulo)) return modulo.length === 0 || modulo.some(m => tienePermiso(m))
   if (!modulo) return true
   if (rol.value === 'admin') return true
-  return modulos.value.includes(modulo)
+  if (modulos.value.includes(modulo)) return true
+  return PERMISOS_ADMIN.some(p => p.modulo === modulo && modulos.value.includes(p.clave))
 }
 
 // Como tienePermiso, pero también pasa si el rol del usuario está en rolesAdmin (ej. 'coordinador general')

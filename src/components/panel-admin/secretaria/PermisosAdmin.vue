@@ -209,7 +209,7 @@
             <div class="border rounded-3 p-2 p-sm-3" :class="errores.modulos ? 'border-danger' : ''">
               <span class="small fw-bold text-dark d-block mb-2">Permisos</span>
 
-              <p v-if="form.esAdmin" class="small text-muted mb-2">El administrador ve todos los módulos.</p>
+              <p v-if="form.esAdmin" class="small text-muted mb-2">El administrador ve todos los ítems.</p>
               <p v-else-if="editandoseASiMismo" class="small text-muted mb-2">No podés cambiar tus propios permisos.</p>
 
               <div v-if="!modulosBloqueados && usuariosParaCopiar.length" class="mb-3">
@@ -220,20 +220,40 @@
                 </select>
               </div>
 
-              <div v-for="grupo in modulosPorCategoria" :key="grupo.categoria" class="mb-2">
-                <span class="small text-uppercase text-muted fw-bold d-block mb-1 texto-07">{{ grupo.categoria }}</span>
-                <div v-for="m in grupo.modulos" :key="m.clave" class="form-check">
-                  <input
-                    :id="`modulo-${m.clave}`"
-                    v-model="form.modulos"
-                    :value="m.clave"
-                    :disabled="moduloDeshabilitado(m.clave)"
-                    type="checkbox"
-                    class="form-check-input"
-                  >
-                  <label :for="`modulo-${m.clave}`" class="form-check-label small">{{ m.etiqueta }}</label>
+              <fieldset v-for="(grupo, g) in modulosPorCategoria" :key="grupo.categoria" class="categoria-permisos border-top pt-2 mb-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                  <legend class="small text-uppercase text-muted fw-bold mb-0 texto-07 w-auto float-none">
+                    {{ grupo.categoria }} · {{ cantidadMarcados(grupo) }}/{{ grupo.modulos.length }}
+                  </legend>
+                  <div class="form-check mb-0">
+                    <input
+                      :id="`categoria-${g}`"
+                      :checked="estadoCategoria(grupo) === 'todos'"
+                      :indeterminate.prop="estadoCategoria(grupo) === 'algunos'"
+                      :disabled="modulosBloqueados"
+                      type="checkbox"
+                      class="form-check-input"
+                      @change="marcarCategoria(grupo, $event.target.checked)"
+                    >
+                    <label :for="`categoria-${g}`" class="form-check-label small fw-bold">Toda la categoría</label>
+                  </div>
                 </div>
-              </div>
+                <div class="row g-0">
+                  <div v-for="m in grupo.modulos" :key="m.clave" class="col-12 col-sm-6">
+                    <div class="form-check">
+                      <input
+                        :id="`modulo-${m.clave}`"
+                        v-model="form.modulos"
+                        :value="m.clave"
+                        :disabled="moduloDeshabilitado(m.clave)"
+                        type="checkbox"
+                        class="form-check-input"
+                      >
+                      <label :for="`modulo-${m.clave}`" class="form-check-label small">{{ m.etiqueta }}</label>
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
               <div v-if="errores.modulos" class="small text-danger">{{ errores.modulos }}</div>
             </div>
           </div>
@@ -312,7 +332,7 @@ import { auth } from '@/api/auth'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import InputPassword from '@/components/comunes/InputPassword.vue'
-import { MODULOS_ADMIN, ROL_ADMIN, etiquetaRol } from '@/config/modulosAdmin'
+import { PERMISOS_ADMIN, ROL_ADMIN, etiquetaRol } from '@/config/modulosAdmin'
 
 useHead({
   title: 'Permisos | AAAB',
@@ -367,16 +387,38 @@ const esActivo = (u) => Number(u.activo) === 1
 const esUsuarioActual = (u) => Number(u.id) === Number(usuarioActual?.id)
 const puedeGestionar = (u) => soyAdmin || u.rol !== ROL_ADMIN
 
-const TODOS_LOS_MODULOS = MODULOS_ADMIN.map(m => m.clave)
+// Un permiso por ítem del menú (form.modulos guarda las claves de los ítems)
+const TODOS_LOS_MODULOS = PERMISOS_ADMIN.map(m => m.clave)
 
+// "Secretaría General (3/7)": categorías con al menos un ítem, y cuántos tiene
 const categoriasDeUsuario = (u) => {
   const modulos = u.rol === ROL_ADMIN ? TODOS_LOS_MODULOS : (u.modulos || [])
-  return [...new Set(MODULOS_ADMIN.filter(m => modulos.includes(m.clave)).map(m => m.categoria))]
+  return modulosPorCategoria.value
+    .map(g => ({ ...g, marcados: g.modulos.filter(m => modulos.includes(m.clave)).length }))
+    .filter(g => g.marcados > 0)
+    .map(g => g.marcados === g.modulos.length ? g.categoria : `${g.categoria} (${g.marcados}/${g.modulos.length})`)
+}
+
+const cantidadMarcados = (grupo) => grupo.modulos.filter(m => form.modulos.includes(m.clave)).length
+
+// 'todos', 'algunos' o 'ninguno'
+const estadoCategoria = (grupo) => {
+  const marcados = cantidadMarcados(grupo)
+  if (marcados === 0) return 'ninguno'
+  return marcados === grupo.modulos.length ? 'todos' : 'algunos'
+}
+
+// Marca o desmarca todos los ítems de la categoría (respeta los que no se pueden tocar, ej. Permisos)
+const marcarCategoria = (grupo, marcar) => {
+  const editables = grupo.modulos.map(m => m.clave).filter(clave => !moduloDeshabilitado(clave))
+  const resto = form.modulos.filter(clave => !editables.includes(clave))
+  form.modulos = marcar ? [...resto, ...editables] : resto
+  delete errores.modulos
 }
 
 const modulosPorCategoria = computed(() => {
   const grupos = []
-  for (const m of MODULOS_ADMIN) {
+  for (const m of PERMISOS_ADMIN) {
     let grupo = grupos.find(g => g.categoria === m.categoria)
     if (!grupo) {
       grupo = { categoria: m.categoria, modulos: [] }
@@ -465,7 +507,7 @@ const validarFormulario = () => {
     if (cargo.length < 2 || cargo.length > 40) errores.rol = 'Ingresá un cargo de entre 2 y 40 caracteres.'
     else if (cargo === ROL_ADMIN) errores.rol = soyAdmin ? 'Para un administrador usá la opción "Administrador".' : 'No podés asignar el cargo admin.'
   }
-  if (!modulosBloqueados.value && form.modulos.length === 0) errores.modulos = 'Marcá al menos un módulo.'
+  if (!modulosBloqueados.value && form.modulos.length === 0) errores.modulos = 'Marcá al menos un permiso.'
   if (!modoEdicion.value) validarPassword(form.password, form.confirmacion, errores)
   return Object.keys(errores).length === 0
 }
@@ -515,7 +557,7 @@ const confirmarGuardado = () => {
     titulo: modoEdicion.value ? '¿Guardar cambios?' : '¿Crear usuario?',
     mensaje: form.esAdmin
       ? `${form.nombre} quedará como administrador.`
-      : `${form.nombre} quedará con el cargo ${etiquetaRol(cargoNormalizado())} y ${form.modulos.length} ${form.modulos.length === 1 ? 'módulo' : 'módulos'}.`,
+      : `${form.nombre} quedará con el cargo ${etiquetaRol(cargoNormalizado())} y ${form.modulos.length} ${form.modulos.length === 1 ? 'permiso' : 'permisos'}.`,
     tipo: 'success',
     alConfirmar: guardarUsuario
   })

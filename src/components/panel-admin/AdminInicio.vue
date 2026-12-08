@@ -128,7 +128,7 @@ const cargarEventos = async () => {
   try {
     const [res] = await Promise.all([
       api.get({ entity: 'eventos', action: 'obtenerAgenda', payload: { desde: aISO(hoy), hasta: aISO(hasta) } }),
-      tienePermiso('curso')
+      tienePermiso('clases_asistencia')
         ? cargarClasesCurso(hoy).catch(err => console.error('Error al cargar las clases del curso:', err))
         : Promise.resolve()
     ])
@@ -190,8 +190,8 @@ const proximosEventos = computed(() => {
 
 // "Ver todos": Gestión de eventos (Secretaría) o el cronograma del curso
 const linkVerTodos = computed(() => {
-  if (tienePermiso('secretaria')) return '/panel-admin/secretaria/eventos-notificaciones'
-  if (tienePermiso('curso')) return '/panel-admin/curso-arbitros/cronograma'
+  if (tienePermiso('eventos')) return '/panel-admin/secretaria/eventos-notificaciones'
+  if (tienePermiso('clases_asistencia')) return '/panel-admin/curso-arbitros/cronograma'
   return null
 })
 

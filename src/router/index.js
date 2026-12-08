@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/public/HomeView.vue'
 import { auth } from '@/api/auth.js'
 import { usePermisos } from '@/composables/usePermisos'
+import { PERMISOS_APORTES, PERMISOS_INDUMENTARIA } from '@/config/modulosAdmin'
 import { esAppInstalada } from '@/utils/app'
 import { setRutaActual } from '@/composables/useTema'
 
@@ -178,38 +179,38 @@ const routes = [
 
       // --- SECRETARÍA ---
 
-      { path: 'secretaria/modificacion-datos', name: 'LegajosPersonales', component: () => import('@/components/panel-admin/secretaria/LegajosPersonales.vue'), meta: { modulo: 'secretaria' } },
-      { path: 'secretaria/licencias', name: 'LicenciasAdmin', component: () => import('@/components/panel-admin/secretaria/LicenciasAdmin.vue'), meta: { modulo: 'secretaria' } },
-      { path: 'secretaria/eventos-notificaciones', name: 'GestionEventos', component: () => import('@/components/panel-admin/secretaria/GestionEventos.vue'), meta: { modulo: 'secretaria' } },
+      { path: 'secretaria/modificacion-datos', name: 'LegajosPersonales', component: () => import('@/components/panel-admin/secretaria/LegajosPersonales.vue'), meta: { modulo: 'legajos' } },
+      { path: 'secretaria/licencias', name: 'LicenciasAdmin', component: () => import('@/components/panel-admin/secretaria/LicenciasAdmin.vue'), meta: { modulo: 'licencias' } },
+      { path: 'secretaria/eventos-notificaciones', name: 'GestionEventos', component: () => import('@/components/panel-admin/secretaria/GestionEventos.vue'), meta: { modulo: 'eventos' } },
       { path: 'secretaria/permisos', name: 'PermisosAdmin', component: () => import('@/components/panel-admin/secretaria/PermisosAdmin.vue'), meta: { modulo: 'permisos' } },
-      { path: 'secretaria/grupos', name: 'GruposAdmin', component: () => import('@/components/panel-admin/secretaria/GruposAdmin.vue'), meta: { modulo: 'secretaria' } },
-      { path: 'secretaria/solicitudes-institucionales', name: 'SolicitudesInstitucionales', component: () => import('@/components/panel-admin/secretaria/SolicitudesInstitucionales.vue'), meta: { modulo: 'secretaria' } },
+      { path: 'secretaria/grupos', name: 'GruposAdmin', component: () => import('@/components/panel-admin/secretaria/GruposAdmin.vue'), meta: { modulo: 'grupos' } },
+      { path: 'secretaria/solicitudes-institucionales', name: 'SolicitudesInstitucionales', component: () => import('@/components/panel-admin/secretaria/SolicitudesInstitucionales.vue'), meta: { modulo: 'solicitudes_institucionales' } },
 
       // --- DESIGNACIONES ---
 
-      { path: 'designaciones/disponibilidad-licencias', name: 'DisponibilidadLicencias', component: () => import('@/components/panel-admin/designaciones/DisponibilidadLicencias.vue'), meta: { modulo: 'designaciones' } },
-      { path: 'designaciones/partidos', name: 'CargaPartidos', component: () => import('@/components/panel-admin/designaciones/CargaPartidos.vue'), meta: { modulo: 'designaciones' } },
-      { path: 'designaciones/designaciones-rechazadas', name: 'DesignacionesRechazadas', component: () => import('@/components/panel-admin/designaciones/DesignacionesRechazadas.vue'), meta: { modulo: 'designaciones' }, },
-      { path: 'designaciones/orden-merito', name: 'OrdenMeritoAdmin', component: () => import('@/components/panel-admin/designaciones/OrdenMeritoAdmin.vue'), meta: { modulo: ['designaciones', 'secretaria'], rolesAdmin: ['coordinador general'] } },
+      { path: 'designaciones/disponibilidad-licencias', name: 'DisponibilidadLicencias', component: () => import('@/components/panel-admin/designaciones/DisponibilidadLicencias.vue'), meta: { modulo: 'disponibilidad_licencias' } },
+      { path: 'designaciones/partidos', name: 'CargaPartidos', component: () => import('@/components/panel-admin/designaciones/CargaPartidos.vue'), meta: { modulo: 'partidos' } },
+      { path: 'designaciones/designaciones-rechazadas', name: 'DesignacionesRechazadas', component: () => import('@/components/panel-admin/designaciones/DesignacionesRechazadas.vue'), meta: { modulo: 'designaciones_rechazadas' }, },
+      { path: 'designaciones/orden-merito', name: 'OrdenMeritoAdmin', component: () => import('@/components/panel-admin/designaciones/OrdenMeritoAdmin.vue'), meta: { modulo: 'orden_merito', rolesAdmin: ['coordinador general'] } },
 
       // --- TRIBUNAL ---
 
-      { path: 'tribunal/sanciones', name: 'TribunalSanciones', component: () => import('@/components/panel-admin/etica/SancionesListado.vue'), meta: { modulo: 'etica' } },
-      { path: 'tribunal/cargar-sancion', name: 'TribunalCargar', component: () => import('@/components/panel-admin/etica/CargarSanciones.vue'), meta: { modulo: 'etica' } },
+      { path: 'tribunal/sanciones', name: 'TribunalSanciones', component: () => import('@/components/panel-admin/etica/SancionesListado.vue'), meta: { modulo: 'sanciones' } },
+      { path: 'tribunal/cargar-sancion', name: 'TribunalCargar', component: () => import('@/components/panel-admin/etica/CargarSanciones.vue'), meta: { modulo: 'cargar_sancion' } },
 
       // --- TESORERÍA ---
 
       { path: 'tesoreria/datos-personales', name: 'DatosPersonales', component: () => import('@/components/panel-admin/tesoreria/DatosPersonales.vue'), meta: { modulo: 'datos_personales' } },
-      { path: 'tesoreria/aportes-pagos', name: 'TesoreriaAportes', component: () => import('@/components/panel-admin/tesoreria/AportesPagos.vue'), meta: { modulo: 'tesoreria_aportes' } },
-      { path: 'tesoreria/aportes-pagos/valores', name: 'TesoreriaValores', component: () => import('@/components/panel-admin/tesoreria/ValoresAporte.vue'), meta: { modulo: 'tesoreria_config' } },
-      { path: 'tesoreria/aportes-pagos/recargos', name: 'TesoreriaRecargos', component: () => import('@/components/panel-admin/tesoreria/RecargosPorcentaje.vue'), meta: { modulo: 'tesoreria_config' } },
-      { path: 'tesoreria/aportes-pagos/movimientos', name: 'TesoreriaMovimientos', component: () => import('@/components/panel-admin/tesoreria/MovimientosTesoreria.vue'), meta: { modulo: 'tesoreria_config' } },
-      { path: 'tesoreria/aportes-pagos/cierres', name: 'TesoreriaCierres', component: () => import('@/components/panel-admin/tesoreria/CierresTesoreria.vue'), meta: { modulo: 'tesoreria_config' } },
-      { path: 'tesoreria/aportes-pagos/estado-cuenta', name: 'TesoreriaEstadoCuenta', component: () => import('@/components/panel-admin/tesoreria/EstadoCuentaGeneral.vue'), meta: { modulo: 'tesoreria_config' } },
-      { path: 'tesoreria/indumentaria', name: 'TesoreriaIndumentaria', component: () => import('@/components/panel-admin/tesoreria/IndumentariaAdmin.vue'), meta: { modulo: 'indumentaria' } },
-      { path: 'tesoreria/indumentaria/stock', name: 'IndumentariaStock', component: () => import('@/components/panel-admin/tesoreria/StockIndumentaria.vue'), meta: { modulo: 'indumentaria' } },
-      { path: 'tesoreria/indumentaria/pedidos', name: 'IndumentariaPedidos', component: () => import('@/components/panel-admin/tesoreria/PedidosRealizados.vue'), meta: { modulo: 'indumentaria' } },
-      { path: 'tesoreria/pagos-curso', name: 'PagosCurso', component: () => import('@/components/panel-admin/tesoreria/PagosCurso.vue'), meta: { modulo: 'tesoreria_aportes' } },
+      { path: 'tesoreria/aportes-pagos', name: 'TesoreriaAportes', component: () => import('@/components/panel-admin/tesoreria/AportesPagos.vue'), meta: { modulo: PERMISOS_APORTES } },
+      { path: 'tesoreria/aportes-pagos/valores', name: 'TesoreriaValores', component: () => import('@/components/panel-admin/tesoreria/ValoresAporte.vue'), meta: { modulo: 'valores_aporte' } },
+      { path: 'tesoreria/aportes-pagos/recargos', name: 'TesoreriaRecargos', component: () => import('@/components/panel-admin/tesoreria/RecargosPorcentaje.vue'), meta: { modulo: 'recargos' } },
+      { path: 'tesoreria/aportes-pagos/movimientos', name: 'TesoreriaMovimientos', component: () => import('@/components/panel-admin/tesoreria/MovimientosTesoreria.vue'), meta: { modulo: 'movimientos' } },
+      { path: 'tesoreria/aportes-pagos/cierres', name: 'TesoreriaCierres', component: () => import('@/components/panel-admin/tesoreria/CierresTesoreria.vue'), meta: { modulo: 'cierres' } },
+      { path: 'tesoreria/aportes-pagos/estado-cuenta', name: 'TesoreriaEstadoCuenta', component: () => import('@/components/panel-admin/tesoreria/EstadoCuentaGeneral.vue'), meta: { modulo: 'estado_cuenta' } },
+      { path: 'tesoreria/indumentaria', name: 'TesoreriaIndumentaria', component: () => import('@/components/panel-admin/tesoreria/IndumentariaAdmin.vue'), meta: { modulo: PERMISOS_INDUMENTARIA } },
+      { path: 'tesoreria/indumentaria/stock', name: 'IndumentariaStock', component: () => import('@/components/panel-admin/tesoreria/StockIndumentaria.vue'), meta: { modulo: 'indumentaria_stock' } },
+      { path: 'tesoreria/indumentaria/pedidos', name: 'IndumentariaPedidos', component: () => import('@/components/panel-admin/tesoreria/PedidosRealizados.vue'), meta: { modulo: 'indumentaria_pedidos' } },
+      { path: 'tesoreria/pagos-curso', name: 'PagosCurso', component: () => import('@/components/panel-admin/tesoreria/PagosCurso.vue'), meta: { modulo: 'pagos_curso' } },
 
       // --- HERRAMIENTAS ---
       { path: 'facturacion', name: 'InstitucionesCuitAdmin', component: () => import('@/components/panel-admin/facturacion/InstitucionesCuitAdmin.vue'), meta: { modulo: 'facturacion' } },
@@ -224,23 +225,23 @@ const routes = [
 
       // --- DESARROLLO ARBITRAL ---
 
-      { path: 'desarrollo-arbitral/aaab-tv', name: 'AaabTvAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/AaabTvAdmin.vue'), meta: { modulo: 'desarrollo' } },
-      { path: 'desarrollo-arbitral/observaciones', name: 'ObservacionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ObservacionesAdmin.vue'), meta: { modulo: 'desarrollo' } },
-      { path: 'desarrollo-arbitral/reuniones-mensuales', name: 'ReunionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ReunionesAdmin.vue'), meta: { modulo: 'desarrollo' } },
-      { path: 'desarrollo-arbitral/resumen-arbitros', name: 'ResumenArbitrosAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralAdmin.vue'), meta: { modulo: 'desarrollo' } },
-      { path: 'desarrollo-arbitral/habilitacion-examenes', name: 'HabilitacionExamenes', component: () => import('@/components/panel-admin/desarrollo-arbitral/HabilitacionExamenes.vue'), meta: { modulo: 'desarrollo' } },
+      { path: 'desarrollo-arbitral/aaab-tv', name: 'AaabTvAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/AaabTvAdmin.vue'), meta: { modulo: 'aaab_tv' } },
+      { path: 'desarrollo-arbitral/observaciones', name: 'ObservacionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ObservacionesAdmin.vue'), meta: { modulo: 'observaciones' } },
+      { path: 'desarrollo-arbitral/reuniones-mensuales', name: 'ReunionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ReunionesAdmin.vue'), meta: { modulo: 'reuniones_mensuales' } },
+      { path: 'desarrollo-arbitral/resumen-arbitros', name: 'ResumenArbitrosAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralAdmin.vue'), meta: { modulo: 'planilla_arbitros' } },
+      { path: 'desarrollo-arbitral/habilitacion-examenes', name: 'HabilitacionExamenes', component: () => import('@/components/panel-admin/desarrollo-arbitral/HabilitacionExamenes.vue'), meta: { modulo: 'habilitacion_examenes' } },
       { path: 'desarrollo-arbitral/habilitacion-examenes-asamblea', redirect: { name: 'HabilitacionExamenes' } },
-      { path: 'desarrollo-arbitral/planilla-general-observaciones', name: 'PlanillaGeneralObservaciones', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralObservacionesAdmin.vue'), meta: { modulo: 'desarrollo' } },
+      { path: 'desarrollo-arbitral/planilla-general-observaciones', name: 'PlanillaGeneralObservaciones', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralObservacionesAdmin.vue'), meta: { modulo: 'planilla_observaciones' } },
 
       // --- CURSOS ---
 
-      { path: 'curso-arbitros/legajos-curso', name: 'LegajosCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/LegajosCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/observaciones-curso', name: 'ObservacionesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ObservacionesCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/alumnos-regulares', name: 'AlumnosRegularesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/AlumnosRegularesCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/encuentros-mini', name: 'EncuentrosMiniCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/EncuentrosMiniCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/cronograma', name: 'CronogramaCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/CronogramaCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/examenes-curso', name: 'ExamenesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ExamenesCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'curso' }},
+      { path: 'curso-arbitros/legajos-curso', name: 'LegajosCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/LegajosCursoAdmin.vue'), meta: { modulo: 'legajos_curso' }},
+      { path: 'curso-arbitros/observaciones-curso', name: 'ObservacionesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ObservacionesCursoAdmin.vue'), meta: { modulo: 'observaciones_curso' }},
+      { path: 'curso-arbitros/alumnos-regulares', name: 'AlumnosRegularesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/AlumnosRegularesCursoAdmin.vue'), meta: { modulo: 'alumnos_regulares' }},
+      { path: 'curso-arbitros/encuentros-mini', name: 'EncuentrosMiniCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/EncuentrosMiniCursoAdmin.vue'), meta: { modulo: 'encuentros_mini' }},
+      { path: 'curso-arbitros/cronograma', name: 'CronogramaCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/CronogramaCursoAdmin.vue'), meta: { modulo: 'clases_asistencia' }},
+      { path: 'curso-arbitros/examenes-curso', name: 'ExamenesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ExamenesCursoAdmin.vue'), meta: { modulo: 'examenes_curso' }},
+      { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'practicas_catalogo' }},
 
 
     ]
