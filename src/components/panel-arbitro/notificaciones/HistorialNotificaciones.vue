@@ -128,6 +128,7 @@ const getEstiloBadge = (tipo) => {
     case 'danger': return 'bg-danger-subtle text-danger border border-danger-subtle'
     case 'warning': return 'bg-warning-subtle text-dark border border-warning'
     case 'info': return 'bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle'
+    case 'general': return 'bg-primary-subtle text-primary-emphasis border border-primary-subtle'
     default: return 'bg-secondary-subtle text-secondary border border-secondary-subtle'
   }
 }
@@ -138,6 +139,7 @@ const getIcono = (tipo) => {
     case 'danger': return 'bi-exclamation-octagon'
     case 'warning': return 'bi-exclamation-triangle'
     case 'info': return 'bi-info-circle'
+    case 'general': return 'bi-megaphone'
     default: return 'bi-bell'
   }
 }

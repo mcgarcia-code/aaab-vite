@@ -29,6 +29,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'eventos', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Eventos' },
   { clave: 'grupos', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Grupos' },
   { clave: 'solicitudes_institucionales', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Solicitudes institucionales' },
+  { clave: 'notificaciones_generales', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Notificaciones push (mensajes a los árbitros)' },
   { clave: 'permisos', modulo: 'permisos', categoria: 'Secretaría General', etiqueta: 'Permisos (usuarios del panel)' },
   { clave: 'gestion_reuniones', modulo: 'gestion_reuniones', categoria: 'Secretaría General', etiqueta: 'Aprobar reuniones, asignar disertantes y ver la asistencia de todos los grupos' },
   { clave: 'sanciones', modulo: 'etica', categoria: 'Tribunal de Ética', etiqueta: 'Listado de sanciones' },
@@ -82,6 +83,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'eventos', to: '/panel-admin/secretaria/eventos-notificaciones', title: 'Eventos', icon: 'bi bi-bell', desc: 'Avisos, reuniones y noticias', pendiente: 'reuniones' },
       { modulo: 'grupos', to: '/panel-admin/secretaria/grupos', title: 'Grupos', icon: 'bi bi-people-fill', desc: 'Grupos de árbitros' },
       { modulo: 'solicitudes_institucionales', to: '/panel-admin/secretaria/solicitudes-institucionales', title: 'Solicitudes institucionales', icon: 'bi bi-envelope-paper', desc: 'Pedidos de los coordinadores' },
+      { modulo: 'notificaciones_generales', to: '/panel-admin/secretaria/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a todos los árbitros o por grupo' },
       { modulo: 'permisos', to: '/panel-admin/secretaria/permisos', title: 'Permisos', icon: 'bi bi-person-lock', desc: 'Usuarios del panel y sus roles' }
     ]
   },

@@ -318,6 +318,7 @@ const getIconoNotificacion = (tipo) => {
     case 'danger': return { icono: 'bi-exclamation-octagon', bg: 'bg-danger' }
     case 'warning': return { icono: 'bi-exclamation-triangle', bg: 'bg-warning text-dark' }
     case 'info': return { icono: 'bi-info-circle', bg: 'bg-secondary' }
+    case 'general': return { icono: 'bi-megaphone', bg: 'bg-primary' }
     default: return { icono: 'bi-bell', bg: 'bg-secondary' }
   }
 }

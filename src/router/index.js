@@ -185,6 +185,7 @@ const routes = [
       { path: 'secretaria/permisos', name: 'PermisosAdmin', component: () => import('@/components/panel-admin/secretaria/PermisosAdmin.vue'), meta: { modulo: 'permisos' } },
       { path: 'secretaria/grupos', name: 'GruposAdmin', component: () => import('@/components/panel-admin/secretaria/GruposAdmin.vue'), meta: { modulo: 'grupos' } },
       { path: 'secretaria/solicitudes-institucionales', name: 'SolicitudesInstitucionales', component: () => import('@/components/panel-admin/secretaria/SolicitudesInstitucionales.vue'), meta: { modulo: 'solicitudes_institucionales' } },
+      { path: 'secretaria/notificaciones-push', name: 'NotificacionesPushAdmin', component: () => import('@/components/panel-admin/secretaria/NotificacionesPushAdmin.vue'), meta: { modulo: 'notificaciones_generales' } },
 
       // --- DESIGNACIONES ---
 

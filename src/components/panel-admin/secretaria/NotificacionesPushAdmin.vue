@@ -1,0 +1,333 @@
+<template>
+  <div class="full-screen-wrapper px-3 px-md-4">
+    <div class="admin-panel animate__animated animate__fadeIn">
+
+      <!-- NUEVA NOTIFICACIÓN -->
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom">
+          <p class="seccion-descripcion">Mensajes a todos los árbitros o por grupo: llegan a la campanita del panel y como notificación al celular de quienes activaron los avisos.</p>
+        </div>
+
+        <div class="card-body bg-white p-3 p-md-4">
+          <form class="row g-4" novalidate @submit.prevent="confirmarEnvio">
+            <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+              <div>
+                <label for="push-titulo" class="form-label small fw-bold mb-1">Título *</label>
+                <input
+                  id="push-titulo"
+                  v-model="form.titulo"
+                  type="text"
+                  class="form-control shadow-none"
+                  :class="{ 'is-invalid': errores.titulo }"
+                  :maxlength="LARGO_TITULO"
+                  placeholder="Ej: Reunión general del sábado"
+                >
+                <div class="d-flex justify-content-between small mt-1">
+                  <span class="text-danger">{{ errores.titulo }}</span>
+                  <span class="text-muted">{{ form.titulo.length }}/{{ LARGO_TITULO }}</span>
+                </div>
+              </div>
+
+              <div>
+                <label for="push-mensaje" class="form-label small fw-bold mb-1">Mensaje *</label>
+                <textarea
+                  id="push-mensaje"
+                  v-model="form.mensaje"
+                  rows="4"
+                  class="form-control shadow-none"
+                  :class="{ 'is-invalid': errores.mensaje }"
+                  :maxlength="LARGO_MENSAJE"
+                  placeholder="Escribí el mensaje que van a recibir los árbitros"
+                ></textarea>
+                <div class="d-flex justify-content-between small mt-1">
+                  <span class="text-danger">{{ errores.mensaje }}</span>
+                  <span class="text-muted">{{ form.mensaje.length }}/{{ LARGO_MENSAJE }}</span>
+                </div>
+                <div class="form-text">En el celular se ven las primeras líneas; el mensaje completo queda en «Avisos» del panel.</div>
+              </div>
+
+              <fieldset>
+                <legend class="form-label small fw-bold mb-2">¿A quiénes?</legend>
+                <div class="d-flex flex-column flex-sm-row gap-2">
+                  <label class="opcion-destino flex-fill" :class="{ activa: form.destino === 'todos' }">
+                    <input v-model="form.destino" type="radio" value="todos" class="form-check-input mt-0">
+                    <span><i class="bi bi-people-fill me-1"></i>Todos los árbitros activos</span>
+                  </label>
+                  <label class="opcion-destino flex-fill" :class="{ activa: form.destino === 'grupos' }">
+                    <input v-model="form.destino" type="radio" value="grupos" class="form-check-input mt-0">
+                    <span><i class="bi bi-diagram-3 me-1"></i>Algunos grupos</span>
+                  </label>
+                </div>
+
+                <div v-if="form.destino === 'grupos'" class="border rounded-3 mt-2 p-2" :class="{ 'border-danger': errores.grupos }">
+                  <div class="d-flex justify-content-between align-items-center px-1 mb-1">
+                    <span class="small text-muted">{{ form.grupos.length }} de {{ grupos.length }} grupos</span>
+                    <div class="d-flex gap-2">
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="form.grupos = grupos.map(g => g.id)">Todos</button>
+                      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="form.grupos = []">Ninguno</button>
+                    </div>
+                  </div>
+                  <EstadoCargando v-if="cargandoGrupos" texto="Cargando grupos" />
+                  <div v-else class="lista-grupos row g-0">
+                    <div v-for="g in grupos" :key="g.id" class="col-12 col-sm-6">
+                      <div class="form-check mb-1">
+                        <input :id="`push-grupo-${g.id}`" v-model="form.grupos" :value="g.id" type="checkbox" class="form-check-input">
+                        <label :for="`push-grupo-${g.id}`" class="form-check-label small">{{ nombreGrupo(g) }}</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="errores.grupos" class="small text-danger px-1">{{ errores.grupos }}</div>
+                </div>
+              </fieldset>
+
+              <div class="form-check">
+                <input id="push-email" v-model="form.email" type="checkbox" class="form-check-input">
+                <label for="push-email" class="form-check-label small">
+                  <b>También por email</b>
+                  <span class="text-muted d-block">Se suma al tope de ~450 mails por día de la casilla de la AAAB.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- VISTA PREVIA Y DESTINATARIOS -->
+            <div class="col-12 col-lg-5 d-flex flex-column gap-3">
+              <div>
+                <span class="form-label small fw-bold mb-1 d-block">Así se ve en el celular</span>
+                <div class="vista-celular rounded-4 p-3">
+                  <div class="noti-previa rounded-4 p-3">
+                    <div class="d-flex align-items-center gap-2 small text-muted">
+                      <img src="/android-chrome-192x192.png" alt="" width="20" height="20" class="rounded-circle bg-white">
+                      AAAB · ahora
+                    </div>
+                    <div class="fw-bold mt-1 text-break">{{ form.titulo.trim() || 'Título del mensaje' }}</div>
+                    <div class="small texto-previa text-break">{{ form.mensaje.trim() || 'El mensaje que escribas aparece acá.' }}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="destinatarios border rounded-3 p-3 small" aria-live="polite">
+                <template v-if="conteo">
+                  <div class="d-flex align-items-center gap-2 fw-bold fs-6">
+                    <i class="bi bi-people text-danger"></i>Le llega a {{ conteo.arbitros }} {{ conteo.arbitros === 1 ? 'árbitro' : 'árbitros' }}
+                  </div>
+                  <ul class="list-unstyled mb-0 mt-2 d-flex flex-column gap-1 text-muted">
+                    <li><i class="bi bi-bell me-1"></i>En la campanita del panel: {{ conteo.arbitros }}</li>
+                    <li><i class="bi bi-phone me-1"></i>Notificación en el celular: {{ conteo.conPush }} (los que activaron los avisos)</li>
+                    <li v-if="form.email"><i class="bi bi-envelope me-1"></i>Por email: {{ conteo.conEmail }}</li>
+                  </ul>
+                </template>
+                <span v-else-if="form.destino === 'grupos' && !form.grupos.length" class="text-muted">Elegí los grupos para ver a cuántos les llega.</span>
+                <span v-else class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Contando destinatarios…</span>
+              </div>
+
+              <button type="submit" class="btn btn-danger fw-bold rounded-pill py-2" :disabled="enviando">
+                <span v-if="enviando" class="spinner-border spinner-border-sm me-1"></span>
+                <i v-else class="bi bi-send me-1"></i>{{ enviando ? 'Enviando…' : 'Enviar notificación' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- HISTORIAL -->
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
+        <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
+          <p class="seccion-descripcion mb-0">Enviadas · últimas {{ historial.length }}</p>
+          <BotonHerramienta tipo="actualizar" :cargando="cargandoHistorial" @click="cargarHistorial" />
+        </div>
+        <div class="card-body bg-white p-3 p-md-4">
+          <EstadoCargando v-if="cargandoHistorial && !historial.length" texto="Cargando historial" />
+          <EstadoVacio v-else-if="!historial.length" icono="bi-megaphone" titulo="Todavía no se envió ninguna" />
+          <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
+            <li v-for="n in historial" :key="n.id" class="border rounded-3 p-3">
+              <div class="d-flex flex-column flex-md-row justify-content-between gap-1">
+                <span class="fw-bold text-break">{{ n.titulo }}</span>
+                <span class="small text-muted text-nowrap">{{ n.fecha }} · {{ n.enviadoPor }}</span>
+              </div>
+              <p class="small mb-2 mt-1 text-break texto-multilinea">{{ n.mensaje }}</p>
+              <div class="d-flex flex-wrap gap-1">
+                <span class="badge rounded-pill text-bg-light border"><i class="bi bi-people me-1"></i>{{ n.destino }}</span>
+                <span class="badge rounded-pill text-bg-light border">{{ n.cantidad }} {{ n.cantidad === 1 ? 'árbitro' : 'árbitros' }}</span>
+                <span v-if="n.conEmail" class="badge rounded-pill text-bg-light border"><i class="bi bi-envelope me-1"></i>También por email</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, watch, inject, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
+import { api, listaDe } from '@/api/api'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+
+useHead({
+  title: 'Notificaciones push | AAAB',
+  meta: [{ name: 'description', content: 'Mensajes de Secretaría a todos los árbitros o por grupo.' }]
+})
+
+const toast = inject('toast')
+const notificar = inject('notificar')
+
+const LARGO_TITULO = 80
+const LARGO_MENSAJE = 500
+
+const form = reactive({ titulo: '', mensaje: '', destino: 'todos', grupos: [], email: false })
+const errores = reactive({})
+const enviando = ref(false)
+
+const grupos = ref([])
+const cargandoGrupos = ref(false)
+const conteo = ref(null)
+const historial = ref([])
+const cargandoHistorial = ref(false)
+
+const nombreGrupo = (g) => [g.nombre, g.subgrupo].filter(Boolean).join(' · ')
+const destinoPayload = () => ({ destino: form.destino, grupos: form.destino === 'grupos' ? [...form.grupos] : [] })
+
+const cargarGrupos = async () => {
+  cargandoGrupos.value = true
+  try {
+    grupos.value = listaDe(await api.getCacheado({ entity: 'grupos', action: 'obtenerGrupos', payload: {} }))
+  } catch (err) {
+    console.error('Error al cargar grupos:', err)
+  } finally {
+    cargandoGrupos.value = false
+  }
+}
+
+// Cuenta los destinatarios cada vez que cambia el destino (con una pequeña espera al tildar grupos)
+let temporizador = null
+const contarDestinatarios = () => {
+  clearTimeout(temporizador)
+  conteo.value = null
+  if (form.destino === 'grupos' && !form.grupos.length) return
+  temporizador = setTimeout(async () => {
+    try {
+      const res = await api.get({ entity: 'notificaciones_generales', action: 'contarDestinatariosGeneral', payload: destinoPayload() })
+      if (res.ok) conteo.value = res.payload
+    } catch (err) {
+      console.error('Error al contar destinatarios:', err)
+    }
+  }, 300)
+}
+watch(() => [form.destino, form.grupos.length], contarDestinatarios)
+
+const cargarHistorial = async () => {
+  cargandoHistorial.value = true
+  try {
+    historial.value = listaDe(await api.get({ entity: 'notificaciones_generales', action: 'obtenerNotificacionesGenerales', payload: {} }))
+  } catch (err) {
+    console.error('Error al cargar el historial:', err)
+    toast({ titulo: 'Error', mensaje: 'No se pudo cargar el historial.', tipo: 'danger' })
+  } finally {
+    cargandoHistorial.value = false
+  }
+}
+
+const validar = () => {
+  Object.keys(errores).forEach(k => delete errores[k])
+  const titulo = form.titulo.trim()
+  const mensaje = form.mensaje.trim()
+  if (titulo.length < 3) errores.titulo = 'Escribí un título (mínimo 3 caracteres).'
+  if (mensaje.length < 3) errores.mensaje = 'Escribí el mensaje (mínimo 3 caracteres).'
+  if (form.destino === 'grupos' && !form.grupos.length) errores.grupos = 'Elegí al menos un grupo.'
+  return Object.keys(errores).length === 0
+}
+
+const confirmarEnvio = () => {
+  if (!validar()) return
+  const cantidad = conteo.value?.arbitros
+  const aQuienes = form.destino === 'todos' ? 'todos los árbitros activos' : `${form.grupos.length} ${form.grupos.length === 1 ? 'grupo' : 'grupos'}`
+  notificar({
+    titulo: '¿Enviar la notificación?',
+    mensaje: `Le va a llegar a ${aQuienes}${cantidad ? ` (${cantidad} árbitros)` : ''}${form.email ? ', también por email' : ''}. No se puede deshacer.`,
+    tipo: 'success',
+    textoConfirmar: 'Enviar',
+    alConfirmar: enviar
+  })
+}
+
+const enviar = async () => {
+  enviando.value = true
+  try {
+    const res = await api.post({
+      entity: 'notificaciones_generales',
+      action: 'enviarNotificacionGeneral',
+      payload: { titulo: form.titulo.trim(), mensaje: form.mensaje.trim(), email: form.email, ...destinoPayload() }
+    })
+    if (!res.ok) throw new Error(res.message || 'Error del servidor')
+    const { arbitros, emails } = res.payload
+    toast({
+      titulo: 'Notificación enviada',
+      mensaje: `Le llegó a ${arbitros} ${arbitros === 1 ? 'árbitro' : 'árbitros'}${emails ? ` (${emails} mails en camino)` : ''}.`,
+      tipo: 'success'
+    })
+    Object.assign(form, { titulo: '', mensaje: '', email: false })
+    cargarHistorial()
+  } catch (err) {
+    console.error('Error al enviar la notificación:', err)
+    toast({ titulo: 'Error', mensaje: err.message || 'No se pudo enviar la notificación.', tipo: 'danger' })
+  } finally {
+    enviando.value = false
+  }
+}
+
+onMounted(() => {
+  cargarGrupos()
+  contarDestinatarios()
+  cargarHistorial()
+})
+</script>
+
+<style scoped>
+.opcion-destino {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.opcion-destino.activa {
+  border-color: var(--bs-danger);
+  background: var(--bs-danger-bg-subtle);
+}
+
+.lista-grupos {
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px;
+}
+
+.vista-celular {
+  background: radial-gradient(circle at 30% 20%, var(--o-fondo-previa-1, #334155), var(--o-fondo-previa-2, #0f172a) 70%);
+}
+.noti-previa {
+  background: #f8fafc;
+  color: #0f172a;
+}
+.texto-previa {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.destinatarios {
+  background: var(--t-superficie, #f8fafc);
+  color: var(--t-texto, #0f172a);
+}
+
+.texto-multilinea { white-space: pre-line; }
+</style>
