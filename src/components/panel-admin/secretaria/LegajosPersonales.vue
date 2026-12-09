@@ -611,9 +611,12 @@
             <p class="m-0 small text-secondary bg-light p-2 rounded border border-light-subtle texto-pre-line" style="line-height: 1.4; text-align: justify; word-break: break-word;">
               {{ sol.mensaje }}
             </p>
+            <p v-if="sol.estado === 'rechazado' && sol.motivo_rechazo" class="m-0 mt-2 small text-danger-emphasis bg-danger-subtle p-2 rounded texto-pre-line" style="word-break: break-word;">
+              <strong>Motivo del rechazo:</strong> {{ sol.motivo_rechazo }}
+            </p>
           </div>
 
-          <div class="d-flex flex-column align-items-start align-items-md-end gap-2" style="flex: 0 0 auto;">
+          <div v-if="solicitudEnRechazo !== sol.id" class="d-flex flex-column align-items-start align-items-md-end gap-2" style="flex: 0 0 auto;">
             <span class="estado-pill align-self-start align-self-md-end"
                   :class="claseEstadoSolicitud(sol.estado)">
               {{ sol.estado ? sol.estado.toUpperCase() : 'ENVIADO' }}
@@ -623,9 +626,22 @@
               <button @click="abrirEdicionDesdeSolicitud(sol)" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center gap-1 fw-bold flex-fill" title="Abrir legajo para editar">
                 <i class="bi bi-pencil texto-16px"></i> LEGAJO
               </button>
-              <button @click="rechazarSolicitud(sol)" class="btn btn-sm btn-danger rounded-pill fw-bold flex-fill">RECHAZAR</button>
+              <button @click="abrirRechazoSolicitud(sol)" class="btn btn-sm btn-danger rounded-pill fw-bold flex-fill">RECHAZAR</button>
               <button @click="aprobarSolicitud(sol)" class="btn btn-sm btn-success fw-bold flex-fill">APROBAR</button>
             </div>
+          </div>
+        </div>
+
+        <div v-if="solicitudEnRechazo === sol.id" class="mt-3 pt-3 border-top text-start">
+          <label :for="'motivo-rechazo-' + sol.id" class="small fw-bold text-dark mb-1">Motivo del rechazo *</label>
+          <textarea :id="'motivo-rechazo-' + sol.id" v-model="motivoRechazoSolicitud" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: El DNI no coincide con la documentación presentada..."></textarea>
+          <small class="text-muted d-block mt-1">El árbitro lo va a ver en su panel y le llega por aviso y email.</small>
+          <div class="d-flex gap-2 mt-2 justify-content-end">
+            <button type="button" @click="cancelarRechazoSolicitud" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold" :disabled="rechazandoSolicitud">CANCELAR</button>
+            <button type="button" @click="rechazarSolicitud(sol)" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" :disabled="motivoRechazoSolicitud.trim().length < 5 || rechazandoSolicitud">
+              <span v-if="rechazandoSolicitud" class="spinner-border spinner-border-sm me-1"></span>
+              CONFIRMAR RECHAZO
+            </button>
           </div>
         </div>
       </div>
@@ -663,7 +679,10 @@
               <tr v-for="h in historialArbitro" :key="h.id">
                 <td class="text-muted fw-bold ps-3 py-3">{{ h.fecha }}</td>
                 <td class="text-uppercase text-dark py-3 texto-075">{{ h.tipo_solicitud || 'general' }}</td>
-                <td class="text-dark py-3 texto-preformateado" style="word-wrap: break-word;">{{ h.mensaje }}</td>
+                <td class="text-dark py-3" style="word-wrap: break-word;">
+                  <div class="texto-preformateado">{{ h.mensaje }}</div>
+                  <div v-if="h.estado === 'rechazado' && h.motivo_rechazo" class="text-danger-emphasis mt-1 texto-pre-line"><strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}</div>
+                </td>
                 <td class="text-center pe-3 py-3">
                   <span class="estado-pill" :class="claseEstadoSolicitud(h.estado)">
                     {{ h.estado ? h.estado.toUpperCase() : 'ENVIADO' }}
@@ -688,6 +707,9 @@
             </div>
             <div class="text-dark mt-2 bg-light p-2 rounded border border-light-subtle texto-085 texto-preformateado" style="word-wrap: break-word;">
               {{ h.mensaje }}
+            </div>
+            <div v-if="h.estado === 'rechazado' && h.motivo_rechazo" class="text-danger-emphasis bg-danger-subtle mt-2 p-2 rounded texto-085 texto-pre-line" style="word-wrap: break-word;">
+              <strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}
             </div>
           </div>
         </div>
@@ -782,6 +804,9 @@ const mostrarFiltrosMobile = ref(false)
 const solicitudes = ref([])
 const mostrarModalSolicitudes = ref(false)
 const cargandoSolicitudes = ref(false)
+const solicitudEnRechazo = ref(null)
+const motivoRechazoSolicitud = ref('')
+const rechazandoSolicitud = ref(false)
 
 const tabActivo = ref('enviado')
 
@@ -938,6 +963,7 @@ const cargarSolicitudes = async () => {
 const abrirModalSolicitudes = () => {
   cargarSolicitudes()
   tabActivo.value = 'enviado'
+  cancelarRechazoSolicitud()
   mostrarModalSolicitudes.value = true
 }
 
@@ -962,32 +988,44 @@ const aprobarSolicitud = async (solicitud) => {
   }
 }
 
-const rechazarSolicitud = async (solicitud) => {
-  notificar({
-    titulo: '¿Rechazar solicitud?',
-    mensaje: '¿Estás seguro de que querés rechazar este pedido del árbitro?',
-    tipo: 'warning',
-    tieneAccion: true,
-    alConfirmar: async () => {
-      try {
-        const res = await api.post({
-          entity: 'datos_personales',
-          action: 'cambiarEstadoSolicitud',
-          payload: { id_historial: solicitud.id, nuevo_estado: 'rechazado' }
-        })
+const abrirRechazoSolicitud = (solicitud) => {
+  solicitudEnRechazo.value = solicitud.id
+  motivoRechazoSolicitud.value = ''
+}
 
-        if (res.ok || res.success) {
-          mostrarModalSolicitudes.value = false
-          notificar({ titulo: 'Rechazado', mensaje: 'Se rechazó la solicitud correctamente.', tipo: 'success' })
-          solicitud.estado = 'rechazado'
-        } else {
-          notificar({ titulo: 'Error', mensaje: 'No se pudo rechazar.', tipo: 'danger' })
-        }
-      } catch {
-        notificar({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
-      }
+const cancelarRechazoSolicitud = () => {
+  solicitudEnRechazo.value = null
+  motivoRechazoSolicitud.value = ''
+}
+
+const rechazarSolicitud = async (solicitud) => {
+  const motivo = motivoRechazoSolicitud.value.trim()
+  if (motivo.length < 5) {
+    notificar({ titulo: 'Falta el motivo', mensaje: 'Escribí el motivo del rechazo (mínimo 5 caracteres).', tipo: 'warning' })
+    return
+  }
+  rechazandoSolicitud.value = true
+  try {
+    const res = await api.post({
+      entity: 'datos_personales',
+      action: 'cambiarEstadoSolicitud',
+      payload: { id_historial: solicitud.id, nuevo_estado: 'rechazado', motivo }
+    })
+
+    if (res.ok || res.success) {
+      solicitud.estado = 'rechazado'
+      solicitud.motivo_rechazo = motivo
+      cancelarRechazoSolicitud()
+      mostrarModalSolicitudes.value = false
+      notificar({ titulo: 'Rechazado', mensaje: 'Se rechazó la solicitud y se le avisó al árbitro con el motivo.', tipo: 'success' })
+    } else {
+      notificar({ titulo: 'Error', mensaje: res.message || 'No se pudo rechazar.', tipo: 'danger' })
     }
-  })
+  } catch {
+    notificar({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
+  } finally {
+    rechazandoSolicitud.value = false
+  }
 }
 
 const abrirEdicionDesdeSolicitud = (sol) => {

@@ -203,6 +203,9 @@
                         <!-- COL 2: MENSAJE (Ambos) -->
                         <div class="col-12 col-md-7 small text-dark lh-sm">
                             {{ h.mensaje }}
+                            <div v-if="h.estado === 'rechazado' && h.motivo_rechazo" class="mt-2 p-2 rounded bg-danger-subtle text-danger-emphasis texto-pre-line" style="word-break: break-word;">
+                                <strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}
+                            </div>
                         </div>
 
                         <!-- COL 3: ESTADO (Escritorio) -->
