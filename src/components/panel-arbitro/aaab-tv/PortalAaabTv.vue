@@ -73,6 +73,21 @@
 
             <PestanasSeccion v-if="etiquetas.length > 1" v-model="etiquetaActiva" :pestanas="pestanasEtiquetas" class="mb-3" aria-label="Filtrar por situación" />
 
+            <!-- Más filtros: árbitro involucrado y valoración de la decisión (solo si hay de qué elegir) -->
+            <div v-if="arbitrosDeVista.length || decisionesDeVista.length" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <select v-if="arbitrosDeVista.length" v-model="arbitroActivo" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por árbitro">
+                <option value="">Todos los árbitros</option>
+                <option v-for="a in arbitrosDeVista" :key="a.id" :value="String(a.id)">{{ a.nombre }}</option>
+              </select>
+              <select v-if="decisionesDeVista.length" v-model="decisionActiva" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por decisión">
+                <option value="">Todas las decisiones</option>
+                <option v-for="d in decisionesDeVista" :key="d" :value="d">Decisión {{ DECISIONES[d].etiqueta.toLowerCase() }}</option>
+              </select>
+              <button v-if="arbitroActivo || decisionActiva" type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="limpiarFiltros">
+                <i class="bi bi-x-circle" aria-hidden="true"></i> Quitar filtros
+              </button>
+            </div>
+
             <EstadoCargando v-if="cargando && !clipsBase.length" texto="Cargando clips" />
 
             <EstadoVacio v-else-if="errorClips && !clipsBase.length" icono="bi-exclamation-circle" titulo="No se pudieron cargar los clips"
@@ -92,7 +107,9 @@
                         :class="ESTADOS_DESTINO[estadoEnVista(c)].clase">
                     <i :class="['bi', ESTADOS_DESTINO[estadoEnVista(c)].icono]" aria-hidden="true"></i> {{ ESTADOS_DESTINO[estadoEnVista(c)].etiqueta }}
                   </span>
-                  <span v-if="c.vistoPorMi" class="estado-pill estado-verde visto"><i class="bi bi-check2" aria-hidden="true"></i> Visto</span>
+                  <span v-if="c.errorProceso" class="estado-pill estado-rojo visto"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> No se pudo procesar</span>
+                  <span v-else-if="enProceso(c)" class="estado-pill estado-pendiente visto"><i class="bi bi-hourglass-split" aria-hidden="true"></i> Procesando</span>
+                  <span v-else-if="c.vistoPorMi" class="estado-pill estado-verde visto"><i class="bi bi-check2" aria-hidden="true"></i> Visto</span>
                   <span class="duracion">{{ formatearTiempo(c.fin - c.inicio) }}</span>
                 </div>
                 <div class="p-3 text-start">
@@ -198,7 +215,7 @@
 </template>
 
 <script setup>
-import { ref, computed, inject, onMounted, watch } from 'vue'
+import { ref, computed, inject, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ModalBase from '@/components/ModalBase.vue'
 import VistasClip from '@/components/panel-arbitro/aaab-tv/VistasClip.vue'
@@ -212,6 +229,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado } from '@/api/aaabTvClips'
+import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -256,6 +274,48 @@ onMounted(async () => {
   const res = await (props.modoAdmin ? cargarClipsModeracion() : cargarClips())
   errorClips.value = res?.ok ? '' : (res?.message || 'Intentá de nuevo en un rato.')
   abrirClipDelEnlace()
+  programarRevision()
+})
+
+// ─── Clips que la VPS todavía está cortando ─────────────────
+// Mientras haya alguno, se vuelve a pedir la lista cada tanto: cuando termina, se avisa (si es propio)
+// y, si está abierto, el reproductor pasa a mostrarlo. errorProceso: la VPS no pudo cortarlo
+const ESPERA_REVISION_MS = 20000
+const enProceso = (c) => AAAB_TV_CON_SERVIDOR && c.procesado === false && !c.errorProceso
+let temporizadorRevision = null
+let desmontado = false
+
+const programarRevision = () => {
+  if (desmontado || temporizadorRevision || !clipsBase.value.some(enProceso)) return
+  temporizadorRevision = setTimeout(revisarProcesados, ESPERA_REVISION_MS)
+}
+
+const revisarProcesados = async () => {
+  const esperando = new Set(clipsBase.value.filter(enProceso).map(c => String(c.id)))
+  const res = await (props.modoAdmin ? cargarClipsModeracion() : cargarClips())
+  temporizadorRevision = null
+  if (desmontado) return
+  if (res?.ok) {
+    const terminados = clipsBase.value.filter(c => esperando.has(String(c.id)) && !enProceso(c))
+    const propios = terminados.filter(esPropio)
+    const fallidos = propios.filter(c => c.errorProceso)
+    if (propios.length > fallidos.length) {
+      const listos = propios.length - fallidos.length
+      toast({ tipo: 'success', titulo: listos === 1 ? 'Clip listo' : 'Clips listos', mensaje: listos === 1 ? 'Tu clip ya se puede ver.' : `${listos} clips tuyos ya se pueden ver.` })
+    }
+    if (fallidos.length) {
+      toast({ tipo: 'danger', titulo: 'No se pudo procesar', mensaje: `No se pudo procesar ${fallidos.length === 1 ? `"${fallidos[0].titulo}"` : `${fallidos.length} clips`}. Podés borrarlo y volver a publicarlo.` })
+    }
+    const abierto = clipAbierto.value && terminados.find(c => String(c.id) === String(clipAbierto.value.id))
+    if (abierto) clipAbierto.value = abierto
+  }
+  programarRevision()
+}
+
+watch(clipsBase, programarRevision)
+onBeforeUnmount(() => {
+  desmontado = true
+  clearTimeout(temporizadorRevision)
 })
 
 // ─── Enlace directo a un clip (?clip=<id>) ───────────────────
@@ -390,16 +450,34 @@ const etiquetas = computed(() => [...new Set(clipsDeVista.value.map(c => c.etiqu
 // Filtro por situación: "Todas" más una pestaña por etiqueta
 const pestanasEtiquetas = computed(() => [{ clave: '', etiqueta: 'Todas' }, ...etiquetas.value.map(e => ({ clave: e, etiqueta: e }))])
 
+// Árbitros que aparecen en los clips de la vista, por nombre
+const arbitrosDeVista = computed(() => {
+  const mapa = new Map()
+  clipsDeVista.value.forEach(c => (c.arbitros || []).forEach(a => mapa.set(String(a.id), a)))
+  return [...mapa.values()].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre)))
+})
+// Decisiones que tienen los clips de la vista, en el orden de DECISIONES
+const decisionesDeVista = computed(() =>
+  Object.keys(DECISIONES).filter(d => clipsDeVista.value.some(c => c.decision === d)))
+const arbitroActivo = ref('')
+const decisionActiva = ref('')
+const limpiarFiltros = () => {
+  arbitroActivo.value = ''
+  decisionActiva.value = ''
+}
+
 const clipsFiltrados = computed(() => {
   const q = normalizarTexto(busqueda.value)
   return clipsDeVista.value.filter(c =>
     (!etiquetaActiva.value || c.etiqueta === etiquetaActiva.value) &&
+    (!arbitroActivo.value || (c.arbitros || []).some(a => String(a.id) === arbitroActivo.value)) &&
+    (!decisionActiva.value || c.decision === decisionActiva.value) &&
     (!q || normalizarTexto(`${c.titulo} ${c.descripcion} ${c.partido} ${c.etiqueta}`).includes(q))
   )
 })
 
 const mensajeVacio = computed(() => {
-  if (clipsDeVista.value.length) return 'Ningún clip coincide con la búsqueda.'
+  if (clipsDeVista.value.length) return 'Ningún clip coincide con la búsqueda o los filtros.'
   if (listaActiva.value) return 'Esta lista no tiene clips. Abrí un clip y tocá "Guardar en lista".'
   if (coleccionActiva.value) return 'Esta colección todavía no tiene clips.'
   if (vistaActiva.value === 'mis-clips') return 'Todavía no hay clips autorizados donde te hayan marcado como árbitro involucrado.'
@@ -417,9 +495,12 @@ watch(clipAbierto, (clip) => {
 
 // Paginación de la grilla (vuelve a la primera página al cambiar de vista o de filtro)
 const { paginaActual, totalPaginas, paginados } = usePaginacion(clipsFiltrados, CLIPS_POR_PAGINA)
-watch([vistaActiva, busqueda, etiquetaActiva], () => { paginaActual.value = 1 })
+watch([vistaActiva, busqueda, etiquetaActiva, arbitroActivo, decisionActiva], () => { paginaActual.value = 1 })
 
-watch(vistaActiva, () => { etiquetaActiva.value = '' })
+watch(vistaActiva, () => {
+  etiquetaActiva.value = ''
+  limpiarFiltros()
+})
 
 // ─── Dibujos sobre el video (los guarda el autor del clip) ───
 // Reproductor y comentarios del clip abierto: posición actual y comentarios con momento
@@ -533,6 +614,7 @@ const confirmarBorrado = () => {
   .selector-vista { max-width: 240px; }
 }
 .panel-listas { max-width: 420px; }
+.filtro { width: auto; max-width: 260px; }
 .tarjeta-clip { transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .tarjeta-clip:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12); }
 .tarjeta-clip:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }

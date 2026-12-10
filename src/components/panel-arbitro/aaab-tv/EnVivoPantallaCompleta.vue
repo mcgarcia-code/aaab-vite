@@ -46,7 +46,8 @@
         <ol v-if="verAyuda" id="vivo-ayuda" class="ayuda small text-start mt-2 mb-0">
           <li>Un evento por tiempo.</li>
           <li>Corre de seguido hasta el final del tiempo, también en los tiempos muertos: no se pausa.</li>
-          <li>Al terminar el tiempo, “Finalizar” lo guarda. Lo marcado queda en el dispositivo aunque se corte internet.</li>
+          <li v-if="AAAB_TV_CON_SERVIDOR">Mientras corre, lo marcado se guarda solo en “Mis eventos”. Al terminar el tiempo, “Finalizar” lo guarda con el tiempo final. Si se corta internet, queda en el dispositivo.</li>
+          <li v-else>Al terminar el tiempo, “Finalizar” lo guarda. Lo marcado queda en el dispositivo aunque se corte internet.</li>
         </ol>
       </div>
     </form>
@@ -75,7 +76,15 @@
           <div class="flex-grow-1 min-w-0">
             <div class="estado-vivo"><span class="punto" aria-hidden="true"></span> EN VIVO</div>
             <div class="reloj" aria-live="off">{{ formatearTiempo(segundosReloj) }}</div>
-            <div class="partido text-truncate">{{ sesion.partido }}</div>
+            <div class="partido text-truncate">
+              {{ sesion.partido }}
+              <span v-if="estadoAutoguardado === 'guardado'" class="ms-1" role="status" aria-label="Guardado en Mis eventos" title="Guardado en Mis eventos">
+                <i class="bi bi-cloud-check" aria-hidden="true"></i>
+              </span>
+              <span v-else-if="estadoAutoguardado === 'error'" class="ms-1" role="status" title="No se pudo guardar: se vuelve a intentar solo">
+                <i class="bi bi-cloud-slash" aria-hidden="true"></i> Sin guardar
+              </span>
+            </div>
           </div>
           <button type="button" class="btn btn-finalizar rounded-pill fw-bold" @click="pedirFinalizar">
             <i class="bi bi-stop-fill" aria-hidden="true"></i> Finalizar
@@ -176,6 +185,7 @@
 import { ref, reactive, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useAaabTv, colorTag, formatearTiempo, teclaDeBoton, botonDeTecla } from '@/composables/useAaabTv'
+import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { conCortesDeSilaba } from '@/utils/texto'
 
 // En vivo de AAAB TV: un evento por tiempo. Se prepara (título, ej. "River vs. Ferro — 1º tiempo", y fecha), se inicia con el
@@ -284,6 +294,8 @@ const guardarTiempo = async () => {
   }
   guardando.value = true
   try {
+    // Si había un guardado automático en curso, se espera: el de Finalizar tiene que llegar último
+    await promesaAutoguardado
     const res = await guardarEvento()
     if (!res?.ok) throw new Error(res?.message)
     guardado.value = {
@@ -298,6 +310,43 @@ const guardarTiempo = async () => {
     guardando.value = false
   }
 }
+
+// ─── Guardado automático mientras corre el tiempo ───────────
+// Con servidor, lo marcado se guarda solo un rato después de cada marca: si el celular se queda sin
+// batería o se cierra la pestaña, el evento ya está en "Mis eventos". Finalizar lo vuelve a guardar
+// (mismo evento) con el tiempo final. Si falla, se reintenta en la próxima vuelta
+const ESPERA_AUTOGUARDADO_MS = 30000
+const estadoAutoguardado = ref('')   // '' | 'guardado' | 'error'
+let temporizadorAutoguardado = null
+let promesaAutoguardado = null
+
+const programarAutoguardado = () => {
+  if (!AAAB_TV_CON_SERVIDOR || temporizadorAutoguardado || !enVivo.value || !hayCambiosSinGuardar.value) return
+  temporizadorAutoguardado = setTimeout(autoguardar, ESPERA_AUTOGUARDADO_MS)
+}
+const cancelarAutoguardado = () => {
+  clearTimeout(temporizadorAutoguardado)
+  temporizadorAutoguardado = null
+}
+const autoguardar = async () => {
+  temporizadorAutoguardado = null
+  if (!enVivo.value || !hayCambiosSinGuardar.value || promesaAutoguardado) return
+  promesaAutoguardado = guardarEvento()
+  try {
+    const res = await promesaAutoguardado
+    if (enVivo.value) estadoAutoguardado.value = res?.ok ? 'guardado' : 'error'
+  } finally {
+    promesaAutoguardado = null
+  }
+  programarAutoguardado()
+}
+
+watch(() => sesion.tags.length, programarAutoguardado)
+watch(enVivo, (activo) => {
+  if (activo) return programarAutoguardado()
+  cancelarAutoguardado()
+  estadoAutoguardado.value = ''
+}, { immediate: true })
 
 // El modal muestra el reloj detenido en el momento en que se tocó Finalizar
 const segundosAlFinalizar = ref(0)
@@ -408,6 +457,7 @@ onBeforeUnmount(() => {
   document.body.classList.remove('overflow-hidden')
   soltarPantalla()
   clearTimeout(temporizadorDestello)
+  cancelarAutoguardado()
 })
 </script>
 

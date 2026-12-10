@@ -568,7 +568,7 @@ export function useAaabTv() {
   // Qué reproducir de un clip, para ReproductorClip:
   // - con servidor: el clip ya cortado (de 0 a su duración), en HLS si hay y si no en MP4, con sus ángulos
   // - en la maqueta: el tramo [inicio, fin] del video local de esta sesión (y de las cámaras, con su desfase)
-  // procesando: la VPS todavía lo está cortando
+  // procesando: la VPS todavía lo está cortando; errorProceso: la VPS no pudo cortarlo
   const tramoDe = (clip) => {
     const duracion = Math.max(0, clip.fin - clip.inicio)
     if (clip.urlVideo || clip.urlHls) {
@@ -587,7 +587,8 @@ export function useAaabTv() {
       urlHls: '',
       inicio: clip.inicio,
       fin: clip.fin,
-      procesando: AAAB_TV_CON_SERVIDOR && clip.procesado === false,
+      procesando: AAAB_TV_CON_SERVIDOR && clip.procesado === false && !clip.errorProceso,
+      errorProceso: AAAB_TV_CON_SERVIDOR && !!clip.errorProceso,
       angulos: (local?.angulos || []).map(a => ({ nombre: a.nombre, url: a.url, urlHls: '', inicio: clip.inicio + a.desfase, fin: clip.fin + a.desfase }))
     }
   }

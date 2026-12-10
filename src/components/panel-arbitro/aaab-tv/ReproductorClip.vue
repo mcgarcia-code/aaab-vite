@@ -22,6 +22,10 @@
           <span class="spinner-border text-light" aria-hidden="true"></span>
           <span>Procesando el clip: en unos minutos se va a poder ver.</span>
         </template>
+        <template v-else-if="errorProceso">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <span>No se pudo procesar este clip. Quien lo publicó puede borrarlo y volver a publicarlo.</span>
+        </template>
         <template v-else>
           <i class="bi bi-film" aria-hidden="true"></i>
           <span>El video de este clip no está disponible en este dispositivo.</span>
@@ -127,6 +131,8 @@ const props = defineProps({
   inicio: { type: Number, default: 0 },
   fin: { type: Number, default: 0 },
   procesando: { type: Boolean, default: false },
+  // La VPS no pudo cortar el clip (se dejó de reintentar)
+  errorProceso: { type: Boolean, default: false },
   angulos: { type: Array, default: () => [] },
   anotaciones: { type: Array, default: () => [] },
   puedeAnotar: { type: Boolean, default: false },
