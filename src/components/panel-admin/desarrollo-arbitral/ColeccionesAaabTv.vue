@@ -5,7 +5,7 @@
         <i class="bi bi-info-circle" aria-hidden="true"></i>
         Las colecciones oficiales agrupan clips de un canal (por ejemplo, "Criterios 2026 · Juego pasivo").
         Las ve todo el que entra a ese canal, en el orden que elijas.
-        <template v-if="libres">Podés sumar clips de cualquier canal o subir uno externo: al guardar, quedan autorizados en el canal de la colección.</template>
+        <template v-if="libres">Podés sumar cualquier clip de AAAB TV o subir uno externo: al guardar, quedan autorizados en el canal de la colección.</template>
       </p>
       <button type="button" class="btn btn-danger rounded-pill fw-bold flex-shrink-0" @click="abrir(null)">
         <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva colección
@@ -80,17 +80,17 @@
 
         <!-- Clips disponibles: autorizados en el canal elegido (o, con colecciones libres, en cualquier canal) -->
         <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">
-          {{ libres ? 'Agregar clips de cualquier canal' : `Agregar clips autorizados en ${nombreCanalElegido}` }}
+          {{ libres ? 'Agregar clips de AAAB TV' : `Agregar clips autorizados en ${nombreCanalElegido}` }}
         </h6>
         <input v-model="busqueda" type="search" class="form-control form-control-sm shadow-sm mb-2" aria-label="Buscar clips para agregar" placeholder="Buscar por título, situación o partido">
-        <p v-if="!disponibles.length" class="small text-muted m-0">{{ libres ? 'No hay más clips autorizados.' : 'No hay más clips autorizados en este canal.' }}</p>
+        <p v-if="!disponibles.length" class="small text-muted m-0">{{ libres ? 'No hay más clips en AAAB TV.' : 'No hay más clips autorizados en este canal.' }}</p>
         <ul v-else class="list-unstyled m-0 d-flex flex-column gap-1 disponibles">
           <li v-for="c in disponibles" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 py-1 px-2 d-flex flex-row align-items-center gap-2">
             <span class="flex-grow-1 min-w-0">
               <span class="d-block small fw-semibold text-truncate">{{ c.titulo }}</span>
               <span class="d-block small text-muted text-truncate">{{ c.etiqueta }} · {{ c.partido || 'Video externo' }} · {{ fechaArg(c.fecha) }}</span>
               <span v-if="libres" class="d-block small text-truncate" :class="autorizadoEn(c, form.canal) ? 'text-muted' : 'text-warning-emphasis'">
-                <i class="bi bi-broadcast" aria-hidden="true"></i> {{ canalesDe(c) }}
+                <i class="bi bi-broadcast" aria-hidden="true"></i> {{ canalesDe(c) || 'Sin autorizar en ningún canal' }}
                 <template v-if="!autorizadoEn(c, form.canal)"> · se autoriza en {{ nombreCanalElegido }} al guardar</template>
               </span>
             </span>
@@ -138,8 +138,8 @@ import { fechaArg } from '@/utils/fechas'
 
 // Colecciones oficiales de AAAB TV: las arma el coordinador general para un canal.
 // Sin colecciones libres, solo admite clips autorizados en ese canal (si después se desautoriza uno, el portal lo oculta).
-// Con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), admite clips autorizados en cualquier canal:
-// al guardar, el Go los autoriza en el canal de la colección.
+// Con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), admite cualquier clip de AAAB TV (salvo los que no
+// se pudieron procesar), esté autorizado o no: al guardar, el Go los autoriza en el canal de la colección.
 const toast = inject('toast')
 const notificar = inject('notificar')
 const {
@@ -168,7 +168,6 @@ const busqueda = ref('')
 const libres = AAAB_TV_COLECCIONES_LIBRES
 const nombreCanalElegido = computed(() => opcionesCanal.value.find(c => c.clave === form.canal)?.nombre || '')
 const autorizadoEn = (clip, canal) => clip.destinos.some(d => claveCanal(d.idGrupo) === canal && d.estado === 'autorizado')
-const autorizadoEnAlguno = (clip) => clip.destinos.some(d => d.estado === 'autorizado')
 const canalesDe = (clip) => clip.destinos.filter(d => d.estado === 'autorizado').map(d => d.nombre).join(', ')
 // Los clips subidos desde la colección todavía no están en la lista de moderación: se guarda su título acá
 const subidos = ref({})
@@ -186,7 +185,7 @@ const agregarSubido = (clip) => {
 const disponibles = computed(() => {
   const q = normalizarTexto(busqueda.value)
   return clipsModeracion.value
-    .filter(c => (libres ? autorizadoEnAlguno(c) : autorizadoEn(c, form.canal)) && !form.idsClips.some(id => String(id) === String(c.id)))
+    .filter(c => (libres ? !c.errorProceso : autorizadoEn(c, form.canal)) && !form.idsClips.some(id => String(id) === String(c.id)))
     .filter(c => !q || normalizarTexto(`${c.titulo} ${c.etiqueta} ${c.partido}`).includes(q))
     .slice(0, 50)
 })
