@@ -83,9 +83,12 @@
                         <i class="bi bi-check-lg" aria-hidden="true"></i> Autorizar
                       </button>
                       <button v-if="d.estado !== 'no_autorizado'" type="button" class="btn btn-sm btn-dark fw-bold"
-                              :disabled="ocupado === claveOcupado(c, d)" @click="cambiar(c, d, 'no_autorizado')">
+                              :disabled="ocupado === claveOcupado(c, d)" @click="pedirNoAutorizar(c, d)">
                         <i class="bi bi-x-lg" aria-hidden="true"></i> No autorizar
                       </button>
+                    </span>
+                    <span v-if="d.estado === 'no_autorizado' && d.motivo" class="small text-muted w-100">
+                      <i class="bi bi-chat-left-text" aria-hidden="true"></i> Motivo: {{ d.motivo }}
                     </span>
                   </li>
                 </ul>
@@ -152,6 +155,11 @@
                 {{ e.etiqueta }}
               </button>
             </div>
+            <template v-if="AAAB_TV_MOTIVO_RECHAZO && d.estado === 'no_autorizado'">
+              <label :for="`motivo-${claveCanal(d.idGrupo)}`" class="visually-hidden">Motivo en {{ d.nombre }}</label>
+              <input :id="`motivo-${claveCanal(d.idGrupo)}`" v-model="d.motivo" type="text" maxlength="500" class="form-control form-control-sm w-100"
+                     placeholder="Motivo (opcional): lo ve quien lo publicó">
+            </template>
           </div>
         </form>
 
@@ -170,6 +178,22 @@
             {{ guardando ? 'Guardando...' : 'Guardar' }}
           </button>
         </div>
+      </template>
+    </ModalBase>
+
+    <!-- ============ NO AUTORIZAR: motivo para el autor ============ -->
+    <ModalBase :show="!!rechazo" titulo="No autorizar" icono="bi-x-circle" color-icono="bg-secondary-subtle text-secondary"
+               max-width="460px" :z-index="1050" @close="rechazo = null">
+      <form v-if="rechazo" id="form-rechazo" novalidate @submit.prevent="confirmarNoAutorizar">
+        <p class="small text-muted">"{{ rechazo.clip.titulo }}" no se va a ver en <strong>{{ rechazo.destino.nombre }}</strong>.</p>
+        <label for="motivo-rechazo" class="form-label small fw-bold">Motivo (opcional)</label>
+        <textarea id="motivo-rechazo" v-model="rechazo.motivo" rows="3" maxlength="500" class="form-control"
+                  placeholder="Ej: la jugada no se ve bien; elegí otro ángulo"></textarea>
+        <div class="form-text">Le llega a quien lo publicó.</div>
+      </form>
+      <template #footer>
+        <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="rechazo = null">Cancelar</button>
+        <button type="submit" form="form-rechazo" class="btn btn-dark rounded-pill px-4 fw-bold">No autorizar</button>
       </template>
     </ModalBase>
   </div>
@@ -197,6 +221,7 @@ import {
   useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo
 } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
+import { AAAB_TV_MOTIVO_RECHAZO } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -282,10 +307,22 @@ watch([filtro, busqueda], () => { paginaActual.value = 1 })
 const ocupado = ref(null)
 const claveOcupado = (clip, destino) => `${clip.id}|${claveCanal(destino.idGrupo)}`
 
-const cambiar = async (clip, destino, estado) => {
+// "No autorizar" pide primero el motivo (opcional), si el servidor ya lo guarda
+const rechazo = ref(null)   // { clip, destino, motivo }
+const pedirNoAutorizar = (clip, destino) => {
+  if (!AAAB_TV_MOTIVO_RECHAZO) return cambiar(clip, destino, 'no_autorizado')
+  rechazo.value = { clip, destino, motivo: '' }
+}
+const confirmarNoAutorizar = () => {
+  const { clip, destino, motivo } = rechazo.value
+  rechazo.value = null
+  cambiar(clip, destino, 'no_autorizado', motivo)
+}
+
+const cambiar = async (clip, destino, estado, motivo = null) => {
   ocupado.value = claveOcupado(clip, destino)
   try {
-    const res = await cambiarEstadoDestino(clip.id, destino.idGrupo, estado)
+    const res = await cambiarEstadoDestino(clip.id, destino.idGrupo, estado, motivo)
     if (!res?.ok) {
       toast({ tipo: 'danger', titulo: 'No se pudo cambiar', mensaje: res?.message || 'Intentá de nuevo.' })
       return
@@ -310,7 +347,7 @@ const abrir = (clip) => {
     decision: clip.decision ?? null,
     arbitros: [...(clip.arbitros || [])],
     jugada: clip.jugada ? { ...clip.jugada } : null,
-    destinos: clip.destinos.map(d => ({ ...d }))
+    destinos: clip.destinos.map(d => ({ ...d, motivo: d.motivo || '' }))
   })
   intento.value = false
 }
@@ -322,7 +359,8 @@ const hayCambios = computed(() => !!editando.value && (
   form.decision !== (editando.value.decision ?? null) ||
   idsArbitros(form.arbitros) !== idsArbitros(editando.value.arbitros) ||
   JSON.stringify(form.jugada || null) !== JSON.stringify(editando.value.jugada || null) ||
-  form.destinos.some((d, i) => d.estado !== editando.value.destinos[i]?.estado)
+  form.destinos.some((d, i) => d.estado !== editando.value.destinos[i]?.estado ||
+    (d.motivo || '') !== (editando.value.destinos[i]?.motivo || ''))
 ))
 
 // Dibujos sobre el video: el coordinador general los guarda en cualquier clip
@@ -363,7 +401,7 @@ const guardar = async () => {
       decision: form.decision,
       arbitros: form.arbitros,
       jugada: form.jugada,
-      destinos: form.destinos.map(d => ({ idGrupo: d.idGrupo, estado: d.estado }))
+      destinos: form.destinos.map(d => ({ idGrupo: d.idGrupo, estado: d.estado, motivo: d.motivo }))
     })
     if (!res?.ok) {
       toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: res?.message || 'Intentá de nuevo.' })

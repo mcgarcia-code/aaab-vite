@@ -25,6 +25,14 @@ import { api, listaDe } from '@/api/api'
 
 export const AAAB_TV_CON_SERVIDOR = import.meta.env.VITE_AAAB_TV_SERVIDOR === 'true'
 
+// Mejoras que necesitan cambios en el servicio Go: se prenden en el .env cuando el back las tenga.
+// En la maqueta (sin servidor) funcionan siempre.
+// - VITE_AAAB_TV_CLIPS_EN_NAVEGADOR: al publicar se cortan los clips en el navegador y se sube cada uno
+//   (no el partido entero). El Go los vuelve a cortar exactos, alineados al final (corte_inicio / corte_fin)
+// - VITE_AAAB_TV_MOTIVO_RECHAZO: al no autorizar un canal se puede escribir el motivo, que ve el autor
+export const AAAB_TV_CLIPS_EN_NAVEGADOR = AAAB_TV_CON_SERVIDOR && import.meta.env.VITE_AAAB_TV_CLIPS_EN_NAVEGADOR === 'true'
+export const AAAB_TV_MOTIVO_RECHAZO = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_MOTIVO_RECHAZO === 'true'
+
 // Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
 // token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido
 export const DESTINO_AAAB_TV = { baseUrl: import.meta.env.VITE_GO_BASE_URL }

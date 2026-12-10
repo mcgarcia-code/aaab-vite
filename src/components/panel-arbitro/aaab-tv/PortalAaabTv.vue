@@ -153,6 +153,10 @@
             </span>
           </span>
         </div>
+        <!-- Por qué no se autorizó (lo ven el autor y la coordinación) -->
+        <p v-for="d in motivosRechazo(clipAbierto)" :key="`motivo-${claveCanal(d.idGrupo)}`" class="small text-muted mt-1 mb-0">
+          <i class="bi bi-chat-left-text" aria-hidden="true"></i> No autorizado en {{ d.nombre }}: {{ d.motivo }}
+        </p>
 
         <p v-if="clipAbierto.arbitros?.length" class="small mt-2 mb-0">
           <i class="bi bi-person-badge" aria-hidden="true"></i> <strong>Árbitros:</strong> {{ clipAbierto.arbitros.map(a => a.nombre).join(' · ') }}
@@ -358,6 +362,8 @@ const destinosVisibles = (clip) => ((props.modoAdmin || esPropio(clip))
   ? clip.destinos
   : clip.destinos.filter(d => d.estado === 'autorizado' &&
       canalesConPublico.value.some(c => claveCanal(c.idGrupo) === claveCanal(d.idGrupo))))
+
+const motivosRechazo = (clip) => destinosVisibles(clip).filter(d => d.estado === 'no_autorizado' && d.motivo)
 
 // ─── Portal ─────────────────────────────────────────────────
 const busqueda = ref('')

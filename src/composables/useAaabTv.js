@@ -13,8 +13,8 @@ export * from '@/utils/aaabTv'
 // =====================================================================
 // AAAB TV — Estudio de análisis de partidos + portal de clips
 // ---------------------------------------------------------------------
-// Los datos (eventos, panel, clips, moderación) van al backend del hosting y el video
-// a la VPS, a través de api/aaabTvEventos.js y api/aaabTvClips.js. Sin servidor
+// Los datos (eventos, panel, clips, moderación) y el video van al servicio Go de la VPS,
+// a través de api/aaabTvEventos.js y api/aaabTvClips.js. Sin servidor
 // (VITE_AAAB_TV_SERVIDOR distinto de 'true') esos mismos archivos guardan todo en el navegador.
 //
 // Un evento es un tiempo del partido (1º o 2º) y su video. El en vivo arranca con el pitazo inicial
@@ -455,8 +455,8 @@ export function useAaabTv() {
   }
 
   // ─── Publicación ──────────────────────────────────────────
-  // Con servidor: se sube a la VPS el video cargado en este evento (el partido completo o un
-  // tiempo, lo que haya elegido el usuario) y el hosting registra los clips; la VPS los corta.
+  // Con servidor: se sube a la VPS el video cargado en este evento (el partido completo o un tiempo)
+  // o, con VITE_AAAB_TV_CLIPS_EN_NAVEGADOR, solo los clips cortados acá; la VPS registra y corta los clips.
   // Devuelve { ok, payload: cantidad de clips, message }
   // destinos: canales elegidos, [idGrupo | null] (null = canal público)
   const publicarClips = async ({ partido, fecha, destinos, clips }) => {
@@ -595,13 +595,14 @@ export function useAaabTv() {
 
   // ─── Moderación (coordinador general) ─────────────────────
   // Devuelven { ok, payload: clip actualizado, message }
-  const cambiarEstadoDestino = async (id, idGrupo, estado) => {
+  // motivo: por qué no se autoriza (solo con 'no_autorizado'; lo ve el autor)
+  const cambiarEstadoDestino = async (id, idGrupo, estado, motivo = null) => {
     if (!ESTADOS_DESTINO[estado]) return { ok: false, message: 'Estado no válido.' }
-    const res = await repoClips.cambiarEstadoDestino(id, idGrupo, estado)
+    const res = await repoClips.cambiarEstadoDestino(id, idGrupo, estado, motivo)
     if (res?.ok && res.payload?.id) actualizarEnVistas(res.payload)
     return res
   }
-  // destinos: [{ idGrupo, estado }]; decision: clave de DECISIONES o null; arbitros: [{ id, nombre }]
+  // destinos: [{ idGrupo, estado, motivo }]; decision: clave de DECISIONES o null; arbitros: [{ id, nombre }]
   const editarClip = async (id, { titulo, descripcion, decision, arbitros, jugada, destinos }) => {
     const res = await repoClips.editarClip({
       id, titulo: titulo.trim(), descripcion: descripcion.trim(), decision: decision || null, arbitros: arbitros || [],

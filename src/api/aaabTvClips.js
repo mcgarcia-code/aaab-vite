@@ -1,6 +1,7 @@
 import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
-import { AAAB_TV_CON_SERVIDOR, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
+import { useRecorteClips } from '@/composables/useRecorteClips'
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
@@ -19,7 +20,7 @@ import { AAAB_TV_CON_SERVIDOR, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
 // Usuarios: los árbitros vienen de registro_arbitro y las autoridades de usuarios_admin, así que un
 // mismo id puede ser de los dos. Por eso todo lo que tiene autor lleva idAutor + tipoAutor.
 //
-// Contrato con el hosting (entity 'aaab_tv'; el usuario, su tipo y su rol salen del token):
+// Contrato con el servicio Go (entity 'aaab_tv'; el usuario, su tipo y su rol salen del token):
 //   GET  obtenerPanel        {}                                   → [{ id, nombre, color }] | null
 //   POST guardarPanel        { botones }                          → botones guardados
 //   GET  listarCanales       {}                                   → [{ idGrupo, nombre }]: el público y el del grupo del árbitro
@@ -29,8 +30,10 @@ import { AAAB_TV_CON_SERVIDOR, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
 //                                                                   (si están autorizados en algún canal)
 //   POST borrarClip          { id }                               → true (solo el autor, mientras todo esté pendiente)
 //   GET  listarClipsAdmin    {}                                   → todos los clips (coordinador general)
-//   POST editarClip          { id, titulo, descripcion, decision, arbitros, destinos: [{ idGrupo, estado }] } → clip
-//   POST cambiarEstadoDestino { id, idGrupo, estado }             → clip actualizado
+//   POST editarClip          { id, titulo, descripcion, decision, arbitros, destinos: [{ idGrupo, estado, motivo? }] } → clip
+//   POST cambiarEstadoDestino { id, idGrupo, estado, motivo? }    → clip actualizado
+//                                                                   motivo: por qué no se autorizó (solo con no_autorizado;
+//                                                                   se manda con VITE_AAAB_TV_MOTIVO_RECHAZO)
 //   POST guardarAnotaciones  { idClip, anotaciones }              → clip actualizado (el autor o el coordinador general)
 //   GET  listarComentarios   { idClip }                           → [comentario]
 //   POST agregarComentario   { idClip, texto, segundo, idPadre }  → comentario (solo rol 2 y 4, coordinador general y admin)
@@ -53,19 +56,26 @@ import { AAAB_TV_CON_SERVIDOR, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
 //                              camaras: [{ idVideo, nombre, desfase }],
 //                              clips: [{ idTag, inicio, fin, titulo, descripcion, etiqueta, color, decision, arbitros: [id] }] }
 //                                                                → { cantidad, clips }
+//   Con VITE_AAAB_TV_CLIPS_EN_NAVEGADOR, publicarClips no lleva idVideo ni camaras: cada clip se corta en el
+//   navegador (sin recodificar: puede arrancar 1-2 s antes, el final es exacto) y se sube aparte:
+//                            { recortadoEnNavegador: true, partido, fecha, idEvento, destinos,
+//                              clips: [{ idVideo, idTag, inicio, fin, ..., angulos: [{ idVideo, nombre }] }] }
+//   inicio y fin siguen siendo los del partido; el Go corta el tramo [duración - (fin - inicio), duración]
+//   del video de cada clip (y de cada ángulo), así el clip queda exacto
 //   POST publicarVideoExterno { idVideo, titulo, descripcion, etiqueta, color, partido, fecha, destinos, decision, arbitros }
 //                                                                → { cantidad: 1, clips: [clip] } (el video entero es el clip)
 //   GET  listarGruposPublicacion {}                              → [{ idGrupo, nombre }] todos los grupos activos
 //                                                                   (rol 2 y 4, coordinador general y admin: para elegir dónde publicar)
 // Avisos (los genera el backend): al autor cuando se autoriza un canal de su clip y cuando le comentan el clip;
 // a los árbitros involucrados cuando un clip donde aparecen queda autorizado
-// Contrato con la VPS (entity 'videos', Authorization: Bearer <tokenSubida>):
+// Subida por partes (entity 'videos', a urlVps con Authorization: Bearer <tokenSubida>; hoy es el mismo token del login):
 //   POST estadoSubida        { idVideo }                          → { partesRecibidas: [numero] }
 //   POST subirParte          FormData: idVideo, numero, parte     → { numero }
 //   POST completarSubida     { idVideo }                          → { idVideo, duracion }
 // Clip: { id, titulo, descripcion, etiqueta, color, partido, fecha, inicio, fin, origen, idAutor, tipoAutor, autor,
 //         publicadoEl, urlVideo, urlHls, urlMiniatura, procesado, decision, arbitros: [{ id, nombre }],
-//         angulos: [{ nombre, urlVideo, urlHls }], anotaciones: [anotación], destinos: [{ idGrupo, nombre, estado }] }
+//         angulos: [{ nombre, urlVideo, urlHls }], anotaciones: [anotación], destinos: [{ idGrupo, nombre, estado, motivo }] }
+//   procesado: false mientras la VPS lo corta; errorProceso: true si no pudo cortarlo (dejó de reintentar)
 //   origen: 'analisis' (cortado de un partido) | 'externo' (video subido entero desde "Subir video")
 //   decision: 'correcta' | 'incorrecta' | 'a_revisar' | null (valoración de la decisión arbitral del clip)
 //   jugada: { zona, equipo, sancion, sancionCorrecta } | null — datos de la jugada (claves de ZONAS_CANCHA, EQUIPOS
@@ -151,7 +161,7 @@ const subirVideo = async (archivo, alProgresar, control = {}) => {
     return { ok: true, payload: { idVideo } }
   }
 
-  // Llama a la VPS; si venció el token de subida, pide otro al hosting y repite una vez
+  // Llama a la VPS; si venció el token de subida, pide otro y repite una vez
   const enVps = async (llamada) => {
     let res = await llamada({ baseUrl: urlVps, token: tokenSubida })
     if (res?.permisoVencido) {
@@ -209,10 +219,63 @@ const subirVideos = async (archivos, alProgresar, control = {}) => {
   return { ok: true, payload: ids }
 }
 
+// ─── Publicación cortando en el navegador (VITE_AAAB_TV_CLIPS_EN_NAVEGADOR) ───
+// Cada clip (y cada ángulo) se corta del archivo local sin recodificar y se sube como un video chico:
+// en vez de los GB del partido, unos MB por clip. Se corta y se sube de a un clip, para no llenar la memoria.
+// camaras: [{ archivo, nombre, desfase }]. Devuelve { ok, payload: [{ ...clip, idVideo, angulos: [{ idVideo, nombre }] }] }
+const PARTE_CORTE = 0.1   // del progreso de cada clip: cortar es rápido, lo que tarda es subir
+const subirClipsCortados = async ({ archivo, camaras, clips, alProgresar, control }) => {
+  const { recortar } = useRecorteClips()
+  const subidos = []
+  for (const [i, clip] of clips.entries()) {
+    if (control.cancelado) return SUBIDA_CANCELADA
+    const avance = (f) => alProgresar?.((i + f) / clips.length)
+    // La cámara principal y cada ángulo, con su desfase (un ángulo que queda fuera de su video no se sube)
+    const tramos = [
+      { archivo, nombre: `clip-${clip.id}`, inicio: clip.inicio, fin: clip.fin },
+      ...camaras.map((cam, j) => ({
+        archivo: cam.archivo, nombre: `clip-${clip.id}-angulo-${j + 1}`, camara: cam,
+        inicio: clip.inicio + cam.desfase, fin: clip.fin + cam.desfase
+      }))
+    ]
+    const cortados = []
+    for (const tramo of tramos) {
+      const inicio = Math.max(0, tramo.inicio)
+      if (tramo.fin - inicio <= 0) continue
+      try {
+        const [pedazo] = await recortar(tramo.archivo, [{ nombre: tramo.nombre, inicio, duracion: tramo.fin - inicio }])
+        // Misma fecha que el original: si se vuelve a publicar, el mismo corte da la misma huella y la subida se retoma
+        const cortado = new File([pedazo.datos], pedazo.nombre, { type: tramo.archivo.type || 'video/mp4', lastModified: tramo.archivo.lastModified })
+        cortados.push({ archivo: cortado, camara: tramo.camara })
+      } catch {
+        return { ok: false, payload: null, message: `No se pudo cortar el clip ${i + 1} en este dispositivo. Probá desde una computadora.` }
+      }
+    }
+    avance(PARTE_CORTE)
+    const subida = await subirVideos(cortados.map(c => c.archivo), (f) => avance(PARTE_CORTE + f * (1 - PARTE_CORTE)), control)
+    if (!subida?.ok) return subida
+    const [idVideo, ...idsAngulos] = subida.payload
+    subidos.push({
+      ...clip,
+      idVideo,
+      angulos: cortados.slice(1).map((c, j) => ({ idVideo: idsAngulos[j], nombre: c.camara.nombre }))
+    })
+  }
+  return { ok: true, payload: subidos }
+}
+
 // ─── Con servidor ─────────────────────────────────────────────
 const pedir = (action, payload = {}) => api.get({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
 const enviar = (action, payload = {}) => api.post({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
 const idsDe = (arbitros) => (arbitros || []).map(a => a.id)
+// Motivo de un "no autorizado" (en cualquier otro estado no va)
+const motivoDe = (estado, motivo) =>
+  (AAAB_TV_MOTIVO_RECHAZO && estado === 'no_autorizado' && motivo?.trim() ? motivo.trim().slice(0, 500) : null)
+// Lo que se manda de cada clip al publicar
+const datosClip = (c) => ({
+  idTag: c.id, inicio: c.inicio, fin: c.fin, titulo: c.titulo, descripcion: c.descripcion,
+  etiqueta: c.nombre, color: c.color, decision: c.decision || null, arbitros: idsDe(c.arbitros), jugada: c.jugada || null
+})
 
 const conServidor = {
   obtenerPanel: () => pedir('obtenerPanel'),
@@ -226,8 +289,12 @@ const conServidor = {
 
   listarClipsAdmin: async () => comoLista(await pedir('listarClipsAdmin')),
   editarClip: ({ id, titulo, descripcion, decision, arbitros, jugada, destinos }) =>
-    enviar('editarClip', { id, titulo, descripcion, decision, arbitros: idsDe(arbitros), jugada: jugada || null, destinos }),
-  cambiarEstadoDestino: (id, idGrupo, estado) => enviar('cambiarEstadoDestino', { id, idGrupo, estado }),
+    enviar('editarClip', {
+      id, titulo, descripcion, decision, arbitros: idsDe(arbitros), jugada: jugada || null,
+      destinos: destinos.map(d => ({ idGrupo: d.idGrupo, estado: d.estado, motivo: motivoDe(d.estado, d.motivo) }))
+    }),
+  cambiarEstadoDestino: (id, idGrupo, estado, motivo = null) =>
+    enviar('cambiarEstadoDestino', { id, idGrupo, estado, motivo: motivoDe(estado, motivo) }),
   guardarAnotaciones: (idClip, anotaciones) => enviar('guardarAnotaciones', { idClip, anotaciones }),
 
   listarComentarios: async (idClip) => comoLista(await pedir('listarComentarios', { idClip })),
@@ -251,6 +318,18 @@ const conServidor = {
 
   // archivo: el video del evento (partido completo o un tiempo); camaras: [{ archivo, nombre, desfase }]
   publicarClips: async ({ archivo, camaras = [], partido, fecha, idEvento, destinos, clips, alProgresar, control }) => {
+    if (AAAB_TV_CLIPS_EN_NAVEGADOR) {
+      const cortados = await subirClipsCortados({ archivo, camaras, clips, alProgresar, control })
+      if (!cortados?.ok) return cortados
+      return enviar('publicarClips', {
+        recortadoEnNavegador: true,
+        partido,
+        fecha,
+        idEvento: idEvento || null,
+        destinos,
+        clips: cortados.payload.map(c => ({ ...datosClip(c), idVideo: c.idVideo, angulos: c.angulos }))
+      })
+    }
     const subida = await subirVideos([archivo, ...camaras.map(c => c.archivo)], alProgresar, control)
     if (!subida?.ok) return subida
     const [idVideo, ...idsCamaras] = subida.payload
@@ -261,10 +340,7 @@ const conServidor = {
       idEvento: idEvento || null,
       destinos,
       camaras: camaras.map((c, i) => ({ idVideo: idsCamaras[i], nombre: c.nombre, desfase: c.desfase })),
-      clips: clips.map(c => ({
-        idTag: c.id, inicio: c.inicio, fin: c.fin, titulo: c.titulo, descripcion: c.descripcion,
-        etiqueta: c.nombre, color: c.color, decision: c.decision || null, arbitros: idsDe(c.arbitros), jugada: c.jugada || null
-      }))
+      clips: clips.map(datosClip)
     })
   },
 
@@ -465,11 +541,11 @@ const enNavegador = (clavePanel, claveListas) => {
       Object.assign(clip, { titulo, descripcion, decision: decision || null, arbitros: arbitros || [], jugada: jugada || null })
       clip.destinos = clip.destinos.map(d => {
         const cambio = destinos.find(x => String(x.idGrupo) === String(d.idGrupo))
-        return cambio ? { ...d, estado: cambio.estado } : d
+        return cambio ? { ...d, estado: cambio.estado, motivo: motivoDe(cambio.estado, cambio.motivo) } : d
       })
     }),
-    cambiarEstadoDestino: async (id, idGrupo, estado) => modificarClip(id, (clip) => {
-      clip.destinos = clip.destinos.map(d => (String(d.idGrupo) === String(idGrupo) ? { ...d, estado } : d))
+    cambiarEstadoDestino: async (id, idGrupo, estado, motivo = null) => modificarClip(id, (clip) => {
+      clip.destinos = clip.destinos.map(d => (String(d.idGrupo) === String(idGrupo) ? { ...d, estado, motivo: motivoDe(estado, motivo) } : d))
     }),
     guardarAnotaciones: async (idClip, anotaciones) => modificarClip(idClip, (clip) => { clip.anotaciones = anotaciones }),
 
