@@ -11,7 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --fix",
-    "format": "prettier --write src/"
+    "format": "prettier --write src/",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ffmpeg/core": "0.12.10",
@@ -41,6 +42,7 @@
     "vite": "^7.0.6",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-sitemap": "^0.8.2",
-    "vite-plugin-vue-devtools": "^8.0.0"
+    "vite-plugin-vue-devtools": "^8.0.0",
+    "vitest": "3.2.4"
   }
 }

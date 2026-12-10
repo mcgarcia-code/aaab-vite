@@ -2,6 +2,13 @@ import { reactive, ref, computed, watch, markRaw } from 'vue'
 import { auth } from '@/api/auth'
 import { crearRepositorioEventos, resumirEvento, AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaAutorizado } from '@/api/aaabTvClips'
+import {
+  VENTANA_SEGUNDOS, AJUSTE_MINIMO, AJUSTE_MAXIMO, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
+  segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara
+} from '@/utils/aaabTv'
+
+// Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
+export * from '@/utils/aaabTv'
 
 // =====================================================================
 // AAAB TV — Estudio de análisis de partidos + portal de clips
@@ -13,124 +20,6 @@ import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaA
 // Un evento es un tiempo del partido (1º o 2º) y su video. El en vivo arranca con el pitazo inicial
 // y no se pausa. Los segundos de los tags y de los clips son siempre del video de ese evento.
 // =====================================================================
-
-// Cada tag genera un clip de 8 segundos antes y 8 después del momento marcado
-export const VENTANA_SEGUNDOS = 8
-
-// Atajos de teclado del en vivo (computadora): cada botón de "Mi panel" toma la tecla de su posición,
-// arrancando de 0: 0 a 9 y la fila Q W E R T Y U I O P (20 botones con tecla)
-export const TECLAS_ATAJO = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P']
-// Tecla del botón en esa posición, o null si no tiene
-export const teclaDeBoton = (indice) => TECLAS_ATAJO[indice] ?? null
-// Posición del botón que marca una tecla, o -1
-export const botonDeTecla = (tecla) => TECLAS_ATAJO.indexOf(String(tecla).toUpperCase())
-
-// Colores de los botones (categóricos: sirven para distinguir tags entre sí)
-export const COLORES_TAG = {
-  rojo: { nombre: 'Rojo', solido: '#dc2626', fondo: '#fee2e2', texto: '#991b1b' },
-  naranja: { nombre: 'Naranja', solido: '#ea580c', fondo: '#ffedd5', texto: '#9a3412' },
-  amarillo: { nombre: 'Amarillo', solido: '#ca8a04', fondo: '#fef9c3', texto: '#854d0e' },
-  verde: { nombre: 'Verde', solido: '#16a34a', fondo: '#dcfce7', texto: '#166534' },
-  azul: { nombre: 'Azul', solido: '#1d4ed8', fondo: '#dbeafe', texto: '#1e3a8a' },
-  celeste: { nombre: 'Celeste', solido: '#0891b2', fondo: '#cffafe', texto: '#155e75' },
-  violeta: { nombre: 'Violeta', solido: '#7c3aed', fondo: '#ede9fe', texto: '#5b21b6' },
-  gris: { nombre: 'Gris', solido: '#475569', fondo: '#e2e8f0', texto: '#1e293b' },
-  negro: { nombre: 'Negro', solido: '#0f172a', fondo: '#cbd5e1', texto: '#0f172a' }
-}
-export const colorTag = (clave) => COLORES_TAG[clave] || COLORES_TAG.gris
-
-// Panel predeterminado, el mismo para todos: una sola lista. El orden define la tecla (0 a 9, Q a Y)
-const BOTONES_DEFECTO = [
-  { id: 'progresiva', nombre: 'Progresiva', color: 'amarillo' },
-  { id: 'dos-minutos', nombre: '2 minutos', color: 'naranja' },
-  { id: 'roja', nombre: 'Roja', color: 'rojo' },
-  { id: 'azul', nombre: 'Azul', color: 'azul' },
-  { id: 'extremos', nombre: 'Extremos', color: 'celeste' },
-  { id: 'pivot-zone', nombre: 'Pivot zone', color: 'violeta' },
-  { id: 'fa', nombre: 'FA', color: 'naranja' },
-  { id: 'siete-metros', nombre: '7 metros', color: 'verde' },
-  { id: 'juego-pasivo', nombre: 'Juego pasivo', color: 'negro' },
-  { id: 'faltas-tecnicas', nombre: 'Faltas técnicas', color: 'gris' },
-  { id: 'sop', nombre: 'SOP', color: 'celeste' },
-  { id: 'ref-mov-bl', nombre: 'Ref Mov/BL', color: 'azul' },
-  { id: 'especiales', nombre: 'Especiales', color: 'violeta' },
-  { id: 'play-on', nombre: 'Play on', color: 'verde' },
-  { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' },
-  { id: 'ejecuciones', nombre: 'Ejecuciones', color: 'rojo' }
-]
-
-// Predeterminados anteriores. Si el panel guardado de un usuario es exactamente uno de estos,
-// sin cambios, se reemplaza por el actual; si lo había personalizado, se respeta
-const IDS_DEFECTOS_ANTERIORES = [
-  'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo',
-  'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone',
-  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja'
-]
-const esDefectoAnterior = (lista) =>
-  Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(','))
-
-// ─── Utilidades ──────────────────────────────────────────────────────
-export const formatearTiempo = (segundos) => {
-  const s = Math.max(0, Math.floor(Number(segundos) || 0))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const dos = (n) => String(n).padStart(2, '0')
-  return h > 0 ? `${h}:${dos(m)}:${dos(s % 60)}` : `${dos(m)}:${dos(s % 60)}`
-}
-
-// Inicio y fin del clip de un tag (recortado a la duración del video si se conoce).
-// antes / despues: segundos antes y después del momento marcado (cada tag puede ajustarlos)
-export const limitesClip = (segundo, duracion = 0, antes = VENTANA_SEGUNDOS, despues = VENTANA_SEGUNDOS) => {
-  const inicio = Math.max(0, segundo - antes)
-  const fin = duracion > 0 ? Math.min(duracion, segundo + despues) : segundo + despues
-  return { inicio, fin, duracion: Math.max(0, fin - inicio) }
-}
-// Los límites de un tag con su propio ajuste (los tags viejos no lo tienen: 8 y 8)
-export const limitesDeTag = (tag, duracion = 0) =>
-  limitesClip(tag.segundo, duracion, tag.antes ?? VENTANA_SEGUNDOS, tag.despues ?? VENTANA_SEGUNDOS)
-// Rango permitido al ajustar cuánto dura un clip antes y después del momento marcado
-export const AJUSTE_MINIMO = 1
-export const AJUSTE_MAXIMO = 60
-
-// Valoración de la decisión arbitral que muestra el clip (para estadísticas y "Mis clips")
-export const DECISIONES = {
-  correcta: { etiqueta: 'Correcta', icono: 'bi-check-circle-fill', clase: 'estado-verde' },
-  incorrecta: { etiqueta: 'Incorrecta', icono: 'bi-x-octagon-fill', clase: 'estado-rojo' },
-  a_revisar: { etiqueta: 'A revisar', icono: 'bi-question-circle-fill', clase: 'estado-pendiente' }
-}
-
-// Datos de la jugada de un clip (todos opcionales): dónde pasó, qué equipo, qué sanción se aplicó
-// y cuál correspondía. Sirven para filtrar y para las estadísticas
-export const ZONAS_CANCHA = {
-  area: 'Área de 6 m',
-  entre_6_9: 'Entre 6 y 9 m',
-  mas_9: 'Más de 9 m',
-  mitad: 'Mitad de cancha / contraataque',
-  cambios: 'Zona de cambios / banco'
-}
-export const EQUIPOS = {
-  local: 'Local',
-  visitante: 'Visitante'
-}
-export const SANCIONES = {
-  ninguna: 'Sin sanción',
-  ventaja: 'Ventaja',
-  tiro_libre: 'Tiro libre',
-  siete_metros: '7 metros',
-  pasivo: 'Juego pasivo',
-  amonestacion: 'Amonestación (amarilla)',
-  exclusion: '2 minutos',
-  descalificacion: 'Descalificación (roja)',
-  descalificacion_informe: 'Descalificación con informe (azul)'
-}
-export const JUGADA_VACIA = () => ({ zona: null, equipo: null, sancion: null, sancionCorrecta: null })
-// Texto corto de la jugada para mostrar ("Área de 6 m · Local · 2 minutos (correspondía: Descalificación)")
-export const resumenJugada = (jugada) => {
-  if (!jugada) return ''
-  const partes = [ZONAS_CANCHA[jugada.zona], EQUIPOS[jugada.equipo], SANCIONES[jugada.sancion]].filter(Boolean)
-  const distinta = jugada.sancionCorrecta && jugada.sancionCorrecta !== jugada.sancion
-  return `${partes.join(' · ')}${distinta ? ` (correspondía: ${SANCIONES[jugada.sancionCorrecta]})` : ''}`
-}
 
 const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
@@ -162,7 +51,6 @@ const claveStorage = (nombre) => `aaabTv.${nombre}.${idUsuario()}`
 
 // Panel de botones: sin servidor se lee al instante de este navegador; con servidor arranca con el
 // predeterminado y cargarPanel() trae el del usuario (el mismo en el celular y en la computadora)
-const panelDe = (lista) => (lista && !esDefectoAnterior(lista) ? lista : BOTONES_DEFECTO.map(b => ({ ...b })))
 const botones = ref(panelDe(AAAB_TV_CON_SERVIDOR ? null : leer(claveStorage('panel'), null)))
 let panelCargado = !AAAB_TV_CON_SERVIDOR
 // Lo último guardado o leído: si el panel no cambió respecto de eso, no se vuelve a guardar
@@ -215,37 +103,10 @@ const cargandoEventos = ref(false)
 watch(sesion, (v) => guardar(claveStorage('sesion'), v), { deep: true })
 
 const copiar = (valor) => JSON.parse(JSON.stringify(valor))
-const huellaDe = (s) => JSON.stringify({
-  partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
-  camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase }))
-})
 // Id de un evento nuevo: UUID (lo usa el servidor como clave), con respaldo si el navegador no lo tiene
 const nuevoIdEvento = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : nuevoId())
 
 // ─── Clips de AAAB TV ─────────────────────────────────────────────
-// Un clip se publica en uno o más canales: el público y/o los de los grupos de la asociación.
-// Cada canal ("destino") se autoriza por separado: al publicar queda "pendiente" y el coordinador
-// general lo pasa a "autorizado" (se ve en ese canal) o "no_autorizado" (no se ve en ese canal).
-// clase: tono de la píldora de estado (assets/css/estados.css), se usa junto con .estado-pill
-export const ESTADOS_DESTINO = {
-  pendiente: { etiqueta: 'Pendiente', icono: 'bi-hourglass-split', clase: 'estado-pendiente' },
-  autorizado: { etiqueta: 'Autorizado', icono: 'bi-check-circle-fill', clase: 'estado-verde' },
-  no_autorizado: { etiqueta: 'No autorizado', icono: 'bi-x-circle-fill', clase: 'estado-gris' }
-}
-
-// Clave del canal para selectores y comparaciones: 'publico' o 'g-<idGrupo>'
-export const claveCanal = (idGrupo) => (idGrupo === null || idGrupo === undefined ? 'publico' : `g-${idGrupo}`)
-// Al revés: 'publico' → null, 'g-7' → 7
-export const idGrupoDeClave = (clave) => (clave === 'publico' ? null : Number(String(clave).slice(2)))
-
-// Estado de conjunto de un clip (para la moderación): pendiente si algún canal espera revisión;
-// si no, autorizado si se ve en al menos un canal; si no, no autorizado
-export const estadoGeneral = (clip) => {
-  const estados = (clip.destinos || []).map(d => d.estado)
-  if (estados.includes('pendiente')) return 'pendiente'
-  return estados.includes('autorizado') ? 'autorizado' : 'no_autorizado'
-}
-
 // Clips, moderación, comentarios, listas y panel: con servidor o en este navegador (ver api/aaabTvClips.js)
 const repoClips = crearRepositorioClips(() => claveStorage('panel'), () => claveStorage('listas'))
 
@@ -356,15 +217,9 @@ repoClips.alCambiarEnOtraPestana(() => {
 // Reloj en vivo: se calcula con la hora real, así no se atrasa si la pestaña queda en segundo plano
 const ahora = ref(Date.now())
 let intervaloReloj = null
-const segundosReloj = computed(() => {
-  const r = sesion.reloj
-  const corriendo = r.corriendo && r.desde ? (ahora.value - r.desde) / 1000 : 0
-  return Math.floor(r.acumulado + corriendo)
-})
-// Segundos reales desde el pitazo (incluye las pausas del cronómetro); sin hora real, los del cronómetro
-const segundosRealesAhora = () => (sesion.reloj.inicioReal
-  ? Math.max(0, Math.floor((Date.now() - sesion.reloj.inicioReal) / 1000))
-  : segundosReloj.value)
+const segundosReloj = computed(() => segundosCronometro(sesion.reloj, ahora.value))
+// Segundos reales desde el pitazo; sin hora real (eventos viejos), los del cronómetro
+const segundosRealesAhora = () => segundosDesdePitazo(sesion.reloj, Date.now(), segundosReloj.value)
 const asegurarIntervalo = () => {
   if (sesion.reloj.corriendo && !intervaloReloj) intervaloReloj = setInterval(() => { ahora.value = Date.now() }, 250)
   if (!sesion.reloj.corriendo && intervaloReloj) { clearInterval(intervaloReloj); intervaloReloj = null }
@@ -425,7 +280,7 @@ export function useAaabTv() {
   // segundoCamara: lo que muestra esa cámara en el mismo instante en que la principal está en segundoPrincipal
   const sincronizarCamara = (id, segundoCamara, segundoPrincipal) => {
     const camara = sesion.camaras.find(c => c.id === id)
-    if (camara) camara.desfase = Math.round((segundoCamara - segundoPrincipal) * 10) / 10
+    if (camara) camara.desfase = desfaseCamara(segundoCamara, segundoPrincipal)
   }
 
   // ─── Tags ─────────────────────────────────────────────────
@@ -434,7 +289,7 @@ export function useAaabTv() {
   const marcarTag = (boton) => {
     const segundoRelojActual = segundosReloj.value
     const segundoReal = segundosRealesAhora()
-    const segundo = sesion.sincronizacion !== null ? segundoReal + sesion.sincronizacion : null
+    const segundo = segundoEnVideo({ segundoReal }, sesion.sincronizacion)
     const tag = {
       id: nuevoId(),
       idBoton: boton.id,
@@ -515,11 +370,11 @@ export function useAaabTv() {
   // Alcanza con un solo punto porque cada evento es un solo video y los tags usan la hora real desde
   // el pitazo (las pausas del cronómetro no los corren). Los tags viejos sin hora real usan el cronómetro.
   const sincronizar = (segundoInicioEnVideo) => {
-    const offset = Math.max(0, Math.floor(segundoInicioEnVideo))
+    const offset = normalizarSincronizacion(segundoInicioEnVideo)
     sesion.sincronizacion = offset
     sesion.tags.forEach(t => {
-      const base = t.segundoReal ?? t.segundoReloj
-      if (t.origen === 'vivo' && base !== null && base !== undefined) t.segundo = base + offset
+      const segundo = t.origen === 'vivo' ? segundoEnVideo(t, offset) : null
+      if (segundo !== null) t.segundo = segundo
     })
   }
 

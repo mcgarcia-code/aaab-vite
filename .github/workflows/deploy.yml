@@ -25,6 +25,10 @@ jobs:
       - name: Lint
         run: npx eslint src --max-warnings=-1
 
+      # Si algún test falla (tests/), el deploy también se corta
+      - name: Tests
+        run: npm test
+
       - name: Build Vue
         run: npm run build
 

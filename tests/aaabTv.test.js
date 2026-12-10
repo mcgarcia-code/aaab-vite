@@ -1,0 +1,189 @@
+import { describe, it, expect } from 'vitest'
+import {
+  VENTANA_SEGUNDOS, AJUSTE_MAXIMO, TECLAS_ATAJO, teclaDeBoton, botonDeTecla, colorTag, COLORES_TAG,
+  BOTONES_DEFECTO, panelDe, esDefectoAnterior, formatearTiempo, limitesClip, limitesDeTag,
+  segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
+  slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada
+} from '@/utils/aaabTv'
+import { conCortesDeSilaba } from '@/utils/texto'
+
+// Tests de los cálculos de AAAB TV (src/utils/aaabTv.js): npm test
+
+describe('formatearTiempo', () => {
+  it('muestra minutos y segundos', () => {
+    expect(formatearTiempo(0)).toBe('00:00')
+    expect(formatearTiempo(65)).toBe('01:05')
+    expect(formatearTiempo(59.9)).toBe('00:59')
+  })
+  it('agrega las horas solo si hacen falta', () => {
+    expect(formatearTiempo(3600)).toBe('1:00:00')
+    expect(formatearTiempo(3725)).toBe('1:02:05')
+  })
+  it('no falla con valores raros', () => {
+    expect(formatearTiempo(-5)).toBe('00:00')
+    expect(formatearTiempo(null)).toBe('00:00')
+    expect(formatearTiempo('abc')).toBe('00:00')
+  })
+})
+
+describe('límites de los clips', () => {
+  it('por defecto toma 8 segundos antes y 8 después', () => {
+    expect(VENTANA_SEGUNDOS).toBe(8)
+    expect(limitesClip(100)).toEqual({ inicio: 92, fin: 108, duracion: 16 })
+  })
+  it('no arranca antes del segundo 0', () => {
+    expect(limitesClip(3)).toEqual({ inicio: 0, fin: 11, duracion: 11 })
+  })
+  it('no pasa del final del video si se conoce su duración', () => {
+    expect(limitesClip(1795, 1800)).toEqual({ inicio: 1787, fin: 1800, duracion: 13 })
+    expect(limitesClip(1795, 0).fin).toBe(1803)
+  })
+  it('respeta el ajuste de cada tag, y los tags viejos usan 8 y 8', () => {
+    expect(limitesDeTag({ segundo: 50, antes: 3, despues: AJUSTE_MAXIMO }, 0)).toEqual({ inicio: 47, fin: 110, duracion: 63 })
+    expect(limitesDeTag({ segundo: 50 }, 0)).toEqual({ inicio: 42, fin: 58, duracion: 16 })
+  })
+})
+
+describe('reloj del en vivo', () => {
+  const T0 = 1_800_000_000_000
+
+  it('el cronómetro suma lo acumulado y lo que corre', () => {
+    expect(segundosCronometro({ corriendo: false, acumulado: 12, desde: null }, T0)).toBe(12)
+    expect(segundosCronometro({ corriendo: true, acumulado: 0, desde: T0 }, T0 + 90_500)).toBe(90)
+    expect(segundosCronometro({ corriendo: true, acumulado: 30, desde: T0 }, T0 + 10_000)).toBe(40)
+  })
+  it('se cuenta con la hora real: no se atrasa aunque la pantalla se duerma', () => {
+    const reloj = { corriendo: true, acumulado: 0, desde: T0, inicioReal: T0 }
+    expect(segundosDesdePitazo(reloj, T0 + 25 * 60_000)).toBe(1500)
+  })
+  it('sin hora del pitazo (eventos viejos) usa el cronómetro', () => {
+    expect(segundosDesdePitazo({ corriendo: false, acumulado: 77, desde: null, inicioReal: null }, T0)).toBe(77)
+  })
+  it('nunca da negativo', () => {
+    expect(segundosDesdePitazo({ inicioReal: T0 + 5000 }, T0)).toBe(0)
+  })
+})
+
+describe('sincronización con el video', () => {
+  it('ubica el tag: segundo desde el pitazo + segundo del video en que sonó el pitazo', () => {
+    expect(segundoEnVideo({ segundoReal: 312 }, 47)).toBe(359)
+  })
+  it('sin sincronizar, el tag queda sin ubicar', () => {
+    expect(segundoEnVideo({ segundoReal: 312 }, null)).toBeNull()
+    expect(segundoEnVideo({ segundoReal: 312 }, undefined)).toBeNull()
+  })
+  it('pitazo en el segundo 0 del video también vale', () => {
+    expect(segundoEnVideo({ segundoReal: 10 }, 0)).toBe(10)
+  })
+  it('los tags viejos sin hora real usan el segundo del cronómetro', () => {
+    expect(segundoEnVideo({ segundoReloj: 20 }, 5)).toBe(25)
+    expect(segundoEnVideo({}, 5)).toBeNull()
+  })
+  it('el segundo del pitazo se guarda entero y nunca negativo', () => {
+    expect(normalizarSincronizacion(47.9)).toBe(47)
+    expect(normalizarSincronizacion(-3)).toBe(0)
+    expect(normalizarSincronizacion('x')).toBe(0)
+  })
+  it('el desfase de una cámara extra se redondea a la décima', () => {
+    expect(desfaseCamara(12.34, 10)).toBe(2.3)
+    expect(desfaseCamara(8, 10.06)).toBe(-2.1)
+  })
+})
+
+describe('teclas de atajo', () => {
+  it('arrancan en 0 y siguen con la fila Q a P', () => {
+    expect(TECLAS_ATAJO.slice(0, 11)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'Q'])
+    expect(TECLAS_ATAJO).toHaveLength(20)
+  })
+  it('van y vuelven entre posición y tecla (sin importar mayúsculas)', () => {
+    TECLAS_ATAJO.forEach((tecla, i) => {
+      expect(teclaDeBoton(i)).toBe(tecla)
+      expect(botonDeTecla(tecla.toLowerCase())).toBe(i)
+    })
+  })
+  it('después del botón 20 no hay tecla', () => {
+    expect(teclaDeBoton(20)).toBeNull()
+    expect(botonDeTecla('Z')).toBe(-1)
+  })
+})
+
+describe('panel por defecto', () => {
+  it('tiene los 16 botones en orden, con ids únicos y colores válidos', () => {
+    expect(BOTONES_DEFECTO.map(b => b.nombre)).toEqual([
+      'Progresiva', '2 minutos', 'Roja', 'Azul', 'Extremos', 'Pivot zone', 'FA', '7 metros', 'Juego pasivo',
+      'Faltas técnicas', 'SOP', 'Ref Mov/BL', 'Especiales', 'Play on', 'Ventaja', 'Ejecuciones'
+    ])
+    expect(new Set(BOTONES_DEFECTO.map(b => b.id)).size).toBe(BOTONES_DEFECTO.length)
+    BOTONES_DEFECTO.forEach(b => expect(COLORES_TAG[b.color]).toBeDefined())
+  })
+  it('todos los botones por defecto tienen tecla', () => {
+    expect(BOTONES_DEFECTO.length).toBeLessThanOrEqual(TECLAS_ATAJO.length)
+  })
+  it('sin panel guardado se usa el de por defecto (una copia)', () => {
+    const panel = panelDe(null)
+    expect(panel).toEqual(BOTONES_DEFECTO)
+    expect(panel[0]).not.toBe(BOTONES_DEFECTO[0])
+  })
+  it('un predeterminado viejo sin cambios pasa al nuevo', () => {
+    const viejo = ['progresiva', 'dos-minutos', 'roja', 'azul', 'extremos', 'pivot-zone', 'fa', 'siete-metros', 'juego-pasivo',
+      'faltas-tecnicas', 'sop', 'ref-mov-bl', 'especiales', 'play-on', 'ventaja'].map(id => ({ id, nombre: id, color: 'gris' }))
+    expect(esDefectoAnterior(viejo)).toBe(true)
+    expect(panelDe(viejo)).toEqual(BOTONES_DEFECTO)
+  })
+  it('un panel personalizado se respeta', () => {
+    const propio = [{ id: 'mio', nombre: 'Cambio antirreglamentario', color: 'rojo' }]
+    expect(panelDe(propio)).toBe(propio)
+  })
+  it('un color desconocido se muestra gris', () => {
+    expect(colorTag('fucsia')).toBe(COLORES_TAG.gris)
+  })
+})
+
+describe('nombres de archivo', () => {
+  it('slug sin tildes ni símbolos', () => {
+    expect(slug('River vs. Ferro — 1º tiempo')).toBe('river-vs-ferro-1-tiempo')
+    expect(slug('  Descalificación!! ')).toBe('descalificacion')
+  })
+  it('nombre del clip: número, título e inicio', () => {
+    expect(nombreArchivoClip(3, 'Progresiva', 725.4)).toBe('03-progresiva-12m05s')
+    expect(nombreArchivoClip(12, '¡¿?!', 0)).toBe('12-clip-00m00s')
+  })
+})
+
+describe('huella del evento (cambios sin guardar)', () => {
+  const base = { partido: 'River vs. Ferro', fecha: '2026-12-10', tags: [], sincronizacion: null, camaras: [] }
+  it('no cambia por espacios de más en el título ni por datos que no se guardan', () => {
+    expect(huellaDe({ ...base, partido: '  River vs. Ferro ', reloj: { corriendo: true } })).toBe(huellaDe(base))
+  })
+  it('cambia si cambia la sincronización o una cámara', () => {
+    expect(huellaDe({ ...base, sincronizacion: 12 })).not.toBe(huellaDe(base))
+    expect(huellaDe({ ...base, camaras: [{ nombre: 'Cámara 2', desfase: 1.5 }] })).not.toBe(huellaDe(base))
+  })
+})
+
+describe('canales y estados', () => {
+  it('clave del canal y vuelta', () => {
+    expect(claveCanal(null)).toBe('publico')
+    expect(claveCanal(7)).toBe('g-7')
+    expect(idGrupoDeClave('publico')).toBeNull()
+    expect(idGrupoDeClave('g-7')).toBe(7)
+  })
+  it('estado general: pendiente gana, después autorizado', () => {
+    expect(estadoGeneral({ destinos: [{ estado: 'autorizado' }, { estado: 'pendiente' }] })).toBe('pendiente')
+    expect(estadoGeneral({ destinos: [{ estado: 'no_autorizado' }, { estado: 'autorizado' }] })).toBe('autorizado')
+    expect(estadoGeneral({ destinos: [] })).toBe('no_autorizado')
+  })
+  it('resumen de la jugada, con la sanción que correspondía si es distinta', () => {
+    expect(resumenJugada({ zona: 'area', equipo: 'local', sancion: 'exclusion', sancionCorrecta: 'descalificacion' }))
+      .toBe('Área de 6 m · Local · 2 minutos (correspondía: Descalificación (roja))')
+    expect(resumenJugada(null)).toBe('')
+  })
+})
+
+describe('cortes de sílaba (nombres largos en los botones)', () => {
+  it('solo marca palabras de 9 letras o más y no cambia lo que se lee', () => {
+    expect(conCortesDeSilaba('Roja')).toBe('Roja')
+    expect(conCortesDeSilaba('Ejecuciones').replace(/­/g, '')).toBe('Ejecuciones')
+    expect(conCortesDeSilaba('Ejecuciones')).toContain('­')
+  })
+})

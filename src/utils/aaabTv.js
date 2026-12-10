@@ -1,0 +1,196 @@
+import { normalizarTexto } from '@/utils/texto'
+
+// =====================================================================
+// AAAB TV · cálculos puros (sin estado, sin pantalla, sin servidor)
+// ---------------------------------------------------------------------
+// Tiempos y límites de los clips, sincronización con el video, teclas de atajo, colores,
+// panel por defecto y canales. Los usa composables/useAaabTv.js (que además los vuelve a
+// exportar) y están cubiertos por tests/aaabTv.test.js.
+// =====================================================================
+
+// Cada tag genera un clip de 8 segundos antes y 8 después del momento marcado
+export const VENTANA_SEGUNDOS = 8
+
+// Atajos de teclado del en vivo (computadora): cada botón de "Mi panel" toma la tecla de su posición,
+// arrancando de 0: 0 a 9 y la fila Q W E R T Y U I O P (20 botones con tecla)
+export const TECLAS_ATAJO = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P']
+// Tecla del botón en esa posición, o null si no tiene
+export const teclaDeBoton = (indice) => TECLAS_ATAJO[indice] ?? null
+// Posición del botón que marca una tecla, o -1
+export const botonDeTecla = (tecla) => TECLAS_ATAJO.indexOf(String(tecla).toUpperCase())
+
+// Colores de los botones (categóricos: sirven para distinguir tags entre sí)
+export const COLORES_TAG = {
+  rojo: { nombre: 'Rojo', solido: '#dc2626', fondo: '#fee2e2', texto: '#991b1b' },
+  naranja: { nombre: 'Naranja', solido: '#ea580c', fondo: '#ffedd5', texto: '#9a3412' },
+  amarillo: { nombre: 'Amarillo', solido: '#ca8a04', fondo: '#fef9c3', texto: '#854d0e' },
+  verde: { nombre: 'Verde', solido: '#16a34a', fondo: '#dcfce7', texto: '#166534' },
+  azul: { nombre: 'Azul', solido: '#1d4ed8', fondo: '#dbeafe', texto: '#1e3a8a' },
+  celeste: { nombre: 'Celeste', solido: '#0891b2', fondo: '#cffafe', texto: '#155e75' },
+  violeta: { nombre: 'Violeta', solido: '#7c3aed', fondo: '#ede9fe', texto: '#5b21b6' },
+  gris: { nombre: 'Gris', solido: '#475569', fondo: '#e2e8f0', texto: '#1e293b' },
+  negro: { nombre: 'Negro', solido: '#0f172a', fondo: '#cbd5e1', texto: '#0f172a' }
+}
+export const colorTag = (clave) => COLORES_TAG[clave] || COLORES_TAG.gris
+
+// Panel predeterminado, el mismo para todos: una sola lista. El orden define la tecla (0 a 9, Q a Y)
+export const BOTONES_DEFECTO = [
+  { id: 'progresiva', nombre: 'Progresiva', color: 'amarillo' },
+  { id: 'dos-minutos', nombre: '2 minutos', color: 'naranja' },
+  { id: 'roja', nombre: 'Roja', color: 'rojo' },
+  { id: 'azul', nombre: 'Azul', color: 'azul' },
+  { id: 'extremos', nombre: 'Extremos', color: 'celeste' },
+  { id: 'pivot-zone', nombre: 'Pivot zone', color: 'violeta' },
+  { id: 'fa', nombre: 'FA', color: 'naranja' },
+  { id: 'siete-metros', nombre: '7 metros', color: 'verde' },
+  { id: 'juego-pasivo', nombre: 'Juego pasivo', color: 'negro' },
+  { id: 'faltas-tecnicas', nombre: 'Faltas técnicas', color: 'gris' },
+  { id: 'sop', nombre: 'SOP', color: 'celeste' },
+  { id: 'ref-mov-bl', nombre: 'Ref Mov/BL', color: 'azul' },
+  { id: 'especiales', nombre: 'Especiales', color: 'violeta' },
+  { id: 'play-on', nombre: 'Play on', color: 'verde' },
+  { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' },
+  { id: 'ejecuciones', nombre: 'Ejecuciones', color: 'rojo' }
+]
+
+// Predeterminados anteriores. Si el panel guardado de un usuario es exactamente uno de estos,
+// sin cambios, se reemplaza por el actual; si lo había personalizado, se respeta
+const IDS_DEFECTOS_ANTERIORES = [
+  'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo',
+  'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone',
+  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja'
+]
+export const esDefectoAnterior = (lista) =>
+  Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(','))
+
+// ─── Utilidades ──────────────────────────────────────────────────────
+export const formatearTiempo = (segundos) => {
+  const s = Math.max(0, Math.floor(Number(segundos) || 0))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const dos = (n) => String(n).padStart(2, '0')
+  return h > 0 ? `${h}:${dos(m)}:${dos(s % 60)}` : `${dos(m)}:${dos(s % 60)}`
+}
+
+// Inicio y fin del clip de un tag (recortado a la duración del video si se conoce).
+// antes / despues: segundos antes y después del momento marcado (cada tag puede ajustarlos)
+export const limitesClip = (segundo, duracion = 0, antes = VENTANA_SEGUNDOS, despues = VENTANA_SEGUNDOS) => {
+  const inicio = Math.max(0, segundo - antes)
+  const fin = duracion > 0 ? Math.min(duracion, segundo + despues) : segundo + despues
+  return { inicio, fin, duracion: Math.max(0, fin - inicio) }
+}
+// Los límites de un tag con su propio ajuste (los tags viejos no lo tienen: 8 y 8)
+export const limitesDeTag = (tag, duracion = 0) =>
+  limitesClip(tag.segundo, duracion, tag.antes ?? VENTANA_SEGUNDOS, tag.despues ?? VENTANA_SEGUNDOS)
+// Rango permitido al ajustar cuánto dura un clip antes y después del momento marcado
+export const AJUSTE_MINIMO = 1
+export const AJUSTE_MAXIMO = 60
+
+// Valoración de la decisión arbitral que muestra el clip (para estadísticas y "Mis clips")
+export const DECISIONES = {
+  correcta: { etiqueta: 'Correcta', icono: 'bi-check-circle-fill', clase: 'estado-verde' },
+  incorrecta: { etiqueta: 'Incorrecta', icono: 'bi-x-octagon-fill', clase: 'estado-rojo' },
+  a_revisar: { etiqueta: 'A revisar', icono: 'bi-question-circle-fill', clase: 'estado-pendiente' }
+}
+
+// Datos de la jugada de un clip (todos opcionales): dónde pasó, qué equipo, qué sanción se aplicó
+// y cuál correspondía. Sirven para filtrar y para las estadísticas
+export const ZONAS_CANCHA = {
+  area: 'Área de 6 m',
+  entre_6_9: 'Entre 6 y 9 m',
+  mas_9: 'Más de 9 m',
+  mitad: 'Mitad de cancha / contraataque',
+  cambios: 'Zona de cambios / banco'
+}
+export const EQUIPOS = {
+  local: 'Local',
+  visitante: 'Visitante'
+}
+export const SANCIONES = {
+  ninguna: 'Sin sanción',
+  ventaja: 'Ventaja',
+  tiro_libre: 'Tiro libre',
+  siete_metros: '7 metros',
+  pasivo: 'Juego pasivo',
+  amonestacion: 'Amonestación (amarilla)',
+  exclusion: '2 minutos',
+  descalificacion: 'Descalificación (roja)',
+  descalificacion_informe: 'Descalificación con informe (azul)'
+}
+export const JUGADA_VACIA = () => ({ zona: null, equipo: null, sancion: null, sancionCorrecta: null })
+// Texto corto de la jugada para mostrar ("Área de 6 m · Local · 2 minutos (correspondía: Descalificación)")
+export const resumenJugada = (jugada) => {
+  if (!jugada) return ''
+  const partes = [ZONAS_CANCHA[jugada.zona], EQUIPOS[jugada.equipo], SANCIONES[jugada.sancion]].filter(Boolean)
+  const distinta = jugada.sancionCorrecta && jugada.sancionCorrecta !== jugada.sancion
+  return `${partes.join(' · ')}${distinta ? ` (correspondía: ${SANCIONES[jugada.sancionCorrecta]})` : ''}`
+}
+
+// Panel de un usuario: el guardado, salvo que no haya o sea un predeterminado viejo sin cambios
+export const panelDe = (lista) => (lista && !esDefectoAnterior(lista) ? lista : BOTONES_DEFECTO.map(b => ({ ...b })))
+
+// ─── Reloj del en vivo y sincronización con el video ──────────────────
+// Segundos del cronómetro: lo acumulado más lo que corre desde "desde" (ms), a la hora "ahora" (ms)
+export const segundosCronometro = (reloj, ahora) => {
+  const corriendo = reloj.corriendo && reloj.desde ? (ahora - reloj.desde) / 1000 : 0
+  return Math.floor((reloj.acumulado || 0) + corriendo)
+}
+
+// Segundos reales desde el pitazo (inicioReal, ms). Sin hora real (eventos viejos), los del cronómetro
+export const segundosDesdePitazo = (reloj, ahora, cronometro = segundosCronometro(reloj, ahora)) =>
+  (reloj.inicioReal ? Math.max(0, Math.floor((ahora - reloj.inicioReal) / 1000)) : cronometro)
+
+// Segundo del video de un tag marcado en vivo: su momento desde el pitazo más el segundo del video
+// en que sonó el pitazo (sincronizacion). null si todavía no se sincronizó o el tag no tiene momento
+export const segundoEnVideo = (tag, sincronizacion) => {
+  if (sincronizacion === null || sincronizacion === undefined) return null
+  const base = tag.segundoReal ?? tag.segundoReloj
+  return base === null || base === undefined ? null : base + sincronizacion
+}
+
+// Segundo del video en que sonó el pitazo (entero, nunca negativo)
+export const normalizarSincronizacion = (segundo) => Math.max(0, Math.floor(Number(segundo) || 0))
+
+// Desfase de una cámara extra: lo que muestra esa cámara cuando la principal está en 0 (a la décima)
+export const desfaseCamara = (segundoCamara, segundoPrincipal) => Math.round((segundoCamara - segundoPrincipal) * 10) / 10
+
+// ─── Nombres de archivo ───────────────────────────────────────────────
+// Sin tildes ni símbolos (ej. "River vs. Ferro" → "river-vs-ferro")
+export const slug = (texto) => normalizarTexto(texto).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
+// Nombre del archivo de un clip descargado: "03-progresiva-12m05s" (número, título e inicio)
+export const nombreArchivoClip = (numero, titulo, inicio) => {
+  const mm = String(Math.floor(inicio / 60)).padStart(2, '0')
+  const ss = String(Math.floor(inicio % 60)).padStart(2, '0')
+  return `${String(numero).padStart(2, '0')}-${slug(titulo) || 'clip'}-${mm}m${ss}s`
+}
+
+// Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
+export const huellaDe = (s) => JSON.stringify({
+  partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
+  camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase }))
+})
+
+// ─── Clips de AAAB TV ─────────────────────────────────────────────
+// Un clip se publica en uno o más canales: el público y/o los de los grupos de la asociación.
+// Cada canal ("destino") se autoriza por separado: al publicar queda "pendiente" y el coordinador
+// general lo pasa a "autorizado" (se ve en ese canal) o "no_autorizado" (no se ve en ese canal).
+// clase: tono de la píldora de estado (assets/css/estados.css), se usa junto con .estado-pill
+export const ESTADOS_DESTINO = {
+  pendiente: { etiqueta: 'Pendiente', icono: 'bi-hourglass-split', clase: 'estado-pendiente' },
+  autorizado: { etiqueta: 'Autorizado', icono: 'bi-check-circle-fill', clase: 'estado-verde' },
+  no_autorizado: { etiqueta: 'No autorizado', icono: 'bi-x-circle-fill', clase: 'estado-gris' }
+}
+
+// Clave del canal para selectores y comparaciones: 'publico' o 'g-<idGrupo>'
+export const claveCanal = (idGrupo) => (idGrupo === null || idGrupo === undefined ? 'publico' : `g-${idGrupo}`)
+// Al revés: 'publico' → null, 'g-7' → 7
+export const idGrupoDeClave = (clave) => (clave === 'publico' ? null : Number(String(clave).slice(2)))
+
+// Estado de conjunto de un clip (para la moderación): pendiente si algún canal espera revisión;
+// si no, autorizado si se ve en al menos un canal; si no, no autorizado
+export const estadoGeneral = (clip) => {
+  const estados = (clip.destinos || []).map(d => d.estado)
+  if (estados.includes('pendiente')) return 'pendiente'
+  return estados.includes('autorizado') ? 'autorizado' : 'no_autorizado'
+}
