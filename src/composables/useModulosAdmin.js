@@ -6,7 +6,7 @@ import { usePermisos } from '@/composables/usePermisos'
 // Módulos del panel de gestión filtrados por los permisos del usuario,
 // con los contadores de pendientes. Lo usan el menú lateral, el Inicio y los sub-menús.
 
-// Qué muestra cada pendiente en el Inicio (el backend ya devuelve 0 si el usuario no tiene el permiso)
+// Qué muestra cada pendiente en el Inicio (quién ve cada uno: PENDIENTES_POR_CARGO)
 const TIPOS_PENDIENTE = [
   { clave: 'solicitudesDatos', icono: 'bi-person-lines-fill', to: '/panel-admin/secretaria/modificacion-datos', detalle: 'Legajos', singular: 'solicitud de cambio de datos', plural: 'solicitudes de cambio de datos' },
   { clave: 'licencias', icono: 'bi-calendar-date', to: '/panel-admin/secretaria/licencias', detalle: 'Licencias', singular: 'licencia para aprobar', plural: 'licencias para aprobar' },
@@ -41,16 +41,27 @@ const clipsAaabTvPendientes = computed(() => {
   return clipsModeracion.value.filter(c => estadoGeneral(c) === 'pendiente').length
 })
 
-// Los pedidos de indumentaria son pendientes solo del cargo Indumentaria:
-// el admin, secretaría y los demás cargos no los ven, aunque tengan el permiso
-const permisos = usePermisos()
-const vePedidos = computed(() => String(permisos.rol.value || '').trim().toLowerCase() === 'indumentaria')
+// Qué pendientes ve cada cargo (va solo por cargo, no por los permisos sueltos).
+// El admin ve todos; un cargo que no está en la lista (ej. facturación) no ve ninguno
+const PENDIENTES_POR_CARGO = {
+  'secretario': ['solicitudesDatos', 'licencias', 'reuniones', 'informes'],
+  'designador': ['rechazos', 'informes'],
+  'tesorero': ['pedidos'],
+  'indumentaria': ['pedidos'],
+  'etica': ['descargos'],
+  'coordinador general': ['observaciones', 'clipsAaabTv', 'reuniones'],
+  'curso': ['inscripcionesCurso', 'observacionesCurso', 'clasesSinAsistencia'],
+  'informes': ['informes']
+}
 
-const contadores = computed(() => ({
-  ...contadoresPhp.value,
-  pedidos: vePedidos.value ? contadoresPhp.value.pedidos : 0,
-  clipsAaabTv: clipsAaabTvPendientes.value
-}))
+const permisos = usePermisos()
+const cargo = computed(() => String(permisos.rol.value || '').trim().toLowerCase())
+const vePendiente = (clave) => cargo.value === 'admin' || (PENDIENTES_POR_CARGO[cargo.value] || []).includes(clave)
+
+const contadores = computed(() => {
+  const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value }
+  return Object.fromEntries(Object.entries(todos).filter(([clave]) => vePendiente(clave)))
+})
 
 export function useModulosAdmin() {
   const { cargarPermisos, tienePermiso, tieneAcceso, modulos, rol } = usePermisos()
@@ -107,7 +118,7 @@ export function useModulosAdmin() {
   }
 
   const contarClipsAaabTv = async () => {
-    if (!tienePermiso('aaab_tv')) return
+    if (!vePendiente('clipsAaabTv') || !tienePermiso('aaab_tv')) return
     try {
       await cargarClipsAaabTv()
     } catch (err) {
