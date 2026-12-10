@@ -53,7 +53,7 @@
                        mensaje="Los clips que publiquen coordinadores y observadores aparecen acá." />
 
           <ul v-else class="list-unstyled m-0">
-            <li v-for="c in paginados" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row flex-wrap align-items-start gap-2 fila" :style="{ borderLeftColor: colorTag(c.color).solido }">
+            <li v-for="c in paginados" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row flex-wrap align-items-start gap-2 fila" :style="{ '--color-tag': colorTag(c.color).solido }">
               <div class="flex-grow-1 min-w-0">
                 <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
                   <span class="estado-pill text-white" :style="{ background: colorTag(c.color).solido }">{{ c.etiqueta }}</span>
@@ -379,7 +379,8 @@ const guardar = async () => {
 
 <style scoped>
 .buscador { max-width: 340px; }
-.fila { border-left: 4px solid !important; }
+/* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
+.fila { border-left: 4px solid var(--color-tag) !important; }
 .nombre-canal { min-width: 120px; }
 @media (max-width: 767px) {
   .acciones { width: 100%; }

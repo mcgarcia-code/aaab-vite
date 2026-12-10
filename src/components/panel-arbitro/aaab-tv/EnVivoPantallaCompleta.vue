@@ -97,7 +97,7 @@
           </button>
         </div>
         <div class="pad" :aria-hidden="sesion.pausado">
-          <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id }"
+          <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id, 'tag-negro': b.color === 'negro' }"
                   :style="{ background: colorTag(b.color).solido }" :disabled="sesion.pausado" :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined" @click="marcar(b)">
             <span v-if="i < 9" class="atajo d-none d-md-inline-flex" aria-hidden="true">{{ i + 1 }}</span>
             <span v-if="cuentas[b.id]" class="cuenta" :aria-label="`${cuentas[b.id]} marcados`">{{ cuentas[b.id] }}</span>
@@ -502,7 +502,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(11, 17, 32, 0.72);
+  background: rgba(11, 17, 32, 0.9);
+  backdrop-filter: blur(3px);
   color: #e2e8f0;
   text-align: center;
   padding: 16px;
@@ -548,6 +549,8 @@ onBeforeUnmount(() => {
 @media (min-width: 768px) { .boton-tag { font-size: 1rem; } }
 .boton-tag:active:not(:disabled) { transform: scale(0.96); }
 .boton-tag:disabled { opacity: 1; }
+/* El negro (#0f172a) es casi el fondo del en vivo: negro puro con un borde claro */
+.boton-tag.tag-negro { background: #000 !important; border: 2px solid #94a3b8; }
 .boton-tag:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .boton-tag.destello { animation: destello 0.35s ease; }
 @keyframes destello { from { filter: brightness(1.6); transform: scale(0.94); } to { filter: none; transform: none; } }
@@ -615,7 +618,7 @@ onBeforeUnmount(() => {
 .hoja-lista { overflow-y: auto; padding: 4px 14px; }
 .hoja-lista li { padding: 8px 0; border-bottom: 1px solid #334155; font-size: 0.9rem; }
 .hora { width: 48px; color: #94a3b8; font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
-.color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+.color { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
 .hoja-pie {
   display: flex;
   flex-wrap: wrap;

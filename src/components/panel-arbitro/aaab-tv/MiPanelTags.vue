@@ -20,7 +20,7 @@
 
       <!-- Una sola lista: en celular una columna, desde tablet dos -->
       <ul v-if="botones.length" class="list-unstyled m-0 grilla-filas">
-        <li v-for="b in botones" :key="b.id" class="card shadow-sm border-light-subtle rounded-3 py-2 px-3 d-flex flex-row align-items-center gap-2 small boton-fila" :style="{ borderLeftColor: colorTag(b.color).solido }">
+        <li v-for="b in botones" :key="b.id" class="card shadow-sm border-light-subtle rounded-3 py-2 px-3 d-flex flex-row align-items-center gap-2 small boton-fila" :style="{ '--color-tag': colorTag(b.color).solido }">
           <span class="flex-grow-1 min-w-0 text-truncate fw-semibold">{{ b.nombre }}</span>
           <button type="button" class="btn btn-sm btn-light border" :aria-label="`Editar ${b.nombre}`" title="Editar" @click="empezarEdicion(b)">
             <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -112,7 +112,8 @@ const guardarBoton = () => {
   .grilla-filas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.boton-fila { border-left: 4px solid !important; }
+/* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
+.boton-fila { border-left: 4px solid var(--color-tag) !important; }
 
 .muestra-color {
   width: 28px;

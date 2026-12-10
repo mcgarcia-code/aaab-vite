@@ -182,6 +182,9 @@
   color: var(--o-texto) !important;
 }
 :root[data-tema="oscuro"] .text-secondary:not(.bg-warning *, .bg-info *) { color: var(--o-texto-suave) !important; }
+/* Rojo de Bootstrap (#dc3545) sobre azul marino casi no se lee: rojo claro para texto y contornos */
+:root[data-tema="oscuro"] .text-danger:not(.bg-warning *, .bg-info *) { color: var(--o-rojo-texto) !important; }
+:root[data-tema="oscuro"] .text-success:not(.bg-warning *, .bg-info *) { color: var(--o-verde-texto) !important; }
 
 /* Tablas, botones y campos */
 :root[data-tema="oscuro"] .table-light {
@@ -216,6 +219,12 @@
   --bs-btn-hover-border-color: #f1f5f9;
   --bs-btn-active-bg: #f1f5f9;
   --bs-btn-active-color: #0f172a;
+}
+:root[data-tema="oscuro"] .btn-outline-danger {
+  --bs-btn-color: var(--o-rojo-texto);
+  --bs-btn-border-color: #b91c1c;
+  --bs-btn-disabled-color: var(--o-rojo-texto);
+  --bs-btn-disabled-border-color: var(--o-rojo-borde);
 }
 :root[data-tema="oscuro"] .btn-dark {
   --bs-btn-bg: #0b1120;

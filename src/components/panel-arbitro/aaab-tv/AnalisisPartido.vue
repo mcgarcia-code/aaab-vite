@@ -219,7 +219,7 @@
 
           <ul v-else class="list-unstyled m-0 d-flex flex-column gap-2 clips">
             <li v-for="t in tagsOrdenados" :key="t.id">
-            <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado }" :style="{ borderLeftColor: colorTag(t.color).solido }">
+            <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado }" :style="{ '--color-tag': colorTag(t.color).solido }">
               <div class="d-flex align-items-start gap-2">
                 <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input mt-1"
                        :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo}`">
@@ -888,7 +888,8 @@ onBeforeUnmount(() => {
 }
 
 /* Clips */
-.clip { border-left-width: 4px !important; }
+/* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
+.clip { border-left: 4px solid var(--color-tag) !important; }
 .clip.publicado { background: var(--o-superficie, #f8fafc); opacity: 0.8; }
 .tiempo-clip { font-size: 0.8rem; font-weight: 700; color: var(--o-texto-medio, #475569); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ajuste-clip {
