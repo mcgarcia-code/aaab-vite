@@ -52,9 +52,15 @@
               </form>
               <template v-else>
                 <p class="small mb-1 texto-pre-line">{{ c.comentario || 'Sin comentario.' }}</p>
-                <button v-if="datos.editable" type="button" class="btn btn-link btn-sm p-0 fw-bold align-self-start" @click="abrirEdicion(c)">
-                  <i class="bi bi-pencil" aria-hidden="true"></i> Editar comentario
-                </button>
+                <div v-if="datos.editable" class="d-flex gap-3">
+                  <button type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="abrirEdicion(c)">
+                    <i class="bi bi-pencil" aria-hidden="true"></i> Editar comentario
+                  </button>
+                  <button v-if="c.comentario" type="button" class="btn btn-link btn-sm p-0 fw-bold text-danger" :disabled="ocupado === c.id"
+                          @click="confirmarQuitarComentario(c, i)">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i> Quitar comentario
+                  </button>
+                </div>
               </template>
 
               <!-- Sugerencia de la coordinación para el observador (los árbitros no la ven) -->
@@ -172,6 +178,20 @@ const guardarComentario = async (c) => {
   actualizar(res.payload)
   editando.value = null
 }
+
+// Borra solo el comentario: el clip queda
+const confirmarQuitarComentario = (c, i) => notificar({
+  tipo: 'danger',
+  titulo: 'Quitar comentario',
+  mensaje: `Se borra el comentario del clip ${i + 1}. El clip sigue en la observación.`,
+  alConfirmar: async () => {
+    ocupado.value = c.id
+    const res = await editarComentario(c.id, '')
+    ocupado.value = null
+    if (!res?.ok) return toast({ tipo: 'danger', titulo: 'No se pudo quitar', mensaje: res?.message || 'Intentá de nuevo.' })
+    actualizar(res.payload)
+  }
+})
 
 const abrirSugerencia = (c) => {
   editando.value = null
