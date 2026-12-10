@@ -39,7 +39,7 @@ export const COLORES_TAG = {
 }
 export const colorTag = (clave) => COLORES_TAG[clave] || COLORES_TAG.gris
 
-// Panel predeterminado, el mismo para todos: una sola lista. El orden define la tecla (0 a 9, Q a T)
+// Panel predeterminado, el mismo para todos: una sola lista. El orden define la tecla (0 a 9, Q a Y)
 const BOTONES_DEFECTO = [
   { id: 'progresiva', nombre: 'Progresiva', color: 'amarillo' },
   { id: 'dos-minutos', nombre: '2 minutos', color: 'naranja' },
@@ -55,14 +55,16 @@ const BOTONES_DEFECTO = [
   { id: 'ref-mov-bl', nombre: 'Ref Mov/BL', color: 'azul' },
   { id: 'especiales', nombre: 'Especiales', color: 'violeta' },
   { id: 'play-on', nombre: 'Play on', color: 'verde' },
-  { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' }
+  { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' },
+  { id: 'ejecuciones', nombre: 'Ejecuciones', color: 'rojo' }
 ]
 
 // Predeterminados anteriores. Si el panel guardado de un usuario es exactamente uno de estos,
 // sin cambios, se reemplaza por el actual; si lo había personalizado, se respeta
 const IDS_DEFECTOS_ANTERIORES = [
   'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo',
-  'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone'
+  'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone',
+  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja'
 ]
 const esDefectoAnterior = (lista) =>
   Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(','))
