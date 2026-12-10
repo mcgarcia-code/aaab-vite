@@ -100,6 +100,10 @@
         <div v-if="OBSERVACIONES_CON_CLIPS && solapa === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
+        <!-- Estadísticas: el análisis de AAAB TV vinculado a la observación -->
+        <div v-if="OBSERVACIONES_CON_ESTADISTICAS && solapa === 'estadisticas'" class="border rounded p-3">
+          <EstadisticasObservacion :id-evaluacion="detalle.id" :observador="detalle.observador || ''" />
+        </div>
 
         <!-- Comentarios (Comment sheet). El árbitro NO ve puntajes ni valoraciones. -->
         <div v-show="solapa === 'comentarios'" class="border rounded p-3">
@@ -159,6 +163,8 @@ import ModalBase from '@/components/ModalBase.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
+import EstadisticasObservacion from '@/components/observaciones/EstadisticasObservacion.vue'
+import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
 
 const toast = inject('toast')
 
@@ -234,7 +240,8 @@ const solapa = ref('comentarios')
 // Solapas del detalle, iguales a las de Mis observaciones. El árbitro no ve puntajes.
 const pestanasDetalle = [
   { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
-  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : []),
+  ...(OBSERVACIONES_CON_ESTADISTICAS ? [{ clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-clipboard-data' }] : [])
 ]
 
 const verDetalle = async (obs) => {

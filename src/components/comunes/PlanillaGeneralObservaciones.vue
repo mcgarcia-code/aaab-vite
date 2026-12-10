@@ -188,6 +188,10 @@
         <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
+        <!-- Estadísticas: el análisis de AAAB TV vinculado a la observación -->
+        <div v-if="OBSERVACIONES_CON_ESTADISTICAS && tabDetalle === 'estadisticas'" class="border rounded p-3">
+          <EstadisticasObservacion :id-evaluacion="detalle.id" :observador="detalle.observador || ''" />
+        </div>
         <div v-show="tabDetalle === 'comentarios'" class="border rounded p-3">
           <!-- Comentario por categoría -->
           <div v-if="comentariosPorCategoria.length">
@@ -250,6 +254,8 @@ import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
+import EstadisticasObservacion from '@/components/observaciones/EstadisticasObservacion.vue'
+import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
 
 // Planilla general de observaciones, compartida por el panel admin y el de coordinadores.
 //  - admin: todas las observaciones y todo el padrón; los grupos se cruzan por nombre.
@@ -479,11 +485,12 @@ const detalle = ref(null)
 const descargandoId = ref(null)
 const cargandoDetalleId = ref(null)
 const tabDetalle = ref('puntajes')
-// Solapas del detalle (Recortes solo si los clips de video están prendidos)
+// Solapas del detalle (Recortes y Estadísticas solo si están prendidos)
 const pestanasDetalle = [
   { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
   { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
-  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : []),
+  ...(OBSERVACIONES_CON_ESTADISTICAS ? [{ clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-clipboard-data' }] : [])
 ]
 
 // Categoría del partido con fallback a la categoría de edad del Excel.

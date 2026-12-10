@@ -556,6 +556,10 @@
         <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
+        <!-- Estadísticas: el análisis de AAAB TV vinculado a la observación -->
+        <div v-if="OBSERVACIONES_CON_ESTADISTICAS && tabDetalle === 'estadisticas'" class="border rounded p-3">
+          <EstadisticasObservacion :id-evaluacion="detalle.id" :observador="detalle.nombre_observador || ''" />
+        </div>
 
         <!-- TAB PUNTAJES (Score sheet) -->
         <div v-show="tabDetalle === 'puntajes'" class="border rounded overflow-hidden">
@@ -656,6 +660,8 @@ import { useVistaPreviaObservacion } from '@/composables/useVistaPreviaObservaci
 import ClipsNuevosObservacion from '@/components/observaciones/ClipsNuevosObservacion.vue'
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
+import EstadisticasObservacion from '@/components/observaciones/EstadisticasObservacion.vue'
+import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
 
 useHead({
   title: 'Observaciones | AAAB',
@@ -1089,7 +1095,8 @@ const tabDetalle = ref('puntajes')
 const pestanasDetalle = [
   { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
   { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
-  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : []),
+  ...(OBSERVACIONES_CON_ESTADISTICAS ? [{ clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-clipboard-data' }] : [])
 ]
 const descargandoId = ref(null)
 

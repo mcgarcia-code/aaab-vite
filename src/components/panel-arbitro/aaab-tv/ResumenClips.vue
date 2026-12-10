@@ -3,7 +3,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <i :class="['bi', icono, 'text-danger']" aria-hidden="true"></i>
       <h2 class="h6 fw-bold mb-0">{{ titulo }}</h2>
-      <span class="small text-muted">· {{ resumen.total }} {{ resumen.total === 1 ? 'clip' : 'clips' }}</span>
+      <span class="small text-muted">· {{ resumen.total }} {{ resumen.total === 1 ? unidad : unidades }}</span>
       <button type="button" class="btn btn-link btn-sm p-0 ms-auto fw-bold" :aria-expanded="abierto" @click="abierto = !abierto">
         {{ abierto ? 'Ocultar' : 'Ver resumen' }}
       </button>
@@ -13,8 +13,9 @@
       <!-- Decisiones: tocar una filtra los clips de abajo -->
       <div class="row g-2 mb-3">
         <div v-for="(d, clave) in DECISIONES" :key="clave" class="col-4">
-          <button type="button" class="btn w-100 border rounded-3 py-2 dato" :class="{ activo: decisionActiva === clave }"
+          <button type="button" class="btn w-100 border rounded-3 py-2 dato" :class="{ activo: decisionActiva === clave, 'sin-accion': soloLectura }"
                   :aria-pressed="decisionActiva === clave" :disabled="!resumen.porDecision[clave]"
+                  :tabindex="soloLectura ? -1 : undefined"
                   @click="emit('filtrar-decision', decisionActiva === clave ? '' : clave)">
             <span class="d-block fs-4 fw-bold lh-1">{{ resumen.porDecision[clave] }}</span>
             <span class="estado-pill mt-1" :class="d.clase"><i :class="['bi', d.icono]" aria-hidden="true"></i> {{ d.etiqueta }}</span>
@@ -24,9 +25,9 @@
       <p class="small text-muted mb-3">
         <template v-if="resumen.porcentajeCorrectas !== null">
           <strong class="text-body">{{ resumen.porcentajeCorrectas }}%</strong> de decisiones correctas
-          (sobre {{ resumen.valoradas }} {{ resumen.valoradas === 1 ? 'clip valorado' : 'clips valorados' }}).
+          (sobre {{ resumen.valoradas }} {{ resumen.valoradas === 1 ? unidad : unidades }} con la decisión valorada).
         </template>
-        <template v-else>Ningún clip tiene la decisión valorada todavía.</template>
+        <template v-else>Todavía no hay decisiones valoradas.</template>
         <template v-if="resumen.conSancion">
           Sanción igual a la que correspondía en <strong class="text-body">{{ resumen.sancionAcertada }} de {{ resumen.conSancion }}</strong>.
         </template>
@@ -37,7 +38,8 @@
       <ul class="list-unstyled mb-0">
         <li v-for="e in resumen.porEtiqueta" :key="e.etiqueta" class="mb-1">
           <button type="button" class="btn btn-sm w-100 p-1 d-flex align-items-center gap-2 text-start fila-barra"
-                  :class="{ activo: etiquetaActiva === e.etiqueta }" :aria-pressed="etiquetaActiva === e.etiqueta"
+                  :class="{ activo: etiquetaActiva === e.etiqueta, 'sin-accion': soloLectura }" :aria-pressed="etiquetaActiva === e.etiqueta"
+                  :tabindex="soloLectura ? -1 : undefined"
                   @click="emit('filtrar-etiqueta', etiquetaActiva === e.etiqueta ? '' : e.etiqueta)">
             <span class="nombre-barra small text-truncate">{{ e.etiqueta }}</span>
             <span class="flex-grow-1 fondo-barra">
@@ -53,7 +55,7 @@
         <h3 class="small fw-bold text-muted mt-3 mb-2">Por momento del partido (cada {{ MINUTOS_TRAMO }} minutos)</h3>
         <div class="d-flex align-items-end gap-1 tramos" role="list">
           <div v-for="t in tramos" :key="t.desde" class="flex-fill text-center" role="listitem"
-               :aria-label="`De ${t.desde / 60} a ${t.hasta / 60} minutos: ${t.cantidad} ${t.cantidad === 1 ? 'clip' : 'clips'}`">
+               :aria-label="`De ${t.desde / 60} a ${t.hasta / 60} minutos: ${t.cantidad} ${t.cantidad === 1 ? unidad : unidades}`">
             <span class="small fw-bold d-block">{{ t.cantidad || '' }}</span>
             <span class="d-block columna" :style="{ height: alturaTramo(t.cantidad) + 'px' }"></span>
             <span class="texto-075 text-muted d-block">{{ t.desde / 60 }}'</span>
@@ -76,7 +78,12 @@ const props = defineProps({
   icono: { type: String, default: 'bi-bar-chart' },
   conTramos: { type: Boolean, default: false },
   etiquetaActiva: { type: String, default: '' },
-  decisionActiva: { type: String, default: '' }
+  decisionActiva: { type: String, default: '' },
+  // Cómo se nombra cada elemento (en una observación son situaciones, no clips)
+  unidad: { type: String, default: 'clip' },
+  unidades: { type: String, default: 'clips' },
+  // Sin filtros: tocar una decisión o una situación no hace nada
+  soloLectura: { type: Boolean, default: false }
 })
 const emit = defineEmits(['filtrar-etiqueta', 'filtrar-decision'])
 
@@ -97,6 +104,7 @@ const alturaTramo = (cantidad) => (cantidad ? Math.max(4, Math.round((cantidad /
 .dato { background: var(--bs-body-bg); }
 .dato.activo, .fila-barra.activo { outline: 2px solid var(--bs-danger); outline-offset: -2px; }
 .fila-barra { border: 0; }
+.sin-accion { pointer-events: none; }
 .fila-barra:hover { background: var(--bs-tertiary-bg); }
 .nombre-barra { width: 9rem; flex-shrink: 0; }
 .fondo-barra { height: 0.6rem; background: var(--bs-tertiary-bg); border-radius: 1rem; overflow: hidden; }

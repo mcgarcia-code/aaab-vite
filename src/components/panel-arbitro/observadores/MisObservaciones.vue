@@ -208,6 +208,10 @@
         <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
+        <!-- Estadísticas: el análisis de AAAB TV vinculado a la observación -->
+        <div v-if="OBSERVACIONES_CON_ESTADISTICAS && tabDetalle === 'estadisticas'" class="border rounded p-3">
+          <EstadisticasObservacion :id-evaluacion="detalle.id" :observador="detalle.observador || ''" />
+        </div>
         <div v-show="tabDetalle === 'comentarios'" class="border rounded p-3">
           <div v-if="comentariosPorCategoria.length">
             <div v-for="(c, idx) in comentariosPorCategoria" :key="'com-' + idx" class="mb-3">
@@ -288,6 +292,8 @@ import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
+import EstadisticasObservacion from '@/components/observaciones/EstadisticasObservacion.vue'
+import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
 
 const toast = inject('toast')
 
@@ -401,11 +407,12 @@ const mostrarDetalle = ref(false)
 const detalle = ref(null)
 const cargandoDetalleId = ref(null)
 const tabDetalle = ref('puntajes')
-// Solapas del detalle (Recortes solo si los clips de video están prendidos)
+// Solapas del detalle (Recortes y Estadísticas solo si están prendidos)
 const pestanasDetalle = [
   { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
   { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
-  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : []),
+  ...(OBSERVACIONES_CON_ESTADISTICAS ? [{ clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-clipboard-data' }] : [])
 ]
 
 // Comentarios por categoría (Comment sheet): ítems tipo categoría con comentario.
