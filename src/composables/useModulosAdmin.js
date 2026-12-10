@@ -44,7 +44,7 @@ const clipsAaabTvPendientes = computed(() => {
 // Qué pendientes ve cada cargo (va solo por cargo, no por los permisos sueltos).
 // El admin ve todos; un cargo que no está en la lista (ej. facturación) no ve ninguno
 const PENDIENTES_POR_CARGO = {
-  'secretario': ['solicitudesDatos', 'licencias', 'reuniones', 'informes'],
+  'secretario': ['solicitudesDatos', 'licencias', 'reuniones', 'rechazos', 'informes'],
   'designador': ['rechazos', 'informes'],
   'tesorero': ['pedidos'],
   'indumentaria': ['pedidos'],
