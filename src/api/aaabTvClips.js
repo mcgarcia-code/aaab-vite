@@ -31,7 +31,7 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   GET  listarClips         {}                                   → clips autorizados en los canales que ve, los propios en
 //                                                                   cualquier estado y aquellos donde es árbitro involucrado
 //                                                                   (si están autorizados en algún canal)
-//   POST borrarClip          { id }                               → true (solo el autor, mientras todo esté pendiente)
+//   POST borrarClip          { id }                               → true (el autor mientras todo esté pendiente; la coordinación general, siempre)
 //   GET  listarClipsAdmin    {}                                   → todos los clips (coordinador general)
 //   POST editarClip          { id, titulo, descripcion, decision, arbitros, destinos: [{ idGrupo, estado, motivo? }] } → clip
 //                              Con VITE_AAAB_TV_EDITAR_CANALES, destinos es la lista completa: el Go agrega los canales

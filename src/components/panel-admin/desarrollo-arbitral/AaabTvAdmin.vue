@@ -186,7 +186,11 @@
       </template>
 
       <template #footer>
-        <div class="d-flex gap-2 justify-content-end w-100">
+        <div class="d-flex gap-2 justify-content-end w-100 flex-wrap">
+          <button v-if="AAAB_TV_BORRAR_ADMIN" type="button" class="btn btn-light border text-danger rounded-pill px-3 fw-bold me-auto"
+                  :disabled="guardando" @click="confirmarBorrar">
+            <i class="bi bi-trash3" aria-hidden="true"></i> Borrar clip
+          </button>
           <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="editando = null">Cancelar</button>
           <button type="submit" form="form-clip-admin" class="btn btn-danger rounded-pill px-4 fw-bold" :disabled="guardando">
             <span v-if="guardando" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -236,7 +240,7 @@ import {
   useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo
 } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES } from '@/api/aaabTvEventos'
+import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES, AAAB_TV_BORRAR_ADMIN } from '@/api/aaabTvEventos'
 import { NOMBRE_CANAL_PUBLICO } from '@/api/aaabTvClips'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
@@ -244,8 +248,9 @@ import { fechaArg } from '@/utils/fechas'
 useHead({ title: 'AAAB TV · Desarrollo Arbitral | AAAB' })
 
 const toast = inject('toast')
+const notificar = inject('notificar')
 const {
-  clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, tramoDe, guardarAnotaciones,
+  clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, tramoDe, guardarAnotaciones, borrarClipPublicado,
   gruposPublicacion, cargarGruposPublicacion
 } = useAaabTv()
 
@@ -450,6 +455,24 @@ const guardar = async () => {
   } finally {
     guardando.value = false
   }
+}
+
+// Borrar un clip en cualquier estado (solo coordinación general): se va con su video, comentarios y vistas
+const confirmarBorrar = () => {
+  const clip = editando.value
+  notificar({
+    tipo: 'danger',
+    titulo: 'Borrar clip',
+    mensaje: `Se borra "${clip.titulo}" de AAAB TV en todos los canales, con su video, comentarios y vistas. No se puede deshacer.`,
+    alConfirmar: async () => {
+      guardando.value = true
+      const res = await borrarClipPublicado(clip.id)
+      guardando.value = false
+      if (!res?.ok) return toast({ tipo: 'danger', titulo: 'No se pudo borrar', mensaje: res?.message || 'Intentá de nuevo.' })
+      editando.value = null
+      toast({ tipo: 'success', titulo: 'Clip borrado', mensaje: `"${clip.titulo}" ya no está en AAAB TV.` })
+    }
+  })
 }
 </script>
 

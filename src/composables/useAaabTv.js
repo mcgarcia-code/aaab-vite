@@ -560,7 +560,10 @@ export function useAaabTv() {
   // El autor borra su clip mientras está pendiente
   const borrarClipPublicado = async (id) => {
     const res = await repoClips.borrarClip(id)
-    if (res?.ok) clipsVisibles.value = clipsVisibles.value.filter(c => c.id !== id)
+    if (res?.ok) {
+      clipsVisibles.value = clipsVisibles.value.filter(c => c.id !== id)
+      clipsModeracion.value = clipsModeracion.value.filter(c => c.id !== id)
+    }
     return res
   }
 

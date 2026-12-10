@@ -230,7 +230,7 @@
       </template>
       <template #footer>
         <div class="d-flex justify-content-between w-100 gap-2">
-          <button v-if="esPropioPendiente(clipAbierto)" type="button" class="btn btn-light border text-danger fw-bold" @click="confirmarBorrado">
+          <button v-if="puedeBorrar(clipAbierto)" type="button" class="btn btn-light border text-danger fw-bold" @click="confirmarBorrado">
             <i class="bi bi-trash3" aria-hidden="true"></i> Borrar
           </button>
           <button type="button" class="btn btn-danger rounded-pill fw-bold ms-auto" @click="clipAbierto = null">Cerrar</button>
@@ -258,7 +258,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado, canalesDeColeccion } from '@/api/aaabTvClips'
-import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_BORRAR_ADMIN } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -381,6 +381,8 @@ const compartirClip = async (clip) => {
 const esPropio = (clip) => !!clip && esUsuarioActual(clip.idAutor, clip.tipoAutor)
 // El autor puede borrar su clip mientras ningún canal lo revisó; después lo maneja el coordinador general
 const esPropioPendiente = (clip) => esPropio(clip) && clip.destinos.every(d => d.estado === 'pendiente')
+// Borrar: el autor mientras todo está pendiente; la coordinación general, en cualquier estado
+const puedeBorrar = (clip) => esPropioPendiente(clip) || (props.modoAdmin && AAAB_TV_BORRAR_ADMIN)
 // El autor y el coordinador general ven todos los canales del clip con su estado; los demás, solo los
 // canales donde está autorizado y a los que pueden entrar (el público y el de su grupo)
 const destinosVisibles = (clip) => ((props.modoAdmin || esPropio(clip))
@@ -649,7 +651,9 @@ const confirmarBorrado = () => {
   notificar({
     tipo: 'danger',
     titulo: 'Borrar clip',
-    mensaje: `Se quita "${clip.titulo}" de AAAB TV.`,
+    mensaje: esPropioPendiente(clip)
+      ? `Se quita "${clip.titulo}" de AAAB TV.`
+      : `Se borra "${clip.titulo}" de AAAB TV en todos los canales, con su video, comentarios y vistas. No se puede deshacer.`,
     alConfirmar: async () => {
       const res = await borrarClipPublicado(clip.id)
       if (!res?.ok) {
