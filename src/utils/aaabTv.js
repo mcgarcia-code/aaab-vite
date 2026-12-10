@@ -194,3 +194,52 @@ export const estadoGeneral = (clip) => {
   if (estados.includes('pendiente')) return 'pendiente'
   return estados.includes('autorizado') ? 'autorizado' : 'no_autorizado'
 }
+
+// ─── Resúmenes de un conjunto de clips (Mis estadísticas y Resumen del partido) ───
+// Cuántos clips hay de cada decisión, de cada situación (con su color, de más a menos) y, entre los que
+// tienen cargada la sanción aplicada y la que correspondía, en cuántos coinciden
+export const resumenClips = (clips = []) => {
+  const porDecision = Object.fromEntries(Object.keys(DECISIONES).map(d => [d, 0]))
+  const etiquetas = new Map()
+  let conSancion = 0
+  let sancionAcertada = 0
+  clips.forEach(c => {
+    if (c.decision in porDecision) porDecision[c.decision]++
+    const previo = etiquetas.get(c.etiqueta)
+    etiquetas.set(c.etiqueta, { etiqueta: c.etiqueta, color: previo?.color || c.color, cantidad: (previo?.cantidad || 0) + 1 })
+    const j = c.jugada
+    if (j?.sancion && j?.sancionCorrecta) {
+      conSancion++
+      if (j.sancion === j.sancionCorrecta) sancionAcertada++
+    }
+  })
+  const valoradas = Object.values(porDecision).reduce((a, b) => a + b, 0)
+  return {
+    total: clips.length,
+    porDecision,
+    valoradas,
+    // % de correctas sobre las que tienen decisión (null si ninguna la tiene)
+    porcentajeCorrectas: valoradas ? Math.round((porDecision.correcta / valoradas) * 100) : null,
+    porEtiqueta: [...etiquetas.values()].sort((a, b) => b.cantidad - a.cantidad || String(a.etiqueta).localeCompare(String(b.etiqueta))),
+    conSancion,
+    sancionAcertada
+  }
+}
+
+// Clips por tramo del partido (cada `tramo` segundos, según el medio del clip), de 0 al último clip:
+// [{ desde, hasta, cantidad }]. Sirve para ver en qué momentos se concentran las situaciones
+export const clipsPorTramo = (clips = [], tramo = 600) => {
+  if (!clips.length) return []
+  const medio = (c) => (c.inicio + c.fin) / 2
+  const cantidadTramos = Math.floor(Math.max(...clips.map(medio)) / tramo) + 1
+  const tramos = Array.from({ length: cantidadTramos }, (_, i) => ({ desde: i * tramo, hasta: (i + 1) * tramo, cantidad: 0 }))
+  clips.forEach(c => { tramos[Math.floor(medio(c) / tramo)].cantidad++ })
+  return tramos
+}
+
+// Nombre del archivo al descargar un clip publicado: "river-vs-ferro-progresiva.mp4"
+export const nombreDescargaClip = (clip, extra = '') => {
+  const ext = (String(clip.urlVideo || '').split('?')[0].match(/\.([a-z0-9]{2,4})$/i)?.[1] || 'mp4').toLowerCase()
+  const partes = [slug(clip.partido || ''), slug(clip.titulo || '') || 'clip', slug(extra)].filter(Boolean)
+  return `${partes.join('-')}.${ext}`
+}

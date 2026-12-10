@@ -5,7 +5,7 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
-// colecciones oficiales y publicación. (Los montajes quedaron en pausa hasta definir cómo se quieren.)
+// colecciones oficiales y publicación.
 //
 // Igual que los eventos (api/aaabTvEventos.js), dos formas con las mismas funciones:
 // - Con servidor (VITE_AAAB_TV_SERVIDOR=true): todo va al servicio Go de la VPS (repo Backend-Go,
@@ -24,7 +24,7 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   GET  obtenerPanel        {}                                   → [{ id, nombre, color }] | null
 //   POST guardarPanel        { botones }                          → botones guardados
 //   GET  listarCanales       {}                                   → [{ idGrupo, nombre }]: el público y el del grupo del árbitro
-//                                                                   (el coordinador, todos)
+//                                                                   (observadores y coordinadores, todos)
 //   GET  listarClips         {}                                   → clips autorizados en los canales que ve, los propios en
 //                                                                   cualquier estado y aquellos donde es árbitro involucrado
 //                                                                   (si están autorizados en algún canal)
@@ -144,11 +144,12 @@ const SUBIDA_CANCELADA = {
   ok: false, payload: null, cancelado: true,
   message: 'Subida cancelada. Si volvés a publicar el mismo video, sigue desde donde quedó.'
 }
-const subirVideo = async (archivo, alProgresar, control = {}) => {
+// extra: datos que se suman al pedido de permiso (ej. { idEvaluacion } para los clips de una observación)
+export const subirVideo = async (archivo, alProgresar, control = {}, extra = {}) => {
   const pedirPermiso = () => api.post({
     entity: ENTIDAD,
     action: 'iniciarSubida',
-    payload: { nombre: archivo.name, tamanio: archivo.size, tipo: archivo.type, huella: huellaDe(archivo) }
+    payload: { ...extra, nombre: archivo.name, tamanio: archivo.size, tipo: archivo.type, huella: huellaDe(archivo) }
   }, DESTINO_AAAB_TV)
 
   const permiso = await pedirPermiso()
@@ -427,15 +428,15 @@ const nombreDe = (u) => `${u.nombre || ''} ${u.apellido || ''}`.trim()
 const ahoraIso = () => new Date().toISOString()
 
 // Grupo del árbitro logueado (null si no tiene) y si puede entrar a un canal:
-// el coordinador entra a todos; el resto, al público y al de su grupo
-const ROL_COORDINADOR = 4
+// observadores y coordinadores entran a todos; el resto, al público y al de su grupo
+const ROLES_VEN_TODOS = [2, 4]   // observador, coordinador
 const idGrupoUsuario = () => {
   const idGrupo = (auth.getUser() || {}).id_grupo
   return idGrupo === null || idGrupo === undefined || idGrupo === '' ? null : Number(idGrupo)
 }
 const puedeVerCanal = (idGrupo) =>
   idGrupo === null ||
-  Number((auth.getUser() || {}).rol) === ROL_COORDINADOR ||
+  ROLES_VEN_TODOS.includes(Number((auth.getUser() || {}).rol)) ||
   (idGrupoUsuario() !== null && Number(idGrupo) === idGrupoUsuario())
 
 // El grupo propio sale de la sesión (id_grupo, grupo, subgrupo): no depende de 'grupos.obtenerGrupos'

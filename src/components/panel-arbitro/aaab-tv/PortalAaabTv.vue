@@ -71,6 +71,13 @@
               </template>
             </div>
 
+            <!-- Mis estadísticas (en Mis clips) y Resumen del partido: tocar un dato filtra los clips de abajo -->
+            <ResumenClips v-if="vistaConResumen && clipsDeVista.length" :key="vistaActiva" :clips="clipsDeVista"
+                          :titulo="partidoActivo ? 'Resumen del partido' : 'Mis estadísticas'"
+                          :icono="partidoActivo ? 'bi-clipboard-data' : 'bi-graph-up'" :con-tramos="!!partidoActivo"
+                          :etiqueta-activa="etiquetaActiva" :decision-activa="decisionActiva"
+                          @filtrar-etiqueta="e => etiquetaActiva = e" @filtrar-decision="d => decisionActiva = d" />
+
             <PestanasSeccion v-if="etiquetas.length > 1" v-model="etiquetaActiva" :pestanas="pestanasEtiquetas" class="mb-3" aria-label="Filtrar por situación" />
 
             <!-- Más filtros: árbitro involucrado y valoración de la decisión (solo si hay de qué elegir) -->
@@ -131,7 +138,7 @@
       <template v-if="clipAbierto">
         <ReproductorClip ref="reproductor" v-bind="tramoDe(clipAbierto)" :comentarios="comentariosClip" :anotaciones="clipAbierto.anotaciones || []"
                          :puede-anotar="modoAdmin || esPropio(clipAbierto)" :guardando="guardandoDibujo"
-                         @posicion="p => posicionClip = p" @guardar-anotaciones="guardarDibujos" @visto="registrarVista(clipAbierto.id)" />
+                         @guardar-anotaciones="guardarDibujos" @visto="registrarVista(clipAbierto.id)" />
         <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
           <span class="estado-pill text-white" :style="{ background: colorTag(clipAbierto.color).solido }">{{ clipAbierto.etiqueta }}</span>
           <span v-if="DECISIONES[clipAbierto.decision]" class="estado-pill" :class="DECISIONES[clipAbierto.decision].clase">
@@ -175,6 +182,17 @@
           <button type="button" class="btn btn-sm btn-light border fw-bold" @click="compartirClip(clipAbierto)">
             <i class="bi bi-link-45deg" aria-hidden="true"></i> Copiar enlace
           </button>
+          <!-- Descargar: cualquiera que ve el clip, una vez cortado en el servidor -->
+          <template v-if="puedeDescargar(clipAbierto)">
+            <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="descargando"
+                    @click="descargarClip(clipAbierto.urlVideo, nombreDescargaClip(clipAbierto))">
+              <i class="bi bi-download" aria-hidden="true"></i> Descargar
+            </button>
+            <button v-for="a in angulosDescargables(clipAbierto)" :key="a.urlVideo" type="button" class="btn btn-sm btn-light border fw-bold"
+                    :disabled="descargando" @click="descargarClip(a.urlVideo, nombreDescargaClip(clipAbierto, a.nombre))">
+              <i class="bi bi-download" aria-hidden="true"></i> {{ a.nombre }}
+            </button>
+          </template>
           <button v-if="clipAbierto.partido && claveDePartido(clipAbierto) !== vistaActiva" type="button" class="btn btn-sm btn-light border fw-bold"
                   @click="verPartido(clipAbierto)">
             <i class="bi bi-trophy" aria-hidden="true"></i> Ver todos los clips del partido
@@ -203,7 +221,7 @@
           </div>
         </div>
 
-        <ComentariosClip :id-clip="clipAbierto.id" :moderar="modoAdmin" :posicion-actual="posicionClip"
+        <ComentariosClip :id-clip="clipAbierto.id" :moderar="modoAdmin"
                          @ir-a="s => reproductor?.irA(s)" @cambiaron="l => comentariosClip = l" />
       </template>
       <template #footer>
@@ -229,6 +247,9 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.vue'
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
+import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
+import { nombreDescargaClip } from '@/utils/aaabTv'
+import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -365,6 +386,25 @@ const destinosVisibles = (clip) => ((props.modoAdmin || esPropio(clip))
 
 const motivosRechazo = (clip) => destinosVisibles(clip).filter(d => d.estado === 'no_autorizado' && d.motivo)
 
+// ─── Descargar un clip (cualquiera que lo ve) ───────────────
+// El video está en otro dominio (la VPS): si permite leerlo, se baja con nombre; si no, se abre en otra
+// pestaña, donde el navegador ofrece guardarlo
+const descargando = ref(false)
+const puedeDescargar = (clip) => !!clip?.urlVideo
+const angulosDescargables = (clip) => (clip.angulos || []).filter(a => a.urlVideo)
+const descargarClip = async (url, nombre) => {
+  descargando.value = true
+  try {
+    const respuesta = await fetch(url)
+    if (!respuesta.ok) throw new Error(String(respuesta.status))
+    descargarBlob(await respuesta.blob(), nombre)
+  } catch {
+    window.open(url, '_blank', 'noopener')
+  } finally {
+    descargando.value = false
+  }
+}
+
 // ─── Portal ─────────────────────────────────────────────────
 const busqueda = ref('')
 const etiquetaActiva = ref('')
@@ -452,6 +492,9 @@ const clipsDeVista = computed(() => {
     .sort((a, b) => String(b.publicadoEl || '').localeCompare(String(a.publicadoEl || '')))
 })
 
+// Vistas con resumen arriba: Mis clips (Mis estadísticas del árbitro) y un partido (Resumen del partido)
+const vistaConResumen = computed(() => !!partidoActivo.value || vistaActiva.value === 'mis-clips')
+
 const etiquetas = computed(() => [...new Set(clipsDeVista.value.map(c => c.etiqueta))])
 // Filtro por situación: "Todas" más una pestaña por etiqueta
 const pestanasEtiquetas = computed(() => [{ clave: '', etiqueta: 'Todas' }, ...etiquetas.value.map(e => ({ clave: e, etiqueta: e }))])
@@ -509,13 +552,11 @@ watch(vistaActiva, () => {
 })
 
 // ─── Dibujos sobre el video (los guarda el autor del clip) ───
-// Reproductor y comentarios del clip abierto: posición actual y comentarios con momento
+// Reproductor y comentarios del clip abierto (los comentarios viejos con momento marcan la barra)
 const reproductor = ref(null)
-const posicionClip = ref(null)
 const comentariosClip = ref([])
 watch(clipAbierto, (nuevo, anterior) => {
   if (nuevo?.id === anterior?.id) return
-  posicionClip.value = null
   comentariosClip.value = []
 })
 

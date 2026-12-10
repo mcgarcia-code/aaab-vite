@@ -3,7 +3,8 @@ import {
   VENTANA_SEGUNDOS, AJUSTE_MAXIMO, TECLAS_ATAJO, teclaDeBoton, botonDeTecla, colorTag, COLORES_TAG,
   BOTONES_DEFECTO, panelDe, esDefectoAnterior, formatearTiempo, limitesClip, limitesDeTag,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
-  slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada
+  slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
+  resumenClips, clipsPorTramo, nombreDescargaClip
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -185,5 +186,39 @@ describe('cortes de sílaba (nombres largos en los botones)', () => {
     expect(conCortesDeSilaba('Roja')).toBe('Roja')
     expect(conCortesDeSilaba('Ejecuciones').replace(/­/g, '')).toBe('Ejecuciones')
     expect(conCortesDeSilaba('Ejecuciones')).toContain('­')
+  })
+})
+
+describe('resúmenes de clips', () => {
+  const clips = [
+    { etiqueta: '2 minutos', color: 'naranja', decision: 'correcta', inicio: 100, fin: 116, jugada: { sancion: 'exclusion', sancionCorrecta: 'exclusion' } },
+    { etiqueta: '2 minutos', color: 'naranja', decision: 'incorrecta', inicio: 700, fin: 716, jugada: { sancion: 'exclusion', sancionCorrecta: 'descalificacion' } },
+    { etiqueta: 'Pasivo', color: 'azul', decision: null, inicio: 1290, fin: 1306, jugada: { sancion: 'pasivo' } }
+  ]
+  it('cuenta decisiones, situaciones y sanciones acertadas', () => {
+    const r = resumenClips(clips)
+    expect(r.total).toBe(3)
+    expect(r.porDecision).toEqual({ correcta: 1, incorrecta: 1, a_revisar: 0 })
+    expect(r.valoradas).toBe(2)
+    expect(r.porcentajeCorrectas).toBe(50)
+    expect(r.porEtiqueta).toEqual([
+      { etiqueta: '2 minutos', color: 'naranja', cantidad: 2 },
+      { etiqueta: 'Pasivo', color: 'azul', cantidad: 1 }
+    ])
+    expect(r.conSancion).toBe(2)
+    expect(r.sancionAcertada).toBe(1)
+  })
+  it('sin clips ni decisiones', () => {
+    expect(resumenClips([]).porcentajeCorrectas).toBeNull()
+    expect(clipsPorTramo([])).toEqual([])
+  })
+  it('agrupa por tramo según el medio del clip, sin saltear tramos vacíos', () => {
+    expect(clipsPorTramo(clips, 600).map(t => t.cantidad)).toEqual([1, 1, 1])
+    expect(clipsPorTramo(clips, 900).map(t => t.cantidad)).toEqual([2, 1])
+    expect(clipsPorTramo([clips[0], clips[2]], 600).map(t => t.cantidad)).toEqual([1, 0, 1])
+  })
+  it('nombre de la descarga', () => {
+    expect(nombreDescargaClip({ partido: 'River vs. Ferro', titulo: 'Progresiva', urlVideo: 'https://x/media/c/1.MP4?v=2' })).toBe('river-vs-ferro-progresiva.mp4')
+    expect(nombreDescargaClip({ titulo: '', urlVideo: '' }, 'Tribuna')).toBe('clip-tribuna.mp4')
   })
 })
