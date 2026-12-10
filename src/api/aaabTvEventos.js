@@ -36,6 +36,8 @@ export const AAAB_TV_MOTIVO_RECHAZO = !AAAB_TV_CON_SERVIDOR || import.meta.env.V
 export const AAAB_TV_EDITAR_CANALES = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_EDITAR_CANALES === 'true'
 // Colecciones con clips de cualquier canal: al guardar, el Go los autoriza en el canal de la colección
 export const AAAB_TV_COLECCIONES_LIBRES = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COLECCIONES_LIBRES === 'true'
+// Una colección para varios grupos (el Go guarda los canales de la colección; si no, una colección por grupo)
+export const AAAB_TV_COLECCION_VARIOS_GRUPOS = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COLECCION_VARIOS_GRUPOS === 'true'
 
 // Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
 // token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido

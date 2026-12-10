@@ -65,7 +65,7 @@
               </template>
               <template v-else-if="coleccionActiva">
                 <i class="bi bi-bookmark-star" aria-hidden="true"></i>
-                <span>Colección oficial de {{ coleccionActiva.nombreCanal }}<template v-if="coleccionActiva.descripcion"> · {{ coleccionActiva.descripcion }}</template></span>
+                <span>Colección oficial para {{ nombresCanalesColeccion }}<template v-if="coleccionActiva.descripcion"> · {{ coleccionActiva.descripcion }}</template></span>
               </template>
               <template v-else-if="vistaActiva === 'mis-clips'">
                 <i class="bi bi-person-video" aria-hidden="true"></i> Clips autorizados donde te marcaron como árbitro involucrado.
@@ -257,7 +257,7 @@ import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado } from '@/api/aaabTvClips'
+import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado, canalesDeColeccion } from '@/api/aaabTvClips'
 import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
@@ -427,6 +427,8 @@ const listaActiva = computed(() =>
   listasReproduccion.value.find(l => `l-${l.id}` === vistaActiva.value) || null)
 const coleccionActiva = computed(() =>
   coleccionesBase.value.find(c => `c-${c.id}` === vistaActiva.value) || null)
+const nombresCanalesColeccion = computed(() =>
+  canalesDeColeccion(coleccionActiva.value).map(k => k.nombre).join(', '))
 const esVistaDeCanal = computed(() => vistaActiva.value === 'publico' || vistaActiva.value.startsWith('g-'))
 
 // ─── Partido: todos los clips de un partido (los del análisis), ordenados en el tiempo ───
@@ -477,11 +479,11 @@ const enOrden = (ids) => ids.map(id => clipsBase.value.find(c => String(c.id) ==
 // con su estado). En el resto, lo que corresponde a cada vista
 const clipsDeVista = computed(() => {
   if (listaActiva.value) return enOrden(listaActiva.value.idsClips)
-  // En una colección solo se ven los clips que siguen autorizados en su canal
+  // En una colección solo se ven los clips que siguen autorizados en alguno de sus canales
   if (coleccionActiva.value) {
-    const canal = claveCanal(coleccionActiva.value.idGrupo)
+    const canales = canalesDeColeccion(coleccionActiva.value).map(k => claveCanal(k.idGrupo))
     return enOrden(coleccionActiva.value.idsClips).filter(c =>
-      c.destinos.some(d => claveCanal(d.idGrupo) === canal && d.estado === 'autorizado'))
+      c.destinos.some(d => canales.includes(claveCanal(d.idGrupo)) && d.estado === 'autorizado'))
   }
   // En un partido: sus clips del análisis, en el orden en que pasaron
   if (partidoActivo.value) {

@@ -1,6 +1,9 @@
 import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
-import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
+import {
+  AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES,
+  AAAB_TV_COLECCION_VARIOS_GRUPOS, DESTINO_AAAB_TV
+} from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 
 // =====================================================================
@@ -54,6 +57,8 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   POST guardarColeccion    { id?, nombre, descripcion, idGrupo, idsClips }  → colección (coordinador general)
 //                              Con VITE_AAAB_TV_COLECCIONES_LIBRES manda además autorizarEnCanal: true y los clips
 //                              pueden ser de cualquier canal: el Go los autoriza en el canal de la colección
+//                              Con VITE_AAAB_TV_COLECCION_VARIOS_GRUPOS manda idsGrupos: [null] (todos) o [id, id...]
+//                              en lugar de idGrupo, y la colección vuelve con canales: [{ idGrupo, nombre }]
 //   POST borrarColeccion     { id }                               → true (coordinador general)
 //   POST iniciarSubida       { nombre, tamanio, tipo, huella }    → { idVideo, urlVps, tokenSubida, tamanioParte, listo }
 //   POST publicarClips       { idVideo, partido, fecha, idEvento, destinos: [idGrupo|null],
@@ -95,6 +100,10 @@ const ENTIDAD = 'aaab_tv'
 const ENTIDAD_VPS = 'videos'
 const INTENTOS_POR_PARTE = 3
 export const NOMBRE_CANAL_PUBLICO = 'Canal público'
+// Canales de una colección: [{ idGrupo, nombre }]. Con el Go de un canal por colección viene solo idGrupo
+export const canalesDeColeccion = (coleccion) => (coleccion?.canales?.length
+  ? coleccion.canales
+  : [{ idGrupo: coleccion?.idGrupo ?? null, nombre: coleccion?.nombreCanal || NOMBRE_CANAL_PUBLICO }])
 
 // Quiénes pueden publicar: en el panel árbitro, observadores y coordinadores; en el panel admin,
 // el coordinador general y el admin (que además autorizan)
@@ -316,9 +325,15 @@ const conServidor = {
 
   listarColecciones: async () => comoLista(await pedir('listarColecciones')),
   listarColeccionesAdmin: async () => comoLista(await pedir('listarColeccionesAdmin')),
-  guardarColeccion: ({ id, nombre, descripcion, idGrupo, idsClips }) =>
+  // idsGrupos: [null] (todos) o los grupos; sin colecciones de varios grupos se manda solo el primero
+  guardarColeccion: ({ id, nombre, descripcion, idsGrupos, idsClips }) =>
     enviar('guardarColeccion', {
-      id: id ?? null, nombre, descripcion, idGrupo, idsClips, ...(AAAB_TV_COLECCIONES_LIBRES ? { autorizarEnCanal: true } : {})
+      id: id ?? null,
+      nombre,
+      descripcion,
+      ...(AAAB_TV_COLECCION_VARIOS_GRUPOS ? { idsGrupos } : { idGrupo: idsGrupos[0] }),
+      idsClips,
+      ...(AAAB_TV_COLECCIONES_LIBRES ? { autorizarEnCanal: true } : {})
     }),
   borrarColeccion: (id) => enviar('borrarColeccion', { id }),
 
@@ -619,20 +634,26 @@ const enNavegador = (clavePanel, claveListas) => {
     },
 
     // Colecciones oficiales: las arma el coordinador general para un canal; las ve quien ve ese canal
-    listarColecciones: async () => ({ ok: true, payload: leerColecciones().filter(c => puedeVerCanal(c.idGrupo)) }),
+    listarColecciones: async () => ({
+      ok: true, payload: leerColecciones().filter(c => canalesDeColeccion(c).some(k => puedeVerCanal(k.idGrupo)))
+    }),
     listarColeccionesAdmin: async () => ({ ok: true, payload: leerColecciones() }),
-    guardarColeccion: async ({ id, nombre, descripcion, idGrupo, idsClips }) => {
-      // Como el Go con autorizarEnCanal: los clips que no estaban en el canal quedan autorizados ahí
-      const nombreCanal = await nombreCanalDe(idGrupo)
+    guardarColeccion: async ({ id, nombre, descripcion, idsGrupos, idsClips }) => {
+      // Como el Go con autorizarEnCanal: los clips que no estaban en un canal de la colección quedan autorizados ahí
+      const canales = await Promise.all(idsGrupos.map(async idGrupo => ({ idGrupo, nombre: await nombreCanalDe(idGrupo) })))
       const lista = leerClips()
       lista.filter(c => idsClips.some(x => String(x) === String(c.id))).forEach(clip => {
-        const actual = clip.destinos.find(d => String(d.idGrupo) === String(idGrupo))
-        if (actual) actual.estado = 'autorizado'
-        else clip.destinos.push({ idGrupo, nombre: nombreCanal, estado: 'autorizado' })
+        canales.forEach(({ idGrupo, nombre: nombreCanal }) => {
+          const actual = clip.destinos.find(d => String(d.idGrupo) === String(idGrupo))
+          if (actual) actual.estado = 'autorizado'
+          else clip.destinos.push({ idGrupo, nombre: nombreCanal, estado: 'autorizado' })
+        })
       })
       escribir(CLAVE_CLIPS, lista)
       const colecciones = leerColecciones()
-      const datos = { nombre, descripcion, idGrupo, nombreCanal: await nombreCanalDe(idGrupo), idsClips, actualizadoEl: ahoraIso() }
+      const datos = {
+        nombre, descripcion, idGrupo: canales[0].idGrupo, nombreCanal: canales[0].nombre, canales, idsClips, actualizadoEl: ahoraIso()
+      }
       const existente = id ? colecciones.find(c => c.id === id) : null
       const coleccion = existente ? Object.assign(existente, datos) : { id: nuevoId(), ...datos }
       if (!existente) colecciones.push(coleccion)

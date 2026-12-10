@@ -18,7 +18,8 @@
         <div class="flex-grow-1 min-w-0">
           <div class="fw-bold text-truncate">{{ c.nombre }}</div>
           <div class="small text-muted">
-            <i :class="['bi', c.idGrupo === null ? 'bi-globe2' : 'bi-people-fill']" aria-hidden="true"></i> {{ c.nombreCanal }}
+            <i :class="['bi', canalesDeColeccion(c)[0].idGrupo === null ? 'bi-globe2' : 'bi-people-fill']" aria-hidden="true"></i>
+            {{ canalesDeColeccion(c).map(k => k.nombre).join(', ') }}
             · {{ c.idsClips.length }} {{ c.idsClips.length === 1 ? 'clip' : 'clips' }}
           </div>
           <div v-if="c.descripcion" class="small text-muted text-truncate">{{ c.descripcion }}</div>
@@ -130,7 +131,7 @@
           </div>
         </div>
         <p v-if="intento && !form.canales.length" class="small text-danger mt-1 mb-0" role="alert">Elegí al menos un grupo.</p>
-        <p v-else-if="form.canales.length > 1" class="small text-muted mt-1 mb-0">
+        <p v-else-if="form.canales.length > 1 && !variosGrupos" class="small text-muted mt-1 mb-0">
           Se guarda una colección por grupo, con el mismo nombre y los mismos clips.
         </p>
       </fieldset>
@@ -153,13 +154,15 @@ import ModalBase from '@/components/ModalBase.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import SubirVideoExterno from '@/components/panel-arbitro/aaab-tv/SubirVideoExterno.vue'
 import { useAaabTv, claveCanal, idGrupoDeClave } from '@/composables/useAaabTv'
-import { AAAB_TV_COLECCIONES_LIBRES } from '@/api/aaabTvEventos'
+import { AAAB_TV_COLECCIONES_LIBRES, AAAB_TV_COLECCION_VARIOS_GRUPOS } from '@/api/aaabTvEventos'
+import { canalesDeColeccion } from '@/api/aaabTvClips'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
 // Colecciones oficiales de AAAB TV: las arma el coordinador general en este orden: nombre, clips (cualquiera
 // subido a AAAB TV, o uno externo) y a quién está dirigida (todos = canal público, o uno o más grupos).
-// El Go guarda un canal por colección: para varios grupos se guarda una colección por grupo.
+// Con VITE_AAAB_TV_COLECCION_VARIOS_GRUPOS es una sola colección para todos los grupos marcados; sin eso
+// (el Go guarda un canal por colección), se guarda una colección por grupo.
 // Para que quien la recibe vea todos los clips, cada clip tiene que quedar autorizado en ese canal:
 // - con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), los autoriza el Go al guardar;
 // - sin eso, el front autoriza antes de guardar los que ya se publicaron para ese canal (pendientes o no
@@ -189,6 +192,7 @@ const guardando = ref(false)
 const busqueda = ref('')
 
 const libres = AAAB_TV_COLECCIONES_LIBRES
+const variosGrupos = AAAB_TV_COLECCION_VARIOS_GRUPOS
 
 // A quién está dirigida: 'todos' (canales = ['publico']) o 'grupo' (canales = los grupos marcados)
 const dirigida = computed({
@@ -248,7 +252,7 @@ const hayCambios = computed(() => mostrar.value && JSON.stringify(form) !== orig
 
 const abrir = (coleccion) => {
   Object.assign(form, coleccion
-    ? { id: coleccion.id, nombre: coleccion.nombre, descripcion: coleccion.descripcion || '', canales: [claveCanal(coleccion.idGrupo)], idsClips: [...coleccion.idsClips] }
+    ? { id: coleccion.id, nombre: coleccion.nombre, descripcion: coleccion.descripcion || '', canales: canalesDeColeccion(coleccion).map(k => claveCanal(k.idGrupo)), idsClips: [...coleccion.idsClips] }
     : formVacio())
   original = JSON.stringify(form)
   intento.value = false
@@ -301,22 +305,28 @@ const guardar = async () => {
         return
       }
     }
-    // Una colección por destino: la que se edita conserva su id y va al primero; el resto se crean
+    // Una sola colección para todos los destinos; con el Go de un canal por colección, una por destino
+    // (la que se edita conserva su id y va al primero; el resto se crean)
+    const tandas = variosGrupos ? [form.canales] : form.canales.map(canal => [canal])
     const guardados = []
-    for (const [i, canal] of form.canales.entries()) {
+    for (const [i, canales] of tandas.entries()) {
       const res = await guardarColeccion({
-        id: i === 0 ? form.id : null, nombre: form.nombre, descripcion: form.descripcion, idGrupo: idGrupoDeClave(canal), idsClips: form.idsClips
+        id: i === 0 ? form.id : null,
+        nombre: form.nombre,
+        descripcion: form.descripcion,
+        idsGrupos: canales.map(idGrupoDeClave),
+        idsClips: form.idsClips
       })
       if (!res?.ok) {
         const yaGuardadas = guardados.length ? ` Ya se guardó para ${textoDe(guardados)}.` : ''
-        toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${res?.message || 'Intentá de nuevo.'} (${textoDe([canal])}).${yaGuardadas}` })
+        toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${res?.message || 'Intentá de nuevo.'} (${textoDe(canales)}).${yaGuardadas}` })
         return
       }
-      guardados.push(canal)
+      guardados.push(...canales)
     }
     toast({
       tipo: 'success',
-      titulo: guardados.length > 1 ? 'Colecciones guardadas' : 'Colección guardada',
+      titulo: tandas.length > 1 ? 'Colecciones guardadas' : 'Colección guardada',
       mensaje: `"${form.nombre.trim()}" quedó dirigida a ${textoDe(guardados)}.`
     })
     mostrar.value = false
