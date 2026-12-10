@@ -2,7 +2,7 @@ import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
 import {
   AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES,
-  AAAB_TV_COLECCION_VARIOS_GRUPOS, DESTINO_AAAB_TV
+  AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, DESTINO_AAAB_TV
 } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 
@@ -87,7 +87,7 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   procesado: false mientras la VPS lo corta; errorProceso: true si no pudo cortarlo (dejó de reintentar)
 //   origen: 'analisis' (cortado de un partido) | 'externo' (video subido entero desde "Subir video")
 //   decision: 'correcta' | 'incorrecta' | 'a_revisar' | null (valoración de la decisión arbitral del clip)
-//   jugada: { zona, equipo, sancion, sancionCorrecta } | null — datos de la jugada (claves de ZONAS_CANCHA, EQUIPOS
+//   jugada: { zona, arbitro, sancion, sancionCorrecta } | null — datos de la jugada (arbitro: id de un involucrado; claves de ZONAS_CANCHA
 //     y SANCIONES en composables/useAaabTv.js; cada uno puede ser null). sancionCorrecta: la que correspondía
 //   estado de cada destino: 'pendiente' | 'autorizado' | 'no_autorizado'
 //   anotación (dibujo sobre el video): { id, segundo, formas: [{ tipo: 'flecha'|'linea'|'circulo'|'libre', color, puntos: [[x, y]] }] }
@@ -282,13 +282,20 @@ const subirClipsCortados = async ({ archivo, camaras, clips, alProgresar, contro
 const pedir = (action, payload = {}) => api.get({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
 const enviar = (action, payload = {}) => api.post({ entity: ENTIDAD, action, payload }, DESTINO_AAAB_TV)
 const idsDe = (arbitros) => (arbitros || []).map(a => a.id)
+// Jugada para el servidor: sin el equipo (ya no se usa) y con el árbitro que decidió solo si el Go lo acepta
+const jugadaDe = (jugada) => {
+  if (!jugada) return null
+  const { zona = null, sancion = null, sancionCorrecta = null, arbitro = null } = jugada
+  const datos = { zona, sancion, sancionCorrecta, ...(AAAB_TV_ARBITRO_DECISION ? { arbitro } : {}) }
+  return Object.values(datos).some(v => v !== null && v !== undefined) ? datos : null
+}
 // Motivo de un "no autorizado" (en cualquier otro estado no va)
 const motivoDe = (estado, motivo) =>
   (AAAB_TV_MOTIVO_RECHAZO && estado === 'no_autorizado' && motivo?.trim() ? motivo.trim().slice(0, 500) : null)
 // Lo que se manda de cada clip al publicar
 const datosClip = (c) => ({
   idTag: c.id, inicio: c.inicio, fin: c.fin, titulo: c.titulo, descripcion: c.descripcion,
-  etiqueta: c.nombre, color: c.color, decision: c.decision || null, arbitros: idsDe(c.arbitros), jugada: c.jugada || null
+  etiqueta: c.nombre, color: c.color, decision: c.decision || null, arbitros: idsDe(c.arbitros), jugada: jugadaDe(c.jugada)
 })
 
 const conServidor = {
@@ -304,7 +311,7 @@ const conServidor = {
   listarClipsAdmin: async () => comoLista(await pedir('listarClipsAdmin')),
   editarClip: ({ id, titulo, descripcion, decision, arbitros, jugada, destinos }) =>
     enviar('editarClip', {
-      id, titulo, descripcion, decision, arbitros: idsDe(arbitros), jugada: jugada || null,
+      id, titulo, descripcion, decision, arbitros: idsDe(arbitros), jugada: jugadaDe(jugada),
       destinos: destinos.map(d => ({ idGrupo: d.idGrupo, estado: d.estado, motivo: motivoDe(d.estado, d.motivo) }))
     }),
   cambiarEstadoDestino: (id, idGrupo, estado, motivo = null) =>
@@ -372,7 +379,7 @@ const conServidor = {
     if (!subida?.ok) return subida
     return enviar('publicarVideoExterno', {
       idVideo: subida.payload.idVideo, titulo, descripcion, etiqueta, color, partido, fecha, destinos,
-      decision: decision || null, arbitros: idsDe(arbitros), jugada: jugada || null
+      decision: decision || null, arbitros: idsDe(arbitros), jugada: jugadaDe(jugada)
     })
   },
 

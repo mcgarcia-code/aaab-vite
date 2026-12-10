@@ -93,8 +93,8 @@ export const DECISIONES = {
   a_revisar: { etiqueta: 'A revisar', icono: 'bi-question-circle-fill', clase: 'estado-pendiente' }
 }
 
-// Datos de la jugada de un clip (todos opcionales): dónde pasó, qué equipo, qué sanción se aplicó
-// y cuál correspondía. Sirven para filtrar y para las estadísticas
+// Datos de la jugada de un clip (todos opcionales): dónde pasó, qué árbitro tomó la decisión (uno de los
+// árbitros involucrados, por id), qué sanción se aplicó y cuál correspondía. Sirven para filtrar y para las estadísticas
 export const ZONAS_CANCHA = {
   area: 'Área de 6 m',
   entre_6_9: 'Entre 6 y 9 m',
@@ -102,6 +102,7 @@ export const ZONAS_CANCHA = {
   mitad: 'Mitad de cancha / contraataque',
   cambios: 'Zona de cambios / banco'
 }
+// Solo para mostrar clips viejos, que guardaban el equipo en lugar del árbitro
 export const EQUIPOS = {
   local: 'Local',
   visitante: 'Visitante'
@@ -117,11 +118,15 @@ export const SANCIONES = {
   descalificacion: 'Descalificación (roja)',
   descalificacion_informe: 'Descalificación con informe (azul)'
 }
-export const JUGADA_VACIA = () => ({ zona: null, equipo: null, sancion: null, sancionCorrecta: null })
-// Texto corto de la jugada para mostrar ("Área de 6 m · Local · 2 minutos (correspondía: Descalificación)")
-export const resumenJugada = (jugada) => {
+export const JUGADA_VACIA = () => ({ zona: null, arbitro: null, sancion: null, sancionCorrecta: null })
+// Nombre del árbitro que tomó la decisión, buscado entre los involucrados ([{ id, nombre }])
+export const arbitroDeJugada = (jugada, arbitros = []) =>
+  (jugada?.arbitro ? (arbitros || []).find(a => Number(a.id) === Number(jugada.arbitro))?.nombre || '' : '')
+// Texto corto de la jugada para mostrar ("Área de 6 m · Decidió Pérez · 2 minutos (correspondía: Descalificación)")
+export const resumenJugada = (jugada, arbitros = []) => {
   if (!jugada) return ''
-  const partes = [ZONAS_CANCHA[jugada.zona], EQUIPOS[jugada.equipo], SANCIONES[jugada.sancion]].filter(Boolean)
+  const quien = arbitroDeJugada(jugada, arbitros)
+  const partes = [ZONAS_CANCHA[jugada.zona], quien ? `Decidió ${quien}` : EQUIPOS[jugada.equipo], SANCIONES[jugada.sancion]].filter(Boolean)
   const distinta = jugada.sancionCorrecta && jugada.sancionCorrecta !== jugada.sancion
   return `${partes.join(' · ')}${distinta ? ` (correspondía: ${SANCIONES[jugada.sancionCorrecta]})` : ''}`
 }
@@ -280,11 +285,23 @@ export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
     return { ...e, ...decisiones }
   })
   const arbitros = [...new Set(situaciones.flatMap(s => s.arbitros.map(a => a.nombre).filter(Boolean)))]
+  // Por árbitro: las decisiones que tomó cada uno (según "quién tomó la decisión" de la jugada)
+  const porArbitro = []
+  for (const s of situaciones) {
+    const nombre = arbitroDeJugada(s.jugada, s.arbitros)
+    if (!nombre) continue
+    let fila = porArbitro.find(f => f.nombre === nombre)
+    if (!fila) porArbitro.push(fila = { nombre, total: 0, ...Object.fromEntries(Object.keys(DECISIONES).map(d => [d, 0])) })
+    fila.total++
+    if (s.decision && fila[s.decision] !== undefined) fila[s.decision]++
+  }
+  porArbitro.sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre))
   return {
     ...resumen,
     porEtiqueta,
     tramos: clipsPorTramo(situaciones.filter(s => s.momento !== null)),
     situaciones,
-    arbitros
+    arbitros,
+    porArbitro
   }
 }

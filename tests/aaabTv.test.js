@@ -4,7 +4,7 @@ import {
   BOTONES_DEFECTO, panelDe, esDefectoAnterior, formatearTiempo, limitesClip, limitesDeTag,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
-  resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags
+  resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -255,5 +255,27 @@ describe('estadisticasDeTags', () => {
   it('arma los tramos de 10 minutos y la lista de árbitros sin repetir', () => {
     expect(e.tramos.map(t => t.cantidad)).toEqual([1, 2])
     expect(e.arbitros).toEqual(['Luis', 'Ana'])
+  })
+})
+
+describe('jugada: árbitro que tomó la decisión', () => {
+  const arbitros = [{ id: 7, nombre: 'Pérez' }, { id: 9, nombre: 'Gómez' }]
+
+  it('muestra quién decidió, buscado entre los involucrados', () => {
+    expect(resumenJugada({ zona: 'area', arbitro: 9, sancion: 'exclusion' }, arbitros)).toBe('Área de 6 m · Decidió Gómez · 2 minutos')
+    expect(arbitroDeJugada({ arbitro: 3 }, arbitros)).toBe('')
+  })
+
+  it('cuenta las decisiones de cada árbitro', () => {
+    const e = estadisticasDeTags([
+      { nombre: 'Pasos', decision: 'correcta', arbitros, jugada: { arbitro: 7 } },
+      { nombre: 'Pasos', decision: 'incorrecta', arbitros, jugada: { arbitro: 7 } },
+      { nombre: 'Falta', decision: 'correcta', arbitros, jugada: { arbitro: 9 } },
+      { nombre: 'Falta', decision: 'correcta', arbitros }
+    ])
+    expect(e.porArbitro).toEqual([
+      { nombre: 'Pérez', total: 2, correcta: 1, incorrecta: 1, a_revisar: 0 },
+      { nombre: 'Gómez', total: 1, correcta: 1, incorrecta: 0, a_revisar: 0 }
+    ])
   })
 })

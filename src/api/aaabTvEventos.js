@@ -38,6 +38,9 @@ export const AAAB_TV_EDITAR_CANALES = !AAAB_TV_CON_SERVIDOR || import.meta.env.V
 export const AAAB_TV_COLECCIONES_LIBRES = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COLECCIONES_LIBRES === 'true'
 // Una colección para varios grupos (el Go guarda los canales de la colección; si no, una colección por grupo)
 export const AAAB_TV_COLECCION_VARIOS_GRUPOS = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COLECCION_VARIOS_GRUPOS === 'true'
+// Quién tomó la decisión en la jugada de un clip publicado (el Go lo guarda en lugar del equipo).
+// Apagado, el dato queda en el análisis pero no viaja al publicar
+export const AAAB_TV_ARBITRO_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_ARBITRO_DECISION === 'true'
 
 // Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
 // token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido

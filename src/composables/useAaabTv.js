@@ -501,7 +501,11 @@ export function useAaabTv() {
       clipsVisibles.value = [...nuevos, ...clipsVisibles.value.filter(c => !nuevos.some(n => n.id === c.id))]
       clips.forEach(c => {
         const tag = sesion.tags.find(t => t.id === c.id)
-        if (tag) { tag.publicado = true; tag.seleccionado = false }
+        // Lo que se completó al publicar queda también en el análisis (valoración y datos de la jugada)
+        if (tag) Object.assign(tag, {
+          publicado: true, seleccionado: false, titulo: c.titulo, descripcion: c.descripcion,
+          decision: c.decision ?? null, arbitros: [...(c.arbitros || [])], jugada: c.jugada ? { ...c.jugada } : null
+        })
       })
       return { ok: true, payload: res.payload?.cantidad ?? nuevos.length }
     } finally {

@@ -172,8 +172,8 @@
         <p v-if="clipAbierto.arbitros?.length" class="small mt-2 mb-0">
           <i class="bi bi-person-badge" aria-hidden="true"></i> <strong>Árbitros:</strong> {{ clipAbierto.arbitros.map(a => a.nombre).join(' · ') }}
         </p>
-        <p v-if="resumenJugada(clipAbierto.jugada)" class="small mt-1 mb-0">
-          <i class="bi bi-geo-alt" aria-hidden="true"></i> <strong>Jugada:</strong> {{ resumenJugada(clipAbierto.jugada) }}
+        <p v-if="resumenJugada(clipAbierto.jugada, clipAbierto.arbitros)" class="small mt-1 mb-0">
+          <i class="bi bi-geo-alt" aria-hidden="true"></i> <strong>Jugada:</strong> {{ resumenJugada(clipAbierto.jugada, clipAbierto.arbitros) }}
         </p>
         <p class="mt-2 mb-0 texto-pre-line">{{ clipAbierto.descripcion || 'Sin descripción.' }}</p>
         <p v-if="clipAbierto.autor" class="small text-muted mt-2 mb-0">Publicado por {{ clipAbierto.autor }}</p>

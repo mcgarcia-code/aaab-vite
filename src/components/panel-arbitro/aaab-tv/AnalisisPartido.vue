@@ -280,6 +280,15 @@
                 </div>
                 <span class="small text-muted">Dura {{ formatearTiempo(limitesDeTag(t, video.duracion).duracion) }}</span>
               </div>
+              <!-- Valoración: decisión, árbitros y datos de la jugada (para todos: salen en las estadísticas) -->
+              <div class="d-flex align-items-center gap-2 flex-wrap mt-2">
+                <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :aria-label="`Valorar ${t.titulo}`" @click="valorando = t">
+                  <i class="bi bi-clipboard-check" aria-hidden="true"></i> Valorar
+                </button>
+                <span v-if="t.decision" class="estado-pill" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
+                <span v-if="arbitroDeJugada(t.jugada, t.arbitros)" class="small text-muted">Decidió {{ arbitroDeJugada(t.jugada, t.arbitros) }}</span>
+                <span v-else-if="!t.decision" class="small text-muted">Sin valorar</span>
+              </div>
             </div>
             </li>
           </ul>
@@ -325,12 +334,15 @@
           </div>
           </div>
           <p v-if="sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
-            <i class="bi bi-info-circle" aria-hidden="true"></i> Publicar en AAAB TV es solo para coordinadores y observadores.
+            <i class="bi bi-info-circle" aria-hidden="true"></i> Valorá cada situación para que salga en tus estadísticas. Publicar en AAAB TV es solo para coordinadores y observadores.
           </p>
         </section>
       </aside>
     </div>
     </template>
+
+    <!-- ============ VALORAR UN TAG ============ -->
+    <ValorarTag :tag="valorando" :momento="valorando ? momentoTexto(valorando) : ''" @cerrar="valorando = null" @guardar="guardarValoracion" />
 
     <!-- ============ PUBLICAR ============ -->
     <!-- Publicar en AAAB TV: datos del partido, canales y cada clip -->
@@ -351,7 +363,7 @@ import {
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
-import { estadisticasDeTags } from '@/utils/aaabTv'
+import { estadisticasDeTags, arbitroDeJugada, DECISIONES } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
@@ -359,6 +371,7 @@ import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
+import ValorarTag from '@/components/panel-arbitro/aaab-tv/ValorarTag.vue'
 
 // Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
 // El marcado en vivo está en EnVivoPantallaCompleta.vue
@@ -401,6 +414,15 @@ const CAMPOS_AJUSTE = [
 
 // Tag cuyo inicio y fin se está ajustando (uno a la vez)
 const ajustando = ref(null)
+// Tag que se está valorando en el modal (decisión, árbitros y datos de la jugada)
+const valorando = ref(null)
+const momentoTexto = (t) => (t.segundo !== null
+  ? `${formatearTiempo(limitesDeTag(t, video.duracion).inicio)} – ${formatearTiempo(limitesDeTag(t, video.duracion).fin)}`
+  : `En vivo ${formatearTiempo(t.segundoReloj)}`)
+const guardarValoracion = (datos) => {
+  Object.assign(valorando.value, datos)
+  valorando.value = null
+}
 // El navegador no pudo leer el video elegido (formato no compatible)
 const formatoNoCompatible = ref(false)
 // Las que se publican: sincronizadas y con su archivo elegido

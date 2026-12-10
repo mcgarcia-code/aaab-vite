@@ -52,7 +52,7 @@
             <span class="small text-muted">Lo ven en "Mis clips" cuando se autoriza.</span>
           </div>
         </div>
-        <DatosJugada v-model="c.jugada" :id="'pub-jugada-' + c.id" />
+        <DatosJugada v-model="c.jugada" :id="'pub-jugada-' + c.id" :arbitros="c.arbitros" />
       </div>
     </form>
 

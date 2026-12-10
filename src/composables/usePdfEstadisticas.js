@@ -81,6 +81,32 @@ const porSituacion = (e) => {
   </table>`
 }
 
+const porArbitro = (e) => {
+  const celda = 'padding:6px 8px;border-bottom:1px solid #f1f5f9;'
+  return `
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <thead><tr style="color:${GRIS};font-size:10px;text-transform:uppercase;text-align:left;">
+      <th style="padding:4px 8px;">Árbitro que decidió</th>
+      <th style="padding:4px 8px;text-align:center;">Decisiones</th>
+      ${Object.values(DECISIONES).map(d => `<th style="padding:4px 8px;text-align:center;">${d.etiqueta}</th>`).join('')}
+      <th style="padding:4px 8px;text-align:center;">% correctas</th>
+    </tr></thead>
+    <tbody>
+      ${e.porArbitro.map(a => {
+        const valoradas = Object.keys(DECISIONES).reduce((n, d) => n + a[d], 0)
+        const pct = valoradas ? Math.round((a.correcta / valoradas) * 100) + '%' : '—'
+        return `
+      <tr style="page-break-inside:avoid;">
+        <td style="${celda}font-weight:bold;">${escapar(a.nombre)}</td>
+        <td style="${celda}text-align:center;font-weight:bold;">${a.total}</td>
+        ${Object.keys(DECISIONES).map(d => `<td style="${celda}text-align:center;font-weight:bold;color:${a[d] ? COLOR_DECISION[d] : '#cbd5e1'};">${a[d]}</td>`).join('')}
+        <td style="${celda}text-align:center;font-weight:bold;">${pct}</td>
+      </tr>`
+      }).join('')}
+    </tbody>
+  </table>`
+}
+
 const porTramo = (e) => {
   if (!e.tramos.length) return `<p style="font-size:12px;color:${GRIS};">Ninguna situación tiene minuto (falta sincronizar el video).</p>`
   const maximo = Math.max(1, ...e.tramos.map(t => t.cantidad))
@@ -114,7 +140,7 @@ const detalle = (e) => {
         </td>
         <td style="${celda}font-weight:bold;color:${COLOR_DECISION[s.decision] || GRIS};">${s.decision ? DECISIONES[s.decision].etiqueta : '—'}</td>
         <td style="${celda}">${escapar(s.arbitros.map(a => a.nombre).join(', ')) || '—'}</td>
-        <td style="${celda}color:#334155;">${escapar(resumenJugada(s.jugada)) || '—'}</td>
+        <td style="${celda}color:#334155;">${escapar(resumenJugada(s.jugada, s.arbitros)) || '—'}</td>
       </tr>`).join('')}
     </tbody>
   </table>`
@@ -134,6 +160,7 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
   ${titulo('Resumen')}
   ${resumen(e)}
   ${e.porEtiqueta.length ? `${titulo('Por situación')}${porSituacion(e)}` : ''}
+  ${e.porArbitro.length ? `${titulo('Por árbitro')}${porArbitro(e)}` : ''}
   ${titulo('Situaciones cada 10 minutos')}
   ${porTramo(e)}
   ${e.situaciones.length ? `${titulo('Detalle de las situaciones')}${detalle(e)}` : ''}

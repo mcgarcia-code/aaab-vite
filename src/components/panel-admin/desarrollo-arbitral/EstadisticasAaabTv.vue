@@ -158,7 +158,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import {
-  DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, SANCIONES, estadoGeneral, formatearTiempo
+  DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, SANCIONES, arbitroDeJugada, estadoGeneral, formatearTiempo
 } from '@/composables/useAaabTv'
 import { pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import { fechaArg } from '@/utils/fechas'
@@ -346,7 +346,7 @@ const exportarExcel = async () => {
 
     agregarHoja(libro, 'Clips', [
       'Título', 'Situación', 'Partido', 'Fecha', 'Minuto', 'Duración', 'Origen', 'Publicó', 'Publicado el',
-      'Estado', 'Canales', 'Decisión', 'Árbitros involucrados', 'Zona', 'Equipo', 'Sanción aplicada', 'Correspondía',
+      'Estado', 'Canales', 'Decisión', 'Árbitros involucrados', 'Zona', 'Tomó la decisión', 'Sanción aplicada', 'Correspondía',
       'Vistas', 'Descripción'
     ], [...clipsDelPeriodo.value]
       .sort((a, b) => String(b.publicadoEl || '').localeCompare(String(a.publicadoEl || '')))
@@ -365,7 +365,7 @@ const exportarExcel = async () => {
         DECISIONES[c.decision]?.etiqueta || 'Sin valorar',
         (c.arbitros || []).map(a => a.nombre).join(' · '),
         ZONAS_CANCHA[c.jugada?.zona] || '',
-        EQUIPOS[c.jugada?.equipo] || '',
+        arbitroDeJugada(c.jugada, c.arbitros) || EQUIPOS[c.jugada?.equipo] || '',
         SANCIONES[c.jugada?.sancion] || '',
         SANCIONES[c.jugada?.sancionCorrecta] || '',
         c.cantidadVistas || 0,

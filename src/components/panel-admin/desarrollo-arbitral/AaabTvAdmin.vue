@@ -142,7 +142,7 @@
               <SelectorArbitros id="clip-admin-arbitros" v-model="form.arbitros" />
             </div>
           </div>
-          <DatosJugada id="clip-admin-jugada" v-model="form.jugada" />
+          <DatosJugada id="clip-admin-jugada" v-model="form.jugada" :arbitros="form.arbitros" />
 
           <span class="form-label small fw-bold d-block mt-3">Autorización por canal</span>
           <div v-for="d in form.destinos" :key="claveCanal(d.idGrupo)" class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">

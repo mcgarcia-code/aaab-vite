@@ -91,7 +91,7 @@
           <SelectorArbitros id="ext-arbitros" v-model="form.arbitros" />
           <span class="small text-muted">Lo ven en "Mis clips" cuando se autoriza.</span>
 
-          <DatosJugada id="ext-jugada" v-model="form.jugada" />
+          <DatosJugada id="ext-jugada" v-model="form.jugada" :arbitros="form.arbitros" />
         </div>
 
         <div v-if="!canalesFijos" class="col-12">
