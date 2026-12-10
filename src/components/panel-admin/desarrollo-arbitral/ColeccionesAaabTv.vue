@@ -3,9 +3,8 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
       <p class="small text-muted m-0">
         <i class="bi bi-info-circle" aria-hidden="true"></i>
-        Las colecciones oficiales agrupan clips de un canal (por ejemplo, "Criterios 2026 · Juego pasivo").
-        Las ve todo el que entra a ese canal, en el orden que elijas.
-        <template v-if="libres">Podés sumar cualquier clip de AAAB TV o subir uno externo: al guardar, quedan autorizados en el canal de la colección.</template>
+        Las colecciones oficiales juntan clips de AAAB TV, en el orden que elijas (por ejemplo, "Criterios 2026 · Juego pasivo").
+        Pueden estar dirigidas a todos o a un grupo.
       </p>
       <button type="button" class="btn btn-danger rounded-pill fw-bold flex-shrink-0" @click="abrir(null)">
         <i class="bi bi-plus-lg" aria-hidden="true"></i> Nueva colección
@@ -35,22 +34,17 @@
       </li>
     </ul>
 
-    <!-- ============ NUEVA / EDITAR ============ -->
+    <!-- ============ NUEVA / EDITAR: nombre → clips → a quién está dirigida ============ -->
     <ModalBase :show="mostrar" :titulo="form.id ? 'Editar colección' : 'Nueva colección'" icono="bi-bookmark-star"
                color-icono="bg-danger-subtle text-danger" max-width="820px" :hay-cambios="hayCambios" @close="mostrar = false">
       <form id="form-coleccion" novalidate @submit.prevent="guardar">
+        <!-- 1. Nombre -->
         <div class="row g-2">
-          <div class="col-12 col-md-7">
+          <div class="col-12">
             <label for="col-nombre" class="form-label small fw-bold">Nombre *</label>
             <input id="col-nombre" v-model="form.nombre" type="text" maxlength="80" class="form-control"
                    :class="{ 'is-invalid': intento && !form.nombre.trim() }" placeholder="Ej: Criterios 2026 · Juego pasivo">
             <div class="invalid-feedback">La colección necesita un nombre.</div>
-          </div>
-          <div class="col-12 col-md-5">
-            <label for="col-canal" class="form-label small fw-bold">Canal *</label>
-            <select id="col-canal" v-model="form.canal" class="form-select">
-              <option v-for="c in opcionesCanal" :key="c.clave" :value="c.clave">{{ c.nombre }}</option>
-            </select>
           </div>
           <div class="col-12">
             <label for="col-desc" class="form-label small fw-bold">Descripción</label>
@@ -58,14 +52,17 @@
           </div>
         </div>
 
-        <!-- Clips elegidos, en orden -->
+        <!-- 2. Clips: los elegidos, en orden -->
         <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">Clips de la colección ({{ form.idsClips.length }})</h6>
         <p v-if="intento && !form.idsClips.length" class="small text-danger mb-2" role="alert">Agregá al menos un clip.</p>
-        <p v-else-if="!form.idsClips.length" class="small text-muted mb-2">Agregalos desde la lista de abajo.</p>
+        <p v-else-if="!form.idsClips.length" class="small text-muted mb-2">Agregalos desde la lista de abajo o subí un clip externo.</p>
         <ol v-else class="list-unstyled m-0 d-flex flex-column gap-1 mb-2">
           <li v-for="(id, i) in form.idsClips" :key="id" class="card shadow-sm border-light-subtle rounded-3 py-1 px-2 d-flex flex-row align-items-center gap-2">
             <span class="badge rounded-pill bg-dark flex-shrink-0">{{ i + 1 }}</span>
-            <span class="flex-grow-1 min-w-0 text-truncate small fw-semibold">{{ tituloDe(id) }}</span>
+            <span class="flex-grow-1 min-w-0">
+              <span class="d-block text-truncate small fw-semibold">{{ tituloDe(id) }}</span>
+              <span v-if="avisoDe(clipDe(id))" class="d-block small text-truncate" :class="claseAviso(clipDe(id))">{{ avisoDe(clipDe(id)) }}</span>
+            </span>
             <button type="button" class="btn btn-sm btn-light border" :disabled="i === 0" :aria-label="`Subir ${tituloDe(id)}`" @click="mover(i, -1)">
               <i class="bi bi-arrow-up" aria-hidden="true"></i>
             </button>
@@ -78,20 +75,17 @@
           </li>
         </ol>
 
-        <!-- Clips disponibles: autorizados en el canal elegido (o, con colecciones libres, en cualquier canal) -->
-        <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">
-          {{ libres ? 'Agregar clips de AAAB TV' : `Agregar clips autorizados en ${nombreCanalElegido}` }}
-        </h6>
+        <!-- Todos los clips subidos a AAAB TV -->
+        <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">Agregar clips de AAAB TV</h6>
         <input v-model="busqueda" type="search" class="form-control form-control-sm shadow-sm mb-2" aria-label="Buscar clips para agregar" placeholder="Buscar por título, situación o partido">
-        <p v-if="!disponibles.length" class="small text-muted m-0">{{ libres ? 'No hay más clips en AAAB TV.' : 'No hay más clips autorizados en este canal.' }}</p>
+        <p v-if="!disponibles.length" class="small text-muted m-0">No hay más clips en AAAB TV.</p>
         <ul v-else class="list-unstyled m-0 d-flex flex-column gap-1 disponibles">
           <li v-for="c in disponibles" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 py-1 px-2 d-flex flex-row align-items-center gap-2">
             <span class="flex-grow-1 min-w-0">
               <span class="d-block small fw-semibold text-truncate">{{ c.titulo }}</span>
               <span class="d-block small text-muted text-truncate">{{ c.etiqueta }} · {{ c.partido || 'Video externo' }} · {{ fechaArg(c.fecha) }}</span>
-              <span v-if="libres" class="d-block small text-truncate" :class="autorizadoEn(c, form.canal) ? 'text-muted' : 'text-warning-emphasis'">
+              <span class="d-block small text-muted text-truncate">
                 <i class="bi bi-broadcast" aria-hidden="true"></i> {{ canalesDe(c) || 'Sin autorizar en ningún canal' }}
-                <template v-if="!autorizadoEn(c, form.canal)"> · se autoriza en {{ nombreCanalElegido }} al guardar</template>
               </span>
             </span>
             <button type="button" class="btn btn-sm btn-dark fw-bold flex-shrink-0" @click="form.idsClips = [...form.idsClips, c.id]">
@@ -101,17 +95,44 @@
         </ul>
       </form>
 
-      <!-- Subir un clip externo directo a la colección: se publica autorizado en el canal de la colección -->
+      <!-- Subir un clip externo: se guarda en la VPS y se agrega al final de la colección -->
       <div class="mt-3">
         <button type="button" class="btn btn-sm btn-light border fw-bold" :aria-expanded="subirExterno" @click="subirExterno = !subirExterno">
           <i :class="['bi', subirExterno ? 'bi-chevron-up' : 'bi-cloud-arrow-up']" aria-hidden="true"></i>
-          {{ subirExterno ? 'Cerrar' : 'Subir un clip externo a la colección' }}
+          {{ subirExterno ? 'Cerrar' : 'Subir un clip externo' }}
         </button>
         <div v-if="subirExterno" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mt-2">
-          <p class="small text-muted mb-2">Se publica en {{ nombreCanalElegido }} y se agrega al final de la colección.</p>
-          <SubirVideoExterno :canal-fijo="form.canal" @publicado="agregarSubido" />
+          <p class="small text-muted mb-2">
+            Se publica para {{ textoDestino }} y se agrega al final de la colección.
+            Si la colección es para un grupo, elegilo abajo antes de subir.
+          </p>
+          <SubirVideoExterno :canal-fijo="form.canal || 'publico'" @publicado="agregarSubido" />
         </div>
       </div>
+
+      <!-- 3. A quién está dirigida -->
+      <fieldset class="mt-3 pt-2 border-top">
+        <legend class="form-label small fw-bold mb-2">¿A quién está dirigida? *</legend>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div class="form-check m-0">
+            <input id="col-para-todos" v-model="dirigida" class="form-check-input" type="radio" value="todos">
+            <label class="form-check-label" for="col-para-todos">A todos (canal público)</label>
+          </div>
+          <div class="form-check m-0">
+            <input id="col-para-grupo" v-model="dirigida" class="form-check-input" type="radio" value="grupo">
+            <label class="form-check-label" for="col-para-grupo">A un grupo</label>
+          </div>
+          <template v-if="dirigida === 'grupo'">
+            <label for="col-grupo" class="visually-hidden">Grupo</label>
+            <select id="col-grupo" v-model="form.canal" class="form-select form-select-sm w-auto"
+                    :class="{ 'is-invalid': intento && !form.canal }">
+              <option value="" disabled>Elegí el grupo</option>
+              <option v-for="g in opcionesGrupo" :key="g.clave" :value="g.clave">{{ g.nombre }}</option>
+            </select>
+          </template>
+        </div>
+        <p v-if="intento && !form.canal" class="small text-danger mt-1 mb-0" role="alert">Elegí el grupo.</p>
+      </fieldset>
 
       <template #footer>
         <div class="d-flex gap-2 justify-content-end w-100">
@@ -126,25 +147,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, inject, onMounted, watch } from 'vue'
+import { ref, reactive, computed, inject, onMounted } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import SubirVideoExterno from '@/components/panel-arbitro/aaab-tv/SubirVideoExterno.vue'
 import { useAaabTv, claveCanal, idGrupoDeClave } from '@/composables/useAaabTv'
-import { NOMBRE_CANAL_PUBLICO } from '@/api/aaabTvClips'
 import { AAAB_TV_COLECCIONES_LIBRES } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
-// Colecciones oficiales de AAAB TV: las arma el coordinador general para un canal.
-// Sin colecciones libres, solo admite clips autorizados en ese canal (si después se desautoriza uno, el portal lo oculta).
-// Con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), admite cualquier clip de AAAB TV (salvo los que no
-// se pudieron procesar), esté autorizado o no: al guardar, el Go los autoriza en el canal de la colección.
+// Colecciones oficiales de AAAB TV: las arma el coordinador general en este orden: nombre, clips (cualquiera
+// subido a AAAB TV, o uno externo) y a quién está dirigida (todos = canal público, o un grupo = su canal).
+// Para que quien la recibe vea todos los clips, cada clip tiene que quedar autorizado en ese canal:
+// - con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), los autoriza el Go al guardar;
+// - sin eso, el front autoriza antes de guardar los que ya se publicaron para ese canal (pendientes o no
+//   autorizados). Los que nunca se publicaron ahí no se pueden sumar hasta que el Go lo permita (cambio 7).
 const toast = inject('toast')
 const notificar = inject('notificar')
 const {
   clipsModeracion, coleccionesAdmin, cargarColeccionesAdmin, guardarColeccion, borrarColeccion,
-  gruposPublicacion, cargarGruposPublicacion
+  gruposPublicacion, cargarGruposPublicacion, cambiarEstadoDestino
 } = useAaabTv()
 
 onMounted(() => {
@@ -152,10 +174,8 @@ onMounted(() => {
   if (!gruposPublicacion.value.length) cargarGruposPublicacion()
 })
 
-const opcionesCanal = computed(() => [
-  { clave: claveCanal(null), nombre: NOMBRE_CANAL_PUBLICO },
-  ...gruposPublicacion.value.map(g => ({ clave: claveCanal(g.idGrupo), nombre: g.nombre }))
-])
+const opcionesGrupo = computed(() =>
+  gruposPublicacion.value.map(g => ({ clave: claveCanal(g.idGrupo), nombre: g.nombre })))
 
 const formVacio = () => ({ id: null, nombre: '', descripcion: '', canal: 'publico', idsClips: [] })
 const form = reactive(formVacio())
@@ -166,37 +186,52 @@ const guardando = ref(false)
 const busqueda = ref('')
 
 const libres = AAAB_TV_COLECCIONES_LIBRES
-const nombreCanalElegido = computed(() => opcionesCanal.value.find(c => c.clave === form.canal)?.nombre || '')
+
+// A quién está dirigida: 'todos' (canal público) o 'grupo' (form.canal = 'g-<id>'; '' mientras no elige)
+const dirigida = computed({
+  get: () => (form.canal === 'publico' ? 'todos' : 'grupo'),
+  set: (valor) => { form.canal = valor === 'todos' ? 'publico' : '' }
+})
+const nombreGrupo = computed(() => opcionesGrupo.value.find(g => g.clave === form.canal)?.nombre || '')
+const textoDestino = computed(() => {
+  if (form.canal === 'publico') return 'todos (canal público)'
+  return nombreGrupo.value ? `el grupo ${nombreGrupo.value}` : 'el grupo que elijas'
+})
+
 const autorizadoEn = (clip, canal) => clip.destinos.some(d => claveCanal(d.idGrupo) === canal && d.estado === 'autorizado')
+const publicadoEn = (clip, canal) => clip.destinos.some(d => claveCanal(d.idGrupo) === canal)
 const canalesDe = (clip) => clip.destinos.filter(d => d.estado === 'autorizado').map(d => d.nombre).join(', ')
-// Los clips subidos desde la colección todavía no están en la lista de moderación: se guarda su título acá
+
+// Los clips subidos desde la colección todavía no están en la lista de moderación: se guardan acá
 const subidos = ref({})
-const tituloDe = (id) => clipsModeracion.value.find(c => String(c.id) === String(id))?.titulo ||
-  subidos.value[id] || 'Clip que ya no existe'
+const clipDe = (id) => clipsModeracion.value.find(c => String(c.id) === String(id)) || subidos.value[id] || null
+const tituloDe = (id) => clipDe(id)?.titulo || 'Clip que ya no existe'
+
+// Qué pasa con un clip elegido según a quién está dirigida la colección
+const sePuedeSumar = (clip) => !!clip && (libres || publicadoEn(clip, form.canal))
+const avisoDe = (clip) => {
+  if (!clip || !form.canal || autorizadoEn(clip, form.canal)) return ''
+  return sePuedeSumar(clip)
+    ? `Al guardar se autoriza para ${textoDestino.value}.`
+    : `No se publicó para ${textoDestino.value}: todavía no se puede sumar.`
+}
+const claseAviso = (clip) => (sePuedeSumar(clip) ? 'text-warning-emphasis' : 'text-danger')
 
 const subirExterno = ref(false)
 const agregarSubido = (clip) => {
   if (!clip?.id) return
-  subidos.value = { ...subidos.value, [clip.id]: clip.titulo }
+  subidos.value = { ...subidos.value, [clip.id]: clip }
   form.idsClips = [...form.idsClips, clip.id]
   subirExterno.value = false
 }
 
+// Todos los clips subidos a AAAB TV (salvo los que no se pudieron procesar y los ya elegidos)
 const disponibles = computed(() => {
   const q = normalizarTexto(busqueda.value)
   return clipsModeracion.value
-    .filter(c => (libres ? !c.errorProceso : autorizadoEn(c, form.canal)) && !form.idsClips.some(id => String(id) === String(c.id)))
+    .filter(c => !c.errorProceso && !form.idsClips.some(id => String(id) === String(c.id)))
     .filter(c => !q || normalizarTexto(`${c.titulo} ${c.etiqueta} ${c.partido}`).includes(q))
     .slice(0, 50)
-})
-
-// Al cambiar de canal, se sacan los clips que no están autorizados en el nuevo (con colecciones libres, quedan todos)
-watch(() => form.canal, (canal) => {
-  if (libres) return
-  form.idsClips = form.idsClips.filter(id => {
-    const clip = clipsModeracion.value.find(c => String(c.id) === String(id))
-    return clip && autorizadoEn(clip, canal)
-  })
 })
 
 const hayCambios = computed(() => mostrar.value && JSON.stringify(form) !== original)
@@ -220,11 +255,39 @@ const mover = (i, delta) => {
 }
 const quitar = (id) => { form.idsClips = form.idsClips.filter(x => x !== id) }
 
+// Sin colecciones libres: autoriza en el canal de la colección los clips elegidos que ya se publicaron ahí
+const autorizarElegidos = async () => {
+  const idGrupo = idGrupoDeClave(form.canal)
+  for (const id of form.idsClips) {
+    const clip = clipDe(id)
+    if (!clip || autorizadoEn(clip, form.canal)) continue
+    const res = await cambiarEstadoDestino(clip.id, idGrupo, 'autorizado')
+    if (!res?.ok) return { ok: false, message: `No se pudo autorizar "${clip.titulo}": ${res?.message || 'intentá de nuevo.'}` }
+  }
+  return { ok: true }
+}
+
 const guardar = async () => {
   intento.value = true
-  if (!form.nombre.trim() || !form.idsClips.length || guardando.value) return
+  if (!form.nombre.trim() || !form.idsClips.length || !form.canal || guardando.value) return
+  const noSePueden = form.idsClips.map(clipDe).filter(c => c && !sePuedeSumar(c))
+  if (noSePueden.length) {
+    toast({
+      tipo: 'warning',
+      titulo: 'Hay clips que no se pueden sumar',
+      mensaje: `No se publicaron para ${textoDestino.value}: ${noSePueden.map(c => `"${c.titulo}"`).join(', ')}. Sacalos o cambiá a quién está dirigida.`
+    })
+    return
+  }
   guardando.value = true
   try {
+    if (!libres) {
+      const autorizados = await autorizarElegidos()
+      if (!autorizados.ok) {
+        toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: autorizados.message })
+        return
+      }
+    }
     const res = await guardarColeccion({
       id: form.id, nombre: form.nombre, descripcion: form.descripcion, idGrupo: idGrupoDeClave(form.canal), idsClips: form.idsClips
     })
@@ -232,7 +295,7 @@ const guardar = async () => {
       toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: res?.message || 'Intentá de nuevo.' })
       return
     }
-    toast({ tipo: 'success', titulo: 'Colección guardada', mensaje: `"${form.nombre.trim()}" ya se ve en ${nombreCanalElegido.value}.` })
+    toast({ tipo: 'success', titulo: 'Colección guardada', mensaje: `"${form.nombre.trim()}" quedó dirigida a ${textoDestino.value}.` })
     mostrar.value = false
   } finally {
     guardando.value = false
