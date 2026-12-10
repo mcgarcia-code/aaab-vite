@@ -184,7 +184,21 @@
               :analizando="analizando"
               :error-lectura="errorLectura"
             />
+          </div>
 
+          <!-- ══════════════════════════════════════════════════
+               CLIPS DE VIDEO (opcional): se suben a la VPS después de guardar la planilla
+               ══════════════════════════════════════════════════ -->
+          <div v-if="OBSERVACIONES_CON_CLIPS" class="p-3 p-md-4 border-top">
+            <div class="d-flex align-items-center mb-3 pb-2 border-bottom border-2 border-danger">
+              <i class="bi bi-camera-video text-danger me-2 fs-5"></i>
+              <h6 class="fw-bold m-0 text-dark text-uppercase">Clips de video (opcional)</h6>
+            </div>
+            <p class="small text-muted">Los árbitros los ven en la solapa "Recortes" cuando la observación está aprobada.</p>
+            <ClipsNuevosObservacion ref="clipsCarga" v-model="clipsNuevos" />
+          </div>
+
+          <div class="p-3 p-md-4 pt-0">
             <div class="d-grid d-sm-flex justify-content-sm-center mt-4">
               <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 py-2 shadow-sm"
                 :disabled="procesandoCarga || !archivoObservacion || analizando || !previewValida" @click="cargarObservacionExcel">
@@ -217,6 +231,8 @@ import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
 import VistaPreviaObservacion from '@/components/VistaPreviaObservacion.vue'
 import { useVistaPreviaObservacion } from '@/composables/useVistaPreviaObservacion'
+import ClipsNuevosObservacion from '@/components/observaciones/ClipsNuevosObservacion.vue'
+import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 
 useHead({
   title: 'Observación Arbitral | AAAB',
@@ -228,6 +244,9 @@ useHead({
 const toast = inject('toast')
 
 const procesandoCarga = ref(false)
+// Clips de video que se suben a la VPS una vez guardada la planilla
+const clipsNuevos = ref([])
+const clipsCarga = ref(null)
 const cargandoCategorias = ref(false)
 
 // Observador tomado de la sesión iniciada (no se pide en el formulario)
@@ -408,6 +427,22 @@ const reiniciarFormulario = () => {
   limpiarPreview()
 }
 
+// Con la observación ya guardada, sube sus clips. Si alguno falla, se avisa: se reintenta desde Mis observaciones
+const subirClipsDeLaCarga = async (idEvaluacion) => {
+  if (!OBSERVACIONES_CON_CLIPS || !clipsNuevos.value.length) return
+  if (!idEvaluacion) {
+    toast({ titulo: 'Clips sin subir', mensaje: 'La observación se guardó, pero no se pudieron subir los clips. Agregalos desde Mis observaciones.', tipo: 'warning' })
+    return
+  }
+  const res = await clipsCarga.value.subir(idEvaluacion)
+  if (res.fallidos.length) {
+    toast({ titulo: 'Algunos clips no se subieron', mensaje: `${res.fallidos.length} de ${res.fallidos.length + res.subidos} no se subieron. Agregalos desde Mis observaciones mientras esté pendiente.`, tipo: 'warning' })
+  } else {
+    toast({ titulo: 'Clips subidos', mensaje: 'Se están procesando: en un rato se pueden ver.', tipo: 'success' })
+  }
+  clipsNuevos.value = []
+}
+
 // -------------------- SUBIR OBSERVACIÓN (Excel) --------------------
 const cargarObservacionExcel = async () => {
   if (!archivoObservacion.value) {
@@ -431,11 +466,13 @@ const cargarObservacionExcel = async () => {
       payload: formData
     })
 
-    if (res && res.ok) {
+    // El back responde ok: true con { success: false, mensaje } cuando rechaza la planilla
+    if (res?.ok && res.payload?.success !== false) {
       toast({ titulo: '¡Observación guardada!', mensaje: 'La observación se registró correctamente.', tipo: 'success' })
+      await subirClipsDeLaCarga(res.payload?.id)
       reiniciarFormulario()
     } else {
-      toast({ titulo: 'Error al guardar', mensaje: res?.message || 'No se pudo procesar el envío.', tipo: 'danger' })
+      toast({ titulo: 'Error al guardar', mensaje: res?.payload?.mensaje || res?.message || 'No se pudo procesar el envío.', tipo: 'danger' })
     }
   } catch {
     toast({ titulo: 'Error', mensaje: 'Fallo de conexión con el servidor.', tipo: 'danger' })

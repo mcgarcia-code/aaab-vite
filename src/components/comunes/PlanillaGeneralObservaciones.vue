@@ -150,7 +150,7 @@
         <PestanasSeccion
           v-model="tabDetalle"
           class="mb-2"
-          :pestanas="[{ clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' }, { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' }]"
+          :pestanas="pestanasDetalle"
         />
 
         <!-- TAB PUNTAJES (Score sheet) -->
@@ -184,6 +184,10 @@
         </div>
 
         <!-- TAB COMENTARIOS (Comment sheet) -->
+        <!-- Recortes: clips de video de la observación -->
+        <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
+          <ClipsObservacion :id-evaluacion="detalle.id" />
+        </div>
         <div v-show="tabDetalle === 'comentarios'" class="border rounded p-3">
           <!-- Comentario por categoría -->
           <div v-if="comentariosPorCategoria.length">
@@ -244,6 +248,8 @@ import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
+import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
+import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 
 // Planilla general de observaciones, compartida por el panel admin y el de coordinadores.
 //  - admin: todas las observaciones y todo el padrón; los grupos se cruzan por nombre.
@@ -473,6 +479,12 @@ const detalle = ref(null)
 const descargandoId = ref(null)
 const cargandoDetalleId = ref(null)
 const tabDetalle = ref('puntajes')
+// Solapas del detalle (Recortes solo si los clips de video están prendidos)
+const pestanasDetalle = [
+  { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
+  { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+]
 
 // Categoría del partido con fallback a la categoría de edad del Excel.
 

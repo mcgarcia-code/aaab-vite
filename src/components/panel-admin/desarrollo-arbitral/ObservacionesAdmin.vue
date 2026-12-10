@@ -417,6 +417,16 @@
           />
         </div>
 
+        <!-- SECCIÓN 5: CLIPS DE VIDEO (opcional): se suben a la VPS después de guardar la planilla -->
+        <div v-if="OBSERVACIONES_CON_CLIPS" class="p-3 p-md-4 border-top">
+          <div class="d-flex align-items-center mb-3 pb-2 border-bottom border-2 border-danger">
+            <i class="bi bi-camera-video text-danger me-2 fs-5"></i>
+            <h6 class="fw-bold m-0 text-dark text-uppercase">Clips de video (opcional)</h6>
+          </div>
+          <p class="small text-muted">Los árbitros los ven en la solapa "Recortes" cuando la observación está aprobada.</p>
+          <ClipsNuevosObservacion ref="clipsCarga" v-model="clipsNuevos" />
+        </div>
+
         <!-- Botones de Acción Formulario -->
         <div class="d-flex gap-3 mt-2 px-3 px-md-4 pb-2">
           <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1 border">CANCELAR</button>
@@ -547,7 +557,17 @@
               <i class="bi bi-chat-left-text me-1"></i> Comentarios
             </button>
           </li>
+          <li v-if="OBSERVACIONES_CON_CLIPS" class="nav-item">
+            <button class="nav-link" :class="{ active: tabDetalle === 'recortes' }" type="button" @click="tabDetalle = 'recortes'">
+              <i class="bi bi-camera-video me-1"></i> Recortes
+            </button>
+          </li>
         </ul>
+
+        <!-- TAB RECORTES: clips de video (ver, editar comentario, sugerir cambios, borrar) -->
+        <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border border-top-0 rounded-bottom p-3">
+          <ClipsObservacion :id-evaluacion="detalle.id" />
+        </div>
 
         <!-- TAB PUNTAJES (Score sheet) -->
         <div v-show="tabDetalle === 'puntajes'" class="border border-top-0 rounded-bottom overflow-hidden">
@@ -644,6 +664,9 @@ import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import VistaPreviaObservacion from '@/components/VistaPreviaObservacion.vue'
 import { useVistaPreviaObservacion } from '@/composables/useVistaPreviaObservacion'
+import ClipsNuevosObservacion from '@/components/observaciones/ClipsNuevosObservacion.vue'
+import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
+import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 
 useHead({
   title: 'Observaciones | AAAB',
@@ -991,6 +1014,25 @@ const armarDatosPartido = () => {
   return datos
 }
 
+// Clips de video de la carga: se suben a la VPS una vez guardada la planilla.
+// Si alguno falla, se agrega después desde el detalle (solapa Recortes) mientras esté pendiente
+const clipsNuevos = ref([])
+const clipsCarga = ref(null)
+const subirClipsDeLaCarga = async (idEvaluacion) => {
+  if (!OBSERVACIONES_CON_CLIPS || !clipsNuevos.value.length) return
+  if (!idEvaluacion) {
+    toast({ titulo: 'Clips sin subir', mensaje: 'La observación se guardó, pero no se pudieron subir los clips. Agregalos desde el detalle.', tipo: 'warning' })
+    return
+  }
+  const res = await clipsCarga.value.subir(idEvaluacion)
+  if (res.fallidos.length) {
+    toast({ titulo: 'Algunos clips no se subieron', mensaje: `${res.fallidos.length} de ${res.fallidos.length + res.subidos} no se subieron. Agregalos desde el detalle, en Recortes.`, tipo: 'warning' })
+  } else {
+    toast({ titulo: 'Clips subidos', mensaje: 'Se están procesando: en un rato se pueden ver.', tipo: 'success' })
+  }
+  clipsNuevos.value = []
+}
+
 const cargarObservacionExcel = async () => {
   if (!archivoObservacion.value) {
     toast({ titulo: 'Dato Faltante', mensaje: 'Seleccioná el archivo de Excel para continuar.', tipo: 'warning' })
@@ -1017,12 +1059,14 @@ const cargarObservacionExcel = async () => {
 
     const res = await api.postFile({ entity: 'observaciones', action: 'cargarObservacionExcel', payload: formData })
 
-    if (res && res.ok) {
+    // El back responde ok: true con { success: false, mensaje } cuando rechaza la planilla
+    if (res?.ok && res.payload?.success !== false) {
       toast({ titulo: 'Guardado', mensaje: 'La observación se ha registrado.', tipo: 'success' })
+      await subirClipsDeLaCarga(res.payload?.id)
       await obtenerObservaciones()
       cerrarModalCarga()
     } else {
-      toast({ titulo: 'Error al guardar', mensaje: res?.message || 'No se pudo procesar el envío.', tipo: 'danger' })
+      toast({ titulo: 'Error al guardar', mensaje: res?.payload?.mensaje || res?.message || 'No se pudo procesar el envío.', tipo: 'danger' })
     }
   } catch {
     toast({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
@@ -1032,6 +1076,7 @@ const cargarObservacionExcel = async () => {
 }
 
 const reiniciarFormularioCarga = () => {
+  clipsNuevos.value = []
   Object.assign(formulario, {
     partido_genero: '', partido_categoria: '', inf_nivel: '', id_categoria_especifica: '', categoria: '', id_observador: '', id_torneo: ''
   })

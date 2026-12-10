@@ -170,7 +170,7 @@
         <PestanasSeccion
           v-model="tabDetalle"
           class="mb-2"
-          :pestanas="[{ clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' }, { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' }]"
+          :pestanas="pestanasDetalle"
         />
 
         <!-- TAB PUNTAJES (Score sheet) -->
@@ -204,6 +204,10 @@
         </div>
 
         <!-- TAB COMENTARIOS (Comment sheet) -->
+        <!-- Recortes: clips de video de la observación -->
+        <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
+          <ClipsObservacion :id-evaluacion="detalle.id" />
+        </div>
         <div v-show="tabDetalle === 'comentarios'" class="border rounded p-3">
           <div v-if="comentariosPorCategoria.length">
             <div v-for="(c, idx) in comentariosPorCategoria" :key="'com-' + idx" class="mb-3">
@@ -282,6 +286,8 @@ import { fechaArg } from '@/utils/fechas'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
+import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
+import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 
 const toast = inject('toast')
 
@@ -395,6 +401,12 @@ const mostrarDetalle = ref(false)
 const detalle = ref(null)
 const cargandoDetalleId = ref(null)
 const tabDetalle = ref('puntajes')
+// Solapas del detalle (Recortes solo si los clips de video están prendidos)
+const pestanasDetalle = [
+  { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
+  { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+]
 
 // Comentarios por categoría (Comment sheet): ítems tipo categoría con comentario.
 const comentariosPorCategoria = computed(() => {
