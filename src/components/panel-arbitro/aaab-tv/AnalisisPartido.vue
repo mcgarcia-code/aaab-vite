@@ -4,7 +4,7 @@
     <input ref="inputVideo" type="file" accept="video/*" class="d-none" aria-hidden="true" tabindex="-1" @change="elegirVideo">
 
     <!-- ============ REVISAR: elegir el evento guardado ============ -->
-    <section v-if="vista === 'revisar' && (eligiendoEvento || !haySesion)" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
+    <section v-if="(eligiendoEvento || !haySesion)" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
         <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2">
           <i class="bi bi-folder2-open text-danger fs-5" aria-hidden="true"></i> Elegí un evento
@@ -26,7 +26,7 @@
         <button type="button" class="btn btn-sm btn-light border fw-bold" @click="recargarEventos">Reintentar</button>
       </div>
 
-      <EstadoVacio v-else-if="!eventos.length" icono="bi-folder2" titulo="Todavía no guardaste eventos" mensaje="Marcá los tags en la pestaña En vivo y tocá “Guardar evento”." />
+      <EstadoVacio v-else-if="!eventos.length" icono="bi-folder2" titulo="Todavía no guardaste eventos" mensaje="Marcá un tiempo en la pestaña En vivo: al tocar “Finalizar” se guarda acá." />
 
       <ul v-else class="list-unstyled row g-2 m-0">
         <li v-for="ev in eventos" :key="ev.id" class="col-12 col-md-6 col-xxl-4">
@@ -37,7 +37,7 @@
                 <i :class="['bi', estadoEvento(ev).icono]" aria-hidden="true"></i> {{ estadoEvento(ev).texto }}
               </span>
               <div class="small text-muted mt-1">
-                {{ fechaDMA(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
+                {{ fechaDMA(ev.fecha) }}<template v-if="ev.tiempo"> · {{ ev.tiempo }}º tiempo</template> · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
               </div>
               <div class="small text-muted">Guardado el {{ fechaGuardado(ev.guardadoEl) }}</div>
             </div>
@@ -55,14 +55,14 @@
       </ul>
     </section>
 
-    <template v-if="vista === 'vivo' || (haySesion && !eligiendoEvento)">
+    <template v-if="haySesion && !eligiendoEvento">
     <!-- ============ EVENTO: todo gira alrededor de él (marcar → guardar → sincronizar → revisar y publicar) ============ -->
     <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" aria-labelledby="tv-titulo-evento">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
         <h6 id="tv-titulo-evento" class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2">
           <i class="bi bi-calendar-event text-danger fs-5" aria-hidden="true"></i> {{ sesion.idEvento ? 'Evento abierto' : 'Evento nuevo' }}
         </h6>
-        <span v-if="vista === 'revisar' && etapa" class="estado-pill" :class="etapa.clase"><i :class="['bi', etapa.icono]" aria-hidden="true"></i> {{ etapa.texto }}</span>
+        <span v-if="etapa" class="estado-pill" :class="etapa.clase"><i :class="['bi', etapa.icono]" aria-hidden="true"></i> {{ etapa.texto }}</span>
       </div>
 
       <div class="row g-2 align-items-end">
@@ -75,13 +75,8 @@
           <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control">
         </div>
       </div>
-      <p v-if="vista === 'vivo'" class="small text-muted mt-2 mb-0">
-        Cada tiempo es un evento. Mirando el partido (en la cancha o por TV), tocá “Iniciar en vivo” con el pitazo
-        inicial del tiempo y marcá cada situación. Al terminar el tiempo tocá “Finalizar tiempo”: el evento se guarda
-        y después lo abrís en “Revisar evento” con el video.
-      </p>
-      <p v-else class="small text-muted mt-2 mb-0">
-        Cargá el video del partido, sincronizalo con el pitazo y revisá, ajustá y publicá los clips.
+      <p class="small text-muted mt-2 mb-0">
+        Cargá el video del tiempo, sincronizalo con el pitazo y revisá, ajustá y publicá los clips.
       </p>
 
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
@@ -89,14 +84,8 @@
           <span v-if="guardandoEvento" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
           <i v-else class="bi bi-floppy" aria-hidden="true"></i> {{ sesion.idEvento ? 'Guardar cambios' : 'Guardar evento' }}
         </button>
-        <button v-if="vista === 'revisar'" type="button" class="btn btn-sm btn-light border fw-bold" @click="cambiarEvento">
+        <button type="button" class="btn btn-sm btn-light border fw-bold" @click="cambiarEvento">
           <i class="bi bi-folder2-open" aria-hidden="true"></i> Cambiar evento
-        </button>
-        <button v-if="vista === 'vivo' && sesion.idEvento && !hayCambiosSinGuardar" type="button" class="btn btn-sm btn-light border fw-bold" @click="emit('ir-revisar')">
-          <i class="bi bi-film" aria-hidden="true"></i> Revisar este evento
-        </button>
-        <button v-if="vista === 'vivo' && (sesion.tags.length || sesion.idEvento)" type="button" class="btn btn-sm btn-light border fw-bold" @click="confirmarNuevaSesion">
-          <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo evento
         </button>
         <span v-if="hayCambiosSinGuardar" class="estado-pill estado-ambar"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Tags sin guardar</span>
         <span v-else-if="sesion.idEvento" class="estado-pill estado-verde"><i class="bi bi-check-circle" aria-hidden="true"></i> Evento guardado</span>
@@ -108,7 +97,7 @@
       <div class="col-12 col-xl-8">
 
         <!-- Video del partido: se carga después, para sincronizar y revisar los clips -->
-        <section v-if="vista === 'revisar'" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
+        <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
           <div v-if="!video.url" class="zona-video-vacia">
             <i class="bi bi-camera-video" aria-hidden="true"></i>
             <p class="fw-bold mb-1">Cargá el video del partido</p>
@@ -174,7 +163,7 @@
         </section>
 
         <!-- Sincronizar los tags marcados en vivo con el video (el pitazo con el que se inició el en vivo) -->
-        <section v-if="vista === 'revisar' && tagsEnVivo.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
+        <section v-if="tagsEnVivo.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
             <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-link-45deg text-danger fs-5" aria-hidden="true"></i> Sincronizar con el video</h6>
             <span v-if="sesion.sincronizacion !== null" class="estado-pill estado-verde">
@@ -200,79 +189,17 @@
         </section>
 
         <!-- Otras cámaras del mismo partido (con la principal cargada) -->
-        <CamarasPartido v-if="vista === 'revisar' && video.url" :principal="videoRef" :reproduciendo="reproduciendo"
+        <CamarasPartido v-if="video.url" :principal="videoRef" :reproduciendo="reproduciendo"
                         :tiempo="tiempoActual" :velocidad="velocidad" />
 
-        <!-- En vivo: el tiempo desde el pitazo mientras se mira el partido -->
-        <section v-if="vista === 'vivo'" class="card card-body border-0 rounded-3 p-3 mb-3 bg-dark text-white">
-          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <span class="estado-vivo" :class="{ corriendo: sesion.reloj.corriendo }">
-              <span class="punto" aria-hidden="true"></span>
-              {{ sesion.reloj.corriendo ? 'Marcando en vivo' : (segundosReloj ? 'Tiempo finalizado' : 'Listo para empezar') }}
-            </span>
-          </div>
 
-          <div class="reloj" aria-live="off">{{ formatearTiempo(segundosReloj) }}</div>
-          <p class="text-center small fw-bold mb-3 ultimo-tag" aria-live="polite">
-            <span v-if="ultimoTag" class="estado-pill" :style="{ background: colorTag(ultimoTag.color).solido, color: '#fff' }">
-              <i class="bi bi-bookmark-fill" aria-hidden="true"></i> {{ ultimoTag.nombre }} · {{ formatearTiempo(ultimoTag.segundoReloj) }}
-            </span>
-          </p>
-
-          <div class="d-flex flex-wrap justify-content-center gap-2">
-            <button v-if="sesion.reloj.corriendo" type="button" class="btn btn-light fw-bold px-4" @click="confirmarFinTiempo">
-              <i class="bi bi-stop-fill" aria-hidden="true"></i> Finalizar tiempo
-            </button>
-            <button v-else-if="!segundosReloj" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="iniciarReloj">
-              <i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar en vivo
-            </button>
-            <button v-else type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="confirmarNuevaSesion">
-              <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo evento
-            </button>
-            <button type="button" class="btn btn-outline-light fw-bold" :disabled="sesion.reloj.corriendo || !segundosReloj" @click="confirmarReinicioReloj">
-              <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reiniciar
-            </button>
-          </div>
-          <p class="nota-vivo">
-            Hacé un evento por tiempo. Tocá “Iniciar en vivo” con el pitazo inicial del primer tiempo y dejalo
-            correr sin pausar, también en los tiempos muertos. Cuando termina el tiempo tocá “Finalizar tiempo”:
-            el evento se guarda. Para el segundo tiempo empezá un evento nuevo e iniciá el en vivo con su pitazo inicial.
-            Lo que marques queda guardado en este dispositivo aunque se corte internet.
-          </p>
-        </section>
-
-        <!-- ============ MARCAR SITUACIÓN: debajo del en vivo ============ -->
-        <section v-if="vista === 'vivo'" class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
-          <div class="mb-3 pb-2 border-bottom border-2 border-danger">
-            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-ui-checks-grid text-danger fs-5" aria-hidden="true"></i> Marcar situación</h6>
-            <span class="small text-muted d-none d-md-block mt-1">
-              <kbd class="tecla">1</kbd>–<kbd class="tecla">9</kbd> marcar ·
-              <kbd class="tecla">Espacio</kbd> play/pausa · <kbd class="tecla">←</kbd><kbd class="tecla">→</kbd> 5 s ·
-              <kbd class="tecla">,</kbd><kbd class="tecla">.</kbd> cuadro<template v-if="fpsDetectado"> ({{ cuadrosPorSegundo }} por segundo)</template>
-            </span>
-          </div>
-          <p v-if="motivoPadDeshabilitado" class="small text-muted mb-2"><i class="bi bi-info-circle" aria-hidden="true"></i> {{ motivoPadDeshabilitado }}</p>
-          <!-- Celular y app: botones cuadrados, 3 por fila. Escritorio: botones anchos.
-               Los primeros 9 se marcan también con las teclas 1 a 9 (en el orden de "Mi panel") -->
-          <div v-if="botones.length" class="pad">
-            <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag"
-                    :class="{ destello: destelloId === b.id }" :disabled="!!motivoPadDeshabilitado"
-                    :style="{ background: colorTag(b.color).fondo, color: colorTag(b.color).texto, borderColor: colorTag(b.color).solido }"
-                    :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined"
-                    @click="marcar(b)">
-              <span v-if="i < 9" class="atajo d-none d-md-inline-flex" aria-hidden="true">{{ i + 1 }}</span>
-              <span class="nombre-tag" lang="es" :title="b.nombre">{{ conCortesDeSilaba(b.nombre) }}</span>
-            </button>
-          </div>
-          <EstadoVacio v-if="!botones.length" icono="bi-ui-checks-grid" titulo="Tu panel no tiene botones" mensaje="Agregalos en el paso 1 · Mi panel." />
-        </section>
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
       <aside class="col-12 col-xl-4">
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 lista-clips">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
-            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-collection-play text-danger fs-5" aria-hidden="true"></i> {{ vista === 'vivo' ? 'Tags marcados' : 'Clips del evento' }} <span class="badge rounded-pill bg-dark">{{ sesion.tags.length }}</span></h6>
+            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-collection-play text-danger fs-5" aria-hidden="true"></i> Clips del evento <span class="badge rounded-pill bg-dark">{{ sesion.tags.length }}</span></h6>
           </div>
 
           <!-- Resumen del evento: cuántas veces se marcó cada situación -->
@@ -284,7 +211,7 @@
             </div>
           </div>
 
-          <div v-if="vista === 'revisar' && tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
+          <div v-if="tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
             {{ tagsSinSincronizar.length }} {{ tagsSinSincronizar.length === 1 ? 'tag marcado en vivo' : 'tags marcados en vivo' }} sin sincronizar con el video.
           </div>
 
@@ -294,7 +221,7 @@
             <li v-for="t in tagsOrdenados" :key="t.id">
             <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado }" :style="{ borderLeftColor: colorTag(t.color).solido }">
               <div class="d-flex align-items-start gap-2">
-                <input v-if="vista === 'revisar' && puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input mt-1"
+                <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input mt-1"
                        :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo}`">
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-center gap-1 flex-wrap">
@@ -302,17 +229,15 @@
                     <span v-if="t.publicado" class="estado-pill estado-verde">Publicado</span>
                   </div>
                   <div class="tiempo-clip">
-                    <template v-if="vista === 'revisar' && t.segundo !== null">
+                    <template v-if="t.segundo !== null">
                       {{ formatearTiempo(limitesDeTag(t, video.duracion).inicio) }} – {{ formatearTiempo(limitesDeTag(t, video.duracion).fin) }}
                     </template>
-                    <template v-else-if="vista === 'revisar'">En vivo {{ formatearTiempo(t.segundoReloj) }} · sin sincronizar</template>
-                    <template v-else>En vivo {{ formatearTiempo(t.segundoReloj ?? t.segundo) }}</template>
+                    <template v-else>En vivo {{ formatearTiempo(t.segundoReloj) }} · sin sincronizar</template>
                   </div>
-                  <input v-if="vista === 'revisar'" v-model="t.titulo" type="text" maxlength="100" class="form-control form-control-sm mt-1" :aria-label="`Título del clip ${t.nombre}`" placeholder="Título">
+                  <input v-model="t.titulo" type="text" maxlength="100" class="form-control form-control-sm mt-1" :aria-label="`Título del clip ${t.nombre}`" placeholder="Título">
                 </div>
               </div>
               <div class="d-flex align-items-center gap-1 mt-2">
-                <template v-if="vista === 'revisar'">
                 <button type="button" class="btn btn-sm btn-dark" :disabled="!video.url || t.segundo === null" :aria-label="`Ver clip ${t.titulo}`" title="Ver clip" @click="verClip(t)">
                   <i class="bi bi-play-fill" aria-hidden="true"></i>
                 </button>
@@ -326,13 +251,12 @@
                         :aria-label="`Descargar clip ${t.titulo}`" title="Descargar clip" @click="descargarClips([t])">
                   <i class="bi bi-download" aria-hidden="true"></i>
                 </button>
-                </template>
-                <button type="button" class="btn btn-sm btn-light border text-danger" :class="{ 'ms-auto': vista === 'vivo' }" :aria-label="`Borrar ${t.titulo}`" title="Borrar" @click="borrarTag(t.id)">
+                <button type="button" class="btn btn-sm btn-light border text-danger" :aria-label="`Borrar ${t.titulo}`" title="Borrar" @click="borrarTag(t.id)">
                   <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
               </div>
               <!-- Ajuste del inicio y del fin del clip (segundos antes y después del momento marcado) -->
-              <div v-if="vista === 'revisar' && ajustando === t.id && t.segundo !== null" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
+              <div v-if="ajustando === t.id && t.segundo !== null" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
                 <div v-for="campo in CAMPOS_AJUSTE" :key="campo.clave" class="d-flex align-items-center gap-1">
                   <span class="small fw-bold etiqueta-ajuste">{{ campo.nombre }}</span>
                   <button type="button" class="btn btn-sm btn-light border" :disabled="(t[campo.clave] ?? VENTANA_SEGUNDOS) <= AJUSTE_MINIMO"
@@ -347,7 +271,7 @@
             </li>
           </ul>
 
-          <div v-if="vista === 'revisar' && sesion.tags.length" class="row g-2 mt-1">
+          <div v-if="sesion.tags.length" class="row g-2 mt-1">
           <!-- Descargar: para todos (cada árbitro se lleva sus clips para analizarlos) -->
           <div class="col-12">
           <div class="d-flex flex-column gap-2 border-top pt-3">
@@ -374,10 +298,7 @@
           </div>
           </div>
           </div>
-          <p v-if="vista === 'vivo' && sesion.tags.length" class="small text-muted border-top pt-2 mt-3 mb-0">
-            <i class="bi bi-info-circle" aria-hidden="true"></i> Al terminar, guardá el evento y abrilo en “Revisar evento” para cargar el video y ver los clips.
-          </p>
-          <p v-if="vista === 'revisar' && sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
+          <p v-if="sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
             <i class="bi bi-info-circle" aria-hidden="true"></i> Publicar en AAAB TV es solo para coordinadores y observadores.
           </p>
         </section>
@@ -462,7 +383,7 @@
 
 <script setup>
 import { ref, reactive, computed, inject, onMounted, onBeforeUnmount } from 'vue'
-import { conCortesDeSilaba, normalizarTexto } from '@/utils/texto'
+import { normalizarTexto } from '@/utils/texto'
 import { fechaDMA } from '@/utils/fechas'
 import { crearZip, descargarBlob } from '@/utils/zip'
 import ModalBase from '@/components/ModalBase.vue'
@@ -480,19 +401,16 @@ import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPis
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 
-// vista: "vivo" (marcar los tags mirando el partido y guardarlos en un evento) o
-// "revisar" (abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips)
-const props = defineProps({
-  vista: { type: String, default: 'vivo', validator: v => ['vivo', 'revisar'].includes(v) }
-})
-const emit = defineEmits(['publicado', 'ir-revisar'])
+// Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
+// El marcado en vivo está en EnVivoPantallaCompleta.vue
+const emit = defineEmits(['publicado'])
 const toast = inject('toast')
 const notificar = inject('notificar')
 
 const {
-  botones, sesion, video, archivoCamara, segundosReloj, tagsOrdenados, tagsSinSincronizar,
-  cargarVideo, archivoDelVideo, marcarTag, borrarTag, moverTag, ajustarTag, puedePublicar,
-  iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado,
+  botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
+  cargarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, puedePublicar,
+  sincronizar, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
 } = useAaabTv()
 
@@ -500,7 +418,7 @@ const { recortando, progreso, recortar } = useRecorteClips()
 
 const VELOCIDADES = [0.5, 1, 2]
 // Cuadro a cuadro: se detectan los cuadros por segundo del video mientras se reproduce (30 hasta saberlo)
-const { cuadrosPorSegundo, duracionCuadro, detectado: fpsDetectado, observar: observarCuadros } = useCuadrosPorSegundo()
+const { duracionCuadro, observar: observarCuadros } = useCuadrosPorSegundo()
 const CAMPOS_AJUSTE = [
   { clave: 'antes', nombre: 'Antes' },
   { clave: 'despues', nombre: 'Después' }
@@ -643,27 +561,7 @@ const estadoEvento = (ev) => (ev.tagsSinSincronizar
   ? ETAPAS.sincronizar
   : { ...ETAPAS.listo, texto: 'Listo para revisar' })
 
-// ─── Tags ───────────────────────────────────────────────────
-const ultimoTag = ref(null)
-const destelloId = ref(null)
-let temporizadorAviso = null
-
-const motivoPadDeshabilitado = computed(() => {
-  if (!sesion.reloj.corriendo && segundosReloj.value) return 'El tiempo terminó: para el otro tiempo empezá un evento nuevo.'
-  if (!sesion.reloj.corriendo) return 'Tocá “Iniciar en vivo” con el pitazo inicial para marcar.'
-  return ''
-})
-
-const marcar = (boton) => {
-  if (motivoPadDeshabilitado.value) return
-  const tag = marcarTag(boton)
-  ultimoTag.value = tag
-  destelloId.value = boton.id
-  clearTimeout(temporizadorAviso)
-  temporizadorAviso = setTimeout(() => { ultimoTag.value = null; destelloId.value = null }, 1500)
-}
-
-// ─── En vivo y sincronización ─────────────────────────────
+// ─── Sincronización con el video ──────────────────────────
 const syncManual = ref('')
 const errorSync = ref('')
 
@@ -687,39 +585,6 @@ const sincronizarManual = () => {
     return
   }
   aplicarSincronizacion(segundos)
-}
-
-const confirmarReinicioReloj = () => {
-  notificar({
-    tipo: 'danger',
-    titulo: 'Reiniciar en vivo',
-    mensaje: 'El tiempo en vivo vuelve a cero. Los tags que ya marcaste se conservan.',
-    alConfirmar: reiniciarReloj
-  })
-}
-
-// Fin del tiempo: se detiene el en vivo y se guarda el evento (el otro tiempo va en un evento nuevo)
-const confirmarFinTiempo = () => {
-  notificar({
-    tipo: 'danger',
-    titulo: 'Finalizar tiempo',
-    mensaje: 'Se detiene el en vivo y se guarda el evento. Para el otro tiempo, empezá un evento nuevo.',
-    alConfirmar: async () => {
-      pausarReloj()
-      if (sesion.tags.length) await guardarEventoActual()
-    }
-  })
-}
-
-const confirmarNuevaSesion = () => {
-  notificar({
-    tipo: 'danger',
-    titulo: 'Nuevo evento',
-    mensaje: hayCambiosSinGuardar.value
-      ? 'Tenés tags sin guardar: si seguís se pierden. Si los querés retomar después, cancelá y tocá “Guardar evento”.'
-      : 'Se limpia la pantalla para un partido nuevo. Los eventos guardados y los clips publicados no se tocan.',
-    alConfirmar: nuevaSesion
-  })
 }
 
 // ─── Eventos guardados ──────────────────────────────────────
@@ -919,21 +784,11 @@ const publicar = async () => {
   }
 }
 
-// ─── Teclado: marcar (1 a 9) y controles del video ───
+// ─── Teclado: controles del video ───
 const alPresionarTecla = (e) => {
   const destino = e.target
   if (mostrarPublicar.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (destino.closest?.('input, textarea, select, [contenteditable="true"]')) return
-
-  // 1 a 9: marca el botón de "Mi panel" en esa posición (sin repetir si se deja apretada la tecla)
-  if (props.vista === 'vivo' && /^[1-9]$/.test(e.key) && !e.repeat) {
-    const boton = botones.value.at(Number(e.key) - 1)
-    if (boton && !motivoPadDeshabilitado.value) {
-      e.preventDefault()
-      marcar(boton)
-    }
-    return
-  }
 
   if (e.code === 'Space' && videoRef.value) {
     if (destino === videoRef.value) return
@@ -951,11 +806,10 @@ const alPresionarTecla = (e) => {
 onMounted(() => {
   window.addEventListener('keydown', alPresionarTecla)
   // Revisar: la lista de eventos se trae al entrar (con servidor puede haber eventos de otro dispositivo)
-  if (props.vista === 'revisar') recargarEventos()
+  recargarEventos()
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', alPresionarTecla)
-  clearTimeout(temporizadorAviso)
 })
 </script>
 
@@ -1025,114 +879,7 @@ onBeforeUnmount(() => {
   padding: 0 6px;
 }
 
-/* En vivo */
-.estado-vivo {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--o-texto-suave, #94a3b8);
-}
-.estado-vivo .punto { width: 10px; height: 10px; border-radius: 50%; background: #64748b; }
-.estado-vivo.corriendo { color: #fca5a5; }
-.estado-vivo.corriendo .punto { background: #dc2626; animation: latido 1.2s infinite; }
-@keyframes latido { 50% { opacity: 0.3; } }
-@media (prefers-reduced-motion: reduce) { .estado-vivo.corriendo .punto { animation: none; } }
-
-.reloj {
-  text-align: center;
-  font-size: clamp(3rem, 12vw, 5rem);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-  line-height: 1.1;
-  margin: 10px 0 14px;
-}
-.ultimo-tag { min-height: 1.6rem; }
-.nota-vivo { font-size: 0.8rem; color: var(--o-texto-suave, #94a3b8); text-align: center; margin: 12px 0 0; }
-
 .input-tiempo { width: 80px; text-align: center; }
-
-/* Pad */
-/* Celular y app (mobile first): botones cuadrados, 3 por fila, con el nombre centrado.
-   La letra se achica con el ancho de la pantalla; los nombres largos pasan a dos o tres líneas y
-   las palabras que no entran se cortan entre sílabas (conCortesDeSilaba). Probado de 320 a 390 px */
-.pad {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.boton-tag {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 1;
-  min-width: 0;
-  padding: 4px;
-  border: 2px solid;
-  border-radius: 16px;
-  font-weight: 800;
-  font-size: clamp(0.64rem, 3.1vw, 0.85rem);
-  line-height: 1.15;
-  text-align: center;
-  transition: transform 0.1s ease, filter 0.15s ease;
-}
-/* Número de la tecla que marca ese botón (1 a 9) */
-.atajo {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 6px;
-  align-items: center;
-  justify-content: center;
-  background: rgba(15, 23, 42, 0.12);
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-.nombre-tag {
-  max-width: 100%;
-  overflow-wrap: break-word;
-  hyphens: manual;
-}
-
-/* Escritorio: botones anchos en una línea, con el nombre centrado */
-@media (min-width: 768px) {
-  .pad { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-  .boton-tag {
-    aspect-ratio: auto;
-    min-height: 52px;
-    padding: 8px 12px;
-    border-radius: 12px;
-    font-size: 0.85rem;
-  }
-  .nombre-tag {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
-}
-.boton-tag:hover:not(:disabled) { filter: brightness(0.96); }
-.boton-tag:active:not(:disabled) { transform: scale(0.97); }
-.boton-tag:disabled { opacity: 0.45; cursor: not-allowed; }
-.boton-tag.destello { animation: destello 0.4s ease; }
-@keyframes destello { from { transform: scale(0.94); filter: brightness(1.15); } to { transform: scale(1); } }
-
-.tecla {
-  background: #0f172a;
-  color: #fff;
-  font-size: 0.7rem;
-  padding: 2px 6px;
-  border-radius: 8px;
-  margin-left: 2px;
-}
 
 /* Clips del evento al costado: en escritorio quedan fijos y la lista scrollea por dentro */
 @media (min-width: 1200px) {

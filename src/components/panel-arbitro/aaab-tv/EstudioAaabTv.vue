@@ -3,7 +3,7 @@
     <PestanasSeccion v-model="paso" :pestanas="pestanas" class="mb-3" aria-label="Pasos del estudio" />
     <MiPanelTags v-if="paso === 'panel'" />
     <SubirVideoExterno v-else-if="paso === 'subir' && puedePublicar" @publicado="emit('publicado')" />
-    <AnalisisPartido v-else-if="paso === 'vivo'" key="vivo" vista="vivo" @ir-revisar="paso = 'revisar'" />
+    <EnVivoPantallaCompleta v-else-if="paso === 'vivo'" @ir-revisar="paso = 'revisar'" />
     <AnalisisPartido v-else key="revisar" vista="revisar" @publicado="emit('publicado')" />
   </div>
 </template>
@@ -13,10 +13,11 @@ import { ref, computed, onMounted } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import MiPanelTags from '@/components/panel-arbitro/aaab-tv/MiPanelTags.vue'
 import AnalisisPartido from '@/components/panel-arbitro/aaab-tv/AnalisisPartido.vue'
+import EnVivoPantallaCompleta from '@/components/panel-arbitro/aaab-tv/EnVivoPantallaCompleta.vue'
 import SubirVideoExterno from '@/components/panel-arbitro/aaab-tv/SubirVideoExterno.vue'
 import { useAaabTv } from '@/composables/useAaabTv'
 
-// Estudio de AAAB TV: Mi panel, En vivo (marcar y guardar el evento), Revisar evento (video, clips y publicar) y Subir video.
+// Estudio de AAAB TV: Mi panel, En vivo (un evento por tiempo, a pantalla completa), Revisar evento (video, clips y publicar) y Subir video.
 // Lo usan el panel árbitro (AaabTv.vue) y el coordinador general en el panel admin (AaabTvAdmin.vue).
 const emit = defineEmits(['publicado'])
 const { sesion, puedePublicar, cargarPanel } = useAaabTv()

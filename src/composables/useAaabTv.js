@@ -10,9 +10,8 @@ import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaA
 // a la VPS, a través de api/aaabTvEventos.js y api/aaabTvClips.js. Sin servidor
 // (VITE_AAAB_TV_SERVIDOR distinto de 'true') esos mismos archivos guardan todo en el navegador.
 //
-// Un evento es un video: el usuario decide si carga el partido completo o cada tiempo
-// por separado (un evento por tiempo). Los segundos de los tags y de los clips son
-// siempre del video de ese evento.
+// Un evento es un tiempo del partido (1º o 2º) y su video. El en vivo arranca con el pitazo inicial
+// y no se pausa. Los segundos de los tags y de los clips son siempre del video de ese evento.
 // =====================================================================
 
 // Cada tag genera un clip de 8 segundos antes y 8 después del momento marcado
@@ -155,10 +154,11 @@ const SESION_VACIA = () => ({
   partido: '',
   fecha: new Date().toISOString().slice(0, 10),
   modo: 'vivo',
+  // Tiempo del partido que se marca en este evento: 1 o 2 (null en eventos viejos)
+  tiempo: null,
   tags: [],
   // En vivo: el tiempo desde el pitazo (se guarda para no perderlo si se recarga la página).
-  // inicioReal: hora (ms) del pitazo con el que se inició. Los tags se ubican con la hora real desde
-  // ese pitazo, así pausar el cronómetro (tiempo muerto) no corre los clips: el video sigue grabando
+  // inicioReal: hora (ms) del pitazo con el que se inició. Los tags se ubican con la hora real desde ese pitazo
   reloj: { corriendo: false, acumulado: 0, desde: null, inicioReal: null },
   // Segundo del video en el que se inició el cronómetro (null = todavía no se sincronizó)
   sincronizacion: null,
@@ -198,7 +198,7 @@ watch(sesion, (v) => guardar(claveStorage('sesion'), v), { deep: true })
 
 const copiar = (valor) => JSON.parse(JSON.stringify(valor))
 const huellaDe = (s) => JSON.stringify({
-  partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
+  partido: s.partido.trim(), fecha: s.fecha, ...(s.tiempo ? { tiempo: s.tiempo } : {}), tags: s.tags, sincronizacion: s.sincronizacion,
   camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase }))
 })
 // Id de un evento nuevo: UUID (lo usa el servidor como clave), con respaldo si el navegador no lo tiene
@@ -519,14 +519,14 @@ export function useAaabTv() {
     }
   }
 
-  // Guarda (o actualiza) la sesión actual como evento. El cronómetro se guarda en pausa,
-  // con el tiempo que llevaba: al abrir el evento se puede seguir desde ahí.
+  // Guarda (o actualiza) la sesión actual como evento, con el cronómetro detenido en el tiempo que llevaba.
   // Devuelve { ok, payload: evento guardado, message }
   const guardarEvento = async () => {
     const evento = {
       id: sesion.idEvento || nuevoIdEvento(),
       partido: sesion.partido.trim(),
       fecha: sesion.fecha,
+      tiempo: sesion.tiempo,
       modo: sesion.modo,
       tags: copiar(sesion.tags),
       reloj: { acumulado: segundosReloj.value, inicioReal: sesion.reloj.inicioReal },
@@ -555,6 +555,7 @@ export function useAaabTv() {
       camaras: Array.isArray(ev.camaras) ? ev.camaras.map(c => ({ ...c })) : [],
       partido: ev.partido || '',
       fecha: ev.fecha || '',
+      tiempo: [1, 2].includes(Number(ev.tiempo)) ? Number(ev.tiempo) : null,
       // Siempre en vivo. Los eventos viejos marcados sobre el video ya traen sus tags ubicados
       modo: 'vivo',
       tags: Array.isArray(ev.tags) ? ev.tags : [],
