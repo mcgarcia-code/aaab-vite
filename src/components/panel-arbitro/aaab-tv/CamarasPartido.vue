@@ -19,8 +19,8 @@
           <video v-if="archivoCamara(c.id)" :ref="el => registrar(c.id, el)" :src="archivoCamara(c.id).url" playsinline muted preload="metadata" controls></video>
           <!-- Cámara guardada en el evento: el archivo es local y hay que volver a elegirlo -->
           <button v-else type="button" class="falta-archivo" @click="elegirPara(c.id)">
-            <i class="bi bi-folder2-open" aria-hidden="true"></i>
-            <span>Elegí el archivo de esta cámara</span>
+            <i :class="['bi', recordadas[c.id] ? 'bi-play-circle' : 'bi-folder2-open']" aria-hidden="true"></i>
+            <span>{{ recordadas[c.id] ? 'Abrir el archivo de esta cámara' : 'Elegí el archivo de esta cámara' }}</span>
             <span v-if="c.nombreArchivo" class="small">{{ c.nombreArchivo }}</span>
           </button>
         </div>
@@ -46,12 +46,14 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, reactive, watch } from 'vue'
 import { useAaabTv } from '@/composables/useAaabTv'
+import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 
 // Cámaras extra del análisis. Antes de sincronizar se mueven solas (para encontrar el mismo momento);
 // después siguen a la cámara principal: play, pausa, saltos y velocidad.
-// Se guardan con el evento (nombre y sincronización); el archivo se vuelve a elegir al reabrirlo.
+// Se guardan con el evento (nombre y sincronización). El archivo es local: en Chrome y Edge de computadora
+// se recuerda (useVideosRecordados) y se vuelve a abrir solo o con un toque; en el resto se elige de nuevo.
 // principal: el <video> de la cámara principal; reproduciendo, tiempo y velocidad: su estado
 const props = defineProps({
   principal: { type: Object, default: null },
@@ -71,10 +73,51 @@ const registrar = (id, el) => {
   else videos.delete(id)
 }
 
-const elegirPara = (id) => {
+// Cámaras con archivo recordado que todavía no se abrió (id → true)
+const recordadas = reactive({})
+
+const elegirPara = async (id) => {
   camaraElegida = id
-  inputCamara.value?.click()
+  const idEvento = sesion.idEvento
+  if (!recordarDisponible || !idEvento) {
+    inputCamara.value?.click()
+    return
+  }
+  // Cámara guardada con su archivo recordado: se abre ese (pide permiso si hace falta)
+  if (id && recordadas[id]) {
+    const archivo = await abrirRecordado(claveVideo(idEvento, id))
+    if (archivo) {
+      cargarArchivoCamara(id, archivo)
+      delete recordadas[id]
+      return
+    }
+  }
+  try {
+    const elegido = await elegirConSelector()
+    if (!elegido || !elegido.archivo.type.startsWith('video/')) return
+    const idCamara = id || agregarCamara(elegido.archivo)
+    if (id) cargarArchivoCamara(id, elegido.archivo)
+    delete recordadas[idCamara]
+    await recordar(claveVideo(idEvento, idCamara), elegido.referencia)
+  } catch {
+    inputCamara.value?.click()
+  }
 }
+
+// Al abrir un evento: las cámaras sin archivo buscan el recordado (con permiso se abre solo)
+const buscarRecordadas = async () => {
+  const idEvento = sesion.idEvento
+  if (!recordarDisponible || !idEvento) return
+  for (const c of sesion.camaras.filter(c => !archivoCamara(c.id))) {
+    const clave = claveVideo(idEvento, c.id)
+    const recordado = await consultarRecordado(clave)
+    if (!recordado) continue
+    const archivo = recordado.listo ? await abrirRecordado(clave, { pedirPermiso: false }) : null
+    if (archivo) cargarArchivoCamara(c.id, archivo)
+    else recordadas[c.id] = true
+  }
+}
+watch(() => sesion.idEvento, buscarRecordadas, { immediate: true })
 
 const elegir = (e) => {
   const archivo = e.target.files?.[0]

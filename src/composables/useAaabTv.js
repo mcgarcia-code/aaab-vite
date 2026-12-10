@@ -193,7 +193,8 @@ const sesion = reactive({ ...SESION_VACIA(), ...leer(claveStorage('sesion'), {})
 
 // El video no se guarda: es un archivo local que se vuelve a elegir al recargar.
 // El File queda fuera del estado reactivo: lo usa el recorte de clips para descargarlos
-const video = reactive({ url: '', nombre: '', duracion: 0 })
+// idEvento: evento para el que se eligió (al abrir otro evento, ese video no le corresponde)
+const video = reactive({ url: '', nombre: '', duracion: 0, idEvento: null })
 let archivoVideo = null
 
 // Archivos de las cámaras extra de esta sesión (no se guardan): id de la cámara → { url, archivo }
@@ -390,7 +391,13 @@ export function useAaabTv() {
     video.url = URL.createObjectURL(archivo)
     video.nombre = archivo.name
     video.duracion = 0
+    video.idEvento = sesion.idEvento
     archivoVideo = archivo
+  }
+  const soltarVideo = () => {
+    if (video.url) URL.revokeObjectURL(video.url)
+    Object.assign(video, { url: '', nombre: '', duracion: 0, idEvento: null })
+    archivoVideo = null
   }
   const archivoDelVideo = () => archivoVideo
 
@@ -406,6 +413,7 @@ export function useAaabTv() {
     const id = nuevoId()
     sesion.camaras.push({ id, nombre: `Cámara ${sesion.camaras.length + 2}`, desfase: null, nombreArchivo: archivo.name })
     cargarArchivoCamara(id, archivo)
+    return id
   }
   const quitarCamara = (id) => {
     if (archivosCamara[id]) URL.revokeObjectURL(archivosCamara[id].url)
@@ -819,7 +827,7 @@ export function useAaabTv() {
     botones, sesion, video,
     segundosReloj, tagsOrdenados, tagsSinSincronizar,
     cargarPanel, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora,
-    cargarVideo, archivoDelVideo, agregarCamara, cargarArchivoCamara, archivoCamara, quitarCamara, sincronizarCamara,
+    cargarVideo, soltarVideo, archivoDelVideo, agregarCamara, cargarArchivoCamara, archivoCamara, quitarCamara, sincronizarCamara,
     marcarTag, borrarTag, moverTag, ajustarTag, fijarTag,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
     eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,

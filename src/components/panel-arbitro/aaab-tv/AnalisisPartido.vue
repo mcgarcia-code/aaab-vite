@@ -101,12 +101,25 @@
           <div v-if="!video.url" class="zona-video-vacia">
             <i class="bi bi-camera-video" aria-hidden="true"></i>
             <p class="fw-bold mb-1">Cargá el video del partido</p>
-            <p class="small text-muted mb-3">
-              Cargá el video del tiempo de este evento (MP4).
-            </p>
-            <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="inputVideo?.click()">
-              <i class="bi bi-upload" aria-hidden="true"></i> Elegir video
-            </button>
+            <template v-if="videoRecordado">
+              <p class="small text-muted mb-3">El que usaste la última vez en este evento:</p>
+              <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+                <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 text-truncate" :disabled="abriendoVideo" @click="abrirVideoRecordado">
+                  <span v-if="abriendoVideo" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                  <i v-else class="bi bi-play-circle" aria-hidden="true"></i> Abrir {{ videoRecordado.nombre }}
+                </button>
+                <button type="button" class="btn btn-light border rounded-pill fw-bold px-4" @click="abrirSelectorVideo">Elegir otro</button>
+              </div>
+            </template>
+            <template v-else>
+              <p class="small text-muted mb-3">
+                Cargá el video del tiempo de este evento (MP4).
+                <template v-if="recordarDisponible"><br>La próxima vez que abras este evento se abre solo.</template>
+              </p>
+              <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="abrirSelectorVideo">
+                <i class="bi bi-upload" aria-hidden="true"></i> Elegir video
+              </button>
+            </template>
           </div>
 
           <template v-else>
@@ -144,7 +157,7 @@
                 <div class="btn-group btn-group-sm" role="group" aria-label="Velocidad">
                   <button v-for="v in VELOCIDADES" :key="v" type="button" class="btn" :class="velocidad === v ? 'btn-danger' : 'btn-outline-danger'" @click="cambiarVelocidad(v)">{{ v }}x</button>
                 </div>
-                <button type="button" class="btn btn-sm btn-light border" title="Cambiar video" aria-label="Cambiar video" @click="inputVideo?.click()">
+                <button type="button" class="btn btn-sm btn-light border" title="Cambiar video" aria-label="Cambiar video" @click="abrirSelectorVideo">
                   <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
                 </button>
               </div>
@@ -400,6 +413,7 @@ import {
   useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, idGrupoDeClave, DECISIONES, AJUSTE_MINIMO, AJUSTE_MAXIMO
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
+import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
 import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.vue'
@@ -416,7 +430,7 @@ const notificar = inject('notificar')
 
 const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
-  cargarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, puedePublicar,
+  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, puedePublicar,
   sincronizar, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
 } = useAaabTv()
@@ -454,18 +468,75 @@ const reproduciendo = ref(false)
 const velocidad = ref(1)
 const finPrevia = ref(null)
 
-const elegirVideo = (e) => {
-  const archivo = e.target.files?.[0]
-  e.target.value = ''
-  if (!archivo) return
+// Carga un archivo como video del evento (devuelve false si no es un video)
+const usarArchivoVideo = (archivo) => {
+  if (!archivo) return false
   if (!archivo.type.startsWith('video/')) {
     toast({ tipo: 'warning', titulo: 'Archivo no válido', mensaje: 'Elegí un archivo de video (MP4).' })
-    return
+    return false
   }
   formatoNoCompatible.value = false
   cargarVideo(archivo)
   tiempoActual.value = 0
+  videoRecordado.value = null
+  return true
 }
+
+// Selector común (celular y navegadores sin la API de archivos)
+const elegirVideo = (e) => {
+  const archivo = e.target.files?.[0]
+  e.target.value = ''
+  usarArchivoVideo(archivo)
+}
+
+// ─── Video recordado (Chrome y Edge de computadora): el evento recuerda su video ───
+const videoRecordado = ref(null)   // { nombre, listo } del recordado, mientras no esté cargado
+const abriendoVideo = ref(false)
+const claveDelVideo = computed(() => (sesion.idEvento ? claveVideo(sesion.idEvento) : null))
+
+const abrirSelectorVideo = async () => {
+  if (!recordarDisponible || !claveDelVideo.value) {
+    inputVideo.value?.click()
+    return
+  }
+  try {
+    const elegido = await elegirConSelector()
+    if (elegido && usarArchivoVideo(elegido.archivo)) await recordar(claveDelVideo.value, elegido.referencia)
+  } catch {
+    inputVideo.value?.click()
+  }
+}
+
+const abrirVideoRecordado = async () => {
+  abriendoVideo.value = true
+  try {
+    const archivo = await abrirRecordado(claveDelVideo.value)
+    if (archivo) usarArchivoVideo(archivo)
+    else {
+      videoRecordado.value = await consultarRecordado(claveDelVideo.value)
+      toast({ tipo: 'warning', titulo: 'No se pudo abrir el video', mensaje: 'Puede que se haya movido o borrado, o que no hayas dado permiso. Elegilo de nuevo.' })
+    }
+  } finally {
+    abriendoVideo.value = false
+  }
+}
+
+// Al abrir un evento: si el video cargado es de otro evento se saca, y se busca el recordado de este
+// (si el navegador ya tiene permiso se abre solo; si no, queda el botón "Abrir …")
+watch(claveDelVideo, async (clave) => {
+  // Video elegido antes de que el evento tuviera id (se acaba de guardar): pasa a ser de este evento
+  if (video.url && !video.idEvento) video.idEvento = sesion.idEvento
+  else if (video.url && video.idEvento !== sesion.idEvento) soltarVideo()
+  videoRecordado.value = null
+  if (!clave || video.url) return
+  const recordado = await consultarRecordado(clave)
+  if (clave !== claveDelVideo.value || video.url) return
+  if (recordado?.listo) {
+    const archivo = await abrirRecordado(clave, { pedirPermiso: false })
+    if (archivo && clave === claveDelVideo.value && !video.url && usarArchivoVideo(archivo)) return
+  }
+  videoRecordado.value = recordado
+}, { immediate: true })
 
 const alCargarMetadatos = () => {
   video.duracion = Math.floor(videoRef.value?.duration || 0)
