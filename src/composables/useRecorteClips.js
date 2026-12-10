@@ -1,4 +1,7 @@
 import { ref } from 'vue'
+// Solo la dirección de los archivos (no se cargan hasta que se corta el primer clip)
+import urlCore from '@ffmpeg/core?url'
+import urlWasm from '@ffmpeg/core/wasm?url'
 
 // Recorte de clips en el propio dispositivo con ffmpeg (versión para navegador, ffmpeg.wasm).
 // - No se sube nada: el video se lee del archivo elegido.
@@ -6,10 +9,9 @@ import { ref } from 'vue'
 //   para videos de varios GB sin cargarlos enteros en memoria.
 // - Se copia el video tal cual (-c copy), sin recodificar: es rápido y no pierde calidad.
 //   Por eso cada clip arranca en el fotograma clave anterior al inicio (puede empezar 1 o 2 s antes).
-// - La herramienta (~30 MB) se descarga la primera vez que se usa y después queda en caché del navegador.
+// - La herramienta (~30 MB) se sirve desde el propio sitio (@ffmpeg/core, copiada al build por Vite):
+//   se descarga la primera vez que se usa y después queda en caché del navegador. No depende de un CDN externo.
 
-const VERSION_CORE = '0.12.10'
-const BASE_CORE = `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${VERSION_CORE}/dist/esm`
 const CARPETA = '/entrada'
 
 let ffmpeg = null
@@ -22,8 +24,8 @@ const obtenerFfmpeg = () => {
       const [{ FFmpeg }, { toBlobURL }] = await Promise.all([import('@ffmpeg/ffmpeg'), import('@ffmpeg/util')])
       const instancia = new FFmpeg()
       await instancia.load({
-        coreURL: await toBlobURL(`${BASE_CORE}/ffmpeg-core.js`, 'text/javascript'),
-        wasmURL: await toBlobURL(`${BASE_CORE}/ffmpeg-core.wasm`, 'application/wasm')
+        coreURL: await toBlobURL(urlCore, 'text/javascript'),
+        wasmURL: await toBlobURL(urlWasm, 'application/wasm')
       })
       ffmpeg = instancia
       return instancia

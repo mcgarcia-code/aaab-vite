@@ -21,8 +21,8 @@ export default defineConfig({
       manifest: false,
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'android-chrome-*.png', 'maskable-*.png', 'apple-touch-icon.png'],
-        // Librerías pesadas de exportación: se guardan recién la primera vez que se usan
-        globIgnores: ['**/exceljs*', '**/html2pdf*', '**/html2canvas*'],
+        // Librerías pesadas (exportación y recorte de clips con ffmpeg): se descargan recién la primera vez que se usan
+        globIgnores: ['**/exceljs*', '**/html2pdf*', '**/html2canvas*', '**/ffmpeg-core*'],
         cleanupOutdatedCaches: true,
         // Notificaciones push (mostrar y abrir la pantalla al tocarlas): public/sw-push.js
         importScripts: ['sw-push.js'],
