@@ -45,7 +45,7 @@
         </button>
         <ol v-if="verAyuda" id="vivo-ayuda" class="ayuda small text-start mt-2 mb-0">
           <li>Un evento por tiempo.</li>
-          <li>Dejalo correr también en los tiempos muertos. Si por algo necesitás frenarlo, usá Pausar: los clips se ubican igual con la hora real desde el pitazo.</li>
+          <li>Corre de seguido hasta el final del tiempo, también en los tiempos muertos: no se pausa.</li>
           <li>Al terminar el tiempo, “Finalizar” lo guarda. Lo marcado queda en el dispositivo aunque se corte internet.</li>
         </ol>
       </div>
@@ -73,37 +73,23 @@
       <div v-if="enVivo" class="vivo" role="dialog" aria-modal="true" aria-label="Marcando en vivo">
         <header class="vivo-barra">
           <div class="flex-grow-1 min-w-0">
-            <div class="estado-vivo" :class="{ pausado: sesion.pausado }"><span class="punto" aria-hidden="true"></span> {{ sesion.pausado ? 'EN PAUSA' : 'EN VIVO' }}</div>
+            <div class="estado-vivo"><span class="punto" aria-hidden="true"></span> EN VIVO</div>
             <div class="reloj" aria-live="off">{{ formatearTiempo(segundosReloj) }}</div>
             <div class="partido text-truncate">{{ sesion.partido }}</div>
           </div>
-          <button v-if="!sesion.pausado" type="button" class="btn btn-vivo btn-pausa rounded-pill" aria-label="Pausar" title="Pausar" @click="pausar">
-            <i class="bi bi-pause-fill" aria-hidden="true"></i>
-          </button>
           <button type="button" class="btn btn-finalizar rounded-pill fw-bold" @click="pedirFinalizar">
             <i class="bi bi-stop-fill" aria-hidden="true"></i> Finalizar
           </button>
         </header>
 
         <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su atajo 1 a 9 -->
-        <div class="zona-pad">
-        <!-- En pausa: no se marca hasta Reanudar -->
-        <div v-if="sesion.pausado" class="capa-pausa">
-          <i class="bi bi-pause-circle fs-1" aria-hidden="true"></i>
-          <p class="fw-bold mb-0">El reloj está en pausa</p>
-          <p class="small mb-2">Los clips se ubican igual con la hora real desde el pitazo.</p>
-          <button type="button" class="btn btn-danger btn-lg rounded-pill fw-bold px-4" @click="reanudar">
-            <i class="bi bi-play-fill" aria-hidden="true"></i> Reanudar
-          </button>
-        </div>
-        <div class="pad" :aria-hidden="sesion.pausado">
+        <div class="pad">
           <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id, 'tag-negro': b.color === 'negro' }"
-                  :style="{ background: colorTag(b.color).solido }" :disabled="sesion.pausado" :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined" @click="marcar(b)">
+                  :style="{ background: colorTag(b.color).solido }" :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined" @click="marcar(b)">
             <span v-if="i < 9" class="atajo d-none d-md-inline-flex" aria-hidden="true">{{ i + 1 }}</span>
             <span v-if="cuentas[b.id]" class="cuenta" :aria-label="`${cuentas[b.id]} marcados`">{{ cuentas[b.id] }}</span>
             <span class="nombre" lang="es" :title="b.nombre">{{ conCortesDeSilaba(b.nombre) }}</span>
           </button>
-        </div>
         </div>
 
         <footer class="vivo-pie">
@@ -206,11 +192,11 @@ const {
 const hoy = () => new Date().toISOString().slice(0, 10)
 const etiquetaEvento = (s) => s.partido || 'Evento sin título'
 // Momento del tag desde el pitazo (los eventos viejos solo tienen el del cronómetro)
-// Momento del tag en el reloj de la pantalla (con pausas, el video se ubica igual con la hora real)
-const segundoDe = (t) => t.segundoReloj ?? t.segundoReal ?? 0
+// Momento del tag desde el pitazo (los eventos viejos solo tienen el del cronómetro)
+const segundoDe = (t) => t.segundoReal ?? t.segundoReloj ?? 0
 
-// Pantalla completa: corriendo o en pausa (hasta Finalizar)
-const enVivo = computed(() => sesion.reloj.corriendo || sesion.pausado)
+// Pantalla completa mientras corre el tiempo (de seguido, sin pausa, hasta Finalizar)
+const enVivo = computed(() => sesion.reloj.corriendo)
 // Tiempo terminado con tags que todavía no se guardaron
 const pendienteGuardar = computed(() => !enVivo.value && hayCambiosSinGuardar.value)
 
@@ -241,9 +227,15 @@ const tagsRecientes = computed(() => [...sesion.tags].reverse())
 const cuentas = computed(() => sesion.tags.reduce((acc, t) => ({ ...acc, [t.idBoton]: (acc[t.idBoton] || 0) + 1 }), {}))
 const verHoja = ref(false)
 
+// Vibración corta al marcar, para confirmar sin mirar la pantalla (Android; iPhone no lo permite en la web)
+const vibrar = () => {
+  try { navigator.vibrate?.(40) } catch { /* sin vibración */ }
+}
+
 const marcar = (boton) => {
   if (!sesion.reloj.corriendo) return
   marcarTag(boton)
+  vibrar()
   destelloId.value = boton.id
   clearTimeout(temporizadorDestello)
   temporizadorDestello = setTimeout(() => { destelloId.value = null }, 350)
@@ -262,7 +254,6 @@ const confirmarReinicio = () => {
     textoConfirmar: 'Reiniciar',
     alConfirmar: () => {
       sesion.tags = []
-      sesion.pausado = false
       reiniciarReloj()
       iniciarReloj()
       verHoja.value = false
@@ -315,22 +306,10 @@ const pedirFinalizar = () => {
   mostrarConfirmar.value = true
 }
 
-// Pausa: el reloj de la pantalla se frena y no se puede marcar. Los tags se ubican en el video con la hora real
-const pausar = () => {
-  pausarReloj()
-  sesion.pausado = true
-  verHoja.value = false
-}
-const reanudar = () => {
-  sesion.pausado = false
-  iniciarReloj()
-}
-
 const finalizar = async () => {
   mostrarConfirmar.value = false
   verHoja.value = false
   pausarReloj()
-  sesion.pausado = false
   await guardarTiempo()
 }
 
@@ -490,24 +469,6 @@ onBeforeUnmount(() => {
   line-height: 1.15;
 }
 .partido { font-size: 0.8rem; color: #94a3b8; }
-.estado-vivo.pausado { color: #cbd5e1; }
-.estado-vivo.pausado .punto { background: #94a3b8; animation: none; }
-.btn-pausa { width: 40px; height: 38px; justify-content: center; font-size: 1.2rem; padding: 0; }
-.capa-pausa {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(11, 17, 32, 0.9);
-  backdrop-filter: blur(3px);
-  color: #e2e8f0;
-  text-align: center;
-  padding: 16px;
-}
 .btn-finalizar {
   border: 1px solid #f87171;
   color: #fecaca;
@@ -517,7 +478,6 @@ onBeforeUnmount(() => {
 .btn-finalizar:hover, .btn-finalizar:focus-visible { background: rgba(248, 113, 113, 0.15); color: #fff; }
 
 /* Grilla de botones: 3 columnas en celular, 4 en tablet y 5 en escritorio */
-.zona-pad { position: relative; flex: 1; min-height: 0; display: flex; }
 .pad {
   flex: 1;
   min-height: 0;
@@ -547,8 +507,7 @@ onBeforeUnmount(() => {
   transition: transform 0.08s;
 }
 @media (min-width: 768px) { .boton-tag { font-size: 1rem; } }
-.boton-tag:active:not(:disabled) { transform: scale(0.96); }
-.boton-tag:disabled { opacity: 1; }
+.boton-tag:active { transform: scale(0.96); }
 /* El negro (#0f172a) es casi el fondo del en vivo: negro puro con un borde claro */
 .boton-tag.tag-negro { background: #000 !important; border: 2px solid #94a3b8; }
 .boton-tag:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

@@ -24,7 +24,7 @@ const { sesion, puedePublicar, cargarPanel } = useAaabTv()
 
 // Dónde arrancar: marcando (en vivo corriendo o tags sin guardar), revisando (evento abierto) o en "Mi panel"
 const pasoInicial = () => {
-  if (sesion.reloj.corriendo || sesion.pausado || (sesion.tags.length && !sesion.idEvento)) return 'vivo'
+  if (sesion.reloj.corriendo || (sesion.tags.length && !sesion.idEvento)) return 'vivo'
   if (sesion.idEvento) return 'revisar'
   return 'panel'
 }
