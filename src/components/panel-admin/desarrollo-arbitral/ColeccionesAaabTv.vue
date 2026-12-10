@@ -104,9 +104,9 @@
         <div v-if="subirExterno" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mt-2">
           <p class="small text-muted mb-2">
             Se publica para {{ textoDestino }} y se agrega al final de la colección.
-            Si la colección es para un grupo, elegilo abajo antes de subir.
+            Si la colección es para grupos, elegilos abajo antes de subir.
           </p>
-          <SubirVideoExterno :canal-fijo="form.canal || 'publico'" @publicado="agregarSubido" />
+          <SubirVideoExterno :canales-fijos="form.canales.length ? form.canales : ['publico']" @publicado="agregarSubido" />
         </div>
       </div>
 
@@ -120,18 +120,19 @@
           </div>
           <div class="form-check m-0">
             <input id="col-para-grupo" v-model="dirigida" class="form-check-input" type="radio" value="grupo">
-            <label class="form-check-label" for="col-para-grupo">A un grupo</label>
+            <label class="form-check-label" for="col-para-grupo">A uno o más grupos</label>
           </div>
-          <template v-if="dirigida === 'grupo'">
-            <label for="col-grupo" class="visually-hidden">Grupo</label>
-            <select id="col-grupo" v-model="form.canal" class="form-select form-select-sm w-auto"
-                    :class="{ 'is-invalid': intento && !form.canal }">
-              <option value="" disabled>Elegí el grupo</option>
-              <option v-for="g in opcionesGrupo" :key="g.clave" :value="g.clave">{{ g.nombre }}</option>
-            </select>
-          </template>
         </div>
-        <p v-if="intento && !form.canal" class="small text-danger mt-1 mb-0" role="alert">Elegí el grupo.</p>
+        <div v-if="dirigida === 'grupo'" class="d-flex flex-wrap gap-3 mt-2 ps-3" role="group" aria-label="Grupos">
+          <div v-for="g in opcionesGrupo" :key="g.clave" class="form-check m-0">
+            <input :id="`col-grupo-${g.clave}`" v-model="form.canales" class="form-check-input" type="checkbox" :value="g.clave">
+            <label class="form-check-label" :for="`col-grupo-${g.clave}`">{{ g.nombre }}</label>
+          </div>
+        </div>
+        <p v-if="intento && !form.canales.length" class="small text-danger mt-1 mb-0" role="alert">Elegí al menos un grupo.</p>
+        <p v-else-if="form.canales.length > 1" class="small text-muted mt-1 mb-0">
+          Se guarda una colección por grupo, con el mismo nombre y los mismos clips.
+        </p>
       </fieldset>
 
       <template #footer>
@@ -157,7 +158,8 @@ import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
 // Colecciones oficiales de AAAB TV: las arma el coordinador general en este orden: nombre, clips (cualquiera
-// subido a AAAB TV, o uno externo) y a quién está dirigida (todos = canal público, o un grupo = su canal).
+// subido a AAAB TV, o uno externo) y a quién está dirigida (todos = canal público, o uno o más grupos).
+// El Go guarda un canal por colección: para varios grupos se guarda una colección por grupo.
 // Para que quien la recibe vea todos los clips, cada clip tiene que quedar autorizado en ese canal:
 // - con colecciones libres (VITE_AAAB_TV_COLECCIONES_LIBRES), los autoriza el Go al guardar;
 // - sin eso, el front autoriza antes de guardar los que ya se publicaron para ese canal (pendientes o no
@@ -177,7 +179,8 @@ onMounted(() => {
 const opcionesGrupo = computed(() =>
   gruposPublicacion.value.map(g => ({ clave: claveCanal(g.idGrupo), nombre: g.nombre })))
 
-const formVacio = () => ({ id: null, nombre: '', descripcion: '', canal: 'publico', idsClips: [] })
+// canales: claves de los destinos ('publico' o 'g-<id>')
+const formVacio = () => ({ id: null, nombre: '', descripcion: '', canales: ['publico'], idsClips: [] })
 const form = reactive(formVacio())
 let original = ''
 const mostrar = ref(false)
@@ -187,16 +190,21 @@ const busqueda = ref('')
 
 const libres = AAAB_TV_COLECCIONES_LIBRES
 
-// A quién está dirigida: 'todos' (canal público) o 'grupo' (form.canal = 'g-<id>'; '' mientras no elige)
+// A quién está dirigida: 'todos' (canales = ['publico']) o 'grupo' (canales = los grupos marcados)
 const dirigida = computed({
-  get: () => (form.canal === 'publico' ? 'todos' : 'grupo'),
-  set: (valor) => { form.canal = valor === 'todos' ? 'publico' : '' }
+  get: () => (form.canales.includes('publico') ? 'todos' : 'grupo'),
+  set: (valor) => { form.canales = valor === 'todos' ? ['publico'] : [] }
 })
-const nombreGrupo = computed(() => opcionesGrupo.value.find(g => g.clave === form.canal)?.nombre || '')
-const textoDestino = computed(() => {
-  if (form.canal === 'publico') return 'todos (canal público)'
-  return nombreGrupo.value ? `el grupo ${nombreGrupo.value}` : 'el grupo que elijas'
-})
+const nombreGrupo = (clave) => opcionesGrupo.value.find(g => g.clave === clave)?.nombre || 'un grupo'
+// "todos (canal público)", "el grupo A" o "los grupos A y B"
+const textoDe = (canales) => {
+  if (canales.includes('publico')) return 'todos (canal público)'
+  if (!canales.length) return 'los grupos que elijas'
+  const nombres = canales.map(nombreGrupo)
+  if (nombres.length === 1) return `el grupo ${nombres[0]}`
+  return `los grupos ${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+}
+const textoDestino = computed(() => textoDe(form.canales))
 
 const autorizadoEn = (clip, canal) => clip.destinos.some(d => claveCanal(d.idGrupo) === canal && d.estado === 'autorizado')
 const publicadoEn = (clip, canal) => clip.destinos.some(d => claveCanal(d.idGrupo) === canal)
@@ -208,12 +216,14 @@ const clipDe = (id) => clipsModeracion.value.find(c => String(c.id) === String(i
 const tituloDe = (id) => clipDe(id)?.titulo || 'Clip que ya no existe'
 
 // Qué pasa con un clip elegido según a quién está dirigida la colección
-const sePuedeSumar = (clip) => !!clip && (libres || publicadoEn(clip, form.canal))
+const noPublicadoEn = (clip) => (libres ? [] : form.canales.filter(c => !publicadoEn(clip, c)))
+const sePuedeSumar = (clip) => !!clip && !noPublicadoEn(clip).length
 const avisoDe = (clip) => {
-  if (!clip || !form.canal || autorizadoEn(clip, form.canal)) return ''
-  return sePuedeSumar(clip)
-    ? `Al guardar se autoriza para ${textoDestino.value}.`
-    : `No se publicó para ${textoDestino.value}: todavía no se puede sumar.`
+  if (!clip) return ''
+  const faltan = noPublicadoEn(clip)
+  if (faltan.length) return `No se publicó para ${textoDe(faltan)}: todavía no se puede sumar.`
+  const porAutorizar = form.canales.filter(c => !autorizadoEn(clip, c))
+  return porAutorizar.length ? `Al guardar se autoriza para ${textoDe(porAutorizar)}.` : ''
 }
 const claseAviso = (clip) => (sePuedeSumar(clip) ? 'text-warning-emphasis' : 'text-danger')
 
@@ -238,7 +248,7 @@ const hayCambios = computed(() => mostrar.value && JSON.stringify(form) !== orig
 
 const abrir = (coleccion) => {
   Object.assign(form, coleccion
-    ? { id: coleccion.id, nombre: coleccion.nombre, descripcion: coleccion.descripcion || '', canal: claveCanal(coleccion.idGrupo), idsClips: [...coleccion.idsClips] }
+    ? { id: coleccion.id, nombre: coleccion.nombre, descripcion: coleccion.descripcion || '', canales: [claveCanal(coleccion.idGrupo)], idsClips: [...coleccion.idsClips] }
     : formVacio())
   original = JSON.stringify(form)
   intento.value = false
@@ -255,27 +265,30 @@ const mover = (i, delta) => {
 }
 const quitar = (id) => { form.idsClips = form.idsClips.filter(x => x !== id) }
 
-// Sin colecciones libres: autoriza en el canal de la colección los clips elegidos que ya se publicaron ahí
+// Sin colecciones libres: autoriza en cada destino los clips elegidos que ya se publicaron ahí
 const autorizarElegidos = async () => {
-  const idGrupo = idGrupoDeClave(form.canal)
-  for (const id of form.idsClips) {
-    const clip = clipDe(id)
-    if (!clip || autorizadoEn(clip, form.canal)) continue
-    const res = await cambiarEstadoDestino(clip.id, idGrupo, 'autorizado')
-    if (!res?.ok) return { ok: false, message: `No se pudo autorizar "${clip.titulo}": ${res?.message || 'intentá de nuevo.'}` }
+  for (const canal of form.canales) {
+    for (const id of form.idsClips) {
+      const clip = clipDe(id)
+      if (!clip || autorizadoEn(clip, canal)) continue
+      const res = await cambiarEstadoDestino(clip.id, idGrupoDeClave(canal), 'autorizado')
+      if (!res?.ok) return { ok: false, message: `No se pudo autorizar "${clip.titulo}": ${res?.message || 'intentá de nuevo.'}` }
+      // Los subidos desde la colección no están en la lista de moderación: se actualiza su copia
+      if (subidos.value[clip.id] && res.payload?.id) subidos.value = { ...subidos.value, [clip.id]: res.payload }
+    }
   }
   return { ok: true }
 }
 
 const guardar = async () => {
   intento.value = true
-  if (!form.nombre.trim() || !form.idsClips.length || !form.canal || guardando.value) return
+  if (!form.nombre.trim() || !form.idsClips.length || !form.canales.length || guardando.value) return
   const noSePueden = form.idsClips.map(clipDe).filter(c => c && !sePuedeSumar(c))
   if (noSePueden.length) {
     toast({
       tipo: 'warning',
       titulo: 'Hay clips que no se pueden sumar',
-      mensaje: `No se publicaron para ${textoDestino.value}: ${noSePueden.map(c => `"${c.titulo}"`).join(', ')}. Sacalos o cambiá a quién está dirigida.`
+      mensaje: `${noSePueden.map(c => `"${c.titulo}"`).join(', ')}: no se publicaron para alguno de los destinos. Sacalos o cambiá a quién está dirigida.`
     })
     return
   }
@@ -288,14 +301,24 @@ const guardar = async () => {
         return
       }
     }
-    const res = await guardarColeccion({
-      id: form.id, nombre: form.nombre, descripcion: form.descripcion, idGrupo: idGrupoDeClave(form.canal), idsClips: form.idsClips
-    })
-    if (!res?.ok) {
-      toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: res?.message || 'Intentá de nuevo.' })
-      return
+    // Una colección por destino: la que se edita conserva su id y va al primero; el resto se crean
+    const guardados = []
+    for (const [i, canal] of form.canales.entries()) {
+      const res = await guardarColeccion({
+        id: i === 0 ? form.id : null, nombre: form.nombre, descripcion: form.descripcion, idGrupo: idGrupoDeClave(canal), idsClips: form.idsClips
+      })
+      if (!res?.ok) {
+        const yaGuardadas = guardados.length ? ` Ya se guardó para ${textoDe(guardados)}.` : ''
+        toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${res?.message || 'Intentá de nuevo.'} (${textoDe([canal])}).${yaGuardadas}` })
+        return
+      }
+      guardados.push(canal)
     }
-    toast({ tipo: 'success', titulo: 'Colección guardada', mensaje: `"${form.nombre.trim()}" quedó dirigida a ${textoDestino.value}.` })
+    toast({
+      tipo: 'success',
+      titulo: guardados.length > 1 ? 'Colecciones guardadas' : 'Colección guardada',
+      mensaje: `"${form.nombre.trim()}" quedó dirigida a ${textoDe(guardados)}.`
+    })
     mostrar.value = false
   } finally {
     guardando.value = false
