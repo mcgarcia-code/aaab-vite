@@ -155,11 +155,26 @@
                 {{ e.etiqueta }}
               </button>
             </div>
+            <button v-if="editarCanales && form.destinos.length > 1" type="button" class="btn btn-sm btn-light border text-danger"
+                    :aria-label="`Quitar el clip de ${d.nombre}`" title="Quitar de este canal" @click="quitarCanal(d)">
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
             <template v-if="AAAB_TV_MOTIVO_RECHAZO && d.estado === 'no_autorizado'">
               <label :for="`motivo-${claveCanal(d.idGrupo)}`" class="visually-hidden">Motivo en {{ d.nombre }}</label>
               <input :id="`motivo-${claveCanal(d.idGrupo)}`" v-model="d.motivo" type="text" maxlength="500" class="form-control form-control-sm w-100"
                      placeholder="Motivo (opcional): lo ve quien lo publicó">
             </template>
+          </div>
+          <!-- Agregar otro canal (por ejemplo, si se autorizó en el canal equivocado): entra autorizado -->
+          <div v-if="editarCanales && canalesParaAgregar.length" class="d-flex flex-wrap align-items-center gap-2 pt-2">
+            <label for="clip-admin-canal-nuevo" class="small fw-bold text-secondary m-0">Agregar canal</label>
+            <select id="clip-admin-canal-nuevo" v-model="canalNuevo" class="form-select form-select-sm w-auto">
+              <option value="" disabled>Elegí un canal</option>
+              <option v-for="c in canalesParaAgregar" :key="c.clave" :value="c.clave">{{ c.nombre }}</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!canalNuevo" @click="agregarCanal">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar autorizado
+            </button>
           </div>
         </form>
 
@@ -221,7 +236,8 @@ import {
   useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo
 } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { AAAB_TV_MOTIVO_RECHAZO } from '@/api/aaabTvEventos'
+import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES } from '@/api/aaabTvEventos'
+import { NOMBRE_CANAL_PUBLICO } from '@/api/aaabTvClips'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -229,7 +245,8 @@ useHead({ title: 'AAAB TV · Desarrollo Arbitral | AAAB' })
 
 const toast = inject('toast')
 const {
-  clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, tramoDe, guardarAnotaciones
+  clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, tramoDe, guardarAnotaciones,
+  gruposPublicacion, cargarGruposPublicacion
 } = useAaabTv()
 
 const CLIPS_POR_PAGINA = 15
@@ -349,18 +366,41 @@ const abrir = (clip) => {
     jugada: clip.jugada ? { ...clip.jugada } : null,
     destinos: clip.destinos.map(d => ({ ...d, motivo: d.motivo || '' }))
   })
+  canalNuevo.value = ''
   intento.value = false
+  if (editarCanales && !gruposPublicacion.value.length) cargarGruposPublicacion()
+}
+
+// Canales del clip: se puede agregar uno (entra autorizado) o quitar uno, siempre que quede al menos uno
+const editarCanales = AAAB_TV_EDITAR_CANALES
+const canalNuevo = ref('')
+const todosLosCanales = computed(() => [
+  { clave: claveCanal(null), idGrupo: null, nombre: NOMBRE_CANAL_PUBLICO },
+  ...gruposPublicacion.value.map(g => ({ clave: claveCanal(g.idGrupo), idGrupo: g.idGrupo, nombre: g.nombre }))
+])
+const canalesParaAgregar = computed(() =>
+  todosLosCanales.value.filter(c => !form.destinos.some(d => claveCanal(d.idGrupo) === c.clave)))
+const agregarCanal = () => {
+  const canal = todosLosCanales.value.find(c => c.clave === canalNuevo.value)
+  if (!canal) return
+  form.destinos = [...form.destinos, { idGrupo: canal.idGrupo, nombre: canal.nombre, estado: 'autorizado', motivo: '' }]
+  canalNuevo.value = ''
+}
+const quitarCanal = (destino) => {
+  form.destinos = form.destinos.filter(d => d !== destino)
 }
 
 const idsArbitros = (lista) => (lista || []).map(a => a.id).sort().join(',')
+// Canales, estado y motivo de cada uno (sin importar el orden), para saber si cambió algo
+const firmaDestinos = (lista) => (lista || [])
+  .map(d => `${claveCanal(d.idGrupo)}:${d.estado}:${d.motivo || ''}`).sort().join('|')
 const hayCambios = computed(() => !!editando.value && (
   form.titulo !== editando.value.titulo ||
   form.descripcion !== (editando.value.descripcion || '') ||
   form.decision !== (editando.value.decision ?? null) ||
   idsArbitros(form.arbitros) !== idsArbitros(editando.value.arbitros) ||
   JSON.stringify(form.jugada || null) !== JSON.stringify(editando.value.jugada || null) ||
-  form.destinos.some((d, i) => d.estado !== editando.value.destinos[i]?.estado ||
-    (d.motivo || '') !== (editando.value.destinos[i]?.motivo || ''))
+  firmaDestinos(form.destinos) !== firmaDestinos(editando.value.destinos)
 ))
 
 // Dibujos sobre el video: el coordinador general los guarda en cualquier clip
@@ -390,7 +430,7 @@ const guardarDibujos = async (anotaciones) => {
 
 const guardar = async () => {
   intento.value = true
-  if (!form.titulo.trim() || guardando.value) return
+  if (!form.titulo.trim() || !form.destinos.length || guardando.value) return
   guardando.value = true
   try {
     const res = await editarClip(editando.value.id, {

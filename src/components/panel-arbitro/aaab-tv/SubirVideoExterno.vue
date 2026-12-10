@@ -1,7 +1,7 @@
 <template>
   <div>
-    <!-- Para qué sirve esta pestaña -->
-    <div class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row gap-3">
+    <!-- Para qué sirve esta pestaña (no se muestra cuando se sube desde una colección) -->
+    <div v-if="!canalFijo" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row gap-3">
       <i class="bi bi-whatsapp text-success fs-3 lh-1" aria-hidden="true"></i>
       <div>
         <h6 class="fw-bold text-dark text-uppercase mb-1">Subir un video externo</h6>
@@ -94,7 +94,7 @@
           <DatosJugada id="ext-jugada" v-model="form.jugada" />
         </div>
 
-        <div class="col-12">
+        <div v-if="!canalFijo" class="col-12">
           <SelectorCanales v-model="form.canales" :invalido="intento && !form.canales.length" />
         </div>
 
@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, inject, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, inject, onBeforeUnmount, watch } from 'vue'
 import { useAaabTv, formatearTiempo, idGrupoDeClave, DECISIONES } from '@/composables/useAaabTv'
 import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
@@ -123,6 +123,8 @@ import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 
 // Pestaña "Subir video" del Estudio (solo observadores y coordinadores): publica un video que llegó
 // por fuera del análisis (ej. por WhatsApp) entero, como un solo clip, con el mismo circuito de canales.
+// canalFijo: clave del canal ('publico' o 'g-<id>') cuando se sube desde una colección: se publica solo ahí
+const props = defineProps({ canalFijo: { type: String, default: '' } })
 const emit = defineEmits(['publicado'])
 const toast = inject('toast')
 const { botones, publicarVideoExterno, progresoSubida, cancelarSubida, publicaAutorizado } = useAaabTv()
@@ -130,7 +132,7 @@ const { botones, publicarVideoExterno, progresoSubida, cancelarSubida, publicaAu
 const hoy = () => new Date().toISOString().slice(0, 10)
 // idBoton: la situación, uno de los botones de "Mi panel" (el clip toma su nombre y su color)
 const formVacio = () => ({
-  idBoton: '', titulo: '', descripcion: '', partido: '', fecha: hoy(), canales: ['publico'], decision: null, arbitros: [], jugada: null
+  idBoton: '', titulo: '', descripcion: '', partido: '', fecha: hoy(), canales: [props.canalFijo || 'publico'], decision: null, arbitros: [], jugada: null
 })
 const conServidor = AAAB_TV_CON_SERVIDOR
 // El navegador no puede mostrar el video (HEVC, .mov): con servidor se sube igual y la VPS lo convierte
@@ -141,6 +143,8 @@ const archivo = ref(null)
 const urlPrevia = ref('')
 const duracion = ref(0)
 const form = reactive(formVacio())
+// Si cambia el canal de la colección, el video se publica en el nuevo
+watch(() => props.canalFijo, (canal) => { if (canal) form.canales = [canal] })
 const intento = ref(false)
 const subiendo = ref(false)
 
@@ -224,7 +228,7 @@ const publicar = async () => {
     noSeVe.value = false
     Object.assign(form, formVacio())
     intento.value = false
-    emit('publicado')
+    emit('publicado', res.payload)
   } finally {
     subiendo.value = false
   }

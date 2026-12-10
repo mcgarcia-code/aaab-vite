@@ -1,6 +1,6 @@
 import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
-import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES, DESTINO_AAAB_TV } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 
 // =====================================================================
@@ -31,6 +31,8 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   POST borrarClip          { id }                               → true (solo el autor, mientras todo esté pendiente)
 //   GET  listarClipsAdmin    {}                                   → todos los clips (coordinador general)
 //   POST editarClip          { id, titulo, descripcion, decision, arbitros, destinos: [{ idGrupo, estado, motivo? }] } → clip
+//                              Con VITE_AAAB_TV_EDITAR_CANALES, destinos es la lista completa: el Go agrega los canales
+//                              nuevos y quita los que no vienen (tiene que quedar al menos uno)
 //   POST cambiarEstadoDestino { id, idGrupo, estado, motivo? }    → clip actualizado
 //                                                                   motivo: por qué no se autorizó (solo con no_autorizado;
 //                                                                   se manda con VITE_AAAB_TV_MOTIVO_RECHAZO)
@@ -50,6 +52,8 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   GET  listarColecciones   {}                                   → colecciones oficiales de los canales que ve
 //   GET  listarColeccionesAdmin {}                                → todas (coordinador general)
 //   POST guardarColeccion    { id?, nombre, descripcion, idGrupo, idsClips }  → colección (coordinador general)
+//                              Con VITE_AAAB_TV_COLECCIONES_LIBRES manda además autorizarEnCanal: true y los clips
+//                              pueden ser de cualquier canal: el Go los autoriza en el canal de la colección
 //   POST borrarColeccion     { id }                               → true (coordinador general)
 //   POST iniciarSubida       { nombre, tamanio, tipo, huella }    → { idVideo, urlVps, tokenSubida, tamanioParte, listo }
 //   POST publicarClips       { idVideo, partido, fecha, idEvento, destinos: [idGrupo|null],
@@ -313,7 +317,9 @@ const conServidor = {
   listarColecciones: async () => comoLista(await pedir('listarColecciones')),
   listarColeccionesAdmin: async () => comoLista(await pedir('listarColeccionesAdmin')),
   guardarColeccion: ({ id, nombre, descripcion, idGrupo, idsClips }) =>
-    enviar('guardarColeccion', { id: id ?? null, nombre, descripcion, idGrupo, idsClips }),
+    enviar('guardarColeccion', {
+      id: id ?? null, nombre, descripcion, idGrupo, idsClips, ...(AAAB_TV_COLECCIONES_LIBRES ? { autorizarEnCanal: true } : {})
+    }),
   borrarColeccion: (id) => enviar('borrarColeccion', { id }),
 
 
@@ -538,13 +544,17 @@ const enNavegador = (clavePanel, claveListas) => {
         payload: leerClips().map(c => ({ ...c, cantidadVistas: (vistas[c.id] || []).length, vistoPorMi: vioElClip(vistas, c.id) }))
       }
     },
-    editarClip: async ({ id, titulo, descripcion, decision, arbitros, jugada, destinos }) => modificarClip(id, (clip) => {
-      Object.assign(clip, { titulo, descripcion, decision: decision || null, arbitros: arbitros || [], jugada: jugada || null })
-      clip.destinos = clip.destinos.map(d => {
-        const cambio = destinos.find(x => String(x.idGrupo) === String(d.idGrupo))
-        return cambio ? { ...d, estado: cambio.estado, motivo: motivoDe(cambio.estado, cambio.motivo) } : d
+    editarClip: async ({ id, titulo, descripcion, decision, arbitros, jugada, destinos }) => {
+      const nombres = await Promise.all(destinos.map(d => nombreCanalDe(d.idGrupo)))
+      return modificarClip(id, (clip) => {
+        Object.assign(clip, { titulo, descripcion, decision: decision || null, arbitros: arbitros || [], jugada: jugada || null })
+        // Lista completa: se agregan los canales nuevos y se quitan los que no vienen
+        clip.destinos = destinos.map((cambio, i) => {
+          const actual = clip.destinos.find(d => String(d.idGrupo) === String(cambio.idGrupo))
+          return { ...(actual || { idGrupo: cambio.idGrupo, nombre: nombres[i] }), estado: cambio.estado, motivo: motivoDe(cambio.estado, cambio.motivo) }
+        })
       })
-    }),
+    },
     cambiarEstadoDestino: async (id, idGrupo, estado, motivo = null) => modificarClip(id, (clip) => {
       clip.destinos = clip.destinos.map(d => (String(d.idGrupo) === String(idGrupo) ? { ...d, estado, motivo: motivoDe(estado, motivo) } : d))
     }),
@@ -612,6 +622,15 @@ const enNavegador = (clavePanel, claveListas) => {
     listarColecciones: async () => ({ ok: true, payload: leerColecciones().filter(c => puedeVerCanal(c.idGrupo)) }),
     listarColeccionesAdmin: async () => ({ ok: true, payload: leerColecciones() }),
     guardarColeccion: async ({ id, nombre, descripcion, idGrupo, idsClips }) => {
+      // Como el Go con autorizarEnCanal: los clips que no estaban en el canal quedan autorizados ahí
+      const nombreCanal = await nombreCanalDe(idGrupo)
+      const lista = leerClips()
+      lista.filter(c => idsClips.some(x => String(x) === String(c.id))).forEach(clip => {
+        const actual = clip.destinos.find(d => String(d.idGrupo) === String(idGrupo))
+        if (actual) actual.estado = 'autorizado'
+        else clip.destinos.push({ idGrupo, nombre: nombreCanal, estado: 'autorizado' })
+      })
+      escribir(CLAVE_CLIPS, lista)
       const colecciones = leerColecciones()
       const datos = { nombre, descripcion, idGrupo, nombreCanal: await nombreCanalDe(idGrupo), idsClips, actualizadoEl: ahoraIso() }
       const existente = id ? colecciones.find(c => c.id === id) : null
