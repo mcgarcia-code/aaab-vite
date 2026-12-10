@@ -1,6 +1,9 @@
 import { computed } from 'vue'
 import { auth } from '@/api/auth'
 
+// AAAB TV en prueba: solo estos ID de árbitro (la ruta del router usa la misma lista)
+export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107]
+
 // Módulos del Panel Árbitro, agrupados por categoría.
 // Los usan la lista del Inicio (celular) y el menú lateral (escritorio).
 // El título y la descripción coinciden con lo que muestra cada sección al entrar.
@@ -34,8 +37,8 @@ const MODULOS = [
   { to: '/panel-arbitro/practica-catalogo', title: 'Practicar catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Exámenes de práctica del reglamento', categoria: 'Herramientas' },
   { to: '/panel-arbitro/facturacion', title: 'Facturación', icon: 'bi bi-receipt', desc: 'Datos fiscales de clubes', categoria: 'Herramientas' },
   { href: 'https://refflix.com.ar', title: 'Ref-Flix', icon: 'bi bi-cast', desc: 'Plataforma de videos', categoria: 'Herramientas' },
-  // En prueba: solo los ID 1 y 2 (la ruta tiene la misma restricción)
-  { to: '/panel-arbitro/aaab-tv', title: 'AAAB TV', icon: 'bi bi-camera-reels', desc: 'Análisis de partidos y clips', categoria: 'Herramientas', idsPermitidos: [1, 2] },
+  // En prueba: solo los ID de IDS_AAAB_TV (la ruta tiene la misma restricción)
+  { to: '/panel-arbitro/aaab-tv', title: 'AAAB TV', icon: 'bi bi-camera-reels', desc: 'Análisis de partidos y clips', categoria: 'Herramientas', idsPermitidos: IDS_AAAB_TV },
   { to: '/panel-arbitro/delegado-tecnico', title: 'Delegado técnico', icon: 'bi bi-person-bounding-box', desc: 'Planilla digital', categoria: 'Herramientas' },
   { to: '/panel-arbitro/contactos-celulares', title: 'Contactos', icon: 'bi bi-telephone-fill', desc: 'Celulares de árbitros', categoria: 'Herramientas' }
 ]

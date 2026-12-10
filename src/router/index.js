@@ -6,6 +6,7 @@ import { usePermisos } from '@/composables/usePermisos'
 import { PERMISOS_APORTES, PERMISOS_INDUMENTARIA } from '@/config/modulosAdmin'
 import { esAppInstalada } from '@/utils/app'
 import { setRutaActual } from '@/composables/useTema'
+import { IDS_AAAB_TV } from '@/composables/useModulosArbitro'
 
 // Panel que le corresponde a cada usuario
 const rutaPanel = (user) => {
@@ -126,7 +127,7 @@ const routes = [
       { path: 'contactos-celulares', name: 'PanelContactosCelulares', component: () => import('@/views/public/ContactosCelularesView.vue') },
 
       // --- DELEGADO TÉCNICO ---
-      { path: 'aaab-tv', name: 'PanelAaabTv', component: () => import('@/components/panel-arbitro/aaab-tv/AaabTv.vue'), meta: { idsPermitidos: [1, 2] } },
+      { path: 'aaab-tv', name: 'PanelAaabTv', component: () => import('@/components/panel-arbitro/aaab-tv/AaabTv.vue'), meta: { idsPermitidos: IDS_AAAB_TV } },
       { path: 'delegado-tecnico', name: 'DelegadoTecnico', component: () => import('@/components/panel-arbitro/delegado-tecnico/DelegadosTecnicos.vue') },
 
       // --- DESIGNACIONES ---
