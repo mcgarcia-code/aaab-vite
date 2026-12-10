@@ -2,7 +2,7 @@
   <div>
     <p class="text-muted small mb-3">
       Elegí qué situaciones vas a marcar. Cada tag genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>;
-      en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (1 a 9, 0 y Q a P, en el orden de la lista).
+      en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (0 a 9 y Q a P, en el orden de la lista).
     </p>
 
     <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
@@ -21,7 +21,7 @@
       <!-- Una sola lista: en celular una columna, desde tablet dos -->
       <ul v-if="botones.length" class="list-unstyled m-0 grilla-filas">
         <li v-for="(b, i) in botones" :key="b.id" class="card shadow-sm border-light-subtle rounded-3 py-2 px-3 d-flex flex-row align-items-center gap-2 small boton-fila" :style="{ '--color-tag': colorTag(b.color).solido }">
-          <!-- Atajo de teclado: la posición en la lista (1 a 9) -->
+          <!-- Atajo de teclado: la posición en la lista (0 a 9, Q a P) -->
           <kbd v-if="teclaDeBoton(i)" class="atajo" :title="`Se marca con la tecla ${teclaDeBoton(i)}`" :aria-label="`Tecla ${teclaDeBoton(i)}`">{{ teclaDeBoton(i) }}</kbd>
           <span v-else class="atajo sin-atajo" :title="`Sin tecla: solo los primeros ${TECLAS_ATAJO.length} tienen atajo`" aria-label="Sin tecla">–</span>
           <span class="flex-grow-1 min-w-0 text-truncate fw-semibold">{{ b.nombre }}</span>

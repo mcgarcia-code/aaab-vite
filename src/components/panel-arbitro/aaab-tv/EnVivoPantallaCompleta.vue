@@ -82,7 +82,7 @@
           </button>
         </header>
 
-        <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su tecla (1 a 9, 0, Q a P) -->
+        <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su tecla (0 a 9, Q a P) -->
         <div class="pad">
           <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id, 'tag-negro': b.color === 'negro' }"
                   :style="{ background: colorTag(b.color).solido }" :aria-keyshortcuts="teclaDeBoton(i) || undefined" @click="marcar(b)">

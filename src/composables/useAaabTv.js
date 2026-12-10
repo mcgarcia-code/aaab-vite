@@ -18,8 +18,8 @@ import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaA
 export const VENTANA_SEGUNDOS = 8
 
 // Atajos de teclado del en vivo (computadora): cada botón de "Mi panel" toma la tecla de su posición,
-// en el orden del teclado: 1 a 9, 0 y la fila Q W E R T Y U I O P (20 botones con tecla)
-export const TECLAS_ATAJO = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P']
+// arrancando de 0: 0 a 9 y la fila Q W E R T Y U I O P (20 botones con tecla)
+export const TECLAS_ATAJO = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P']
 // Tecla del botón en esa posición, o null si no tiene
 export const teclaDeBoton = (indice) => TECLAS_ATAJO[indice] ?? null
 // Posición del botón que marca una tecla, o -1
@@ -39,24 +39,33 @@ export const COLORES_TAG = {
 }
 export const colorTag = (clave) => COLORES_TAG[clave] || COLORES_TAG.gris
 
-// Panel predeterminado: una sola lista, sin categorías ni teclas de atajo
+// Panel predeterminado, el mismo para todos: una sola lista. El orden define la tecla (0 a 9, Q a T)
 const BOTONES_DEFECTO = [
   { id: 'progresiva', nombre: 'Progresiva', color: 'amarillo' },
   { id: 'dos-minutos', nombre: '2 minutos', color: 'naranja' },
-  { id: 'red-blue-card', nombre: 'Red/Blue Card', color: 'rojo' },
-  { id: 'faltas-tecnicas', nombre: 'Faltas técnicas', color: 'gris' },
+  { id: 'roja', nombre: 'Roja', color: 'rojo' },
+  { id: 'azul', nombre: 'Azul', color: 'azul' },
+  { id: 'extremos', nombre: 'Extremos', color: 'celeste' },
+  { id: 'pivot-zone', nombre: 'Pivot zone', color: 'violeta' },
+  { id: 'fa', nombre: 'FA', color: 'naranja' },
+  { id: 'siete-metros', nombre: '7 metros', color: 'verde' },
   { id: 'juego-pasivo', nombre: 'Juego pasivo', color: 'negro' },
+  { id: 'faltas-tecnicas', nombre: 'Faltas técnicas', color: 'gris' },
+  { id: 'sop', nombre: 'SOP', color: 'celeste' },
+  { id: 'ref-mov-bl', nombre: 'Ref Mov/BL', color: 'azul' },
+  { id: 'especiales', nombre: 'Especiales', color: 'violeta' },
   { id: 'play-on', nombre: 'Play on', color: 'verde' },
-  { id: 'siete-metros', nombre: '7 metros', color: 'violeta' },
-  { id: 'body-language', nombre: 'Body language', color: 'azul' },
-  { id: 'pivot-zone', nombre: 'Pivot zone', color: 'celeste' }
+  { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' }
 ]
 
-// Predeterminado anterior (con categorías). Si el panel guardado de un usuario es exactamente
-// este, sin cambios, se reemplaza por el nuevo; si lo había personalizado, se respeta
-const IDS_DEFECTO_ANTERIOR = 'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo'
+// Predeterminados anteriores. Si el panel guardado de un usuario es exactamente uno de estos,
+// sin cambios, se reemplaza por el actual; si lo había personalizado, se respeta
+const IDS_DEFECTOS_ANTERIORES = [
+  'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo',
+  'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone'
+]
 const esDefectoAnterior = (lista) =>
-  Array.isArray(lista) && lista.map(b => b.id).join(',') === IDS_DEFECTO_ANTERIOR
+  Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(','))
 
 // ─── Utilidades ──────────────────────────────────────────────────────
 export const formatearTiempo = (segundos) => {
