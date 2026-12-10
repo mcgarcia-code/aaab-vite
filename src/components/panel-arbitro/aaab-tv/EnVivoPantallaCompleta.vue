@@ -14,31 +14,19 @@
       </div>
     </div>
 
-    <!-- ============ PREPARAR: partido, fecha y tiempo ============ -->
+    <!-- ============ PREPARAR: título y fecha ============ -->
     <form class="card card-body shadow-sm border-light-subtle rounded-3 p-3 gap-3" novalidate @submit.prevent="iniciar">
       <div>
-        <label for="vivo-partido" class="form-label small fw-bold mb-1">Partido</label>
+        <label for="vivo-partido" class="form-label small fw-bold mb-1">Título del evento</label>
         <input id="vivo-partido" v-model="form.partido" type="text" maxlength="80" class="form-control" :class="{ 'is-invalid': errores.partido }"
-               placeholder="Ej: River vs. Ferro — Liga de Honor" autocomplete="off">
+               placeholder="Ej: River vs. Ferro — 1º tiempo" autocomplete="off">
         <div class="invalid-feedback">{{ errores.partido }}</div>
       </div>
 
-      <div class="row g-2">
-        <div class="col-7">
-          <label for="vivo-fecha" class="form-label small fw-bold mb-1">Fecha</label>
-          <input id="vivo-fecha" v-model="form.fecha" type="date" class="form-control" :class="{ 'is-invalid': errores.fecha }">
-          <div class="invalid-feedback">{{ errores.fecha }}</div>
-        </div>
-        <div class="col-5">
-          <span id="vivo-tiempo" class="form-label small fw-bold mb-1 d-block">Tiempo</span>
-          <div class="btn-group w-100" role="group" aria-labelledby="vivo-tiempo">
-            <template v-for="t in [1, 2]" :key="t">
-              <input :id="`vivo-tiempo-${t}`" v-model="form.tiempo" type="radio" class="btn-check" name="vivo-tiempo" :value="t" autocomplete="off">
-              <label class="btn fw-bold" :class="errores.tiempo ? 'btn-outline-danger' : 'btn-outline-secondary'" :for="`vivo-tiempo-${t}`">{{ ordinal(t) }}</label>
-            </template>
-          </div>
-          <div v-if="errores.tiempo" class="small text-danger mt-1">{{ errores.tiempo }}</div>
-        </div>
+      <div>
+        <label for="vivo-fecha" class="form-label small fw-bold mb-1">Fecha</label>
+        <input id="vivo-fecha" v-model="form.fecha" type="date" class="form-control" :class="{ 'is-invalid': errores.fecha }">
+        <div class="invalid-feedback">{{ errores.fecha }}</div>
       </div>
 
       <div>
@@ -47,7 +35,7 @@
         </button>
         <p class="small text-muted text-center mt-2 mb-0">
           <template v-if="!botones.length">Primero armá tus botones en “Mi panel”.</template>
-          <template v-else>Tocalo con el pitazo inicial{{ form.tiempo ? ` del ${ordinal(form.tiempo)} tiempo` : '' }}.</template>
+          <template v-else>Tocalo con el pitazo inicial.</template>
         </p>
       </div>
 
@@ -70,7 +58,7 @@
         <li v-for="ev in guardadosHoy" :key="ev.id" class="list-group-item d-flex align-items-center gap-2 py-2">
           <div class="flex-grow-1 min-w-0">
             <div class="fw-bold text-truncate">{{ ev.partido || 'Partido sin nombre' }}</div>
-            <div class="small text-muted">{{ ev.tiempo ? `${ordinal(ev.tiempo)} tiempo · ` : '' }}{{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}</div>
+            <div class="small text-muted">{{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}</div>
           </div>
           <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="!!abriendo" @click="revisarEvento(ev)">
             <span v-if="abriendo === ev.id" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -85,7 +73,7 @@
       <div v-if="enVivo" class="vivo" role="dialog" aria-modal="true" aria-label="Marcando en vivo">
         <header class="vivo-barra">
           <div class="flex-grow-1 min-w-0">
-            <div class="estado-vivo" :class="{ pausado: sesion.pausado }"><span class="punto" aria-hidden="true"></span> {{ sesion.pausado ? 'EN PAUSA' : 'EN VIVO' }}{{ sesion.tiempo ? ` · ${ordinal(sesion.tiempo)} TIEMPO` : '' }}</div>
+            <div class="estado-vivo" :class="{ pausado: sesion.pausado }"><span class="punto" aria-hidden="true"></span> {{ sesion.pausado ? 'EN PAUSA' : 'EN VIVO' }}</div>
             <div class="reloj" aria-live="off">{{ formatearTiempo(segundosReloj) }}</div>
             <div class="partido text-truncate">{{ sesion.partido }}</div>
           </div>
@@ -162,7 +150,7 @@
     </Teleport>
 
     <!-- Confirmar el fin del tiempo -->
-    <ModalBase :show="mostrarConfirmar" :titulo="`¿Finalizar el ${sesion.tiempo ? ordinal(sesion.tiempo) + ' ' : ''}tiempo?`" icono="bi-stop-circle"
+    <ModalBase :show="mostrarConfirmar" titulo="¿Finalizar el tiempo?" icono="bi-stop-circle"
                color-icono="bg-danger-subtle text-danger" max-width="420px" :z-index="1050" @close="mostrarConfirmar = false">
       <p class="text-center mb-0">
         Se detiene el reloj en <strong>{{ formatearTiempo(segundosAlFinalizar) }}</strong> y se guarda el evento con
@@ -175,7 +163,7 @@
     </ModalBase>
 
     <!-- Tiempo guardado: resumen y siguiente paso -->
-    <ModalBase :show="!!guardado" :titulo="guardado ? `${guardado.tiempo ? ordinal(guardado.tiempo) + ' tiempo' : 'Evento'} guardado` : ''" icono="bi-check-lg"
+    <ModalBase :show="!!guardado" titulo="Evento guardado" icono="bi-check-lg"
                color-icono="bg-success-subtle text-success" max-width="420px" :z-index="1050" @close="listo">
       <template v-if="guardado">
         <p class="text-center text-muted mb-3">{{ guardado.partido }} · {{ formatearTiempo(guardado.duracion) }} · {{ guardado.cantidad }} {{ guardado.cantidad === 1 ? 'tag' : 'tags' }}</p>
@@ -186,8 +174,8 @@
         </div>
       </template>
       <template #footer>
-        <button v-if="guardado?.tiempo === 1" type="button" class="btn btn-danger rounded-pill px-4 fw-bold" @click="prepararSegundo">
-          <i class="bi bi-play-fill" aria-hidden="true"></i> Preparar 2º tiempo
+        <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold" @click="prepararOtro">
+          <i class="bi bi-play-fill" aria-hidden="true"></i> Preparar otro tiempo
         </button>
         <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="revisarGuardado">
           <i class="bi bi-film" aria-hidden="true"></i> Revisar con el video
@@ -199,12 +187,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, inject, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useAaabTv, colorTag, formatearTiempo } from '@/composables/useAaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
-// En vivo de AAAB TV: un evento por tiempo. Se prepara (partido, fecha, 1º o 2º tiempo), se inicia con el
+// En vivo de AAAB TV: un evento por tiempo. Se prepara (título, ej. "River vs. Ferro — 1º tiempo", y fecha), se inicia con el
 // pitazo inicial y se marca a pantalla completa sin pausar. "Finalizar" detiene el reloj y guarda el evento.
 const emit = defineEmits(['ir-revisar'])
 const toast = inject('toast')
@@ -216,8 +204,7 @@ const {
 } = useAaabTv()
 
 const hoy = () => new Date().toISOString().slice(0, 10)
-const ordinal = (t) => `${t}º`
-const etiquetaEvento = (s) => `${s.partido || 'Partido sin nombre'}${s.tiempo ? ` · ${ordinal(s.tiempo)} tiempo` : ''}`
+const etiquetaEvento = (s) => s.partido || 'Evento sin título'
 // Momento del tag desde el pitazo (los eventos viejos solo tienen el del cronómetro)
 // Momento del tag en el reloj de la pantalla (con pausas, el video se ubica igual con la hora real)
 const segundoDe = (t) => t.segundoReloj ?? t.segundoReal ?? 0
@@ -228,22 +215,21 @@ const enVivo = computed(() => sesion.reloj.corriendo || sesion.pausado)
 const pendienteGuardar = computed(() => !enVivo.value && hayCambiosSinGuardar.value)
 
 // ─── Preparar ───────────────────────────────────────────────
-const form = reactive({ partido: sesion.partido, fecha: sesion.fecha || hoy(), tiempo: sesion.tiempo })
-const errores = reactive({ partido: '', fecha: '', tiempo: '' })
+const form = reactive({ partido: sesion.partido, fecha: sesion.fecha || hoy() })
+const errores = reactive({ partido: '', fecha: '' })
 const verAyuda = ref(false)
 
 const validar = () => {
-  errores.partido = form.partido.trim() ? '' : 'Escribí el partido para encontrar el evento después.'
+  errores.partido = form.partido.trim() ? '' : 'Escribí el título, por ejemplo el partido y el tiempo.'
   errores.fecha = form.fecha ? '' : 'Elegí la fecha del partido.'
-  errores.tiempo = [1, 2].includes(form.tiempo) ? '' : 'Elegí 1º o 2º.'
-  return !errores.partido && !errores.fecha && !errores.tiempo
+  return !errores.partido && !errores.fecha
 }
 
 const iniciar = () => {
   if (pendienteGuardar.value || !botones.value.length || !validar()) return
   // Cada inicio es un evento nuevo: se descarta lo que haya quedado de un tiempo ya guardado
   nuevaSesion()
-  Object.assign(sesion, { partido: form.partido.trim(), fecha: form.fecha, tiempo: form.tiempo })
+  Object.assign(sesion, { partido: form.partido.trim(), fecha: form.fecha })
   iniciarReloj()
 }
 
@@ -311,7 +297,6 @@ const guardarTiempo = async () => {
     if (!res?.ok) throw new Error(res?.message)
     guardado.value = {
       partido: sesion.partido,
-      tiempo: sesion.tiempo,
       duracion: segundosAlFinalizar.value || segundosReloj.value,
       cantidad: sesion.tags.length,
       resumen: resumenTags()
@@ -360,10 +345,15 @@ const confirmarDescarte = () => {
 }
 
 // ─── Después de guardar ─────────────────────────────────────
-const prepararSegundo = () => {
-  Object.assign(form, { partido: sesion.partido, fecha: sesion.fecha, tiempo: 2 })
+// Otro tiempo del mismo partido: queda el título para editarlo (ej. "1º" → "2º") y la misma fecha
+const prepararOtro = async () => {
+  Object.assign(form, { partido: sesion.partido, fecha: sesion.fecha })
   nuevaSesion()
   guardado.value = null
+  await nextTick()
+  const campo = document.getElementById('vivo-partido')
+  campo?.focus()
+  campo?.select()
 }
 
 // El evento guardado queda abierto: "Revisar evento" lo muestra con su video
@@ -374,7 +364,7 @@ const revisarGuardado = () => {
 
 const listo = () => {
   nuevaSesion()
-  Object.assign(form, { partido: '', fecha: hoy(), tiempo: null })
+  Object.assign(form, { partido: '', fecha: hoy() })
   guardado.value = null
 }
 

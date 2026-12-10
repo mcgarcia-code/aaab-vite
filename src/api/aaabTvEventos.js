@@ -36,7 +36,6 @@ export const resumirEvento = (ev) => ({
   id: ev.id,
   partido: ev.partido,
   fecha: ev.fecha,
-  tiempo: ev.tiempo ?? null,
   modo: ev.modo,
   cantidadTags: ev.tags.length,
   tagsSinSincronizar: ev.tags.filter(t => t.segundo === null).length,

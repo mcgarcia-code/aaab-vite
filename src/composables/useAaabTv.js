@@ -154,8 +154,6 @@ const SESION_VACIA = () => ({
   partido: '',
   fecha: new Date().toISOString().slice(0, 10),
   modo: 'vivo',
-  // Tiempo del partido que se marca en este evento: 1 o 2 (null en eventos viejos)
-  tiempo: null,
   tags: [],
   // En vivo: el tiempo desde el pitazo (se guarda para no perderlo si se recarga la página).
   // inicioReal: hora (ms) del pitazo con el que se inició. Los tags se ubican con la hora real desde ese pitazo
@@ -200,7 +198,7 @@ watch(sesion, (v) => guardar(claveStorage('sesion'), v), { deep: true })
 
 const copiar = (valor) => JSON.parse(JSON.stringify(valor))
 const huellaDe = (s) => JSON.stringify({
-  partido: s.partido.trim(), fecha: s.fecha, ...(s.tiempo ? { tiempo: s.tiempo } : {}), tags: s.tags, sincronizacion: s.sincronizacion,
+  partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
   camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase }))
 })
 // Id de un evento nuevo: UUID (lo usa el servidor como clave), con respaldo si el navegador no lo tiene
@@ -528,7 +526,6 @@ export function useAaabTv() {
       id: sesion.idEvento || nuevoIdEvento(),
       partido: sesion.partido.trim(),
       fecha: sesion.fecha,
-      tiempo: sesion.tiempo,
       modo: sesion.modo,
       tags: copiar(sesion.tags),
       reloj: { acumulado: segundosReloj.value, inicioReal: sesion.reloj.inicioReal },
@@ -557,7 +554,6 @@ export function useAaabTv() {
       camaras: Array.isArray(ev.camaras) ? ev.camaras.map(c => ({ ...c })) : [],
       partido: ev.partido || '',
       fecha: ev.fecha || '',
-      tiempo: [1, 2].includes(Number(ev.tiempo)) ? Number(ev.tiempo) : null,
       // Siempre en vivo. Los eventos viejos marcados sobre el video ya traen sus tags ubicados
       modo: 'vivo',
       tags: Array.isArray(ev.tags) ? ev.tags : [],

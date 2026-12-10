@@ -37,7 +37,7 @@
                 <i :class="['bi', estadoEvento(ev).icono]" aria-hidden="true"></i> {{ estadoEvento(ev).texto }}
               </span>
               <div class="small text-muted mt-1">
-                {{ fechaDMA(ev.fecha) }}<template v-if="ev.tiempo"> · {{ ev.tiempo }}º tiempo</template> · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
+                {{ fechaDMA(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
               </div>
               <div class="small text-muted">Guardado el {{ fechaGuardado(ev.guardadoEl) }}</div>
             </div>
