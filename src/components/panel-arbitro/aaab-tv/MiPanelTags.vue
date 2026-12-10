@@ -2,7 +2,7 @@
   <div>
     <p class="text-muted small mb-3">
       Elegí qué situaciones vas a marcar. Cada tag genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>;
-      en "Revisar evento" podés ajustar el inicio y el fin de cada clip.
+      en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (1 a 9, 0 y Q a P, en el orden de la lista).
     </p>
 
     <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
@@ -20,7 +20,10 @@
 
       <!-- Una sola lista: en celular una columna, desde tablet dos -->
       <ul v-if="botones.length" class="list-unstyled m-0 grilla-filas">
-        <li v-for="b in botones" :key="b.id" class="card shadow-sm border-light-subtle rounded-3 py-2 px-3 d-flex flex-row align-items-center gap-2 small boton-fila" :style="{ '--color-tag': colorTag(b.color).solido }">
+        <li v-for="(b, i) in botones" :key="b.id" class="card shadow-sm border-light-subtle rounded-3 py-2 px-3 d-flex flex-row align-items-center gap-2 small boton-fila" :style="{ '--color-tag': colorTag(b.color).solido }">
+          <!-- Atajo de teclado: la posición en la lista (1 a 9) -->
+          <kbd v-if="teclaDeBoton(i)" class="atajo" :title="`Se marca con la tecla ${teclaDeBoton(i)}`" :aria-label="`Tecla ${teclaDeBoton(i)}`">{{ teclaDeBoton(i) }}</kbd>
+          <span v-else class="atajo sin-atajo" :title="`Sin tecla: solo los primeros ${TECLAS_ATAJO.length} tienen atajo`" aria-label="Sin tecla">–</span>
           <span class="flex-grow-1 min-w-0 text-truncate fw-semibold">{{ b.nombre }}</span>
           <button type="button" class="btn btn-sm btn-light border" :aria-label="`Editar ${b.nombre}`" title="Editar" @click="empezarEdicion(b)">
             <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -55,6 +58,11 @@
         </div>
       </div>
 
+      <p v-if="!editandoId" class="small text-muted mt-2 mb-0">
+        <i class="bi bi-keyboard" aria-hidden="true"></i>&nbsp;
+        <template v-if="teclaDeBoton(botones.length)">Se va a marcar también con la tecla <kbd class="atajo">{{ teclaDeBoton(botones.length) }}</kbd>.</template>
+        <template v-else>Ya hay {{ TECLAS_ATAJO.length }} botones con tecla: este se marca solo tocándolo.</template>
+      </p>
       <p v-if="error" class="text-danger small fw-semibold mt-2 mb-0" role="alert">{{ error }}</p>
 
       <div class="d-flex flex-wrap gap-2 mt-3">
@@ -72,8 +80,10 @@
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
-import { useAaabTv, COLORES_TAG, VENTANA_SEGUNDOS, colorTag } from '@/composables/useAaabTv'
+import { reactive, ref, inject } from 'vue'
+import { useAaabTv, COLORES_TAG, VENTANA_SEGUNDOS, colorTag, TECLAS_ATAJO, teclaDeBoton } from '@/composables/useAaabTv'
+
+const toast = inject('toast')
 
 const { botones, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora } = useAaabTv()
 
@@ -100,7 +110,11 @@ const guardarBoton = () => {
     return
   }
   if (editandoId.value) editarBoton(editandoId.value, { ...form })
-  else agregarBoton({ ...form })
+  else {
+    const tecla = teclaDeBoton(botones.value.length)
+    agregarBoton({ ...form })
+    toast({ tipo: 'success', titulo: 'Botón agregado', mensaje: tecla ? `“${form.nombre.trim()}” se marca también con la tecla ${tecla}.` : `“${form.nombre.trim()}” quedó en tu panel.` })
+  }
   limpiarFormulario()
 }
 </script>
@@ -122,8 +136,26 @@ const guardarBoton = () => {
   border: 2px solid var(--o-tarjeta, #fff);
   box-shadow: 0 0 0 1px #cbd5e1;
 }
-.muestra-color.elegido { box-shadow: 0 0 0 2px #0f172a; }
+.muestra-color.elegido { box-shadow: 0 0 0 2px var(--o-texto, #0f172a); }
 .muestra-color:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
 
 .min-w-0 { min-width: 0; }
+
+/* Número de la tecla que marca el botón */
+.atajo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--o-chip, #0f172a);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+.atajo.sin-atajo { background: transparent; color: var(--o-texto-suave, #94a3b8); }
 </style>

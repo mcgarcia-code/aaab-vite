@@ -17,6 +17,14 @@ import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaA
 // Cada tag genera un clip de 8 segundos antes y 8 después del momento marcado
 export const VENTANA_SEGUNDOS = 8
 
+// Atajos de teclado del en vivo (computadora): cada botón de "Mi panel" toma la tecla de su posición,
+// en el orden del teclado: 1 a 9, 0 y la fila Q W E R T Y U I O P (20 botones con tecla)
+export const TECLAS_ATAJO = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P']
+// Tecla del botón en esa posición, o null si no tiene
+export const teclaDeBoton = (indice) => TECLAS_ATAJO[indice] ?? null
+// Posición del botón que marca una tecla, o -1
+export const botonDeTecla = (tecla) => TECLAS_ATAJO.indexOf(String(tecla).toUpperCase())
+
 // Colores de los botones (categóricos: sirven para distinguir tags entre sí)
 export const COLORES_TAG = {
   rojo: { nombre: 'Rojo', solido: '#dc2626', fondo: '#fee2e2', texto: '#991b1b' },

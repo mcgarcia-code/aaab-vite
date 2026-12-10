@@ -82,11 +82,11 @@
           </button>
         </header>
 
-        <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su atajo 1 a 9 -->
+        <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su tecla (1 a 9, 0, Q a P) -->
         <div class="pad">
           <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id, 'tag-negro': b.color === 'negro' }"
-                  :style="{ background: colorTag(b.color).solido }" :aria-keyshortcuts="i < 9 ? String(i + 1) : undefined" @click="marcar(b)">
-            <span v-if="i < 9" class="atajo d-none d-md-inline-flex" aria-hidden="true">{{ i + 1 }}</span>
+                  :style="{ background: colorTag(b.color).solido }" :aria-keyshortcuts="teclaDeBoton(i) || undefined" @click="marcar(b)">
+            <span v-if="teclaDeBoton(i)" class="atajo d-none d-md-inline-flex" aria-hidden="true">{{ teclaDeBoton(i) }}</span>
             <span v-if="cuentas[b.id]" class="cuenta" :aria-label="`${cuentas[b.id]} marcados`">{{ cuentas[b.id] }}</span>
             <span class="nombre" lang="es" :title="b.nombre">{{ conCortesDeSilaba(b.nombre) }}</span>
           </button>
@@ -175,7 +175,7 @@
 <script setup>
 import { ref, reactive, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
-import { useAaabTv, colorTag, formatearTiempo } from '@/composables/useAaabTv'
+import { useAaabTv, colorTag, formatearTiempo, teclaDeBoton, botonDeTecla } from '@/composables/useAaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
 // En vivo de AAAB TV: un evento por tiempo. Se prepara (título, ej. "River vs. Ferro — 1º tiempo", y fecha), se inicia con el
@@ -386,11 +386,12 @@ watch(enVivo, (activo) => {
   activo ? mantenerPantalla() : soltarPantalla()
 }, { immediate: true })
 
-// Teclado (escritorio): 1 a 9 marcan el botón en esa posición de "Mi panel"
+// Teclado (escritorio): cada tecla de TECLAS_ATAJO marca el botón en esa posición de "Mi panel"
 const alPresionarTecla = (e) => {
   if (!sesion.reloj.corriendo || mostrarConfirmar.value || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
-  if (!/^[1-9]$/.test(e.key) || e.target.closest?.('input, textarea, select')) return
-  const boton = botones.value.at(Number(e.key) - 1)
+  if (e.key.length !== 1 || e.target.closest?.('input, textarea, select')) return
+  const indice = botonDeTecla(e.key)
+  const boton = indice >= 0 ? botones.value[indice] : null
   if (!boton) return
   e.preventDefault()
   marcar(boton)
