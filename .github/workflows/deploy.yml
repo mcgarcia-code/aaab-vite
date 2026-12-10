@@ -32,31 +32,45 @@ jobs:
       - name: Build Vue
         run: npm run build
 
-      # ---- Deploy al dominio principal (cPanel) ----
-      - name: Setup SSH key (cPanel)
+      # Las claves SSH de los dos servidores, antes de subir nada
+      - name: Setup SSH keys
         run: |
           mkdir -p ~/.ssh
           echo "${{ secrets.SFTP_SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
+          chmod 600 ~/.ssh/vps_deploy
 
-      - name: Deploy with rsync (cPanel)
+      # Se sube en dos pasos para que nunca se pida un archivo que todavía no llegó:
+      # 1) todo menos index.html y sw.js (los que nombran los archivos nuevos), a los dos servidores;
+      # 2) recién entonces index.html y sw.js, a los dos.
+      # Si no, Cloudflare puede guardar la página de inicio como si fuera un CSS o JS nuevo.
+      - name: Deploy archivos (cPanel)
         run: |
           rsync -avz \
-            --exclude='.htaccess' \
+            --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
             -e "ssh -p 46464 -o StrictHostKeyChecking=no" \
             dist/ \
             ${{ secrets.SFTP_USERNAME }}@${{ secrets.SFTP_HOST }}:/home/${{ secrets.SFTP_USERNAME }}/public_html/
 
-      # ---- Deploy al VPS (dominio alternativo) ----
-      - name: Setup SSH key (VPS)
-        run: |
-          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/vps_deploy
-          chmod 600 ~/.ssh/vps_deploy
-
-      - name: Deploy with rsync (VPS)
+      - name: Deploy archivos (VPS)
         run: |
           rsync -avz \
-            --exclude='.htaccess' \
+            --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
             -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no" \
             dist/ \
+            ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/html/
+
+      - name: Deploy index.html y sw.js (cPanel)
+        run: |
+          rsync -avz \
+            -e "ssh -p 46464 -o StrictHostKeyChecking=no" \
+            dist/index.html dist/sw.js \
+            ${{ secrets.SFTP_USERNAME }}@${{ secrets.SFTP_HOST }}:/home/${{ secrets.SFTP_USERNAME }}/public_html/
+
+      - name: Deploy index.html y sw.js (VPS)
+        run: |
+          rsync -avz \
+            -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no" \
+            dist/index.html dist/sw.js \
             ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/html/
