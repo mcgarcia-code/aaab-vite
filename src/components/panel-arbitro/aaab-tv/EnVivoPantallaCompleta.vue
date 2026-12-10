@@ -134,13 +134,13 @@
                   <i class="bi bi-trash3" aria-hidden="true"></i>
                 </button>
               </li>
-              <li v-if="!sesion.tags.length" class="text-secondary">Todavía no marcaste nada.</li>
+              <li v-if="!sesion.tags.length" class="texto-suave">Todavía no marcaste nada.</li>
             </ul>
             <div class="hoja-pie">
-              <button type="button" class="btn btn-sm btn-link text-danger-emphasis fw-semibold text-decoration-none p-0" @click="confirmarReinicio">
+              <button type="button" class="btn btn-sm btn-reiniciar" @click="confirmarReinicio">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reiniciar el reloj
               </button>
-              <span class="small text-secondary">Si tocaste Iniciar antes del pitazo.</span>
+              <span class="small texto-suave">Si tocaste Iniciar antes del pitazo.</span>
             </div>
           </section>
         </template>
@@ -578,7 +578,18 @@ onBeforeUnmount(() => {
   gap: 4px 10px;
   padding: 10px 14px 14px;
 }
-.hoja-pie .btn-link { color: #fca5a5; }
+/* Sobre el fondo oscuro de la hoja: rojo claro y gris claro para que se lean bien */
+.btn-reiniciar {
+  border: 1px solid #f87171;
+  color: #fecaca;
+  background: transparent;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-reiniciar:hover, .btn-reiniciar:focus-visible { background: rgba(248, 113, 113, 0.15); color: #fff; }
+.texto-suave { color: #cbd5e1; }
 
 @media (prefers-reduced-motion: reduce) {
   .punto, .boton-tag.destello { animation: none; }
