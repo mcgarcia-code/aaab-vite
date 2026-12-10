@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, shallowRef, computed } from 'vue'
 import { api } from '@/api/api'
 import { CATEGORIAS_ADMIN, SUBSECCIONES_ADMIN } from '@/config/modulosAdmin'
 import { usePermisos } from '@/composables/usePermisos'
@@ -12,6 +12,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'licencias', icono: 'bi-calendar-date', to: '/panel-admin/secretaria/licencias', detalle: 'Licencias', singular: 'licencia para aprobar', plural: 'licencias para aprobar' },
   { clave: 'reuniones', icono: 'bi-calendar-event', to: '/panel-admin/secretaria/eventos-notificaciones', detalle: 'Eventos', singular: 'reunión para aprobar', plural: 'reuniones para aprobar' },
   { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
+  { clave: 'clipsAaabTv', icono: 'bi-camera-reels', to: '/panel-admin/desarrollo-arbitral/aaab-tv', detalle: 'AAAB TV · Autorizar', singular: 'clip de AAAB TV para autorizar', plural: 'clips de AAAB TV para autorizar' },
   { clave: 'observaciones', icono: 'bi-clipboard-data', to: '/panel-admin/desarrollo-arbitral/observaciones', detalle: 'Observaciones realizadas', singular: 'observación para aprobar', plural: 'observaciones para aprobar' },
   { clave: 'informes', icono: 'bi-file-earmark-text', to: '/panel-admin/informes', detalle: 'Informes', singular: 'informe sin revisar', plural: 'informes sin revisar' },
   { clave: 'descargos', icono: 'bi-chat-text', to: '/panel-admin/tribunal/sanciones', detalle: 'Listado de sanciones', singular: 'sanción con descargos nuevos', plural: 'sanciones con descargos nuevos' },
@@ -22,8 +23,35 @@ const TIPOS_PENDIENTE = [
 ]
 
 // Estado compartido entre componentes
-const contadores = ref({})
+const contadoresPhp = ref({})
 const cargandoPendientes = ref(false)
+
+// Clips de AAAB TV esperando revisión: están en el Go, no en contarPendientes.
+// Se cuentan con la misma lista de la pantalla Autorizar (estado compartido de useAaabTv),
+// así el contador baja apenas se autoriza un clip. Se importa solo si el usuario tiene el permiso
+const aaabTv = shallowRef(null)
+const cargarClipsAaabTv = async () => {
+  const { useAaabTv, estadoGeneral } = await import('@/composables/useAaabTv')
+  if (!aaabTv.value) aaabTv.value = { ...useAaabTv(), estadoGeneral }
+  await aaabTv.value.cargarClipsModeracion()
+}
+const clipsAaabTvPendientes = computed(() => {
+  if (!aaabTv.value) return 0
+  const { clipsModeracion, estadoGeneral } = aaabTv.value
+  return clipsModeracion.value.filter(c => estadoGeneral(c) === 'pendiente').length
+})
+
+// Los pedidos de indumentaria los atiende solo quien tiene asignado el permiso de pedidos:
+// el admin (que tiene todos los permisos por rol) no los ve como pendientes
+const permisos = usePermisos()
+const vePedidos = computed(() =>
+  permisos.rol.value !== 'admin' && permisos.modulos.value.includes('indumentaria_pedidos'))
+
+const contadores = computed(() => ({
+  ...contadoresPhp.value,
+  pedidos: vePedidos.value ? contadoresPhp.value.pedidos : 0,
+  clipsAaabTv: clipsAaabTvPendientes.value
+}))
 
 export function useModulosAdmin() {
   const { cargarPermisos, tienePermiso, tieneAcceso, modulos, rol } = usePermisos()
@@ -70,14 +98,29 @@ export function useModulosAdmin() {
     TIPOS_PENDIENTE.reduce((total, tipo) => total + (Number(contadores.value[tipo.clave]) || 0), 0)
   )
 
-  // Una sola consulta con todos los contadores (panel_admin/contarPendientes)
+  const contarPendientesPhp = async () => {
+    try {
+      const res = await api.get({ entity: 'panel_admin', action: 'contarPendientes' })
+      if (res?.ok && res.payload) contadoresPhp.value = res.payload
+    } catch (err) {
+      console.error('Error al contar pendientes:', err)
+    }
+  }
+
+  const contarClipsAaabTv = async () => {
+    if (!tienePermiso('aaab_tv')) return
+    try {
+      await cargarClipsAaabTv()
+    } catch (err) {
+      console.error('Error al contar los clips de AAAB TV:', err)
+    }
+  }
+
+  // Los contadores del PHP (panel_admin/contarPendientes) y los clips de AAAB TV (Go), en paralelo
   const cargarPendientes = async () => {
     cargandoPendientes.value = true
     try {
-      const res = await api.get({ entity: 'panel_admin', action: 'contarPendientes' })
-      if (res?.ok && res.payload) contadores.value = res.payload
-    } catch (err) {
-      console.error('Error al contar pendientes:', err)
+      await Promise.all([contarPendientesPhp(), contarClipsAaabTv()])
     } finally {
       cargandoPendientes.value = false
     }
