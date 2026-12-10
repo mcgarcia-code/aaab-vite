@@ -160,6 +160,8 @@ const SESION_VACIA = () => ({
   // En vivo: el tiempo desde el pitazo (se guarda para no perderlo si se recarga la página).
   // inicioReal: hora (ms) del pitazo con el que se inició. Los tags se ubican con la hora real desde ese pitazo
   reloj: { corriendo: false, acumulado: 0, desde: null, inicioReal: null },
+  // En vivo en pausa (sigue en pantalla completa hasta Reanudar o Finalizar). No se guarda en el evento
+  pausado: false,
   // Segundo del video en el que se inició el cronómetro (null = todavía no se sincronizó)
   sincronizacion: null,
   // Cámaras extra del mismo partido (otro ángulo): [{ id, nombre, desfase, nombreArchivo }].
