@@ -41,11 +41,10 @@ const clipsAaabTvPendientes = computed(() => {
   return clipsModeracion.value.filter(c => estadoGeneral(c) === 'pendiente').length
 })
 
-// Los pedidos de indumentaria los atiende solo quien tiene asignado el permiso de pedidos:
-// el admin (que tiene todos los permisos por rol) no los ve como pendientes
+// Los pedidos de indumentaria son pendientes solo del cargo Indumentaria:
+// el admin, secretaría y los demás cargos no los ven, aunque tengan el permiso
 const permisos = usePermisos()
-const vePedidos = computed(() =>
-  permisos.rol.value !== 'admin' && permisos.modulos.value.includes('indumentaria_pedidos'))
+const vePedidos = computed(() => String(permisos.rol.value || '').trim().toLowerCase() === 'indumentaria')
 
 const contadores = computed(() => ({
   ...contadoresPhp.value,
