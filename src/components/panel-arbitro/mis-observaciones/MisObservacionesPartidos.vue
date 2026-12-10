@@ -90,28 +90,19 @@
         </div>
 
         <!-- Solapas: Comentarios y Recortes (clips de video del observador) -->
-        <ul v-if="OBSERVACIONES_CON_CLIPS" class="nav nav-tabs mb-0" role="tablist">
-          <li class="nav-item">
-            <button class="nav-link" :class="{ active: solapa === 'comentarios' }" type="button" @click="solapa = 'comentarios'">
-              <i class="bi bi-chat-left-text me-1"></i> Comentarios
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link" :class="{ active: solapa === 'recortes' }" type="button" @click="solapa = 'recortes'">
-              <i class="bi bi-camera-video me-1"></i> Recortes
-            </button>
-          </li>
-        </ul>
+        <PestanasSeccion
+          v-if="pestanasDetalle.length > 1"
+          v-model="solapa"
+          class="mb-2"
+          :pestanas="pestanasDetalle"
+        />
 
-        <div v-if="OBSERVACIONES_CON_CLIPS && solapa === 'recortes'" class="border border-top-0 rounded-bottom p-3">
+        <div v-if="OBSERVACIONES_CON_CLIPS && solapa === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
 
         <!-- Comentarios (Comment sheet). El árbitro NO ve puntajes ni valoraciones. -->
-        <div v-show="!OBSERVACIONES_CON_CLIPS || solapa === 'comentarios'" class="border p-3" :class="OBSERVACIONES_CON_CLIPS ? 'border-top-0 rounded-bottom' : 'rounded'">
-          <h6 class="fw-bold text-dark small text-uppercase mb-3 d-flex align-items-center gap-1">
-            <i class="bi bi-chat-left-text"></i> Comentarios del observador
-          </h6>
+        <div v-show="solapa === 'comentarios'" class="border rounded p-3">
 
           <!-- Comentario por categoría -->
           <div v-if="comentariosCategoria.length">
@@ -165,6 +156,7 @@ import { api } from '@/api/api'
 import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 
@@ -239,6 +231,11 @@ const tieneComentarios = computed(() => {
 
 // Solapa del detalle: comentarios o recortes (los clips de video)
 const solapa = ref('comentarios')
+// Solapas del detalle, iguales a las de Mis observaciones. El árbitro no ve puntajes.
+const pestanasDetalle = [
+  { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+]
 
 const verDetalle = async (obs) => {
   cargandoDetalleId.value = obs.id

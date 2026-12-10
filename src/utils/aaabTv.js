@@ -243,3 +243,48 @@ export const nombreDescargaClip = (clip, extra = '') => {
   const partes = [slug(clip.partido || ''), slug(clip.titulo || '') || 'clip', slug(extra)].filter(Boolean)
   return `${partes.join('-')}.${ext}`
 }
+
+// Momento del partido de un tag, en segundos: el del cronómetro del en vivo o, si se marcó sobre el video,
+// el del video menos la sincronización (el pitazo). null si no tiene ninguno
+export const momentoDeTag = (tag, sincronizacion = null) => {
+  if (Number.isFinite(tag?.segundoReloj)) return tag.segundoReloj
+  if (!Number.isFinite(tag?.segundo)) return null
+  return Math.max(0, tag.segundo - (Number.isFinite(sincronizacion) ? sincronizacion : 0))
+}
+
+// Estadísticas de un partido a partir de los tags de su análisis: las mismas cuentas que el resumen del
+// Portal, más cada situación en orden y la cantidad por situación y decisión.
+// Devuelve { total, porDecision, valoradas, porcentajeCorrectas, porEtiqueta, conSancion, sancionAcertada,
+//            tramos, situaciones: [{ momento, etiqueta, color, decision, jugada, arbitros }], arbitros: [nombre] }
+// (porEtiqueta suma decisiones: { etiqueta, color, cantidad, correcta, incorrecta, a_revisar })
+export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
+  const situaciones = tags
+    .map(t => {
+      const momento = momentoDeTag(t, sincronizacion)
+      return {
+        momento,
+        etiqueta: t.nombre || t.titulo || 'Sin nombre',
+        color: t.color,
+        decision: t.decision || null,
+        jugada: t.jugada || null,
+        arbitros: t.arbitros || [],
+        inicio: momento ?? 0,
+        fin: momento ?? 0
+      }
+    })
+    .sort((a, b) => (a.momento ?? Infinity) - (b.momento ?? Infinity))
+  const resumen = resumenClips(situaciones)
+  const porEtiqueta = resumen.porEtiqueta.map(e => {
+    const delTipo = situaciones.filter(s => s.etiqueta === e.etiqueta)
+    const decisiones = Object.fromEntries(Object.keys(DECISIONES).map(d => [d, delTipo.filter(s => s.decision === d).length]))
+    return { ...e, ...decisiones }
+  })
+  const arbitros = [...new Set(situaciones.flatMap(s => s.arbitros.map(a => a.nombre).filter(Boolean)))]
+  return {
+    ...resumen,
+    porEtiqueta,
+    tramos: clipsPorTramo(situaciones.filter(s => s.momento !== null)),
+    situaciones,
+    arbitros
+  }
+}

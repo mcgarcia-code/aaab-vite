@@ -299,6 +299,19 @@
           </div>
           </div>
 
+          <!-- Estadísticas del partido en PDF: salen de todos los tags, no hace falta el video -->
+          <div class="col-12">
+          <div class="d-flex flex-column gap-2 border-top pt-3">
+            <button type="button" class="btn btn-outline-dark fw-bold w-100" :disabled="generandoPdf" @click="descargarEstadisticas">
+              <span v-if="generandoPdf" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas del partido (PDF)
+            </button>
+            <span v-if="tagsSinSincronizar.length" class="small text-muted">
+              {{ tagsSinSincronizar.length === 1 ? 'Un tag no tiene' : `${tagsSinSincronizar.length} tags no tienen` }} minuto: sincronizá el video para que figure.
+            </span>
+          </div>
+          </div>
+
           <div v-if="puedePublicar" class="col-12">
           <div class="d-flex flex-column gap-2 border-top pt-3">
             <span class="small text-muted">
@@ -337,6 +350,9 @@ import {
   slug, nombreArchivoClip
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
+import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
+import { estadisticasDeTags } from '@/utils/aaabTv'
+import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
 import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
@@ -358,6 +374,22 @@ const {
 } = useAaabTv()
 
 const { recortando, progreso, recortar } = useRecorteClips()
+
+// ─── Estadísticas del partido (PDF) ──────────────────────────
+const { generando: generandoPdf, descargarPdfEstadisticas } = usePdfEstadisticas()
+const nombreDelUsuario = () => {
+  const u = auth.getUser() || {}
+  return [u.nombre, u.apellido].filter(Boolean).join(' ') || u.usuario || ''
+}
+const descargarEstadisticas = async () => {
+  const res = await descargarPdfEstadisticas({
+    partido: sesion.partido.trim(),
+    fecha: sesion.fecha,
+    observador: nombreDelUsuario(),
+    estadisticas: estadisticasDeTags(sesion.tags, sesion.sincronizacion)
+  })
+  if (!res.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res.message })
+}
 
 const VELOCIDADES = [0.5, 1, 2]
 // Cuadro a cuadro: se detectan los cuadros por segundo del video mientras se reproduce (30 hasta saberlo)

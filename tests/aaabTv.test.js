@@ -4,7 +4,7 @@ import {
   BOTONES_DEFECTO, panelDe, esDefectoAnterior, formatearTiempo, limitesClip, limitesDeTag,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
-  resumenClips, clipsPorTramo, nombreDescargaClip
+  resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -220,5 +220,40 @@ describe('resúmenes de clips', () => {
   it('nombre de la descarga', () => {
     expect(nombreDescargaClip({ partido: 'River vs. Ferro', titulo: 'Progresiva', urlVideo: 'https://x/media/c/1.MP4?v=2' })).toBe('river-vs-ferro-progresiva.mp4')
     expect(nombreDescargaClip({ titulo: '', urlVideo: '' }, 'Tribuna')).toBe('clip-tribuna.mp4')
+  })
+})
+
+describe('momentoDeTag', () => {
+  it('usa el cronómetro del en vivo si lo tiene', () => {
+    expect(momentoDeTag({ segundoReloj: 125, segundo: 300 }, 100)).toBe(125)
+  })
+  it('si se marcó sobre el video, resta la sincronización', () => {
+    expect(momentoDeTag({ segundoReloj: null, segundo: 300 }, 100)).toBe(200)
+    expect(momentoDeTag({ segundoReloj: null, segundo: 300 })).toBe(300)
+    expect(momentoDeTag({ segundoReloj: null, segundo: 50 }, 100)).toBe(0)
+  })
+  it('sin ningún tiempo devuelve null', () => {
+    expect(momentoDeTag({ segundoReloj: null, segundo: null })).toBeNull()
+  })
+})
+
+describe('estadisticasDeTags', () => {
+  const tags = [
+    { nombre: 'Pasos', color: 'rojo', segundoReloj: 900, decision: 'correcta', arbitros: [{ id: 1, nombre: 'Ana' }] },
+    { nombre: 'Pasos', color: 'rojo', segundoReloj: 60, decision: 'incorrecta', arbitros: [{ id: 2, nombre: 'Luis' }] },
+    { nombre: 'Falta', color: 'azul', segundoReloj: null, segundo: 700, decision: null, arbitros: [{ id: 1, nombre: 'Ana' }] }
+  ]
+  const e = estadisticasDeTags(tags, 100)
+  it('ordena las situaciones por momento del partido', () => {
+    expect(e.situaciones.map(s => s.momento)).toEqual([60, 600, 900])
+  })
+  it('cuenta decisiones por situación', () => {
+    const pasos = e.porEtiqueta.find(x => x.etiqueta === 'Pasos')
+    expect(pasos).toMatchObject({ cantidad: 2, correcta: 1, incorrecta: 1, a_revisar: 0 })
+    expect(e.porcentajeCorrectas).toBe(50)
+  })
+  it('arma los tramos de 10 minutos y la lista de árbitros sin repetir', () => {
+    expect(e.tramos.map(t => t.cantidad)).toEqual([1, 2])
+    expect(e.arbitros).toEqual(['Luis', 'Ana'])
   })
 })

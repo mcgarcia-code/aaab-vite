@@ -546,31 +546,19 @@
         </div>
 
         <!-- Tabs: Score sheet (puntajes) / Comment sheet (comentarios) -->
-        <ul class="nav nav-tabs mb-0" role="tablist">
-          <li class="nav-item">
-            <button class="nav-link" :class="{ active: tabDetalle === 'puntajes' }" type="button" @click="tabDetalle = 'puntajes'">
-              <i class="bi bi-list-ol me-1"></i> Puntajes
-            </button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link" :class="{ active: tabDetalle === 'comentarios' }" type="button" @click="tabDetalle = 'comentarios'">
-              <i class="bi bi-chat-left-text me-1"></i> Comentarios
-            </button>
-          </li>
-          <li v-if="OBSERVACIONES_CON_CLIPS" class="nav-item">
-            <button class="nav-link" :class="{ active: tabDetalle === 'recortes' }" type="button" @click="tabDetalle = 'recortes'">
-              <i class="bi bi-camera-video me-1"></i> Recortes
-            </button>
-          </li>
-        </ul>
+        <PestanasSeccion
+          v-model="tabDetalle"
+          class="mb-2"
+          :pestanas="pestanasDetalle"
+        />
 
         <!-- TAB RECORTES: clips de video (ver, editar comentario, sugerir cambios, borrar) -->
-        <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border border-top-0 rounded-bottom p-3">
+        <div v-if="OBSERVACIONES_CON_CLIPS && tabDetalle === 'recortes'" class="border rounded p-3">
           <ClipsObservacion :id-evaluacion="detalle.id" />
         </div>
 
         <!-- TAB PUNTAJES (Score sheet) -->
-        <div v-show="tabDetalle === 'puntajes'" class="border border-top-0 rounded-bottom overflow-hidden">
+        <div v-show="tabDetalle === 'puntajes'" class="border rounded overflow-hidden">
           <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.8rem;">
             <thead class="table-light">
               <tr>
@@ -600,7 +588,7 @@
         </div>
 
         <!-- TAB COMENTARIOS (Comment sheet) -->
-        <div v-show="tabDetalle === 'comentarios'" class="border border-top-0 rounded-bottom p-3">
+        <div v-show="tabDetalle === 'comentarios'" class="border rounded p-3">
           <!-- Comentario por categoría -->
           <div v-if="comentariosPorCategoria.length">
             <div v-for="(c, idx) in comentariosPorCategoria" :key="'com-' + idx" class="mb-3">
@@ -648,6 +636,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -1096,6 +1085,12 @@ const mostrarDetalle = ref(false)
 const detalle = ref(null)
 const cargandoDetalleId = ref(null)
 const tabDetalle = ref('puntajes')
+// Solapas del detalle, iguales a las de Mis observaciones (Recortes solo si los clips están prendidos)
+const pestanasDetalle = [
+  { clave: 'puntajes', etiqueta: 'Puntajes', icono: 'bi-list-ol' },
+  { clave: 'comentarios', etiqueta: 'Comentarios', icono: 'bi-chat-left-text' },
+  ...(OBSERVACIONES_CON_CLIPS ? [{ clave: 'recortes', etiqueta: 'Recortes', icono: 'bi-camera-video' }] : [])
+]
 const descargandoId = ref(null)
 
 // Descarga el Excel de una observación puntual (solo observador/coordinador/admin en el back).
