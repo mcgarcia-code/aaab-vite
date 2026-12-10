@@ -14,8 +14,9 @@
                   <option v-if="!modoAdmin" value="mis-clips">Mis clips (donde aparezco)</option>
                   <option v-if="puedePublicar" value="publicados">Publicados por mí</option>
                 </optgroup>
-                <optgroup v-if="partidos.length" label="Partidos">
-                  <option v-for="p in partidos" :key="p.clave" :value="p.clave">{{ p.nombre }} ({{ fechaArg(p.fecha) }})</option>
+                <!-- Al partido se entra desde un clip ("Ver todos los clips del partido"): acá solo figura el abierto -->
+                <optgroup v-if="partidoActivo" label="Partido">
+                  <option :value="partidoActivo.clave">{{ partidoActivo.nombre }} ({{ fechaArg(partidoActivo.fecha) }})</option>
                 </optgroup>
                 <optgroup v-if="coleccionesBase.length" label="Colecciones oficiales">
                   <option v-for="c in coleccionesBase" :key="c.id" :value="`c-${c.id}`">{{ c.nombre }}</option>
@@ -37,6 +38,9 @@
                 <i class="bi bi-trophy" aria-hidden="true"></i>
                 <strong class="text-body">{{ partidoActivo.nombre }}</strong> · {{ fechaArg(partidoActivo.fecha) }}
                 · {{ clipsFiltrados.length }} {{ clipsFiltrados.length === 1 ? 'clip' : 'clips' }}
+                <button type="button" class="btn btn-link btn-sm p-0 fw-bold ms-auto" @click="volverDePartido">
+                  <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
+                </button>
                 <span v-if="hayVariosVideos" class="w-100">
                   <i class="bi bi-info-circle" aria-hidden="true"></i> Hay clips de más de un video (por ejemplo, cada tiempo por separado): sus minutos son de su propio video.
                 </span>
@@ -193,7 +197,7 @@
               <i class="bi bi-download" aria-hidden="true"></i> {{ a.nombre }}
             </button>
           </template>
-          <button v-if="clipAbierto.partido && claveDePartido(clipAbierto) !== vistaActiva" type="button" class="btn btn-sm btn-light border fw-bold"
+          <button v-if="clipAbierto.partido && clipAbierto.origen !== 'externo' && claveDePartido(clipAbierto) !== vistaActiva" type="button" class="btn btn-sm btn-light border fw-bold"
                   @click="verPartido(clipAbierto)">
             <i class="bi bi-trophy" aria-hidden="true"></i> Ver todos los clips del partido
           </button>
@@ -425,26 +429,29 @@ const coleccionActiva = computed(() =>
   coleccionesBase.value.find(c => `c-${c.id}` === vistaActiva.value) || null)
 const esVistaDeCanal = computed(() => vistaActiva.value === 'publico' || vistaActiva.value.startsWith('g-'))
 
-// ─── Partidos: todos los clips de un partido (los del análisis), ordenados en el tiempo ───
-const MAXIMO_PARTIDOS = 40
+// ─── Partido: todos los clips de un partido (los del análisis), ordenados en el tiempo ───
+// No hay lista de partidos (pueden ser cientos por fin de semana): se entra desde un clip
+// con "Ver todos los clips del partido" y se vuelve a la vista de antes
 const claveDePartido = (clip) => `p-${clip.fecha}|${clip.partido}`
 // Lo que se puede ver del partido: el coordinador general, todo; el resto, lo autorizado y lo propio
 const visibleEnPartido = (c) => props.modoAdmin || esPropio(c) || autorizadoEnAlguno(c)
-const partidos = computed(() => {
-  const mapa = new Map()
-  clipsBase.value
-    .filter(c => c.partido && c.origen !== 'externo' && visibleEnPartido(c))
-    .forEach(c => {
-      const clave = claveDePartido(c)
-      if (!mapa.has(clave)) mapa.set(clave, { clave, nombre: c.partido, fecha: c.fecha })
-    })
-  return [...mapa.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, MAXIMO_PARTIDOS)
+const esDelPartido = (c, clave) => c.partido && c.origen !== 'externo' && claveDePartido(c) === clave && visibleEnPartido(c)
+const partidoActivo = computed(() => {
+  if (!vistaActiva.value.startsWith('p-')) return null
+  const clip = clipsBase.value.find(c => esDelPartido(c, vistaActiva.value))
+  return clip ? { clave: vistaActiva.value, nombre: clip.partido, fecha: clip.fecha } : null
 })
-const partidoActivo = computed(() => partidos.value.find(p => p.clave === vistaActiva.value) || null)
+const vistaAntesDelPartido = ref('publico')
 const verPartido = (clip) => {
+  if (!vistaActiva.value.startsWith('p-')) vistaAntesDelPartido.value = vistaActiva.value
   vistaActiva.value = claveDePartido(clip)
   clipAbierto.value = null
 }
+const volverDePartido = () => { vistaActiva.value = vistaAntesDelPartido.value }
+// Si el partido se queda sin clips visibles (se borraron o dejaron de estar autorizados), se vuelve
+watch(partidoActivo, (partido) => {
+  if (!partido && vistaActiva.value.startsWith('p-') && !cargando.value) volverDePartido()
+})
 
 // Línea de tiempo del partido: de 0 al último clip, con una marca cada tanto
 const finPartido = computed(() => Math.max(60, ...clipsFiltrados.value.map(c => c.fin)))
@@ -479,7 +486,7 @@ const clipsDeVista = computed(() => {
   // En un partido: sus clips del análisis, en el orden en que pasaron
   if (partidoActivo.value) {
     return clipsBase.value
-      .filter(c => claveDePartido(c) === partidoActivo.value.clave && c.origen !== 'externo' && visibleEnPartido(c))
+      .filter(c => esDelPartido(c, partidoActivo.value.clave))
       .sort((a, b) => a.inicio - b.inicio)
   }
   if (vistaActiva.value === 'mis-clips') return clipsBase.value.filter(c => estaInvolucrado(c) && autorizadoEnAlguno(c))
