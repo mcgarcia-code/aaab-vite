@@ -291,13 +291,6 @@
             <div v-if="recortando" class="d-flex align-items-center gap-2 small fw-semibold" role="status">
               <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ progreso }}
             </div>
-            <div class="form-check form-switch m-0">
-              <input id="tv-corte-exacto" v-model="corteExacto" class="form-check-input" type="checkbox" role="switch" :disabled="recortando">
-              <label class="form-check-label small fw-semibold" for="tv-corte-exacto">Corte exacto</label>
-              <div class="small text-muted">
-                {{ corteExacto ? 'Cada clip arranca justo donde lo ajustaste. Tarda unos segundos por clip.' : 'Más rápido, pero cada clip puede arrancar 1 o 2 segundos antes.' }}
-              </div>
-            </div>
             <button type="button" class="btn btn-dark fw-bold w-100" :disabled="!clipsDescargables.length || !video.url || recortando" @click="descargarClips(clipsDescargables)">
               <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Descargar {{ clipsDescargables.length === 1 ? 'el clip' : `los ${clipsDescargables.length} clips` }} (ZIP)
             </button>
@@ -693,16 +686,6 @@ const clipsDescargables = computed(() => tagsOrdenados.value.filter(t => t.segun
 
 const nombreClip = (t, numero) => nombreArchivoClip(numero, t.titulo || t.nombre, limitesDeTag(t, video.duracion).inicio)
 
-// Corte exacto (recodifica) o rápido (copia): se recuerda en cada dispositivo
-const CLAVE_CORTE_EXACTO = 'aaabTv.corteExacto'
-const leerCorteExacto = () => {
-  try { return localStorage.getItem(CLAVE_CORTE_EXACTO) !== '0' } catch { return true }
-}
-const corteExacto = ref(leerCorteExacto())
-watch(corteExacto, (v) => {
-  try { localStorage.setItem(CLAVE_CORTE_EXACTO, v ? '1' : '0') } catch { /* sin almacenamiento */ }
-})
-
 const descargarClips = async (lista) => {
   const archivo = archivoDelVideo()
   if (!archivo || !video.url) {
@@ -715,10 +698,9 @@ const descargarClips = async (lista) => {
     return { nombre: nombreClip(t, numero), inicio, duracion }
   })
   try {
-    const recortes = await recortar(archivo, clips, { exacto: corteExacto.value })
+    const recortes = await recortar(archivo, clips)
     if (recortes.length === 1) {
-      const tipo = recortes[0].nombre.endsWith('.mp4') ? 'video/mp4' : (archivo.type || 'video/mp4')
-      descargarBlob(new Blob([recortes[0].datos], { type: tipo }), recortes[0].nombre)
+      descargarBlob(new Blob([recortes[0].datos], { type: archivo.type || 'video/mp4' }), recortes[0].nombre)
     } else {
       descargarBlob(crearZip(recortes), `aaab-tv-${slug(sesion.partido) || 'clips'}-${sesion.fecha || 'sin-fecha'}.zip`)
     }
