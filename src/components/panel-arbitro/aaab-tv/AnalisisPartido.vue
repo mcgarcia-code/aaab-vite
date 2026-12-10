@@ -76,8 +76,9 @@
         </div>
       </div>
       <p v-if="vista === 'vivo'" class="small text-muted mt-2 mb-0">
-        Mirando el partido (en la cancha o por TV), tocá “Iniciar en vivo” con el pitazo y marcá cada situación.
-        Al terminar, guardá el evento: después lo abrís en “Revisar evento” con el video.
+        Cada tiempo es un evento. Mirando el partido (en la cancha o por TV), tocá “Iniciar en vivo” con el pitazo
+        inicial del tiempo y marcá cada situación. Al terminar el tiempo tocá “Finalizar tiempo”: el evento se guarda
+        y después lo abrís en “Revisar evento” con el video.
       </p>
       <p v-else class="small text-muted mt-2 mb-0">
         Cargá el video del partido, sincronizalo con el pitazo y revisá, ajustá y publicá los clips.
@@ -112,8 +113,7 @@
             <i class="bi bi-camera-video" aria-hidden="true"></i>
             <p class="fw-bold mb-1">Cargá el video del partido</p>
             <p class="small text-muted mb-3">
-              Puede ser el partido completo o un solo tiempo (MP4). Si lo cargás por tiempos, usá un evento para cada uno.
-              Por ahora se reproduce desde tu computadora.
+              Cargá el video del tiempo de este evento (MP4).
             </p>
             <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="inputVideo?.click()">
               <i class="bi bi-upload" aria-hidden="true"></i> Elegir video
@@ -182,8 +182,8 @@
             </span>
           </div>
           <ol class="small mb-3 ps-3">
-            <li>Cargá el video de este evento: el partido completo o el tiempo que marcaste.</li>
-            <li>Llevalo hasta el pitazo con el que iniciaste el en vivo.</li>
+            <li>Cargá el video del tiempo que marcaste en este evento.</li>
+            <li>Llevalo hasta el pitazo inicial con el que iniciaste el en vivo.</li>
             <li>Tocá <strong>“Sincronizar acá”</strong>, o escribí ese momento a mano.</li>
           </ol>
           <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -208,7 +208,7 @@
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
             <span class="estado-vivo" :class="{ corriendo: sesion.reloj.corriendo }">
               <span class="punto" aria-hidden="true"></span>
-              {{ sesion.reloj.corriendo ? 'Marcando en vivo' : (segundosReloj ? 'En pausa' : 'Listo para empezar') }}
+              {{ sesion.reloj.corriendo ? 'Marcando en vivo' : (segundosReloj ? 'Tiempo finalizado' : 'Listo para empezar') }}
             </span>
           </div>
 
@@ -220,22 +220,23 @@
           </p>
 
           <div class="d-flex flex-wrap justify-content-center gap-2">
-            <button v-if="!sesion.reloj.corriendo" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="iniciarReloj">
-              <i class="bi bi-play-fill" aria-hidden="true"></i> {{ segundosReloj ? 'Seguir' : 'Iniciar en vivo' }}
+            <button v-if="sesion.reloj.corriendo" type="button" class="btn btn-light fw-bold px-4" @click="confirmarFinTiempo">
+              <i class="bi bi-stop-fill" aria-hidden="true"></i> Finalizar tiempo
             </button>
-            <button v-else type="button" class="btn btn-light fw-bold px-4" @click="pausarReloj">
-              <i class="bi bi-pause-fill" aria-hidden="true"></i> Pausar
+            <button v-else-if="!segundosReloj" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="iniciarReloj">
+              <i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar en vivo
+            </button>
+            <button v-else type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="confirmarNuevaSesion">
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo evento
             </button>
             <button type="button" class="btn btn-outline-light fw-bold" :disabled="sesion.reloj.corriendo || !segundosReloj" @click="confirmarReinicioReloj">
               <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Reiniciar
             </button>
           </div>
           <p class="nota-vivo">
-            Tocá “Iniciar en vivo” con el pitazo inicial. Vos elegís cómo seguir:
-            si vas a cargar el partido completo en un solo video, dejalo correr también en el entretiempo;
-            si lo vas a cargar por tiempos, al terminar el primer tiempo guardá el evento y empezá uno nuevo
-            para el segundo, iniciando el en vivo desde cero en su pitazo inicial.
-            Podés pausarlo en un tiempo muerto: los clips se ubican igual, con la hora real desde el pitazo.
+            Hacé un evento por tiempo. Tocá “Iniciar en vivo” con el pitazo inicial del primer tiempo y dejalo
+            correr sin pausar, también en los tiempos muertos. Cuando termina el tiempo tocá “Finalizar tiempo”:
+            el evento se guarda. Para el segundo tiempo empezá un evento nuevo e iniciá el en vivo con su pitazo inicial.
             Lo que marques queda guardado en este dispositivo aunque se corte internet.
           </p>
         </section>
@@ -648,7 +649,8 @@ const destelloId = ref(null)
 let temporizadorAviso = null
 
 const motivoPadDeshabilitado = computed(() => {
-  if (!sesion.reloj.corriendo) return 'Tocá “Iniciar en vivo” con el pitazo para marcar.'
+  if (!sesion.reloj.corriendo && segundosReloj.value) return 'El tiempo terminó: para el otro tiempo empezá un evento nuevo.'
+  if (!sesion.reloj.corriendo) return 'Tocá “Iniciar en vivo” con el pitazo inicial para marcar.'
   return ''
 })
 
@@ -693,6 +695,19 @@ const confirmarReinicioReloj = () => {
     titulo: 'Reiniciar en vivo',
     mensaje: 'El tiempo en vivo vuelve a cero. Los tags que ya marcaste se conservan.',
     alConfirmar: reiniciarReloj
+  })
+}
+
+// Fin del tiempo: se detiene el en vivo y se guarda el evento (el otro tiempo va en un evento nuevo)
+const confirmarFinTiempo = () => {
+  notificar({
+    tipo: 'danger',
+    titulo: 'Finalizar tiempo',
+    mensaje: 'Se detiene el en vivo y se guarda el evento. Para el otro tiempo, empezá un evento nuevo.',
+    alConfirmar: async () => {
+      pausarReloj()
+      if (sesion.tags.length) await guardarEventoActual()
+    }
   })
 }
 
