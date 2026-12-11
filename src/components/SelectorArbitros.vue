@@ -19,7 +19,11 @@
         :placeholder="cargando ? 'Cargando árbitros...' : 'Escribí el apellido o nombre...'"
         :disabled="cargando"
         autocomplete="off"
+        @keydown.esc="alPresionarEsc"
       >
+      <button v-if="busqueda" type="button" class="btn btn-light border" aria-label="Borrar la búsqueda" title="Borrar" @click="limpiarBusqueda">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
     </div>
 
     <div v-if="busqueda.trim().length >= 2" class="lista-resultados border rounded-3 mt-1 bg-white">
@@ -62,6 +66,18 @@ const resultados = computed(() => {
     .slice(0, 15)
 })
 
+// La X (o Esc) borra lo escrito y deja el cursor en el buscador para escribir otro
+const limpiarBusqueda = () => {
+  busqueda.value = ''
+  document.getElementById(props.id)?.focus()
+}
+// Con texto, Esc solo borra la búsqueda (no cierra el modal donde está el buscador)
+const alPresionarEsc = (e) => {
+  if (!busqueda.value) return
+  e.stopPropagation()
+  limpiarBusqueda()
+}
+
 const estaElegido = (id) => seleccionados.value.some(a => a.id === id)
 const quitar = (id) => { seleccionados.value = seleccionados.value.filter(a => a.id !== id) }
 const alternar = (a) => {
@@ -69,7 +85,8 @@ const alternar = (a) => {
   else {
     const elegido = { id: a.id, nombre: `${a.apellido}, ${a.nombre}` }
     seleccionados.value = props.unico ? [elegido] : [...seleccionados.value, elegido]
-    if (props.unico) busqueda.value = ''
+    // Ya eligió: se limpia el buscador y queda listo para buscar el siguiente
+    limpiarBusqueda()
   }
 }
 
