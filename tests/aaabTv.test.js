@@ -4,7 +4,8 @@ import {
   BOTONES_DEFECTO, panelDe, esDefectoAnterior, formatearTiempo, limitesClip, limitesDeTag,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
-  resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada
+  resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada,
+  VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -28,20 +29,46 @@ describe('formatearTiempo', () => {
 })
 
 describe('límites de los clips', () => {
-  it('por defecto toma 8 segundos antes y 8 después', () => {
-    expect(VENTANA_SEGUNDOS).toBe(8)
-    expect(limitesClip(100)).toEqual({ inicio: 92, fin: 108, duracion: 16 })
+  it('por defecto toma 10 segundos antes y 10 después', () => {
+    expect(VENTANA_SEGUNDOS).toBe(10)
+    expect(limitesClip(100)).toEqual({ inicio: 90, fin: 110, duracion: 20 })
   })
   it('no arranca antes del segundo 0', () => {
-    expect(limitesClip(3)).toEqual({ inicio: 0, fin: 11, duracion: 11 })
+    expect(limitesClip(3)).toEqual({ inicio: 0, fin: 13, duracion: 13 })
   })
   it('no pasa del final del video si se conoce su duración', () => {
-    expect(limitesClip(1795, 1800)).toEqual({ inicio: 1787, fin: 1800, duracion: 13 })
-    expect(limitesClip(1795, 0).fin).toBe(1803)
+    expect(limitesClip(1795, 1800)).toEqual({ inicio: 1785, fin: 1800, duracion: 15 })
+    expect(limitesClip(1795, 0).fin).toBe(1805)
   })
   it('respeta el ajuste de cada tag, y los tags viejos usan 8 y 8', () => {
     expect(limitesDeTag({ segundo: 50, antes: 3, despues: AJUSTE_MAXIMO }, 0)).toEqual({ inicio: 47, fin: 110, duracion: 63 })
+    expect(VENTANA_TAGS_VIEJOS).toBe(8)
     expect(limitesDeTag({ segundo: 50 }, 0)).toEqual({ inicio: 42, fin: 58, duracion: 16 })
+    expect(ventanaDeTag({ antes: 12 }, 'antes')).toBe(12)
+  })
+  it('cada botón marca con sus tiempos, o 10 y 10 si no tiene', () => {
+    expect(ventanaDeBoton({ id: 'x' }, 'antes')).toBe(10)
+    expect(ventanaDeBoton({ id: 'x', antes: 5, despues: 20 }, 'despues')).toBe(20)
+  })
+  it('los tiempos quedan entre 1 y 60, enteros', () => {
+    expect(acotarVentana(0)).toBe(1)
+    expect(acotarVentana(90)).toBe(AJUSTE_MAXIMO)
+    expect(acotarVentana(7.6)).toBe(8)
+    expect(acotarVentana('abc')).toBe(1)
+  })
+})
+
+describe('cambiar la situación de un tag', () => {
+  const playOn = { id: 'play-on', nombre: 'Play on', color: 'verde' }
+  it('toma nombre y color del botón y conserva momento, tiempos y valoración', () => {
+    const tag = { id: 't1', idBoton: 'dos-minutos', nombre: '2 minutos', color: 'naranja', titulo: '2 minutos', segundo: 300, antes: 10, despues: 15, decision: 'correcta' }
+    cambiarSituacionDeTag(tag, playOn)
+    expect(tag).toMatchObject({ idBoton: 'play-on', nombre: 'Play on', color: 'verde', titulo: 'Play on', segundo: 300, antes: 10, despues: 15, decision: 'correcta' })
+  })
+  it('no pisa un título escrito a mano', () => {
+    const tag = { nombre: '2 minutos', color: 'naranja', titulo: 'Exclusión al 7 rojo' }
+    cambiarSituacionDeTag(tag, playOn)
+    expect(tag.titulo).toBe('Exclusión al 7 rojo')
   })
 })
 
@@ -109,10 +136,10 @@ describe('teclas de atajo', () => {
 })
 
 describe('panel por defecto', () => {
-  it('tiene los 16 botones en orden, con ids únicos y colores válidos', () => {
+  it('tiene los 17 botones en orden, con ids únicos y colores válidos', () => {
     expect(BOTONES_DEFECTO.map(b => b.nombre)).toEqual([
       'Progresiva', '2 minutos', 'Roja', 'Azul', 'Extremos', 'Pivot zone', 'FA', '7 metros', 'Juego pasivo',
-      'Faltas técnicas', 'SOP', 'Ref Mov/BL', 'Especiales', 'Play on', 'Ventaja', 'Ejecuciones'
+      'Faltas técnicas', 'SOP', 'Ref Mov/BL', 'Especiales', 'Play on', 'Ventaja', 'Ejecuciones', 'Invasión'
     ])
     expect(new Set(BOTONES_DEFECTO.map(b => b.id)).size).toBe(BOTONES_DEFECTO.length)
     BOTONES_DEFECTO.forEach(b => expect(COLORES_TAG[b.color]).toBeDefined())
@@ -130,6 +157,14 @@ describe('panel por defecto', () => {
       'faltas-tecnicas', 'sop', 'ref-mov-bl', 'especiales', 'play-on', 'ventaja'].map(id => ({ id, nombre: id, color: 'gris' }))
     expect(esDefectoAnterior(viejo)).toBe(true)
     expect(panelDe(viejo)).toEqual(BOTONES_DEFECTO)
+    // El de antes de sumar Invasión también
+    const sinInvasion = BOTONES_DEFECTO.filter(b => b.id !== 'invasion').map(b => ({ ...b }))
+    expect(panelDe(sinInvasion)).toEqual(BOTONES_DEFECTO)
+  })
+  it('si le cambió los tiempos a un botón, el panel se respeta', () => {
+    const conTiempos = BOTONES_DEFECTO.filter(b => b.id !== 'invasion').map((b, i) => (i === 0 ? { ...b, antes: 5, despues: 5 } : { ...b }))
+    expect(esDefectoAnterior(conTiempos)).toBe(false)
+    expect(panelDe(conTiempos)).toBe(conTiempos)
   })
   it('un panel personalizado se respeta', () => {
     const propio = [{ id: 'mio', nombre: 'Cambio antirreglamentario', color: 'rojo' }]

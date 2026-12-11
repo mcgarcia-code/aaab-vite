@@ -24,7 +24,8 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 // mismo id puede ser de los dos. Por eso todo lo que tiene autor lleva idAutor + tipoAutor.
 //
 // Contrato con el servicio Go (entity 'aaab_tv'; el usuario, su tipo y su rol salen del token):
-//   GET  obtenerPanel        {}                                   → [{ id, nombre, color }] | null
+//   GET  obtenerPanel        {}                                   → [{ id, nombre, color, antes?, despues? }] | null
+//                                                                   antes / despues: segundos del clip de ese botón (sin ellos, 10 y 10)
 //   POST guardarPanel        { botones }                          → botones guardados
 //   GET  listarCanales       {}                                   → [{ idGrupo, nombre }]: el público y el del grupo del árbitro
 //                                                                   (observadores y coordinadores, todos)
@@ -40,6 +41,9 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //                                                                   motivo: por qué no se autorizó (solo con no_autorizado;
 //                                                                   se manda con VITE_AAAB_TV_MOTIVO_RECHAZO)
 //   POST guardarAnotaciones  { idClip, anotaciones }              → clip actualizado (el autor o el coordinador general)
+//   POST cambiarSituacionClip { id, etiqueta, color }             → clip actualizado (el autor o el coordinador general; con
+//                              VITE_AAAB_TV_CAMBIAR_SITUACION). Si el clip salió de un evento, el Go cambia también
+//                              nombre y color de ese tag (id_tag) en tv_eventos.tags, para las estadísticas del partido
 //   GET  listarComentarios   { idClip }                           → [comentario]
 //   POST agregarComentario   { idClip, texto, segundo, idPadre }  → comentario (solo rol 2 y 4, coordinador general y admin)
 //                                                                   segundo: momento del clip al que se refiere, o null
@@ -317,6 +321,7 @@ const conServidor = {
   cambiarEstadoDestino: (id, idGrupo, estado, motivo = null) =>
     enviar('cambiarEstadoDestino', { id, idGrupo, estado, motivo: motivoDe(estado, motivo) }),
   guardarAnotaciones: (idClip, anotaciones) => enviar('guardarAnotaciones', { idClip, anotaciones }),
+  cambiarSituacionClip: ({ id, etiqueta, color }) => enviar('cambiarSituacionClip', { id, etiqueta, color }),
 
   listarComentarios: async (idClip) => comoLista(await pedir('listarComentarios', { idClip })),
   agregarComentario: (idClip, texto, segundo = null, idPadre = null) => enviar('agregarComentario', { idClip, texto, segundo, idPadre }),
@@ -581,6 +586,7 @@ const enNavegador = (clavePanel, claveListas) => {
       clip.destinos = clip.destinos.map(d => (String(d.idGrupo) === String(idGrupo) ? { ...d, estado, motivo: motivoDe(estado, motivo) } : d))
     }),
     guardarAnotaciones: async (idClip, anotaciones) => modificarClip(idClip, (clip) => { clip.anotaciones = anotaciones }),
+    cambiarSituacionClip: async ({ id, etiqueta, color }) => modificarClip(id, (clip) => Object.assign(clip, { etiqueta, color })),
 
     listarComentarios: async (idClip) => ({
       ok: true,
@@ -676,7 +682,7 @@ const enNavegador = (clavePanel, claveListas) => {
     publicarClips: async ({ partido, fecha, destinos, clips, alProgresar, control }) => {
       if (!(await simularSubida(alProgresar, control))) return SUBIDA_CANCELADA
       const nuevos = await Promise.all(clips.map(c => armarClip({
-        titulo: c.titulo, descripcion: c.descripcion, etiqueta: c.nombre, color: c.color,
+        titulo: c.titulo, descripcion: c.descripcion, etiqueta: c.nombre, color: c.color, idTag: c.id,
         partido, fecha, inicio: c.inicio, fin: c.fin, origen: 'analisis',
         decision: c.decision || null, arbitros: c.arbitros || [], jugada: c.jugada || null
       }, destinos)))

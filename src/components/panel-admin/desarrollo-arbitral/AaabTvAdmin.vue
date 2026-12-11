@@ -115,7 +115,7 @@
                            :guardando="guardandoDibujo" @guardar-anotaciones="guardarDibujos" />
 
           <div class="d-flex flex-wrap gap-2 align-items-center small text-muted mt-3">
-            <span class="estado-pill text-white" :style="{ background: colorTag(editando.color).solido }">{{ editando.etiqueta }}</span>
+            <SituacionClip :clip="editando" moderar @cambiado="c => editando = c" />
             <span v-if="editando.origen === 'externo'">Video externo</span>
             <span>{{ editando.partido ? `${editando.partido} · ` : '' }}{{ fechaArg(editando.fecha) }}</span>
             <span v-if="editando.autor">· Publicó {{ editando.autor }}</span>
@@ -235,6 +235,7 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
+import SituacionClip from '@/components/panel-arbitro/aaab-tv/SituacionClip.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo

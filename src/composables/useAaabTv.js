@@ -1,9 +1,10 @@
 import { reactive, ref, computed, watch, markRaw } from 'vue'
 import { auth } from '@/api/auth'
-import { crearRepositorioEventos, resumirEvento, AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
+import { crearRepositorioEventos, resumirEvento, AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEventos'
 import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaAutorizado } from '@/api/aaabTvClips'
 import {
-  VENTANA_SEGUNDOS, AJUSTE_MINIMO, AJUSTE_MAXIMO, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
+  VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
+  acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara
 } from '@/utils/aaabTv'
 
@@ -228,13 +229,18 @@ asegurarIntervalo()
 
 export function useAaabTv() {
   // ─── Mi panel ─────────────────────────────────────────────
-  const agregarBoton = ({ nombre, color }) => {
-    botones.value.push({ id: nuevoId(), nombre: nombre.trim(), color })
+  // antes / despues: segundos del clip antes y después del momento marcado con ese botón
+  const agregarBoton = ({ nombre, color, antes = VENTANA_SEGUNDOS, despues = VENTANA_SEGUNDOS }) => {
+    botones.value.push({ id: nuevoId(), nombre: nombre.trim(), color, antes: acotarVentana(antes), despues: acotarVentana(despues) })
     return { ok: true }
   }
-  const editarBoton = (id, { nombre, color }) => {
+  const editarBoton = (id, { nombre, color, antes, despues }) => {
     const boton = botones.value.find(b => b.id === id)
-    if (boton) Object.assign(boton, { nombre: nombre.trim(), color })
+    if (!boton) return { ok: true }
+    Object.assign(boton, { nombre: nombre.trim(), color })
+    // Los predeterminados no guardan tiempos mientras sigan en 10 y 10 (así se reconoce el panel sin tocar)
+    const nuevos = { antes: acotarVentana(antes ?? ventanaDeBoton(boton, 'antes')), despues: acotarVentana(despues ?? ventanaDeBoton(boton, 'despues')) }
+    if (nuevos.antes !== ventanaDeBoton(boton, 'antes') || nuevos.despues !== ventanaDeBoton(boton, 'despues')) Object.assign(boton, nuevos)
     return { ok: true }
   }
   const borrarBoton = (id) => { botones.value = botones.value.filter(b => b.id !== id) }
@@ -299,8 +305,9 @@ export function useAaabTv() {
       segundoReloj: segundoRelojActual,
       segundoReal,
       segundo,
-      antes: VENTANA_SEGUNDOS,
-      despues: VENTANA_SEGUNDOS,
+      // Los tiempos del botón (10 y 10 si no tiene propios)
+      antes: ventanaDeBoton(boton, 'antes'),
+      despues: ventanaDeBoton(boton, 'despues'),
       titulo: boton.nombre,
       descripcion: '',
       decision: null,
@@ -317,20 +324,25 @@ export function useAaabTv() {
   const fijarTag = (id, { segundo, antes, despues }) => {
     const tag = sesion.tags.find(t => t.id === id)
     if (!tag || tag.segundo === null) return
-    const acotar = (v) => Math.min(AJUSTE_MAXIMO, Math.max(AJUSTE_MINIMO, Math.round(v)))
     if (segundo !== undefined) tag.segundo = Math.max(0, Math.round(segundo))
-    if (antes !== undefined) tag.antes = acotar(antes)
-    if (despues !== undefined) tag.despues = acotar(despues)
+    if (antes !== undefined) tag.antes = acotarVentana(antes)
+    if (despues !== undefined) tag.despues = acotarVentana(despues)
   }
 
   // Ajuste del inicio o del fin de un clip: cuántos segundos antes y después del momento marcado
   const ajustarTag = (id, campo, delta) => {
     const tag = sesion.tags.find(t => t.id === id)
     if (!tag || !['antes', 'despues'].includes(campo)) return
-    const actual = tag[campo] ?? VENTANA_SEGUNDOS
-    tag[campo] = Math.min(AJUSTE_MAXIMO, Math.max(AJUSTE_MINIMO, actual + delta))
+    tag[campo] = acotarVentana(ventanaDeTag(tag, campo) + delta)
   }
   const borrarTag = (id) => { sesion.tags = sesion.tags.filter(t => t.id !== id) }
+
+  // Se marcó un botón por otro (ej. "2 minutos" y era "Play on"): el tag pasa a ser de la situación
+  // elegida, sin perder el momento, los tiempos ni la valoración
+  const cambiarSituacionTag = (id, boton) => {
+    const tag = sesion.tags.find(t => t.id === id)
+    if (tag && boton?.nombre) cambiarSituacionDeTag(tag, boton)
+  }
 
   // Ajuste fino de un tag (±1 s) por si se marcó un poco antes o después
   const moverTag = (id, delta) => {
@@ -619,6 +631,18 @@ export function useAaabTv() {
     return res
   }
 
+  // Cambia la situación de un clip ya publicado (el autor o el coordinador general).
+  // Si el tag del que salió está en el evento abierto, también cambia ahí (estadísticas del partido)
+  const cambiarSituacionClip = async (clip, boton) => {
+    if (!AAAB_TV_CAMBIAR_SITUACION) return { ok: false, message: 'Todavía no se puede cambiar la situación de un clip publicado.' }
+    const res = await repoClips.cambiarSituacionClip({ id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
+    if (!res?.ok) return res
+    actualizarEnVistas(res.payload?.id ? res.payload : { id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
+    const tag = clip.idTag ? sesion.tags.find(t => t.id === clip.idTag) : null
+    if (tag) cambiarSituacionDeTag(tag, boton)
+    return res
+  }
+
   // ─── Dibujos sobre el video (anotaciones del clip) ────────
   // Los guarda el autor del clip o el coordinador general. Devuelve { ok, payload: clip, message }
   const guardarAnotaciones = async (idClip, anotaciones) => {
@@ -692,7 +716,7 @@ export function useAaabTv() {
     segundosReloj, tagsOrdenados, tagsSinSincronizar,
     cargarPanel, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora,
     cargarVideo, soltarVideo, archivoDelVideo, agregarCamara, cargarArchivoCamara, archivoCamara, quitarCamara, sincronizarCamara,
-    marcarTag, borrarTag, moverTag, ajustarTag, fijarTag,
+    marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
     eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,
     gruposPublicacion, cargarGruposPublicacion, publicarClips, publicarVideoExterno, progresoSubida, cancelarSubida, borrarClipPublicado,

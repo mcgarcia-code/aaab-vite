@@ -1,8 +1,8 @@
 <template>
   <div>
     <p class="text-muted small mb-3">
-      Elegí qué situaciones vas a marcar. Cada tag genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>;
-      en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (0 a 9 y Q a P, en el orden de la lista).
+      Elegí qué situaciones vas a marcar. Cada tag genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>,
+      salvo que le cambies los tiempos al botón; en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (0 a 9 y Q a P, en el orden de la lista).
     </p>
 
     <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
@@ -27,6 +27,10 @@
             <kbd v-if="teclaDeBoton(i)" class="atajo" aria-hidden="true">{{ teclaDeBoton(i) }}</kbd>
             <span v-else class="atajo sin-atajo" aria-hidden="true" :title="`Sin tecla: solo los primeros ${TECLAS_ATAJO.length} tienen atajo`">–</span>
             <span class="nombre-tarjeta" lang="es">{{ conCortesDeSilaba(b.nombre) }}</span>
+            <!-- Tiempos del clip: se resaltan si no son los predeterminados -->
+            <span class="tiempos-tarjeta" :class="{ propios: tieneTiemposPropios(b) }" :title="`${ventanaDeBoton(b, 'antes')} s antes y ${ventanaDeBoton(b, 'despues')} s después`">
+              <i class="bi bi-scissors" aria-hidden="true"></i> {{ ventanaDeBoton(b, 'antes') }}+{{ ventanaDeBoton(b, 'despues') }} s
+            </span>
           </button>
         </li>
       </ul>
@@ -53,6 +57,26 @@
                     role="radio" :aria-checked="form.color === clave" :aria-label="c.nombre" :title="c.nombre"
                     @click="form.color = clave"></button>
           </div>
+        </div>
+        <!-- Duración del clip que genera este botón -->
+        <div v-for="campo in CAMPOS_TIEMPO" :key="campo.clave" class="col-6 col-md-3">
+          <label :for="`tv-boton-${campo.clave}`" class="form-label small fw-bold">{{ campo.nombre }}</label>
+          <div class="input-group input-group-sm">
+            <button type="button" class="btn btn-light border" :disabled="form[campo.clave] <= AJUSTE_MINIMO"
+                    :aria-label="`${campo.nombre}: 1 segundo menos`" @click="form[campo.clave] = acotarVentana(form[campo.clave] - 1)">−</button>
+            <input :id="`tv-boton-${campo.clave}`" v-model.number="form[campo.clave]" type="number" inputmode="numeric"
+                   :min="AJUSTE_MINIMO" :max="AJUSTE_MAXIMO" class="form-control text-center" :class="{ 'is-invalid': error && !tiempoValido(form[campo.clave]) }">
+            <span class="input-group-text">s</span>
+            <button type="button" class="btn btn-light border" :disabled="form[campo.clave] >= AJUSTE_MAXIMO"
+                    :aria-label="`${campo.nombre}: 1 segundo más`" @click="form[campo.clave] = acotarVentana(form[campo.clave] + 1)">+</button>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <p class="small text-muted m-0">
+            El clip dura {{ tiempoValido(form.antes) && tiempoValido(form.despues) ? form.antes + form.despues : '–' }} segundos.
+            <button v-if="form.antes !== VENTANA_SEGUNDOS || form.despues !== VENTANA_SEGUNDOS" type="button" class="btn btn-link btn-sm p-0 align-baseline"
+                    @click="Object.assign(form, { antes: VENTANA_SEGUNDOS, despues: VENTANA_SEGUNDOS })">Volver a {{ VENTANA_SEGUNDOS }} y {{ VENTANA_SEGUNDOS }}</button>
+          </p>
         </div>
       </div>
 
@@ -82,7 +106,10 @@
 
 <script setup>
 import { reactive, ref, inject, nextTick } from 'vue'
-import { useAaabTv, COLORES_TAG, VENTANA_SEGUNDOS, colorTag, TECLAS_ATAJO, teclaDeBoton } from '@/composables/useAaabTv'
+import {
+  useAaabTv, COLORES_TAG, VENTANA_SEGUNDOS, AJUSTE_MINIMO, AJUSTE_MAXIMO, colorTag, TECLAS_ATAJO, teclaDeBoton,
+  ventanaDeBoton, acotarVentana
+} from '@/composables/useAaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
 const toast = inject('toast')
@@ -90,7 +117,14 @@ const notificar = inject('notificar')
 
 const { botones, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora } = useAaabTv()
 
-const formVacio = () => ({ nombre: '', color: 'rojo' })
+const CAMPOS_TIEMPO = [
+  { clave: 'antes', nombre: 'Segundos antes' },
+  { clave: 'despues', nombre: 'Segundos después' }
+]
+const tiempoValido = (v) => Number.isInteger(v) && v >= AJUSTE_MINIMO && v <= AJUSTE_MAXIMO
+const tieneTiemposPropios = (b) => ventanaDeBoton(b, 'antes') !== VENTANA_SEGUNDOS || ventanaDeBoton(b, 'despues') !== VENTANA_SEGUNDOS
+
+const formVacio = () => ({ nombre: '', color: 'rojo', antes: VENTANA_SEGUNDOS, despues: VENTANA_SEGUNDOS })
 const form = reactive(formVacio())
 const editandoId = ref(null)
 const error = ref('')
@@ -103,7 +137,7 @@ const limpiarFormulario = () => {
 
 // Al tocar una tarjeta: se carga en el formulario de abajo, que queda a la vista
 const empezarEdicion = async (b) => {
-  Object.assign(form, { nombre: b.nombre, color: b.color })
+  Object.assign(form, { nombre: b.nombre, color: b.color, antes: ventanaDeBoton(b, 'antes'), despues: ventanaDeBoton(b, 'despues') })
   editandoId.value = b.id
   error.value = ''
   await nextTick()
@@ -130,6 +164,10 @@ const confirmarBorrado = () => {
 const guardarBoton = () => {
   if (!form.nombre.trim()) {
     error.value = 'Escribí el nombre de la situación.'
+    return
+  }
+  if (!tiempoValido(form.antes) || !tiempoValido(form.despues)) {
+    error.value = `Los segundos antes y después tienen que ser un número entre ${AJUSTE_MINIMO} y ${AJUSTE_MAXIMO}.`
     return
   }
   if (editandoId.value) editarBoton(editandoId.value, { ...form })
@@ -183,6 +221,10 @@ const guardarBoton = () => {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Duración del clip del botón: apagada si es la predeterminada, resaltada si es propia */
+.tiempos-tarjeta { margin-top: auto; font-size: 0.7rem; font-weight: 600; color: var(--o-texto-suave, #64748b); }
+.tiempos-tarjeta.propios { color: var(--o-texto, #0f172a); }
 
 .muestra-color {
   width: 28px;

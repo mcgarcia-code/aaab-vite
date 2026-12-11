@@ -43,6 +43,9 @@ export const AAAB_TV_COLECCION_VARIOS_GRUPOS = !AAAB_TV_CON_SERVIDOR || import.m
 export const AAAB_TV_ARBITRO_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_ARBITRO_DECISION === 'true'
 // La coordinación general borra cualquier clip, en cualquier estado (el autor, solo mientras todo está pendiente)
 export const AAAB_TV_BORRAR_ADMIN = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_BORRAR_ADMIN === 'true'
+// Cambiar la situación (etiqueta y color) de un clip ya publicado: el autor o la coordinación general
+// (acción cambiarSituacionClip del Go). Antes de publicar, el tag se cambia en el evento y no necesita esto
+export const AAAB_TV_CAMBIAR_SITUACION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_CAMBIAR_SITUACION === 'true'
 
 // Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
 // token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido

@@ -238,7 +238,11 @@
                        :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo}`">
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-center gap-1 flex-wrap">
-                    <span class="estado-pill" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }">{{ t.nombre }}</span>
+                    <!-- Tocar la situación la cambia (si se marcó un botón por otro) -->
+                    <button type="button" class="estado-pill border-0 boton-situacion" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }"
+                            :aria-label="`Cambiar la situación ${t.nombre}`" title="Cambiar situación" @click="cambiandoSituacion = t">
+                      {{ t.nombre }} <i class="bi bi-pencil-fill" aria-hidden="true"></i>
+                    </button>
                     <span v-if="t.publicado" class="estado-pill estado-verde">Publicado</span>
                   </div>
                   <div class="tiempo-clip">
@@ -272,10 +276,10 @@
               <div v-if="ajustando === t.id && t.segundo !== null" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
                 <div v-for="campo in CAMPOS_AJUSTE" :key="campo.clave" class="d-flex align-items-center gap-1">
                   <span class="small fw-bold etiqueta-ajuste">{{ campo.nombre }}</span>
-                  <button type="button" class="btn btn-sm btn-light border" :disabled="(t[campo.clave] ?? VENTANA_SEGUNDOS) <= AJUSTE_MINIMO"
+                  <button type="button" class="btn btn-sm btn-light border" :disabled="ventanaDeTag(t, campo.clave) <= AJUSTE_MINIMO"
                           :aria-label="`${campo.nombre}: 1 segundo menos`" @click="ajustarTag(t.id, campo.clave, -1)">−</button>
-                  <span class="valor-ajuste">{{ t[campo.clave] ?? VENTANA_SEGUNDOS }} s</span>
-                  <button type="button" class="btn btn-sm btn-light border" :disabled="(t[campo.clave] ?? VENTANA_SEGUNDOS) >= AJUSTE_MAXIMO"
+                  <span class="valor-ajuste">{{ ventanaDeTag(t, campo.clave) }} s</span>
+                  <button type="button" class="btn btn-sm btn-light border" :disabled="ventanaDeTag(t, campo.clave) >= AJUSTE_MAXIMO"
                           :aria-label="`${campo.nombre}: 1 segundo más`" @click="ajustarTag(t.id, campo.clave, 1)">+</button>
                 </div>
                 <span class="small text-muted">Dura {{ formatearTiempo(limitesDeTag(t, video.duracion).duracion) }}</span>
@@ -344,6 +348,11 @@
     <!-- ============ VALORAR UN TAG ============ -->
     <ValorarTag :tag="valorando" :momento="valorando ? momentoTexto(valorando) : ''" @cerrar="valorando = null" @guardar="guardarValoracion" />
 
+    <!-- ============ CAMBIAR LA SITUACIÓN DE UN TAG ============ -->
+    <CambiarSituacion :mostrar="!!cambiandoSituacion" :actual="cambiandoSituacion || undefined" :botones="botones"
+                      :aviso="cambiandoSituacion?.publicado ? avisoTagPublicado : ''"
+                      @cerrar="cambiandoSituacion = null" @elegir="elegirSituacion" />
+
     <!-- ============ PUBLICAR ============ -->
     <!-- Publicar en AAAB TV: datos del partido, canales y cada clip -->
     <PublicarClips :mostrar="mostrarPublicar" :clips="seleccionados" :camaras="camarasSincronizadas"
@@ -358,7 +367,7 @@ import { crearZip, descargarBlob } from '@/utils/zip'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import {
-  useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO,
+  useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO,
   slug, nombreArchivoClip
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
@@ -367,11 +376,12 @@ import { estadisticasDeTags, arbitroDeJugada, DECISIONES } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
-import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEventos'
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
 import ValorarTag from '@/components/panel-arbitro/aaab-tv/ValorarTag.vue'
+import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
 
 // Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
 // El marcado en vivo está en EnVivoPantallaCompleta.vue
@@ -381,7 +391,7 @@ const notificar = inject('notificar')
 
 const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
-  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, puedePublicar,
+  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, cambiarSituacionTag, puedePublicar,
   sincronizar, publicaAutorizado,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
 } = useAaabTv()
@@ -422,6 +432,18 @@ const momentoTexto = (t) => (t.segundo !== null
 const guardarValoracion = (datos) => {
   Object.assign(valorando.value, datos)
   valorando.value = null
+}
+// Tag cuya situación se está corrigiendo (se tocó un botón por otro)
+const cambiandoSituacion = ref(null)
+const avisoTagPublicado = AAAB_TV_CAMBIAR_SITUACION
+  ? 'Este clip ya está publicado: acá cambia el evento. El clip publicado se cambia desde AAAB TV, en tus publicados.'
+  : 'Este clip ya está publicado: acá cambia solo el evento, el clip publicado sigue igual.'
+const elegirSituacion = (boton) => {
+  const tag = cambiandoSituacion.value
+  const anterior = tag.nombre
+  cambiarSituacionTag(tag.id, boton)
+  cambiandoSituacion.value = null
+  toast({ tipo: 'success', titulo: 'Situación cambiada', mensaje: `“${anterior}” pasó a “${boton.nombre}”. Guardá el evento para no perder el cambio.` })
 }
 // El navegador no pudo leer el video elegido (formato no compatible)
 const formatoNoCompatible = ref(false)
@@ -808,6 +830,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .min-w-0 { min-width: 0; }
+/* Situación del tag: se toca para cambiarla */
+.boton-situacion { cursor: pointer; }
+.boton-situacion .bi { font-size: 0.65em; opacity: 0.7; }
+.boton-situacion:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
 /* Video */
 .zona-video-vacia {
   text-align: center;

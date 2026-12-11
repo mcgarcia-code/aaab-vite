@@ -8,8 +8,11 @@ import { normalizarTexto } from '@/utils/texto'
 // exportar) y están cubiertos por tests/aaabTv.test.js.
 // =====================================================================
 
-// Cada tag genera un clip de 8 segundos antes y 8 después del momento marcado
-export const VENTANA_SEGUNDOS = 8
+// Cada tag genera un clip de 10 segundos antes y 10 después del momento marcado, salvo que su botón
+// tenga otros tiempos (cada botón de "Mi panel" puede tener los suyos)
+export const VENTANA_SEGUNDOS = 10
+// Los tags marcados antes de que cada tag guardara sus tiempos usaban 8 y 8: se respetan
+export const VENTANA_TAGS_VIEJOS = 8
 
 // Atajos de teclado del en vivo (computadora): cada botón de "Mi panel" toma la tecla de su posición,
 // arrancando de 0: 0 a 9 y la fila Q W E R T Y U I O P (20 botones con tecla)
@@ -50,7 +53,8 @@ export const BOTONES_DEFECTO = [
   { id: 'especiales', nombre: 'Especiales', color: 'violeta' },
   { id: 'play-on', nombre: 'Play on', color: 'verde' },
   { id: 'ventaja', nombre: 'Ventaja', color: 'amarillo' },
-  { id: 'ejecuciones', nombre: 'Ejecuciones', color: 'rojo' }
+  { id: 'ejecuciones', nombre: 'Ejecuciones', color: 'rojo' },
+  { id: 'invasion', nombre: 'Invasión', color: 'celeste' }
 ]
 
 // Predeterminados anteriores. Si el panel guardado de un usuario es exactamente uno de estos,
@@ -58,10 +62,13 @@ export const BOTONES_DEFECTO = [
 const IDS_DEFECTOS_ANTERIORES = [
   'tarjeta-amarilla,dos-minutos,descalificacion,tarjeta-azul,siete-metros,play-on,falta-ataque,juego-pasivo',
   'progresiva,dos-minutos,red-blue-card,faltas-tecnicas,juego-pasivo,play-on,siete-metros,body-language,pivot-zone',
-  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja'
+  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja',
+  'progresiva,dos-minutos,roja,azul,extremos,pivot-zone,fa,siete-metros,juego-pasivo,faltas-tecnicas,sop,ref-mov-bl,especiales,play-on,ventaja,ejecuciones'
 ]
+// Si le cambió los tiempos a algún botón, ya es un panel personalizado
 export const esDefectoAnterior = (lista) =>
-  Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(','))
+  Array.isArray(lista) && IDS_DEFECTOS_ANTERIORES.includes(lista.map(b => b.id).join(',')) &&
+  lista.every(b => b.antes === undefined && b.despues === undefined)
 
 // ─── Utilidades ──────────────────────────────────────────────────────
 export const formatearTiempo = (segundos) => {
@@ -79,12 +86,29 @@ export const limitesClip = (segundo, duracion = 0, antes = VENTANA_SEGUNDOS, des
   const fin = duracion > 0 ? Math.min(duracion, segundo + despues) : segundo + despues
   return { inicio, fin, duracion: Math.max(0, fin - inicio) }
 }
-// Los límites de un tag con su propio ajuste (los tags viejos no lo tienen: 8 y 8)
+// Segundos antes o después ('antes' | 'despues') de un tag (los tags viejos no los tienen: 8 y 8)
+export const ventanaDeTag = (tag, campo) => tag?.[campo] ?? VENTANA_TAGS_VIEJOS
+// Los límites de un tag con su propio ajuste
 export const limitesDeTag = (tag, duracion = 0) =>
-  limitesClip(tag.segundo, duracion, tag.antes ?? VENTANA_SEGUNDOS, tag.despues ?? VENTANA_SEGUNDOS)
+  limitesClip(tag.segundo, duracion, ventanaDeTag(tag, 'antes'), ventanaDeTag(tag, 'despues'))
 // Rango permitido al ajustar cuánto dura un clip antes y después del momento marcado
 export const AJUSTE_MINIMO = 1
 export const AJUSTE_MAXIMO = 60
+// Lleva un valor de segundos al rango permitido (entero)
+export const acotarVentana = (valor) => Math.min(AJUSTE_MAXIMO, Math.max(AJUSTE_MINIMO, Math.round(Number(valor) || 0)))
+// Segundos antes o después con los que marca un botón (sin tiempos propios: los predeterminados)
+export const ventanaDeBoton = (boton, campo) => boton?.[campo] ?? VENTANA_SEGUNDOS
+
+// Cambia la situación de un tag ya marcado (se tocó un botón por otro): toma el nombre y el color del
+// botón elegido. El título acompaña si todavía era el nombre de la situación (no se pisa uno escrito a mano)
+export const cambiarSituacionDeTag = (tag, boton) => {
+  const tituloAutomatico = !tag.titulo?.trim() || tag.titulo === tag.nombre
+  tag.idBoton = boton.id ?? null
+  tag.nombre = boton.nombre
+  tag.color = boton.color
+  if (tituloAutomatico) tag.titulo = boton.nombre
+  return tag
+}
 
 // Valoración de la decisión arbitral que muestra el clip (para estadísticas y "Mis clips")
 export const DECISIONES = {

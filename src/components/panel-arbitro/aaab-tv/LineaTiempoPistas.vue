@@ -57,7 +57,7 @@
 
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, VENTANA_SEGUNDOS } from '@/composables/useAaabTv'
+import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, ventanaDeTag } from '@/composables/useAaabTv'
 
 // Línea de tiempo del análisis, como en Dartfish: una pista por situación con sus clips.
 // - Tocar un clip lo reproduce (emite "ver"); tocar la regla o una pista vacía salta a ese momento ("saltar").
@@ -180,7 +180,7 @@ const empezar = (e, tag, modo) => {
     x: e.clientX,
     movio: false,
     pxPorSegundo: lienzo.value.getBoundingClientRect().width / props.duracion,
-    original: { segundo: tag.segundo, antes: tag.antes ?? VENTANA_SEGUNDOS, despues: tag.despues ?? VENTANA_SEGUNDOS }
+    original: { segundo: tag.segundo, antes: ventanaDeTag(tag, 'antes'), despues: ventanaDeTag(tag, 'despues') }
   }
   window.addEventListener('pointermove', alMover)
   window.addEventListener('pointerup', alSoltar)

@@ -144,7 +144,7 @@
                          :puede-anotar="modoAdmin || esPropio(clipAbierto)" :guardando="guardandoDibujo"
                          @guardar-anotaciones="guardarDibujos" @visto="registrarVista(clipAbierto.id)" />
         <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
-          <span class="estado-pill text-white" :style="{ background: colorTag(clipAbierto.color).solido }">{{ clipAbierto.etiqueta }}</span>
+          <SituacionClip :clip="clipAbierto" :moderar="modoAdmin" @cambiado="c => clipAbierto = c" />
           <span v-if="DECISIONES[clipAbierto.decision]" class="estado-pill" :class="DECISIONES[clipAbierto.decision].clase">
             <i :class="['bi', DECISIONES[clipAbierto.decision].icono]" aria-hidden="true"></i> Decisión {{ DECISIONES[clipAbierto.decision].etiqueta.toLowerCase() }}
           </span>
@@ -252,6 +252,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.vue'
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
+import SituacionClip from '@/components/panel-arbitro/aaab-tv/SituacionClip.vue'
 import { nombreDescargaClip } from '@/utils/aaabTv'
 import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
