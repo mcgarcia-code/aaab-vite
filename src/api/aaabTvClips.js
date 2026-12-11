@@ -2,9 +2,10 @@ import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
 import {
   AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES,
-  AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, DESTINO_AAAB_TV
+  AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, AAAB_TV_COMENTARIOS_DECISION, DESTINO_AAAB_TV
 } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
+import { participaEnComentariosDe, idGrupoDe } from '@/utils/aaabTv'
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
@@ -46,6 +47,17 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //                              nombre y color de ese tag (id_tag) en tv_eventos.tags, para las estadísticas del partido
 //   GET  listarComentarios   { idClip }                           → [comentario]
 //   POST agregarComentario   { idClip, texto, segundo, idPadre }  → comentario (solo rol 2 y 4, coordinador general y admin)
+//   Con VITE_AAAB_TV_COMENTARIOS_DECISION:
+//     participantes de un clip: quien lo publicó, la coordinación general, los árbitros autorizados y, si el
+//     clip es un video externo, el coordinador del grupo de quien lo subió. Solo ellos comentan y responden
+//     listarComentarios: a los participantes, todos; al resto, solo el comentario final (si hay)
+//     agregarComentario  { idClip, texto, segundo, idPadre, final?: true, decision? } → comentario
+//       final: solo la coordinación general, sin idPadre y con decision ('correcta'|'incorrecta'|'a_revisar'):
+//       guarda la decisión en el clip y cierra la conversación (después nadie más comenta)
+//     borrarComentario del comentario final (coordinación general): la conversación se vuelve a abrir
+//     el clip trae puedeComentar (bool: participa y no está cerrada) y comentariosCerrados (bool)
+//     GET  listarAutorizadosComentar {}                          → [idArbitro] (coordinación general)
+//     POST cambiarAutorizadoComentar { idArbitro, autorizado }   → [idArbitro] (coordinación general)
 //                                                                   segundo: momento del clip al que se refiere, o null
 //                                                                   idPadre: comentario al que responde, o null (un solo nivel)
 //   POST borrarComentario    { id }                               → true (el autor, o el coordinador general; borra sus respuestas)
@@ -96,7 +108,8 @@ import { useRecorteClips } from '@/composables/useRecorteClips'
 //   estado de cada destino: 'pendiente' | 'autorizado' | 'no_autorizado'
 //   anotación (dibujo sobre el video): { id, segundo, formas: [{ tipo: 'flecha'|'linea'|'circulo'|'libre', color, puntos: [[x, y]] }] }
 //     segundo: dentro del clip (desde su inicio); x e y entre 0 y 1 (proporción del cuadro)
-// Comentario: { id, idClip, idPadre, idAutor, tipoAutor, autor, esCoordinacion, texto, segundo, creadoEl } (segundo: del clip, o null)
+// Comentario: { id, idClip, idPadre, idAutor, tipoAutor, autor, esCoordinacion, texto, segundo, creadoEl, esFinal, decision }
+//   segundo: del clip, o null. esFinal / decision: el comentario final de la coordinación general
 // Colección: { id, nombre, descripcion, idGrupo, nombreCanal, idsClips, actualizadoEl }
 // =====================================================================
 
@@ -131,6 +144,12 @@ export const estaInvolucrado = (clip) => {
   const usuario = auth.getUser() || {}
   return !usuario.esAutoridad && (clip.arbitros || []).some(a => String(a.id) === String(usuario.id))
 }
+
+// ─── Quién participa en los comentarios de un clip (VITE_AAAB_TV_COMENTARIOS_DECISION) ───
+// El Go lo manda resuelto en el clip (puedeComentar); la maqueta lo calcula con esto (regla en utils/aaabTv.js).
+// autorizados: ids de los árbitros autorizados a comentar
+export const participaEnComentarios = (clip, autorizados = [], usuario = auth.getUser() || {}) =>
+  participaEnComentariosDe(clip, autorizados, usuario)
 
 export const nombreGrupo = (g) => (g.subgrupo ? `${g.nombre} ${g.subgrupo}` : g.nombre)
 
@@ -324,8 +343,12 @@ const conServidor = {
   cambiarSituacionClip: ({ id, etiqueta, color }) => enviar('cambiarSituacionClip', { id, etiqueta, color }),
 
   listarComentarios: async (idClip) => comoLista(await pedir('listarComentarios', { idClip })),
-  agregarComentario: (idClip, texto, segundo = null, idPadre = null) => enviar('agregarComentario', { idClip, texto, segundo, idPadre }),
+  // final: { decision } para el comentario final de la coordinación general (con VITE_AAAB_TV_COMENTARIOS_DECISION)
+  agregarComentario: (idClip, texto, segundo = null, idPadre = null, final = null) =>
+    enviar('agregarComentario', { idClip, texto, segundo, idPadre, ...(AAAB_TV_COMENTARIOS_DECISION && final ? { final: true, decision: final.decision } : {}) }),
   borrarComentario: (id) => enviar('borrarComentario', { id }),
+  listarAutorizadosComentar: async () => comoLista(await pedir('listarAutorizadosComentar')),
+  cambiarAutorizadoComentar: (idArbitro, autorizado) => enviar('cambiarAutorizadoComentar', { idArbitro, autorizado }),
 
   registrarVista: (idClip) => enviar('registrarVista', { idClip }),
   listarVistas: async (idClip) => comoLista(await pedir('listarVistas', { idClip })),
@@ -401,6 +424,7 @@ const CLAVE_CLIPS = 'aaabTv.clips'
 const CLAVE_COMENTARIOS = 'aaabTv.comentarios'
 const CLAVE_COLECCIONES = 'aaabTv.colecciones'
 const CLAVE_VISTAS = 'aaabTv.vistas'
+const CLAVE_AUTORIZADOS = 'aaabTv.autorizadosComentar'
 const publico = (estado) => [{ idGrupo: null, nombre: NOMBRE_CANAL_PUBLICO, estado }]
 const CLIPS_EJEMPLO = [
   {
@@ -524,6 +548,8 @@ const enNavegador = (clavePanel, claveListas) => {
     return {
       id: nuevoId(), anotaciones: [], ...datos,
       idAutor: autor.id ?? null, tipoAutor: tipoUsuario(autor), autor: nombreDe(autor), publicadoEl: ahoraIso(),
+      // Para saber qué coordinador de grupo comenta los videos externos
+      idGrupoAutor: autor.esAutoridad ? null : idGrupoDe(autor),
       destinos: conNombre
     }
   }
@@ -539,6 +565,8 @@ const enNavegador = (clavePanel, claveListas) => {
     (estaInvolucrado(c) && c.destinos.some(d => d.estado === 'autorizado'))
 
   const leerColecciones = () => leer(CLAVE_COLECCIONES, [])
+  // Árbitros autorizados a comentar: [idArbitro]
+  const leerAutorizados = () => leer(CLAVE_AUTORIZADOS, []).map(Number)
 
   // Vistas: { idClip: [{ idUsuario, tipoUsuario, nombre, vistoEl }] } (una por usuario y clip)
   const leerVistas = () => leer(CLAVE_VISTAS, {})
@@ -588,22 +616,35 @@ const enNavegador = (clavePanel, claveListas) => {
     guardarAnotaciones: async (idClip, anotaciones) => modificarClip(idClip, (clip) => { clip.anotaciones = anotaciones }),
     cambiarSituacionClip: async ({ id, etiqueta, color }) => modificarClip(id, (clip) => Object.assign(clip, { etiqueta, color })),
 
-    listarComentarios: async (idClip) => ({
-      ok: true,
-      payload: leer(CLAVE_COMENTARIOS, []).filter(c => c.idClip === idClip)
-    }),
-    agregarComentario: async (idClip, texto, segundo = null, idPadre = null) => {
+    // A quien no participa del clip solo le llega el comentario final
+    listarComentarios: async (idClip) => {
+      const delClip = leer(CLAVE_COMENTARIOS, []).filter(c => c.idClip === idClip)
+      const clip = leerClips().find(c => c.id === idClip)
+      return { ok: true, payload: participaEnComentarios(clip, leerAutorizados()) ? delClip : delClip.filter(c => c.esFinal) }
+    },
+    agregarComentario: async (idClip, texto, segundo = null, idPadre = null, final = null) => {
       const usuario = auth.getUser() || {}
-      if (!esRolPublicador(usuario)) {
-        return { ok: false, payload: null, message: 'Solo observadores, coordinadores y la coordinación general pueden comentar.' }
+      const clip = leerClips().find(c => c.id === idClip)
+      const delClip = leer(CLAVE_COMENTARIOS, []).filter(c => c.idClip === idClip)
+      if (!participaEnComentarios(clip, leerAutorizados(), usuario)) {
+        return { ok: false, payload: null, message: 'Comentan quien publicó el clip, la coordinación general y las personas autorizadas.' }
       }
+      if (delClip.some(c => c.esFinal)) return { ok: false, payload: null, message: 'La coordinación general ya cerró la conversación con la decisión final.' }
+      if (final && (!publicaAutorizado(usuario) || idPadre)) return { ok: false, payload: null, message: 'Solo la coordinación general pone el comentario final.' }
       const comentario = {
         id: nuevoId(), idClip, idPadre, idAutor: usuario.id ?? null, tipoAutor: tipoUsuario(usuario), autor: nombreDe(usuario),
-        esCoordinacion: !!usuario.esAutoridad, texto, segundo: idPadre ? null : segundo, creadoEl: ahoraIso()
+        esCoordinacion: !!usuario.esAutoridad, texto, segundo: idPadre ? null : segundo, creadoEl: ahoraIso(),
+        esFinal: !!final, decision: final?.decision ?? null
       }
-      return escribir(CLAVE_COMENTARIOS, [...leer(CLAVE_COMENTARIOS, []), comentario])
-        ? { ok: true, payload: comentario }
-        : sinEspacio
+      if (!escribir(CLAVE_COMENTARIOS, [...leer(CLAVE_COMENTARIOS, []), comentario])) return sinEspacio
+      if (final) await modificarClip(idClip, (c) => { c.decision = final.decision })
+      return { ok: true, payload: comentario }
+    },
+    listarAutorizadosComentar: async () => ({ ok: true, payload: leerAutorizados() }),
+    cambiarAutorizadoComentar: async (idArbitro, autorizado) => {
+      const resto = leerAutorizados().filter(id => id !== Number(idArbitro))
+      const lista = autorizado ? [...resto, Number(idArbitro)] : resto
+      return escribir(CLAVE_AUTORIZADOS, lista) ? { ok: true, payload: lista } : sinEspacio
     },
     // Borra el comentario y sus respuestas
     borrarComentario: async (id) => {

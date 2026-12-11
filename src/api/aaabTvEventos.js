@@ -46,6 +46,11 @@ export const AAAB_TV_BORRAR_ADMIN = !AAAB_TV_CON_SERVIDOR || import.meta.env.VIT
 // Cambiar la situación (etiqueta y color) de un clip ya publicado: el autor o la coordinación general
 // (acción cambiarSituacionClip del Go). Antes de publicar, el tag se cambia en el evento y no necesita esto
 export const AAAB_TV_CAMBIAR_SITUACION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_CAMBIAR_SITUACION === 'true'
+// Comentarios para llegar a una decisión: comentan quien publicó el clip (solo en los suyos), la coordinación
+// general (en todos), las personas autorizadas (pestaña "Autorizados") y, en un video externo, el coordinador
+// del grupo de quien lo subió. La coordinación general cierra con un comentario final que fija la decisión.
+// Apagado: como antes (comentan observadores, coordinadores y la coordinación general en cualquier clip)
+export const AAAB_TV_COMENTARIOS_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COMENTARIOS_DECISION === 'true'
 
 // Con servidor, AAAB TV no va a api.php sino al servicio Go de la VPS (repo Backend-Go), que usa el mismo
 // token del login. Un 401 de ese servicio no cierra la sesión: llega como permisoVencido

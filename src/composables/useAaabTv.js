@@ -671,9 +671,17 @@ export function useAaabTv() {
   const listarComentarios = (idClip) => repoClips.listarComentarios(idClip)
   // segundo: momento del clip al que se refiere el comentario (null = el clip en general)
   // idPadre: comentario al que responde (null = comentario nuevo)
-  const agregarComentario = (idClip, texto, segundo = null, idPadre = null) =>
-    repoClips.agregarComentario(idClip, texto.trim(), segundo, idPadre)
+  // final: { decision } — comentario final de la coordinación general: cierra la conversación y fija la decisión del clip
+  const agregarComentario = async (idClip, texto, segundo = null, idPadre = null, final = null) => {
+    const res = await repoClips.agregarComentario(idClip, texto.trim(), segundo, idPadre, final)
+    if (res?.ok && final) actualizarEnVistas({ id: idClip, decision: final.decision, comentariosCerrados: true, puedeComentar: false })
+    return res
+  }
   const borrarComentario = (id) => repoClips.borrarComentario(id)
+
+  // ─── Personas autorizadas a comentar (las elige la coordinación general) ───
+  const listarAutorizadosComentar = () => repoClips.listarAutorizadosComentar()
+  const cambiarAutorizadoComentar = (idArbitro, autorizado) => repoClips.cambiarAutorizadoComentar(idArbitro, autorizado)
 
   // ─── Vistas (quién vio cada clip) ─────────────────────────
   // Se registra una vez por clip en esta pestaña, cuando el reproductor avisa que se vio
@@ -723,6 +731,7 @@ export function useAaabTv() {
     puedePublicar, publicaAutorizado, clipsVisibles, cargandoClips, cargarClips, canales, cargarCanales, tramoDe,
     clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, guardarAnotaciones,
     listarComentarios, agregarComentario, borrarComentario, registrarVista, listarVistas,
+    listarAutorizadosComentar, cambiarAutorizadoComentar,
     listasReproduccion, cargarListasReproduccion, crearListaReproduccion, borrarListaReproduccion, cambiarClipEnLista,
     colecciones, cargarColecciones, coleccionesAdmin, cargarColeccionesAdmin, guardarColeccion, borrarColeccion
   }

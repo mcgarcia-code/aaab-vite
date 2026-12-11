@@ -225,8 +225,10 @@
           </div>
         </div>
 
-        <ComentariosClip :id-clip="clipAbierto.id" :moderar="modoAdmin"
-                         @ir-a="s => reproductor?.irA(s)" @cambiaron="l => comentariosClip = l" />
+        <ComentariosClip :id-clip="clipAbierto.id" :clip="clipAbierto" :moderar="modoAdmin"
+                         @ir-a="s => reproductor?.irA(s)" @cambiaron="l => comentariosClip = l"
+                         @decision-final="d => clipAbierto = { ...clipAbierto, decision: d, comentariosCerrados: true }"
+                         @reabierto="clipAbierto = { ...clipAbierto, comentariosCerrados: false }" />
       </template>
       <template #footer>
         <div class="d-flex justify-content-between w-100 gap-2">

@@ -27,6 +27,9 @@
             <EstadisticasAaabTv v-else :clips="clipsModeracion" />
           </template>
 
+          <!-- ======================= PERSONAS AUTORIZADAS A COMENTAR ======================= -->
+          <AutorizadosComentarAaabTv v-else-if="vista === 'autorizados'" />
+
           <!-- ======================= AUTORIZAR ======================= -->
           <template v-else>
           <div class="input-group shadow-sm buscador mb-3">
@@ -181,8 +184,9 @@
         <!-- Quién vio el clip -->
         <VistasClip :id-clip="editando.id" :cantidad="editando.cantidadVistas || 0" class="mt-3" />
 
-        <ComentariosClip :id-clip="editando.id" moderar
-                         @ir-a="s => reproductor?.irA(s)" @cambiaron="l => comentariosClip = l" />
+        <ComentariosClip :id-clip="editando.id" :clip="editando" moderar
+                         @ir-a="s => reproductor?.irA(s)" @cambiaron="l => comentariosClip = l"
+                         @decision-final="alDecidir" @reabierto="editando = { ...editando, comentariosCerrados: false }" />
       </template>
 
       <template #footer>
@@ -241,8 +245,9 @@ import {
   useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo
 } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES, AAAB_TV_BORRAR_ADMIN } from '@/api/aaabTvEventos'
-import { NOMBRE_CANAL_PUBLICO } from '@/api/aaabTvClips'
+import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES, AAAB_TV_BORRAR_ADMIN, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTvEventos'
+import { NOMBRE_CANAL_PUBLICO, publicaAutorizado } from '@/api/aaabTvClips'
+import AutorizadosComentarAaabTv from '@/components/panel-admin/desarrollo-arbitral/AutorizadosComentarAaabTv.vue'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -261,6 +266,7 @@ const DESCRIPCION_VISTA = {
   tv: 'AAAB TV: todos los canales, todos los clips y tus listas',
   colecciones: 'Colecciones oficiales de cada canal',
   estadisticas: 'Estadísticas de AAAB TV',
+  autorizados: 'Personas autorizadas a comentar los clips',
   estudio: 'Analizá partidos y subí videos a AAAB TV'
 }
 
@@ -275,7 +281,9 @@ onMounted(recargar)
 // El coordinador general también ve el portal entero, analiza y sube videos
 const route = useRoute()
 const router = useRouter()
-const VISTAS = ['autorizar', 'tv', 'colecciones', 'estadisticas', 'estudio']
+// "Autorizados" (quiénes comentan): solo con los comentarios para decidir y para la coordinación general
+const conAutorizados = AAAB_TV_COMENTARIOS_DECISION && publicaAutorizado()
+const VISTAS = ['autorizar', 'tv', 'colecciones', 'estadisticas', ...(conAutorizados ? ['autorizados'] : []), 'estudio']
 const vista = computed(() => (VISTAS.includes(route.query.vista) ? route.query.vista : 'autorizar'))
 const irA = (destino) => router.replace({ query: destino === 'autorizar' ? {} : { vista: destino } })
 const pestanas = computed(() => [
@@ -283,6 +291,7 @@ const pestanas = computed(() => [
   { clave: 'tv', etiqueta: 'AAAB TV', icono: 'bi-play-btn' },
   { clave: 'colecciones', etiqueta: 'Colecciones', icono: 'bi-bookmark-star' },
   { clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-bar-chart' },
+  ...(conAutorizados ? [{ clave: 'autorizados', etiqueta: 'Autorizados', icono: 'bi-person-check' }] : []),
   { clave: 'estudio', etiqueta: 'Estudio', icono: 'bi-camera-reels' }
 ])
 
@@ -375,6 +384,12 @@ const abrir = (clip) => {
   canalNuevo.value = ''
   intento.value = false
   if (editarCanales && !gruposPublicacion.value.length) cargarGruposPublicacion()
+}
+
+// Comentario final: la decisión ya quedó guardada en el clip; el formulario la toma sin marcar cambios
+const alDecidir = (decision) => {
+  editando.value = { ...editando.value, decision, comentariosCerrados: true }
+  form.decision = decision
 }
 
 // Canales del clip: se puede agregar uno (entra autorizado) o quitar uno, siempre que quede al menos uno
