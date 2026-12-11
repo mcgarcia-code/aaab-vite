@@ -65,7 +65,14 @@
         <span v-if="etapa" class="estado-pill" :class="etapa.clase"><i :class="['bi', etapa.icono]" aria-hidden="true"></i> {{ etapa.texto }}</span>
       </div>
 
-      <div class="row g-2 align-items-end">
+      <!-- Fuera del paso 1, el evento queda en una línea -->
+      <p v-if="paso !== 1" class="small mb-0 d-flex flex-wrap align-items-center gap-2">
+        <strong>{{ sesion.partido || 'Partido sin nombre' }}</strong>
+        <span class="text-muted">{{ fechaDMA(sesion.fecha) }}</span>
+        <span class="text-muted">· Árbitros: {{ sesion.arbitros.map(a => a.nombre).join(' y ') || 'sin elegir' }}</span>
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="paso = 1">Cambiar</button>
+      </p>
+      <div v-show="paso === 1" class="row g-2 align-items-end">
         <div class="col-12 col-md-8">
           <label for="tv-partido" class="form-label small fw-bold">Partido</label>
           <input id="tv-partido" v-model="sesion.partido" type="text" maxlength="80" class="form-control" placeholder="Ej: River vs. Ferro — Liga de Honor">
@@ -81,9 +88,6 @@
           <span v-if="sesion.arbitros.length" class="form-text">Cada clip los toma al valorarlo; si en una jugada fue otro, lo cambiás en ese clip.</span>
         </div>
       </div>
-      <p class="small text-muted mt-2 mb-0">
-        Cargá el video del tiempo, sincronizalo con el pitazo y revisá, ajustá y publicá los clips.
-      </p>
 
       <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
         <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold" :disabled="!sesion.tags.length || guardandoEvento" @click="guardarEventoActual">
@@ -98,9 +102,26 @@
       </div>
     </section>
 
+    <!-- ============ PASOS: preparar → revisar y valorar → descargar y publicar ============ -->
+    <nav class="pasos mb-3" aria-label="Pasos del evento">
+      <button v-for="(p, i) in PASOS" :key="p.numero" type="button" class="paso" :class="{ actual: paso === p.numero, hecho: p.numero === 1 && preparado }"
+              :aria-current="paso === p.numero ? 'step' : undefined" @click="paso = p.numero">
+        <span class="circulo" aria-hidden="true">
+          <i v-if="p.numero === 1 && preparado && paso !== 1" class="bi bi-check-lg"></i>
+          <template v-else>{{ p.numero }}</template>
+        </span>
+        <span class="text-start">
+          <span class="d-block fw-bold">{{ p.nombre }}</span>
+          <span v-if="p.numero === 1 && sesion.sincronizacion !== null && paso !== 1" class="d-none d-md-block small text-muted">Arranca en {{ formatearTiempo(sesion.sincronizacion) }}</span>
+          <span v-else-if="p.numero === 2 && sesion.tags.length" class="d-none d-md-block small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
+        </span>
+        <span v-if="i < PASOS.length - 1" class="linea-paso d-none d-md-block" aria-hidden="true"></span>
+      </button>
+    </nav>
+
     <div class="row g-3">
       <!-- ============ VIDEO / EN VIVO ============ -->
-      <div class="col-12 col-xl-8">
+      <div v-show="paso !== 3" class="col-12 col-xl-8">
 
         <!-- Video del partido: se carga después, para sincronizar y revisar los clips -->
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
@@ -136,8 +157,8 @@
               <span v-if="finPrevia !== null" class="aviso-previa">Viendo clip · termina en {{ formatearTiempo(finPrevia) }}</span>
             </div>
 
-            <!-- Línea de tiempo con los clips marcados -->
-            <div class="linea-tiempo mt-2" :class="{ arrastrando: !!arrastreLinea }" role="slider" tabindex="0" aria-label="Línea de tiempo del partido"
+            <!-- Barra del partido: en el paso 2 la reemplaza la línea de tiempo por situación -->
+            <div v-if="paso === 1 || !clipsDescargables.length" class="linea-tiempo mt-2" :class="{ arrastrando: !!arrastreLinea }" role="slider" tabindex="0" aria-label="Línea de tiempo del partido"
                  :aria-valuemin="0" :aria-valuemax="video.duracion" :aria-valuenow="Math.floor(tiempoActual)"
                  :aria-valuetext="formatearTiempo(tiempoActual)"
                  @pointerdown="empezarArrastreLinea" @pointermove="moverArrastreLinea" @pointerup="terminarArrastreLinea" @pointercancel="terminarArrastreLinea"
@@ -182,14 +203,14 @@
             </div>
 
             <!-- Línea de tiempo por situación: ver, mover y ajustar cada clip -->
-            <LineaTiempoPistas v-if="video.duracion && clipsDescargables.length" :duracion="video.duracion" :tiempo="tiempoActual"
+            <LineaTiempoPistas v-if="paso === 2 && video.duracion && clipsDescargables.length" :duracion="video.duracion" :tiempo="tiempoActual"
                                :tags="tagsOrdenados" :botones="botones" :activo="idClipActivo" :numeros="numerosClip"
                                @saltar="irAlSegundo" @ver="verClip" />
           </template>
         </section>
 
         <!-- Sincronizar los tags marcados en vivo con el video (el pitazo con el que se inició el en vivo) -->
-        <section v-if="tagsEnVivo.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
+        <section v-if="paso === 1 && tagsEnVivo.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
           <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
             <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-link-45deg text-danger fs-5" aria-hidden="true"></i> Sincronizar con el video</h6>
             <span v-if="sesion.sincronizacion !== null" class="estado-pill estado-verde">
@@ -218,13 +239,23 @@
         <CamarasPartido v-if="video.url" :principal="videoRef" :reproduciendo="reproduciendo"
                         :tiempo="tiempoActual" :velocidad="velocidad" />
 
+        <!-- Paso 1 listo: a revisar -->
+        <div v-if="paso === 1" class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+          <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!sesion.tags.length" @click="empezarARevisar">
+            Empezar a revisar {{ sesion.tags.length === 1 ? 'el clip' : `los ${sesion.tags.length} clips` }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+          <span v-if="!preparado" class="small text-muted">
+            {{ !video.url ? 'Cargá el video y sincronizalo para ver los clips.' : 'Sincronizá el video para ubicar los clips marcados en vivo.' }}
+          </span>
+        </div>
+
 
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
-      <aside class="col-12 col-xl-4 d-flex flex-column gap-3">
+      <aside class="col-12 d-flex flex-column gap-3" :class="{ 'col-xl-4': paso !== 3 }">
         <!-- Clip actual: se valora acá y se pasa al siguiente -->
-        <div v-if="clipPanel" ref="panelClip">
+        <div v-if="paso === 2 && clipPanel" ref="panelClip">
           <ClipActual ref="clipActual" :id-tag="clipPanel.id" :numero="numerosClip[clipPanel.id] || null"
                       :posicion="posicionPanel" :total="tagsOrdenados.length" :momento="momentoTexto(clipPanel)"
                       :hay-video="!!video.url" :arbitros-partido="sesion.arbitros" :guardando="guardandoClip" :recortando="recortando"
@@ -270,7 +301,7 @@
             </li>
           </ul>
 
-          <div v-if="sesion.tags.length" class="row g-2 mt-1">
+          <div v-if="paso === 3 && sesion.tags.length" class="row g-2 mt-1">
           <!-- Descargar: para todos (cada árbitro se lleva sus clips para analizarlos) -->
           <div class="col-12">
           <div class="d-flex flex-column gap-2 border-top pt-3">
@@ -310,7 +341,7 @@
           </div>
           </div>
           </div>
-          <p v-if="sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
+          <p v-if="paso === 3 && sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
             <i class="bi bi-info-circle" aria-hidden="true"></i> Valorá cada situación para que salga en tus estadísticas. Publicar en AAAB TV es solo para coordinadores y observadores.
           </p>
         </section>
@@ -658,6 +689,26 @@ const idClipActivo = computed(() => {
   return debajo.reduce((a, b) => (Math.abs(b.segundo - ahora) < Math.abs(a.segundo - ahora) ? b : a)).id
 })
 
+// ─── Pasos: 1 preparar (video, sincronización y árbitros), 2 revisar y valorar, 3 descargar y publicar ───
+const PASOS = [
+  { numero: 1, nombre: 'Preparar' },
+  { numero: 2, nombre: 'Revisar y valorar' },
+  { numero: 3, nombre: 'Descargar y publicar' }
+]
+// Preparado: hay video y todos los clips están ubicados en él
+const preparado = computed(() => !!video.url && !tagsSinSincronizar.value.length)
+// Al abrir un evento arranca en Preparar, salvo que ya esté todo listo
+const paso = ref(1)
+watch(() => sesion.idEvento, () => { paso.value = preparado.value ? 2 : 1 }, { immediate: true })
+// Evento ya sincronizado: cuando se abre su video (el recordado se abre solo) pasa directo a revisar
+watch(() => video.url, (url, antes) => {
+  if (url && !antes && paso.value === 1 && preparado.value && sesion.huellaGuardada && !hayCambiosSinGuardar.value) paso.value = 2
+})
+const empezarARevisar = () => {
+  paso.value = 2
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 // ─── Panel del clip actual ──────────────────────────────────
 // El clip que se revisa en el panel: el que se eligió (lista, línea de tiempo, anterior/siguiente) o, si no, el primero.
 // Cuando el cabezal entra en otro clip (al tocar la línea de tiempo o al reproducir), el panel lo sigue,
@@ -676,8 +727,9 @@ watch(idClipActivo, (id) => {
   idClipPanel.value = id
 })
 
-// Lleva el panel a un clip y, si está en el video, lo reproduce
+// Lleva el panel a un clip y, si está en el video, lo reproduce (desde los otros pasos, pasa a revisar)
 const irAClip = (t) => {
+  paso.value = 2
   idClipPanel.value = t.id
   if (video.url && t.segundo !== null) verClip(t)
 }
@@ -935,9 +987,9 @@ const alPresionarTecla = (e) => {
   if (e.key === 'ArrowRight' && videoRef.value) { e.preventDefault(); mover(e.shiftKey ? 1 : 5); return }
   // Panel del clip actual: 1 2 3 valoran, N siguiente, P anterior
   const decision = Object.keys(DECISIONES)[Number(e.key) - 1]
-  if (decision && clipPanel.value) { e.preventDefault(); clipActual.value?.elegirDecision(decision); return }
-  if (e.key.toLowerCase() === 'n' && clipPanel.value) { e.preventDefault(); irAClipVecino(1); return }
-  if (e.key.toLowerCase() === 'p' && clipPanel.value) { e.preventDefault(); irAClipVecino(-1); return }
+  if (decision && paso.value === 2 && clipPanel.value) { e.preventDefault(); clipActual.value?.elegirDecision(decision); return }
+  if (e.key.toLowerCase() === 'n' && paso.value === 2 && clipPanel.value) { e.preventDefault(); irAClipVecino(1); return }
+  if (e.key.toLowerCase() === 'p' && paso.value === 2 && clipPanel.value) { e.preventDefault(); irAClipVecino(-1); return }
   // Cuadro a cuadro: coma atrás, punto adelante
   if (e.key === ',' && videoRef.value) { e.preventDefault(); pasoCuadro(-1); return }
   if (e.key === '.' && videoRef.value) { e.preventDefault(); pasoCuadro(1) }
@@ -1030,6 +1082,47 @@ onBeforeUnmount(() => {
 @media (min-width: 1200px) {
   .clips { max-height: 40vh; overflow-y: auto; padding-right: 2px; }
 }
+
+/* Pasos */
+.pasos {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--o-tarjeta, #fff);
+  border: 1px solid var(--o-borde, #e2e8f0);
+  overflow-x: auto;
+}
+.paso {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--o-texto-medio, #475569);
+  font-size: 0.85rem;
+}
+.paso:hover { background: var(--o-superficie, #f8fafc); }
+.paso:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
+.paso.actual { color: var(--o-texto, #0f172a); }
+.circulo {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  background: var(--o-chip, #e2e8f0);
+}
+.paso.hecho .circulo { background: #dcfce7; color: #166534; }
+.paso.actual .circulo { background: #dc2626; color: #fff; }
+.linea-paso { flex: 1; height: 2px; min-width: 16px; background: var(--o-borde, #cbd5e1); }
 
 /* Índice: una fila por clip */
 .fila-clip {
