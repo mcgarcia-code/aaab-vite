@@ -65,6 +65,7 @@
                       {{ etiquetaEstado(obs.estado) }}
                     </span>
                     <i v-if="obs.comentario_estado" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
+                    <i v-if="respondioCoordinacion(obs)" class="bi bi-chat-dots-fill text-primary ms-1" title="La coordinación te respondió" aria-label="La coordinación te respondió"></i>
                   </td>
                   <td class="text-center pe-3">
                     <div class="d-flex justify-content-center gap-1">
@@ -101,6 +102,7 @@
                   </div>
                   <div class="d-flex align-items-center gap-1 flex-shrink-0">
                     <i v-if="obs.comentario_estado" class="bi bi-chat-left-text-fill text-danger" title="Tiene comentarios de la revisión"></i>
+                    <i v-if="respondioCoordinacion(obs)" class="bi bi-chat-dots-fill text-primary" title="La coordinación te respondió" aria-label="La coordinación te respondió"></i>
                     <span :class="badgeEstado(obs.estado)">
                       {{ etiquetaEstado(obs.estado) }}
                     </span>
@@ -165,6 +167,9 @@
           <div class="fw-bold mb-1"><i class="bi me-1" :class="avisoComentario(detalle.estado).icono"></i>{{ avisoComentario(detalle.estado).titulo }}</div>
           <div class="texto-pre-line">{{ detalle.comentario_estado }}</div>
         </div>
+
+        <!-- Conversación con la coordinación general (aprobadas y rechazadas) -->
+        <ConversacionObservacion :id-observacion="detalle.id" @cambio="c => actualizarConversacion(detalle.id, c)" />
 
         <!-- Tabs: Score sheet (puntajes) / Comment sheet (comentarios) -->
         <PestanasSeccion
@@ -282,6 +287,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import ConversacionObservacion from '@/components/comunes/ConversacionObservacion.vue'
 import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -306,6 +312,18 @@ useHead({
 
 const busqueda = ref('')
 const observaciones = ref([])
+
+// Conversación con la coordinación: aviso en el listado si la coordinación escribió último y sigue abierta
+const respondioCoordinacion = (o) => o.conversacion_ultimo_emisor === 'coordinacion' && !o.conversacion_cerrada_el
+const actualizarConversacion = (id, { cantidad, ultimoEmisor, cerrada }) => {
+  const fila = observaciones.value.find(o => o.id === id)
+  if (!fila) return
+  Object.assign(fila, {
+    conversacion_mensajes: cantidad,
+    conversacion_ultimo_emisor: ultimoEmisor,
+    conversacion_cerrada_el: cerrada ? (fila.conversacion_cerrada_el || new Date().toISOString()) : null
+  })
+}
 const cargando = ref(false)
 
 // Torneos: se resuelve id -> nombre (reemplaza la competencia que venía del Excel)

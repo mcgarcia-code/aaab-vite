@@ -14,6 +14,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
   { clave: 'clipsAaabTv', icono: 'bi-camera-reels', to: '/panel-admin/desarrollo-arbitral/aaab-tv', detalle: 'AAAB TV · Autorizar', singular: 'clip de AAAB TV para autorizar', plural: 'clips de AAAB TV para autorizar' },
   { clave: 'observaciones', icono: 'bi-clipboard-data', to: '/panel-admin/desarrollo-arbitral/observaciones', detalle: 'Observaciones realizadas', singular: 'observación para aprobar', plural: 'observaciones para aprobar' },
+  { clave: 'respuestasObservaciones', icono: 'bi-chat-dots', to: '/panel-admin/desarrollo-arbitral/observaciones?respuestas=1', detalle: 'Observaciones realizadas', singular: 'observador respondió y espera tu respuesta', plural: 'observadores respondieron y esperan tu respuesta' },
   { clave: 'informes', icono: 'bi-file-earmark-text', to: '/panel-admin/informes', detalle: 'Informes', singular: 'informe sin revisar', plural: 'informes sin revisar' },
   { clave: 'descargos', icono: 'bi-chat-text', to: '/panel-admin/tribunal/sanciones', detalle: 'Listado de sanciones', singular: 'sanción con descargos nuevos', plural: 'sanciones con descargos nuevos' },
   { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
@@ -49,7 +50,7 @@ const PENDIENTES_POR_CARGO = {
   'tesorero': ['pedidos'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
-  'coordinador general': ['observaciones', 'clipsAaabTv', 'reuniones'],
+  'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
   'curso': ['inscripcionesCurso', 'observacionesCurso', 'clasesSinAsistencia'],
   'informes': ['informes']
 }

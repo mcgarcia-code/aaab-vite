@@ -50,6 +50,7 @@
                 <option value="aprobada">APROBADA</option>
                 <option value="rechazada">RECHAZADA</option>
                 <option value="anulada">ANULADA</option>
+                <option v-if="esCoordinacion" value="respuesta">RESPONDIÓ EL OBSERVADOR</option>
               </select>
             </div>
             <div class="col-6 col-md-1">
@@ -121,6 +122,7 @@
                     <td class="text-center">
                       <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
                       <i v-if="o.comentario_estado" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
+                      <i v-if="esCoordinacion && respondioObservador(o)" class="bi bi-chat-dots-fill text-primary ms-1" title="El observador respondió y espera tu respuesta" aria-label="El observador respondió"></i>
                     </td>
                     <td class="text-center pe-3 text-muted">{{ formatearFechaHora(o.creado_en) }}</td>
                   </tr>
@@ -148,6 +150,7 @@
                     {{ formatearFecha(o.fecha_partido) }}
                     <div class="mt-1 d-flex align-items-center justify-content-end gap-1">
                       <i v-if="o.comentario_estado" class="bi bi-chat-left-text-fill text-danger" title="Tiene comentarios de la revisión"></i>
+                      <i v-if="esCoordinacion && respondioObservador(o)" class="bi bi-chat-dots-fill text-primary" title="El observador respondió y espera tu respuesta" aria-label="El observador respondió"></i>
                       <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
                     </div>
                   </div>
@@ -545,6 +548,9 @@
           <div class="texto-pre-line">{{ detalle.comentario_estado }}</div>
         </div>
 
+        <!-- Conversación con el observador (solo coordinación general y admin) -->
+        <ConversacionObservacion v-if="esCoordinacion" :id-observacion="detalle.id" como-coordinacion @cambio="c => actualizarConversacion(detalle.id, c)" />
+
         <!-- Tabs: Score sheet (puntajes) / Comment sheet (comentarios) -->
         <PestanasSeccion
           v-model="tabDetalle"
@@ -661,6 +667,9 @@ import ClipsNuevosObservacion from '@/components/observaciones/ClipsNuevosObserv
 import ClipsObservacion from '@/components/observaciones/ClipsObservacion.vue'
 import { OBSERVACIONES_CON_CLIPS } from '@/api/observacionesClips'
 import EstadisticasObservacion from '@/components/observaciones/EstadisticasObservacion.vue'
+import ConversacionObservacion from '@/components/comunes/ConversacionObservacion.vue'
+import { usePermisos } from '@/composables/usePermisos'
+import { useRoute } from 'vue-router'
 import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
 
 useHead({
@@ -669,6 +678,22 @@ useHead({
 })
 
 const toast = inject('toast')
+const route = useRoute()
+
+// Conversación con el observador: la ven y la responden la coordinación general y el admin
+const { rol } = usePermisos()
+const esCoordinacion = computed(() => ['admin', 'coordinador general'].includes(String(rol.value || '').trim().toLowerCase()))
+// El observador escribió último y la conversación sigue abierta: espera respuesta
+const respondioObservador = (o) => o.conversacion_ultimo_emisor === 'observador' && !o.conversacion_cerrada_el
+const actualizarConversacion = (id, { cantidad, ultimoEmisor, cerrada }) => {
+  const fila = observaciones.value.find(o => o.id === id)
+  if (!fila) return
+  Object.assign(fila, {
+    conversacion_mensajes: cantidad,
+    conversacion_ultimo_emisor: ultimoEmisor,
+    conversacion_cerrada_el: cerrada ? (fila.conversacion_cerrada_el || new Date().toISOString()) : null
+  })
+}
 
 /* ====================================================
    ESTADO GLOBAL DE LA TABLA
@@ -741,7 +766,9 @@ const observacionesFiltradas = computed(() => {
   return observaciones.value.filter(o => {
     const matchMes = !filtros.mes || (o.fecha_partido || '').substring(5, 7) === filtros.mes
     const matchAnio = !filtros.anio || (o.fecha_partido || '').substring(0, 4) === filtros.anio
-    const matchEstado = !filtros.estado || (o.estado || 'pendiente').toLowerCase() === filtros.estado
+    const matchEstado = !filtros.estado || (filtros.estado === 'respuesta'
+      ? respondioObservador(o)
+      : (o.estado || 'pendiente').toLowerCase() === filtros.estado)
     const matchObs = normalizarTexto(o.nombre_observador).includes(normalizarTexto(filtros.nombre_observador))
     const matchArb = normalizarTexto(nombresArbitros(o)).includes(normalizarTexto(filtros.arbitros))
     const matchComp = normalizarTexto(nombreTorneo(o)).includes(normalizarTexto(filtros.competencia))
@@ -1211,6 +1238,8 @@ const exportarExcel = async () => {
 onMounted(() => {
   obtenerObservaciones()
   obtenerTorneos()
+  // Desde el pendiente del Inicio: las que esperan respuesta, de cualquier año
+  if (route.query.respuestas) Object.assign(filtros, { estado: 'respuesta', anio: '' })
 })
 </script>
 
