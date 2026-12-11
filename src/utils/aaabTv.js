@@ -213,22 +213,25 @@ export const ESTADOS_DESTINO = {
 
 // ─── Comentarios para llegar a una decisión (VITE_AAAB_TV_COMENTARIOS_DECISION) ───
 // Participan de los comentarios de un clip: quien lo publicó, la coordinación general (coordinador general o
-// admin), los árbitros autorizados y, en un video externo, el coordinador (rol 4) del grupo de quien lo subió.
-// usuario: el de la sesión ({ id, esAutoridad, rol, id_grupo }); autorizados: [idArbitro]
+// admin), los árbitros autorizados y el coordinador (rol 4) de cada grupo donde se publicó el clip (sus canales de
+// grupo; el canal público no tiene coordinador). Vale igual para clips de análisis y videos externos.
+// usuario: el de la sesión ({ id, esAutoridad, rol }); autorizados: [idArbitro];
+// gruposCoordinados: [idGrupo] que coordina el usuario (con servidor lo resuelve el Go)
 const ROLES_COORDINACION_GENERAL = ['coordinador general', 'admin']
 const ROL_COORDINADOR = 4
 export const idGrupoDe = (usuario) =>
   (usuario?.id_grupo === null || usuario?.id_grupo === undefined || usuario?.id_grupo === '' ? null : Number(usuario.id_grupo))
-export const participaEnComentariosDe = (clip, autorizados = [], usuario = {}) => {
+export const participaEnComentariosDe = (clip, autorizados = [], usuario = {}, gruposCoordinados = []) => {
   if (!clip || !usuario) return false
   if (usuario.esAutoridad && ROLES_COORDINACION_GENERAL.includes(String(usuario.rol || '').toLowerCase())) return true
   const tipo = usuario.esAutoridad ? 'admin' : 'arbitro'
   if (clip.idAutor !== null && clip.idAutor !== undefined && String(clip.idAutor) === String(usuario.id) && (clip.tipoAutor || 'arbitro') === tipo) return true
   if (usuario.esAutoridad) return false
   if (autorizados.map(Number).includes(Number(usuario.id))) return true
-  // Video externo: el coordinador del grupo de quien lo subió
-  return clip.origen === 'externo' && Number(usuario.rol) === ROL_COORDINADOR &&
-    clip.idGrupoAutor !== null && clip.idGrupoAutor !== undefined && Number(clip.idGrupoAutor) === idGrupoDe(usuario)
+  // El coordinador de alguno de los grupos donde se publicó (cualquier estado del canal: se discute mientras está pendiente)
+  const grupos = gruposCoordinados.map(Number)
+  return Number(usuario.rol) === ROL_COORDINADOR &&
+    (clip.destinos || []).some(d => d.idGrupo !== null && d.idGrupo !== undefined && grupos.includes(Number(d.idGrupo)))
 }
 
 // Clave del canal para selectores y comparaciones: 'publico' o 'g-<idGrupo>'

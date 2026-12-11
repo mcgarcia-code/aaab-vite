@@ -48,8 +48,8 @@ import { participaEnComentariosDe, idGrupoDe } from '@/utils/aaabTv'
 //   GET  listarComentarios   { idClip }                           → [comentario]
 //   POST agregarComentario   { idClip, texto, segundo, idPadre }  → comentario (solo rol 2 y 4, coordinador general y admin)
 //   Con VITE_AAAB_TV_COMENTARIOS_DECISION:
-//     participantes de un clip: quien lo publicó, la coordinación general, los árbitros autorizados y, si el
-//     clip es un video externo, el coordinador del grupo de quien lo subió. Solo ellos comentan y responden
+//     participantes de un clip (de análisis o video externo): quien lo publicó, la coordinación general, los
+//     árbitros autorizados y el coordinador de cada grupo donde se publicó. Solo ellos comentan y responden
 //     listarComentarios: a los participantes, todos; al resto, solo el comentario final (si hay)
 //     agregarComentario  { idClip, texto, segundo, idPadre, final?: true, decision? } → comentario
 //       final: solo la coordinación general, sin idPadre y con decision ('correcta'|'incorrecta'|'a_revisar'):
@@ -148,8 +148,9 @@ export const estaInvolucrado = (clip) => {
 // ─── Quién participa en los comentarios de un clip (VITE_AAAB_TV_COMENTARIOS_DECISION) ───
 // El Go lo manda resuelto en el clip (puedeComentar); la maqueta lo calcula con esto (regla en utils/aaabTv.js).
 // autorizados: ids de los árbitros autorizados a comentar
+// En la maqueta no se sabe qué grupos coordina: se toma su propio grupo
 export const participaEnComentarios = (clip, autorizados = [], usuario = auth.getUser() || {}) =>
-  participaEnComentariosDe(clip, autorizados, usuario)
+  participaEnComentariosDe(clip, autorizados, usuario, [idGrupoDe(usuario)].filter(g => g !== null))
 
 export const nombreGrupo = (g) => (g.subgrupo ? `${g.nombre} ${g.subgrupo}` : g.nombre)
 
@@ -548,8 +549,6 @@ const enNavegador = (clavePanel, claveListas) => {
     return {
       id: nuevoId(), anotaciones: [], ...datos,
       idAutor: autor.id ?? null, tipoAutor: tipoUsuario(autor), autor: nombreDe(autor), publicadoEl: ahoraIso(),
-      // Para saber qué coordinador de grupo comenta los videos externos
-      idGrupoAutor: autor.esAutoridad ? null : idGrupoDe(autor),
       destinos: conNombre
     }
   }
