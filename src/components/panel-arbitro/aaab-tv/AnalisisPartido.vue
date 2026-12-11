@@ -78,10 +78,8 @@
           <span class="small fw-bold text-muted text-uppercase">Árbitros</span>
           <span v-for="a in sesion.arbitros" :key="a.id" class="badge rounded-pill text-bg-dark fw-semibold">{{ a.nombre }}</span>
           <span v-if="!sesion.arbitros.length" class="small text-muted">sin elegir</span>
-          <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" :aria-expanded="editandoArbitros" aria-controls="tv-arbitros-editar"
-                  @click="editandoArbitros = !editandoArbitros">
-            {{ editandoArbitros ? 'Listo' : (sesion.arbitros.length ? 'Cambiar' : 'Elegir') }}
-          </button>
+          <ElegirArbitrosFlotante id="tv-arbitros-partido" v-model="arbitrosPartido" class="ms-1" :texto="sesion.arbitros.length ? 'Cambiar' : 'Elegir'"
+                                  titulo="Árbitros del partido" ayuda="Cada clip los toma al valorarlo; si en una jugada fue otro, lo cambiás en ese clip." />
         </div>
         <div class="ms-lg-auto d-flex align-items-center gap-2">
           <span v-if="hayCambiosSinGuardar" class="small fw-semibold text-warning-emphasis"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Sin guardar</span>
@@ -91,10 +89,6 @@
             Guardar
           </button>
         </div>
-      </div>
-
-      <div v-if="editandoArbitros" id="tv-arbitros-editar" class="px-3 pb-2 editar-arbitros">
-        <SelectorArbitros id="tv-arbitros-partido" v-model="arbitrosPartido" />
       </div>
 
       <!-- Pasos: preparar → revisar y valorar → descargar y publicar -->
@@ -142,11 +136,17 @@
           </div>
 
           <template v-else>
-            <div class="marco-video">
-              <video ref="videoRef" :src="video.url" controls playsinline preload="metadata" @wheel="alGirarRuedaVideo"
-                     @loadedmetadata="alCargarMetadatos" @timeupdate="alAvanzarVideo" @play="reproduciendo = true" @pause="reproduciendo = false"
-                     @error="formatoNoCompatible = true"></video>
+            <!-- Zoom: Ctrl + rueda o pellizcar; con zoom se arrastra para moverse y doble clic vuelve a 1x -->
+            <div ref="marcoVideo" class="marco-video" :class="{ 'con-zoom': conZoom }" @wheel="alGirarRuedaVideo"
+                 @pointerdown="alApretarZoom" @pointermove="alMoverZoom" @pointerup="alSoltarZoom" @pointercancel="alSoltarZoom" @dblclick="restablecerZoom">
+              <div class="capa-zoom" :style="estiloCapa">
+                <!-- Con zoom se sacan los controles del navegador (se agrandarían con la imagen): quedan los de abajo -->
+                <video ref="videoRef" :src="video.url" :controls="!conZoom" playsinline preload="metadata"
+                       @loadedmetadata="alCargarMetadatos" @timeupdate="alAvanzarVideo" @play="reproduciendo = true" @pause="reproduciendo = false"
+                       @error="formatoNoCompatible = true"></video>
+              </div>
               <span v-if="finPrevia !== null" class="aviso-previa">Viendo clip · termina en {{ formatearTiempo(finPrevia) }}</span>
+              <span v-if="conZoom" class="aviso-zoom">Zoom {{ textoZoom }} · arrastrá para moverte · doble clic vuelve</span>
             </div>
 
             <!-- Barra del partido: en el paso 2 la reemplaza la línea de tiempo por situación -->
@@ -174,7 +174,16 @@
                 <button type="button" class="btn btn-sm btn-light border" title="Adelante 5 s (→)" @click="mover(5)">+5s</button>
                 <span class="tiempo">{{ formatearTiempo(tiempoActual) }} / {{ formatearTiempo(video.duracion) }}</span>
               </div>
-              <div class="d-flex align-items-center gap-1">
+              <div class="d-flex flex-wrap align-items-center gap-1">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del video">
+                  <button type="button" class="btn btn-light border" :disabled="!conZoom" aria-label="Alejar" title="Alejar (Ctrl + rueda)" @click="alejar">
+                    <i class="bi bi-zoom-out" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="btn btn-light border valor-zoom" :disabled="!conZoom" title="Volver al tamaño normal" @click="restablecerZoom">{{ textoZoom }}</button>
+                  <button type="button" class="btn btn-light border" :disabled="escalaZoom >= ZOOM_MAXIMO" aria-label="Acercar" title="Acercar (Ctrl + rueda)" @click="acercar">
+                    <i class="bi bi-zoom-in" aria-hidden="true"></i>
+                  </button>
+                </div>
                 <div class="btn-group btn-group-sm" role="group" aria-label="Velocidad">
                   <button v-for="v in VELOCIDADES" :key="v" type="button" class="btn" :class="velocidad === v ? 'btn-dark' : 'btn-light border'" @click="cambiarVelocidad(v)">{{ v }}x</button>
                 </div>
@@ -369,13 +378,14 @@ import { estadisticasDeTags, DECISIONES } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
+import { useZoomVideo, ZOOM_MAXIMO } from '@/composables/useZoomVideo'
 import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEventos'
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
 import ClipActual from '@/components/panel-arbitro/aaab-tv/ClipActual.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
-import SelectorArbitros from '@/components/SelectorArbitros.vue'
+import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
 
 // Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
 // El marcado en vivo está en EnVivoPantallaCompleta.vue
@@ -455,6 +465,15 @@ const clipsDescargables = computed(() => tagsOrdenados.value.filter(t => t.segun
 
 // ─── Video ──────────────────────────────────────────────────
 const videoRef = ref(null)
+// Zoom del video para ver una jugada de cerca
+const marcoVideo = ref(null)
+const {
+  escala: escalaZoom, conZoom, estiloCapa, acercar, alejar, restablecer: restablecerZoom, alGirarRueda,
+  alApretar: alApretarZoom, alMover: alMoverZoom, alSoltar: alSoltarZoom
+} = useZoomVideo(marcoVideo)
+const textoZoom = computed(() => `${Math.round(escalaZoom.value * 10) / 10}x`)
+// Otro video: vuelve a 1x
+watch(() => video.url, () => restablecerZoom())
 const inputVideo = ref(null)
 const tiempoActual = ref(0)
 const reproduciendo = ref(false)
@@ -626,8 +645,9 @@ const moverConRueda = (e) => {
   else pasoCuadro(sentido)
 }
 // Sobre el video la rueda mueve el tiempo (la página se sigue desplazando con la rueda fuera del video)
+// Ctrl + rueda (o pellizco del touchpad) hace zoom; la rueda sola, cuadro a cuadro
 const alGirarRuedaVideo = (e) => {
-  if (e.ctrlKey) return
+  if (alGirarRueda(e)) return
   e.preventDefault()
   moverConRueda(e)
 }
@@ -691,9 +711,6 @@ const PASOS = [
 const preparado = computed(() => !!video.url && !tagsSinSincronizar.value.length)
 // Al abrir un evento arranca en Preparar, salvo que ya esté todo listo
 const paso = ref(1)
-// Buscador de los árbitros del partido abierto en el encabezado (evento nuevo sin árbitros: abierto)
-const editandoArbitros = ref(false)
-watch(() => sesion.idEvento, () => { editandoArbitros.value = !sesion.arbitros.length }, { immediate: true })
 watch(() => sesion.idEvento, () => { paso.value = preparado.value ? 2 : 1 }, { immediate: true })
 // Evento ya sincronizado: cuando se abre su video (el recordado se abre solo) pasa directo a revisar
 watch(() => video.url, (url, antes) => {
@@ -1021,6 +1038,26 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .marco-video video { display: block; width: 100%; max-height: 62vh; background: #000; }
+/* Zoom: la capa se agranda adentro del marco; sin zoom el dedo sigue desplazando la página */
+.marco-video { touch-action: pan-y; }
+.marco-video.con-zoom { touch-action: none; cursor: grab; user-select: none; }
+.marco-video.con-zoom:active { cursor: grabbing; }
+.capa-zoom { will-change: transform; }
+.aviso-zoom {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 50rem;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.valor-zoom { min-width: 3.2rem; font-variant-numeric: tabular-nums; }
 
 .aviso-previa {
   position: absolute;
@@ -1088,7 +1125,6 @@ onBeforeUnmount(() => {
 .input-plano:focus { border-color: var(--o-borde, #cbd5e1); background: var(--o-tarjeta, #fff); }
 .titulo-evento { font-size: 1rem; }
 .input-fecha { width: auto; font-size: 0.8rem; color: inherit; }
-.editar-arbitros { max-width: 32rem; margin-left: auto; }
 .pasos { display: flex; gap: 4px; padding: 6px 10px; overflow-x: auto; }
 .paso {
   display: flex;

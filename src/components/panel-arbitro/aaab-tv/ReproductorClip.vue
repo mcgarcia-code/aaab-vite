@@ -8,15 +8,19 @@
       </button>
     </div>
 
-    <div class="marco">
-      <template v-if="fuente.url || fuente.urlHls">
+    <!-- Zoom: Ctrl + rueda o pellizcar; con zoom se arrastra para moverse (salvo dibujando) y doble clic vuelve a 1x.
+         Los dibujos van en la misma capa que el video: acompañan el zoom -->
+    <div ref="marcoZoom" class="marco" :class="{ 'con-zoom': conZoom, dibujando }" @wheel="alGirarRueda"
+         @pointerdown="alApretarZoom($event, !dibujando)" @pointermove="alMoverZoom" @pointerup="alSoltarZoom" @pointercancel="alSoltarZoom"
+         @dblclick="!dibujando && restablecerZoom()">
+      <div v-if="fuente.url || fuente.urlHls" class="capa-zoom" :style="estiloCapa">
         <video ref="videoRef" playsinline preload="metadata"
                @loadedmetadata="alCargar" @timeupdate="alAvanzar" @play="alReproducir" @pause="reproduciendo = false"
-               @click="alternar"></video>
+               @click="alTocarVideo"></video>
         <!-- Dibujo guardado que se muestra al llegar a su segundo, o el que se está haciendo -->
         <LienzoDibujo v-if="dibujando" v-model="formasEnEdicion" editable :herramienta="herramienta" :color="colorDibujo" />
         <LienzoDibujo v-else-if="anotacionVisible" :model-value="anotacionVisible.formas" />
-      </template>
+      </div>
       <div v-else class="sin-video">
         <template v-if="procesando">
           <span class="spinner-border text-light" aria-hidden="true"></span>
@@ -31,6 +35,7 @@
           <span>El video de este clip no está disponible en este dispositivo.</span>
         </template>
       </div>
+      <span v-if="conZoom" class="aviso-zoom">Zoom {{ textoZoom }}{{ dibujando ? '' : ' · arrastrá para moverte · doble clic vuelve' }}</span>
     </div>
 
     <div class="barra mt-2" role="slider" tabindex="0" aria-label="Posición dentro del clip"
@@ -65,6 +70,15 @@
         <span class="tiempo">{{ formatearTiempo(posicion) }} / {{ formatearTiempo(duracion) }}</span>
       </div>
       <div class="d-flex flex-wrap align-items-center gap-1">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del video">
+          <button type="button" class="btn btn-light border" :disabled="!hayVideo || !conZoom" aria-label="Alejar" title="Alejar (Ctrl + rueda)" @click="alejar">
+            <i class="bi bi-zoom-out" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-light border valor-zoom" :disabled="!hayVideo || !conZoom" title="Volver al tamaño normal" @click="restablecerZoom">{{ textoZoom }}</button>
+          <button type="button" class="btn btn-light border" :disabled="!hayVideo || escalaZoom >= ZOOM_MAXIMO" aria-label="Acercar" title="Acercar (Ctrl + rueda)" @click="acercar">
+            <i class="bi bi-zoom-in" aria-hidden="true"></i>
+          </button>
+        </div>
         <div class="btn-group btn-group-sm" role="group" aria-label="Velocidad">
           <button v-for="v in VELOCIDADES" :key="v" type="button" class="btn" :class="velocidad === v ? 'btn-danger' : 'btn-outline-danger'"
                   :disabled="!hayVideo" @click="cambiarVelocidad(v)">{{ v }}x</button>
@@ -118,6 +132,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { formatearTiempo } from '@/composables/useAaabTv'
 import LienzoDibujo from '@/components/panel-arbitro/aaab-tv/LienzoDibujo.vue'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
+import { useZoomVideo, ZOOM_MAXIMO } from '@/composables/useZoomVideo'
 
 // Reproduce el tramo [inicio, fin] de un video (o el clip ya cortado por el servidor, con inicio 0).
 // - urlHls: video adaptativo (la calidad baja sola si la conexión es mala); si no hay, se usa url (MP4)
@@ -172,6 +187,15 @@ const actual = ref(props.inicio)
 
 // ─── Ángulos ──────────────────────────────────────────────
 const anguloActivo = ref(0)
+
+// Zoom del video para ver una jugada de cerca (se vuelve a 1x al cambiar de clip o de cámara)
+const marcoZoom = ref(null)
+const {
+  escala: escalaZoom, conZoom, estiloCapa, acercar, alejar, restablecer: restablecerZoom, alGirarRueda,
+  alApretar: alApretarZoom, alMover: alMoverZoom, alSoltar: alSoltarZoom, fueArrastre
+} = useZoomVideo(marcoZoom)
+const textoZoom = computed(() => `${Math.round(escalaZoom.value * 10) / 10}x`)
+watch(anguloActivo, () => restablecerZoom())
 const angulosTodos = computed(() => [
   { nombre: 'Principal', url: props.url, urlHls: props.urlHls, inicio: props.inicio, fin: props.fin },
   ...props.angulos
@@ -318,6 +342,11 @@ const alReproducir = () => {
   vigilarDibujos()
 }
 
+// Tocar el video pausa o reproduce, salvo que haya sido el final de un arrastre o de un pellizco del zoom
+const alTocarVideo = () => {
+  if (!fueArrastre()) alternar()
+}
+
 const alternar = () => {
   const v = videoRef.value
   if (!v || dibujando.value) return
@@ -394,6 +423,7 @@ const borrarDibujo = (anotacion) => {
 // Al cambiar de clip, vuelve a la cámara principal y al principio
 watch(() => [props.url, props.urlHls, props.inicio], () => {
   anguloActivo.value = 0
+  restablecerZoom()
   vistoAvisado = false
   actual.value = props.inicio
   posicionPendiente = 0
@@ -433,6 +463,26 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 .marco video { width: 100%; height: 100%; object-fit: contain; display: block; cursor: pointer; }
+/* Zoom: la capa (video + dibujos) se agranda adentro del marco; sin zoom el dedo sigue desplazando la página */
+.marco { touch-action: pan-y; }
+.marco.con-zoom { touch-action: none; user-select: none; }
+.marco.con-zoom:not(.dibujando) video { cursor: grab; }
+.capa-zoom { position: relative; width: 100%; height: 100%; will-change: transform; }
+.aviso-zoom {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 50rem;
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.valor-zoom { min-width: 3.2rem; font-variant-numeric: tabular-nums; }
 .sin-video {
   position: absolute;
   inset: 0;

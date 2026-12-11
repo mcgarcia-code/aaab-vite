@@ -64,9 +64,9 @@
 
     <div class="d-flex align-items-baseline justify-content-between gap-2 mt-3 mb-1">
       <span class="small fw-bold">Tomó la decisión</span>
-      <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" :aria-expanded="eligiendoArbitros" @click="eligiendoArbitros = !eligiendoArbitros">
-        {{ eligiendoArbitros ? 'Listo' : (usaArbitrosPartido ? 'Fue otro árbitro' : 'Cambiar árbitros') }}
-      </button>
+      <ElegirArbitrosFlotante v-model:abierto="eligiendoArbitros" :id="`clip-actual-arbitros-${tag.id}`" :model-value="arbitrosClip"
+                              :texto="usaArbitrosPartido ? 'Fue otro árbitro' : 'Cambiar árbitros'" titulo="Árbitros de esta jugada"
+                              ayuda="Cambia los árbitros de este clip; los del partido siguen iguales." @update:model-value="cambiarArbitros" />
     </div>
     <div v-if="arbitrosClip.length" class="row g-1" role="group" aria-label="Tomó la decisión">
       <div v-for="a in arbitrosClip" :key="a.id" class="col-6">
@@ -77,10 +77,6 @@
       </div>
     </div>
     <p v-else class="small text-muted mb-0">Elegí los árbitros de esta jugada, o los del partido arriba.</p>
-    <div v-if="eligiendoArbitros" class="mt-2">
-      <SelectorArbitros :id="`clip-actual-arbitros-${tag.id}`" :model-value="arbitrosClip" @update:model-value="cambiarArbitros" />
-      <span class="form-text">Cambia los árbitros de este clip; los del partido siguen iguales.</span>
-    </div>
 
     <!-- Sanción, correspondía, zona y título: de a dos -->
     <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" columna="col-6" abierta sin-titulo class="mt-3">
@@ -104,7 +100,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import SelectorArbitros from '@/components/SelectorArbitros.vue'
+import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import {
   useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita
