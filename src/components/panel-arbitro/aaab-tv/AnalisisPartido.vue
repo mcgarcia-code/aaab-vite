@@ -63,17 +63,24 @@
           <i class="bi bi-chevron-left" aria-hidden="true"></i> Mis eventos
         </button>
         <div class="vr d-none d-md-block"></div>
-        <div class="min-w-0 me-auto me-lg-0">
-          <div class="fw-bold text-truncate titulo-evento">{{ sesion.partido || 'Partido sin nombre' }}</div>
-          <div class="small text-muted">
-            {{ fechaDMA(sesion.fecha) }} · {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados
+        <!-- Partido y fecha: se editan acá mismo -->
+        <div class="min-w-0 me-auto me-lg-0 datos-evento">
+          <input id="tv-partido" v-model="sesion.partido" type="text" maxlength="80" class="form-control form-control-sm fw-bold input-plano titulo-evento"
+                 placeholder="Nombre del partido" aria-label="Partido">
+          <div class="d-flex align-items-center gap-1 small text-muted">
+            <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control form-control-sm input-plano input-fecha" aria-label="Fecha">
+            <span class="text-nowrap">· {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados</span>
           </div>
         </div>
-        <div class="d-none d-lg-flex align-items-center gap-1 flex-wrap">
+        <!-- Árbitros del partido: se eligen una vez y cada clip arranca con ellos al valorarlo -->
+        <div class="d-flex align-items-center gap-1 flex-wrap">
           <span class="small fw-bold text-muted text-uppercase">Árbitros</span>
           <span v-for="a in sesion.arbitros" :key="a.id" class="badge rounded-pill text-bg-dark fw-semibold">{{ a.nombre }}</span>
           <span v-if="!sesion.arbitros.length" class="small text-muted">sin elegir</span>
-          <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" @click="paso = 1">Cambiar</button>
+          <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" :aria-expanded="editandoArbitros" aria-controls="tv-arbitros-editar"
+                  @click="editandoArbitros = !editandoArbitros">
+            {{ editandoArbitros ? 'Listo' : (sesion.arbitros.length ? 'Cambiar' : 'Elegir') }}
+          </button>
         </div>
         <div class="ms-lg-auto d-flex align-items-center gap-2">
           <span v-if="hayCambiosSinGuardar" class="small fw-semibold text-warning-emphasis"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Sin guardar</span>
@@ -83,6 +90,10 @@
             Guardar
           </button>
         </div>
+      </div>
+
+      <div v-if="editandoArbitros" id="tv-arbitros-editar" class="px-3 pb-2 editar-arbitros">
+        <SelectorArbitros id="tv-arbitros-partido" v-model="arbitrosPartido" />
       </div>
 
       <!-- Pasos: preparar → revisar y valorar → descargar y publicar -->
@@ -97,25 +108,6 @@
           <span v-if="p.numero === 1 && sesion.sincronizacion !== null && paso !== 1" class="d-none d-md-inline fw-normal text-muted">· arranca en {{ formatearTiempo(sesion.sincronizacion) }}</span>
         </button>
       </nav>
-    </section>
-
-    <!-- Paso 1: datos del partido y árbitros -->
-    <section v-if="paso === 1" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" aria-label="Datos del partido">
-      <div class="row g-2 align-items-start">
-        <div class="col-12 col-md-5">
-          <label for="tv-partido" class="form-label small fw-bold mb-1">Partido</label>
-          <input id="tv-partido" v-model="sesion.partido" type="text" maxlength="80" class="form-control" placeholder="Ej: River vs. Ferro — Liga de Honor">
-        </div>
-        <div class="col-12 col-md-3">
-          <label for="tv-fecha" class="form-label small fw-bold mb-1">Fecha</label>
-          <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control">
-        </div>
-        <!-- Árbitros del partido: se eligen una vez y cada clip arranca con ellos al valorarlo -->
-        <div class="col-12 col-md-4">
-          <label for="tv-arbitros-partido" class="form-label small fw-bold mb-1">Árbitros del partido</label>
-          <SelectorArbitros id="tv-arbitros-partido" v-model="arbitrosPartido" />
-        </div>
-      </div>
     </section>
 
     <div class="row g-3">
@@ -698,6 +690,9 @@ const PASOS = [
 const preparado = computed(() => !!video.url && !tagsSinSincronizar.value.length)
 // Al abrir un evento arranca en Preparar, salvo que ya esté todo listo
 const paso = ref(1)
+// Buscador de los árbitros del partido abierto en el encabezado (evento nuevo sin árbitros: abierto)
+const editandoArbitros = ref(false)
+watch(() => sesion.idEvento, () => { editandoArbitros.value = !sesion.arbitros.length }, { immediate: true })
 watch(() => sesion.idEvento, () => { paso.value = preparado.value ? 2 : 1 }, { immediate: true })
 // Evento ya sincronizado: cuando se abre su video (el recordado se abre solo) pasa directo a revisar
 watch(() => video.url, (url, antes) => {
@@ -1078,7 +1073,14 @@ onBeforeUnmount(() => {
 }
 
 /* Encabezado del evento y pasos */
-.titulo-evento { max-width: 32rem; }
+/* Partido y fecha editables en el encabezado: parecen texto hasta que se tocan */
+.datos-evento { flex: 1 1 16rem; max-width: 32rem; }
+.input-plano { border-color: transparent; background: transparent; padding-left: 4px; padding-right: 4px; }
+.input-plano:hover { border-color: var(--o-borde, #cbd5e1); }
+.input-plano:focus { border-color: var(--o-borde, #cbd5e1); background: var(--o-tarjeta, #fff); }
+.titulo-evento { font-size: 1rem; }
+.input-fecha { width: auto; font-size: 0.8rem; color: inherit; }
+.editar-arbitros { max-width: 32rem; margin-left: auto; }
 .pasos { display: flex; gap: 4px; padding: 6px 10px; overflow-x: auto; }
 .paso {
   display: flex;
