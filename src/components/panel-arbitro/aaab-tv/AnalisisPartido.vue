@@ -222,10 +222,20 @@
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
-      <aside class="col-12 col-xl-4">
-        <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 lista-clips">
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
-            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-collection-play text-danger fs-5" aria-hidden="true"></i> Clips del evento <span class="badge rounded-pill bg-dark">{{ sesion.tags.length }}</span></h6>
+      <aside class="col-12 col-xl-4 d-flex flex-column gap-3">
+        <!-- Clip actual: se valora acá y se pasa al siguiente -->
+        <div v-if="clipPanel" ref="panelClip">
+          <ClipActual ref="clipActual" :id-tag="clipPanel.id" :numero="numerosClip[clipPanel.id] || null"
+                      :posicion="posicionPanel" :total="tagsOrdenados.length" :momento="momentoTexto(clipPanel)"
+                      :hay-video="!!video.url" :arbitros-partido="sesion.arbitros" :guardando="guardandoClip" :recortando="recortando"
+                      @anterior="irAClipVecino(-1)" @siguiente="guardarYSeguir" @ver="verClip(clipPanel)"
+                      @cambiar-situacion="cambiandoSituacion = clipPanel" @descargar="descargarClips([clipPanel])" @borrar="borrarClipPanel" />
+        </div>
+
+        <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom border-2 border-danger">
+            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-collection-play text-danger fs-5" aria-hidden="true"></i> Todos los clips <span class="badge rounded-pill bg-dark">{{ sesion.tags.length }}</span></h6>
+            <span v-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
           </div>
 
           <!-- Resumen del evento: cuántas veces se marcó cada situación -->
@@ -243,73 +253,20 @@
 
           <EstadoVacio v-if="!sesion.tags.length" icono="bi-bookmark" titulo="Todavía no marcaste nada" :mensaje="`Cada tag genera un clip de ${VENTANA_SEGUNDOS * 2} segundos.`" />
 
-          <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-2 clips">
-            <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id">
-            <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado, activo: t.id === idClipActivo }"
-                 :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="t.id === idClipActivo ? 'true' : undefined">
-              <div class="d-flex align-items-start gap-2">
-                <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input mt-1"
-                       :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo}`">
-                <div class="flex-grow-1 min-w-0">
-                  <div class="d-flex align-items-center gap-1 flex-wrap">
-                    <span v-if="numerosClip[t.id]" class="numero-clip" :title="`Clip ${numerosClip[t.id]} (el mismo número que en la línea de tiempo)`">{{ numerosClip[t.id] }}</span>
-                    <span v-if="t.id === idClipActivo" class="estado-pill estado-rojo"><i class="bi bi-play-circle-fill" aria-hidden="true"></i> En el video</span>
-                    <!-- Tocar la situación la cambia (si se marcó un botón por otro) -->
-                    <button type="button" class="estado-pill border-0 boton-situacion" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }"
-                            :aria-label="`Cambiar la situación ${t.nombre}`" title="Cambiar situación" @click="cambiandoSituacion = t">
-                      {{ t.nombre }} <i class="bi bi-pencil-fill" aria-hidden="true"></i>
-                    </button>
-                    <span v-if="t.publicado" class="estado-pill estado-verde">Publicado</span>
-                  </div>
-                  <div class="tiempo-clip">
-                    <template v-if="t.segundo !== null">
-                      {{ formatearTiempo(limitesDeTag(t, video.duracion).inicio) }} – {{ formatearTiempo(limitesDeTag(t, video.duracion).fin) }}
-                    </template>
-                    <template v-else>En vivo {{ formatearTiempo(t.segundoReloj) }} · sin sincronizar</template>
-                  </div>
-                  <input v-model="t.titulo" type="text" maxlength="100" class="form-control form-control-sm mt-1" :aria-label="`Título del clip ${t.nombre}`" placeholder="Título">
-                </div>
-              </div>
-              <div class="d-flex align-items-center gap-1 mt-2">
-                <button type="button" class="btn btn-sm btn-dark" :disabled="!video.url || t.segundo === null" :aria-label="`Ver clip ${t.titulo}`" title="Ver clip" @click="verClip(t)">
-                  <i class="bi bi-play-fill" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="btn btn-sm btn-light border" :disabled="t.segundo === null" aria-label="Mover el momento 1 segundo antes" title="Mover 1 s antes" @click="moverTag(t.id, -1)">-1s</button>
-                <button type="button" class="btn btn-sm btn-light border" :disabled="t.segundo === null" aria-label="Mover el momento 1 segundo después" title="Mover 1 s después" @click="moverTag(t.id, 1)">+1s</button>
-                <button type="button" class="btn btn-sm" :class="ajustando === t.id ? 'btn-dark' : 'btn-light border'" :disabled="t.segundo === null"
-                        :aria-expanded="ajustando === t.id" title="Ajustar inicio y fin" @click="ajustando = ajustando === t.id ? null : t.id">
-                  <i class="bi bi-scissors" aria-hidden="true"></i><span class="visually-hidden">Ajustar inicio y fin</span>
-                </button>
-                <button type="button" class="btn btn-sm btn-light border ms-auto" :disabled="!video.url || t.segundo === null || recortando"
-                        :aria-label="`Descargar clip ${t.titulo}`" title="Descargar clip" @click="descargarClips([t])">
-                  <i class="bi bi-download" aria-hidden="true"></i>
-                </button>
-                <button type="button" class="btn btn-sm btn-light border text-danger" :aria-label="`Borrar ${t.titulo}`" title="Borrar" @click="borrarTag(t.id)">
-                  <i class="bi bi-trash3" aria-hidden="true"></i>
-                </button>
-              </div>
-              <!-- Ajuste del inicio y del fin del clip (segundos antes y después del momento marcado) -->
-              <div v-if="ajustando === t.id && t.segundo !== null" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
-                <div v-for="campo in CAMPOS_AJUSTE" :key="campo.clave" class="d-flex align-items-center gap-1">
-                  <span class="small fw-bold etiqueta-ajuste">{{ campo.nombre }}</span>
-                  <button type="button" class="btn btn-sm btn-light border" :disabled="ventanaDeTag(t, campo.clave) <= AJUSTE_MINIMO"
-                          :aria-label="`${campo.nombre}: 1 segundo menos`" @click="ajustarTag(t.id, campo.clave, -1)">−</button>
-                  <span class="valor-ajuste">{{ ventanaDeTag(t, campo.clave) }} s</span>
-                  <button type="button" class="btn btn-sm btn-light border" :disabled="ventanaDeTag(t, campo.clave) >= AJUSTE_MAXIMO"
-                          :aria-label="`${campo.nombre}: 1 segundo más`" @click="ajustarTag(t.id, campo.clave, 1)">+</button>
-                </div>
-                <span class="small text-muted">Dura {{ formatearTiempo(limitesDeTag(t, video.duracion).duracion) }}</span>
-              </div>
-              <!-- Valoración: decisión, árbitros y datos de la jugada (para todos: salen en las estadísticas) -->
-              <div class="d-flex align-items-center gap-2 flex-wrap mt-2">
-                <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :aria-label="`Valorar ${t.titulo}`" @click="valorando = t">
-                  <i class="bi bi-clipboard-check" aria-hidden="true"></i> Valorar
-                </button>
-                <span v-if="t.decision" class="estado-pill" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
-                <span v-if="arbitroDeJugada(t.jugada, t.arbitros)" class="small text-muted">Decidió {{ arbitroDeJugada(t.jugada, t.arbitros) }}</span>
-                <span v-else-if="!t.decision" class="small text-muted">Sin valorar</span>
-              </div>
-            </div>
+          <!-- Índice compacto: una fila por clip; tocarla lleva el panel (y el video) a ese clip -->
+          <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-1 clips">
+            <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id" class="d-flex align-items-center gap-2">
+              <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
+                     :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo} para publicar`">
+              <button type="button" class="fila-clip" :class="{ activa: t.id === clipPanel?.id, publicado: t.publicado }"
+                      :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="t.id === clipPanel?.id ? 'true' : undefined" @click="irAClip(t)">
+                <span v-if="numerosClip[t.id]" class="numero-clip">{{ numerosClip[t.id] }}</span>
+                <span v-else class="numero-clip sin-numero" title="Sin sincronizar">–</span>
+                <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
+                <span class="tiempo-fila">{{ t.segundo !== null ? formatearTiempo(limitesDeTag(t, video.duracion).inicio) : formatearTiempo(t.segundoReloj) }}</span>
+                <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
+                <span v-else class="estado-fila text-muted">Sin valorar</span>
+              </button>
             </li>
           </ul>
 
@@ -361,9 +318,6 @@
     </div>
     </template>
 
-    <!-- ============ VALORAR UN TAG ============ -->
-    <ValorarTag :tag="valorando" :momento="valorando ? momentoTexto(valorando) : ''" :arbitros-partido="sesion.arbitros" @cerrar="valorando = null" @guardar="guardarValoracion" />
-
     <!-- ============ CAMBIAR LA SITUACIÓN DE UN TAG ============ -->
     <CambiarSituacion :mostrar="!!cambiandoSituacion" :actual="cambiandoSituacion || undefined" :botones="botones"
                       :aviso="cambiandoSituacion?.publicado ? avisoTagPublicado : ''"
@@ -383,12 +337,12 @@ import { crearZip, descargarBlob } from '@/utils/zip'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import {
-  useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO,
+  useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, faltaSancionEscrita,
   slug, nombreArchivoClip
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
-import { estadisticasDeTags, arbitroDeJugada, DECISIONES } from '@/utils/aaabTv'
+import { estadisticasDeTags, DECISIONES } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
@@ -396,7 +350,7 @@ import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEve
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
-import ValorarTag from '@/components/panel-arbitro/aaab-tv/ValorarTag.vue'
+import ClipActual from '@/components/panel-arbitro/aaab-tv/ClipActual.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 
@@ -408,7 +362,7 @@ const notificar = inject('notificar')
 
 const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
-  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, cambiarSituacionTag, puedePublicar,
+  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, cambiarSituacionTag, puedePublicar,
   sincronizar, publicaAutorizado, fijarArbitrosPartido,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
 } = useAaabTv()
@@ -446,22 +400,9 @@ const arbitrosPartido = computed({
 const VELOCIDADES = [0.25, 0.5, 1, 2]
 // Cuadro a cuadro: se detectan los cuadros por segundo del video mientras se reproduce (30 hasta saberlo)
 const { duracionCuadro, observar: observarCuadros } = useCuadrosPorSegundo()
-const CAMPOS_AJUSTE = [
-  { clave: 'antes', nombre: 'Antes' },
-  { clave: 'despues', nombre: 'Después' }
-]
-
-// Tag cuyo inicio y fin se está ajustando (uno a la vez)
-const ajustando = ref(null)
-// Tag que se está valorando en el modal (decisión, árbitros y datos de la jugada)
-const valorando = ref(null)
 const momentoTexto = (t) => (t.segundo !== null
   ? `${formatearTiempo(limitesDeTag(t, video.duracion).inicio)} – ${formatearTiempo(limitesDeTag(t, video.duracion).fin)}`
   : `En vivo ${formatearTiempo(t.segundoReloj)}`)
-const guardarValoracion = (datos) => {
-  Object.assign(valorando.value, datos)
-  valorando.value = null
-}
 // Tag cuya situación se está corrigiendo (se tocó un botón por otro)
 const cambiandoSituacion = ref(null)
 const avisoTagPublicado = AAAB_TV_CAMBIAR_SITUACION
@@ -692,6 +633,7 @@ const verClip = (t) => {
   if (!v) return
   const { inicio, fin } = limitesDeTag(t, video.duracion)
   idClipElegido.value = t.id
+  idClipPanel.value = t.id
   tiempoActual.value = inicio
   v.currentTime = inicio
   finPrevia.value = fin
@@ -716,10 +658,75 @@ const idClipActivo = computed(() => {
   return debajo.reduce((a, b) => (Math.abs(b.segundo - ahora) < Math.abs(a.segundo - ahora) ? b : a)).id
 })
 
+// ─── Panel del clip actual ──────────────────────────────────
+// El clip que se revisa en el panel: el que se eligió (lista, línea de tiempo, anterior/siguiente) o, si no, el primero.
+// Cuando el cabezal entra en otro clip (al tocar la línea de tiempo o al reproducir), el panel lo sigue,
+// salvo que se esté escribiendo en el panel
+const idClipPanel = ref(null)
+const panelClip = ref(null)
+const clipActual = ref(null)
+const guardandoClip = ref(false)
+const clipPanel = computed(() => tagsOrdenados.value.find(t => t.id === idClipPanel.value) || tagsOrdenados.value[0] || null)
+const posicionPanel = computed(() => tagsOrdenados.value.findIndex(t => t.id === clipPanel.value?.id) + 1)
+const cantidadValorados = computed(() => sesion.tags.filter(t => t.decision).length)
+
+watch(idClipActivo, (id) => {
+  if (!id || id === idClipPanel.value) return
+  if (panelClip.value?.contains(document.activeElement) && document.activeElement?.matches('input, select, textarea')) return
+  idClipPanel.value = id
+})
+
+// Lleva el panel a un clip y, si está en el video, lo reproduce
+const irAClip = (t) => {
+  idClipPanel.value = t.id
+  if (video.url && t.segundo !== null) verClip(t)
+}
+const irAClipVecino = (paso) => {
+  const destino = tagsOrdenados.value[posicionPanel.value - 1 + paso]
+  if (destino) irAClip(destino)
+}
+
+// "Guardar y siguiente": guarda el evento (si hay cambios) y pasa al próximo clip
+const guardarYSeguir = async ({ guardar }) => {
+  if (guardar) {
+    if (faltaSancionEscrita(clipPanel.value?.jugada)) {
+      toast({ tipo: 'warning', titulo: 'Falta la sanción', mensaje: 'Elegiste "Otra": escribí cuál fue antes de seguir.' })
+      return
+    }
+    if (hayCambiosSinGuardar.value) {
+      if (!sesion.partido.trim()) {
+        toast({ tipo: 'warning', titulo: 'Falta el partido', mensaje: 'Escribí el nombre del partido para poder guardar el evento.' })
+        document.getElementById('tv-partido')?.focus()
+        return
+      }
+      guardandoClip.value = true
+      try {
+        const res = await guardarEvento()
+        if (!res?.ok) throw new Error(res?.message)
+      } catch (e) {
+        toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${e.message || 'Intentá de nuevo.'} Tus cambios siguen en pantalla.` })
+        return
+      } finally {
+        guardandoClip.value = false
+      }
+    }
+  }
+  irAClipVecino(1)
+}
+
+// Al borrar el clip del panel, el panel pasa al siguiente (o al anterior si era el último)
+const borrarClipPanel = () => {
+  const actual = clipPanel.value
+  if (!actual) return
+  const vecino = tagsOrdenados.value[posicionPanel.value] || tagsOrdenados.value[posicionPanel.value - 2] || null
+  borrarTag(actual.id)
+  idClipPanel.value = vecino?.id ?? null
+}
+
 // La lista solo se desplaza por dentro (en escritorio); en el celular queda debajo del video y no se mueve la página.
 // Si se está escribiendo en un clip, no se mueve
 const listaClips = ref(null)
-watch(idClipActivo, async (id) => {
+watch(() => clipPanel.value?.id, async (id) => {
   if (!id) return
   await nextTick()
   const lista = listaClips.value
@@ -914,7 +921,7 @@ const abrirPublicar = () => {
 // ─── Teclado: controles del video ───
 const alPresionarTecla = (e) => {
   const destino = e.target
-  if (mostrarPublicar.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mostrarPublicar.value || cambiandoSituacion.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (destino.closest?.('input, textarea, select, [contenteditable="true"]')) return
 
   if (e.code === 'Space' && videoRef.value) {
@@ -926,6 +933,11 @@ const alPresionarTecla = (e) => {
   // Flechas: de a 5 s; con Shift, de a 1 s
   if (e.key === 'ArrowLeft' && videoRef.value) { e.preventDefault(); mover(e.shiftKey ? -1 : -5); return }
   if (e.key === 'ArrowRight' && videoRef.value) { e.preventDefault(); mover(e.shiftKey ? 1 : 5); return }
+  // Panel del clip actual: 1 2 3 valoran, N siguiente, P anterior
+  const decision = Object.keys(DECISIONES)[Number(e.key) - 1]
+  if (decision && clipPanel.value) { e.preventDefault(); clipActual.value?.elegirDecision(decision); return }
+  if (e.key.toLowerCase() === 'n' && clipPanel.value) { e.preventDefault(); irAClipVecino(1); return }
+  if (e.key.toLowerCase() === 'p' && clipPanel.value) { e.preventDefault(); irAClipVecino(-1); return }
   // Cuadro a cuadro: coma atrás, punto adelante
   if (e.key === ',' && videoRef.value) { e.preventDefault(); pasoCuadro(-1); return }
   if (e.key === '.' && videoRef.value) { e.preventDefault(); pasoCuadro(1) }
@@ -943,10 +955,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .min-w-0 { min-width: 0; }
-/* Situación del tag: se toca para cambiarla */
-.boton-situacion { cursor: pointer; }
-.boton-situacion .bi { font-size: 0.65em; opacity: 0.7; }
-.boton-situacion:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
 /* Video */
 .zona-video-vacia {
   text-align: center;
@@ -1018,18 +1026,32 @@ onBeforeUnmount(() => {
 
 .input-tiempo { width: 80px; text-align: center; }
 
-/* Clips del evento al costado: en escritorio quedan fijos y la lista scrollea por dentro */
+/* Índice de clips: en escritorio scrollea por dentro */
 @media (min-width: 1200px) {
-  .lista-clips { position: sticky; top: 12px; }
-  .clips { max-height: 55vh; overflow-y: auto; padding-right: 2px; }
+  .clips { max-height: 40vh; overflow-y: auto; padding-right: 2px; }
 }
 
-/* Clips */
-/* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
-.clip { border-left: 4px solid var(--color-tag) !important; }
-.clip.publicado { background: var(--o-superficie, #f8fafc); opacity: 0.8; }
-/* El clip que se está viendo en el video (el mismo resaltado en la línea de tiempo) */
-.clip.activo { box-shadow: 0 0 0 2px var(--color-tag), 0 4px 12px rgba(15, 23, 42, 0.15) !important; opacity: 1; }
+/* Índice: una fila por clip */
+.fila-clip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-left: 4px solid var(--color-tag);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--o-texto, #0f172a);
+  font-size: 0.82rem;
+  text-align: left;
+}
+.fila-clip:hover { background: var(--o-superficie, #f8fafc); }
+.fila-clip:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
+.fila-clip.activa { background: var(--o-chip, #e2e8f0); border-color: var(--color-tag); font-weight: 700; }
+.fila-clip.publicado { opacity: 0.75; }
 .numero-clip {
   min-width: 1.6rem;
   padding: 1px 6px;
@@ -1040,16 +1062,12 @@ onBeforeUnmount(() => {
   font-weight: 800;
   text-align: center;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
-.tiempo-clip { font-size: 0.8rem; font-weight: 700; color: var(--o-texto-medio, #475569); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.ajuste-clip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-.etiqueta-ajuste { min-width: 52px; color: var(--o-texto-medio, #475569); }
-.valor-ajuste { min-width: 36px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+.numero-clip.sin-numero { background: var(--o-texto-suave, #64748b); }
+.nombre-fila { flex: 1; min-width: 0; font-weight: 600; }
+.tiempo-fila { font-variant-numeric: tabular-nums; color: var(--o-texto-medio, #475569); flex-shrink: 0; }
+.estado-fila { flex-shrink: 0; font-size: 0.72rem; min-width: 4.8rem; text-align: right; }
 .resumen-evento { display: flex; flex-direction: column; gap: 4px; }
 .fila-resumen { display: grid; grid-template-columns: minmax(0, 7rem) 1fr 2rem; align-items: center; gap: 8px; font-size: 0.75rem; }
 .nombre-resumen { color: var(--o-texto-medio, #475569); font-weight: 600; }

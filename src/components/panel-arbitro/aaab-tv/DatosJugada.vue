@@ -7,14 +7,14 @@
       <span v-if="!abierto && resumen" class="fw-normal text-muted"> · {{ resumen }}</span>
     </button>
     <div v-if="abierta || abierto" class="row g-2 mt-1">
-      <div class="col-6 col-md-3">
+      <div :class="columna">
         <label :for="`${id}-zona`" class="form-label small fw-bold mb-1">Zona</label>
         <select :id="`${id}-zona`" :value="modelo.zona" class="form-select form-select-sm" @change="cambiar('zona', $event.target.value)">
           <option value="">—</option>
           <option v-for="(nombre, clave) in ZONAS_CANCHA" :key="clave" :value="clave">{{ nombre }}</option>
         </select>
       </div>
-      <div class="col-6 col-md-3">
+      <div v-if="conArbitro" :class="columna">
         <label :for="`${id}-arbitro`" class="form-label small fw-bold mb-1">Tomó la decisión</label>
         <select :id="`${id}-arbitro`" :value="modelo.arbitro ?? ''" class="form-select form-select-sm" :disabled="!arbitros.length"
                 :aria-describedby="arbitros.length ? undefined : `${id}-arbitro-ayuda`"
@@ -25,7 +25,7 @@
         <span v-if="!arbitros.length" :id="`${id}-arbitro-ayuda`" class="form-text">Elegí antes los árbitros involucrados.</span>
       </div>
       <!-- Sanción aplicada y la que correspondía: "Otra" abre un campo corto para escribirla -->
-      <div v-for="s in CAMPOS_SANCION" :key="s.campo" class="col-6 col-md-3">
+      <div v-for="s in CAMPOS_SANCION" :key="s.campo" :class="columna">
         <label :for="`${id}-${s.campo}`" class="form-label small fw-bold mb-1">{{ s.etiqueta }}</label>
         <select :id="`${id}-${s.campo}`" :value="modelo[s.campo]" class="form-select form-select-sm" @change="cambiarSancion(s.campo, $event.target.value)">
           <option value="">{{ s.vacia }}</option>
@@ -54,7 +54,11 @@ const props = defineProps({
   // Árbitros involucrados del clip: [{ id, nombre }]
   arbitros: { type: Array, default: () => [] },
   // Siempre desplegado, sin el botón para plegar (en un modal)
-  abierta: { type: Boolean, default: false }
+  abierta: { type: Boolean, default: false },
+  // false: sin el "Tomó la decisión" (el panel del clip actual lo muestra como botones)
+  conArbitro: { type: Boolean, default: true },
+  // Clases de cada campo (el panel angosto los pone de a dos)
+  columna: { type: String, default: 'col-6 col-md-3' }
 })
 const jugada = defineModel({ type: Object, default: null })
 
