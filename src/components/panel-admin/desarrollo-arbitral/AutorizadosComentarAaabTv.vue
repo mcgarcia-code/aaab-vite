@@ -2,7 +2,7 @@
   <div>
     <p class="text-muted small mb-3">
       Las personas tildadas pueden comentar los clips de AAAB TV que ven, para ayudar a llegar a una decisión.
-      Además comenta siempre quien publicó el clip (también en los videos externos).
+      Además comentan siempre quien publicó el clip y, en los videos externos, el coordinador del grupo de quien lo subió.
       La coordinación general cierra cada conversación con la decisión final.
     </p>
 

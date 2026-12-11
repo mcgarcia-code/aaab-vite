@@ -213,17 +213,22 @@ export const ESTADOS_DESTINO = {
 
 // ─── Comentarios para llegar a una decisión (VITE_AAAB_TV_COMENTARIOS_DECISION) ───
 // Participan de los comentarios de un clip: quien lo publicó, la coordinación general (coordinador general o
-// admin) y los árbitros autorizados. Vale igual para los videos externos (los suben observadores,
-// coordinadores o la coordinación general: comenta quien lo subió, como en cualquier clip).
-// usuario: el de la sesión ({ id, esAutoridad, rol }); autorizados: [idArbitro]
+// admin), los árbitros autorizados y, en un video externo, el coordinador (rol 4) del grupo de quien lo subió.
+// usuario: el de la sesión ({ id, esAutoridad, rol, id_grupo }); autorizados: [idArbitro]
 const ROLES_COORDINACION_GENERAL = ['coordinador general', 'admin']
+const ROL_COORDINADOR = 4
+export const idGrupoDe = (usuario) =>
+  (usuario?.id_grupo === null || usuario?.id_grupo === undefined || usuario?.id_grupo === '' ? null : Number(usuario.id_grupo))
 export const participaEnComentariosDe = (clip, autorizados = [], usuario = {}) => {
   if (!clip || !usuario) return false
   if (usuario.esAutoridad && ROLES_COORDINACION_GENERAL.includes(String(usuario.rol || '').toLowerCase())) return true
   const tipo = usuario.esAutoridad ? 'admin' : 'arbitro'
   if (clip.idAutor !== null && clip.idAutor !== undefined && String(clip.idAutor) === String(usuario.id) && (clip.tipoAutor || 'arbitro') === tipo) return true
-  // Los autorizados son árbitros: una autoridad con el mismo id no entra por eso
-  return !usuario.esAutoridad && autorizados.map(Number).includes(Number(usuario.id))
+  if (usuario.esAutoridad) return false
+  if (autorizados.map(Number).includes(Number(usuario.id))) return true
+  // Video externo: el coordinador del grupo de quien lo subió
+  return clip.origen === 'externo' && Number(usuario.rol) === ROL_COORDINADOR &&
+    clip.idGrupoAutor !== null && clip.idGrupoAutor !== undefined && Number(clip.idGrupoAutor) === idGrupoDe(usuario)
 }
 
 // Clave del canal para selectores y comparaciones: 'publico' o 'g-<idGrupo>'

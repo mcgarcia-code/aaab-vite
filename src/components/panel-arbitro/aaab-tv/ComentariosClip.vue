@@ -127,7 +127,7 @@ import { AAAB_TV_CON_SERVIDOR, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTv
 
 // Comentarios de un clip, para llegar a una decisión.
 // Con VITE_AAAB_TV_COMENTARIOS_DECISION: comentan quien publicó el clip (solo en los suyos), la coordinación
-// general (en todos) y las personas autorizadas; en los videos externos, igual.
+// general (en todos), las personas autorizadas y, en un video externo, el coordinador del grupo de quien lo subió.
 // Los demás ven solo el comentario final. La coordinación general cierra con el comentario final, que fija la
 // decisión del clip ('decision-final'); si lo borra, la conversación se vuelve a abrir ('reabierto').
 // Sin el flag, como antes: comentan observadores, coordinadores y la coordinación general en cualquier clip.
