@@ -2,10 +2,13 @@ import { api, listaDe } from '@/api/api'
 import { auth } from '@/api/auth'
 import {
   AAAB_TV_CON_SERVIDOR, AAAB_TV_CLIPS_EN_NAVEGADOR, AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_COLECCIONES_LIBRES,
-  AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, AAAB_TV_COMENTARIOS_DECISION, DESTINO_AAAB_TV
+  AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, AAAB_TV_SANCION_OTRA, AAAB_TV_COMENTARIOS_DECISION, DESTINO_AAAB_TV
 } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
-import { participaEnComentariosDe, idGrupoDe } from '@/utils/aaabTv'
+import { participaEnComentariosDe, idGrupoDe, SANCION_OTRA, MAX_SANCION_ESCRITA } from '@/utils/aaabTv'
+
+// Sanciones que el Go conoce desde la migración 004 (ver AAAB_TV_SANCION_OTRA)
+const SANCIONES_NUEVAS = ['perdida_posesion', SANCION_OTRA]
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
@@ -309,8 +312,17 @@ const idsDe = (arbitros) => (arbitros || []).map(a => a.id)
 // Jugada para el servidor: sin el equipo (ya no se usa) y con el árbitro que decidió solo si el Go lo acepta
 const jugadaDe = (jugada) => {
   if (!jugada) return null
-  const { zona = null, sancion = null, sancionCorrecta = null, arbitro = null } = jugada
-  const datos = { zona, sancion, sancionCorrecta, ...(AAAB_TV_ARBITRO_DECISION ? { arbitro } : {}) }
+  const { zona = null, arbitro = null } = jugada
+  // Sin AAAB_TV_SANCION_OTRA el Go no conoce "perdida_posesion" ni "otra": no viajan
+  const sancionValida = (clave) => (!AAAB_TV_SANCION_OTRA && SANCIONES_NUEVAS.includes(clave) ? null : clave || null)
+  const sancion = sancionValida(jugada.sancion)
+  const sancionCorrecta = sancionValida(jugada.sancionCorrecta)
+  const escrita = (clave, texto) => (clave === SANCION_OTRA ? String(texto || '').trim().slice(0, MAX_SANCION_ESCRITA) || null : null)
+  const datos = {
+    zona, sancion, sancionCorrecta,
+    ...(AAAB_TV_ARBITRO_DECISION ? { arbitro } : {}),
+    ...(AAAB_TV_SANCION_OTRA ? { sancionOtra: escrita(sancion, jugada.sancionOtra), sancionCorrectaOtra: escrita(sancionCorrecta, jugada.sancionCorrectaOtra) } : {})
+  }
   return Object.values(datos).some(v => v !== null && v !== undefined) ? datos : null
 }
 // Motivo de un "no autorizado" (en cualquier otro estado no va)

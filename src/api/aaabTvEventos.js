@@ -20,6 +20,7 @@ import { api, listaDe } from '@/api/api'
 //              segundo: number|null, titulo, descripcion, seleccionado, publicado }],
 //     reloj: { acumulado: number },          // segundos del en vivo al guardar
 //     sincronizacion: number|null,           // segundo del video en el que arrancó el en vivo
+//     arbitros: [{ id, nombre }],            // árbitros del partido (cada clip arranca con ellos al valorarlo)
 //     guardadoEl: ISO 8601 (lo pone el servidor) }
 // =====================================================================
 
@@ -41,6 +42,9 @@ export const AAAB_TV_COLECCION_VARIOS_GRUPOS = !AAAB_TV_CON_SERVIDOR || import.m
 // Quién tomó la decisión en la jugada de un clip publicado (el Go lo guarda en lugar del equipo).
 // Apagado, el dato queda en el análisis pero no viaja al publicar
 export const AAAB_TV_ARBITRO_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_ARBITRO_DECISION === 'true'
+// Sanciones "Pérdida de posesión" y "Otra" (escrita a mano) en la jugada de un clip publicado (migración 004 del Go).
+// Apagado, esas sanciones quedan en el análisis pero no viajan al publicar
+export const AAAB_TV_SANCION_OTRA = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_SANCION_OTRA === 'true'
 // La coordinación general borra cualquier clip, en cualquier estado (el autor, solo mientras todo está pendiente)
 export const AAAB_TV_BORRAR_ADMIN = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_BORRAR_ADMIN === 'true'
 // Cambiar la situación (etiqueta y color) de un clip ya publicado: el autor o la coordinación general

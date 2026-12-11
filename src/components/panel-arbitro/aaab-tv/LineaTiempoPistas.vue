@@ -12,7 +12,8 @@
         </button>
       </div>
       <span class="small text-muted d-none d-md-inline">
-        Tocá un clip para verlo · arrastralo para moverlo · arrastrá sus bordes para ajustar el inicio y el fin
+        Tocá un clip para verlo · arrastralo para moverlo · arrastrá sus bordes para ajustar el inicio y el fin ·
+        arrastrá sobre la regla para mover el tiempo (con <kbd>Shift</kbd>, más lento)
       </span>
     </div>
 
@@ -26,7 +27,7 @@
       </div>
 
       <div ref="desplazable" class="desplazable">
-        <div ref="lienzo" class="lienzo" :style="{ width: `${zoom * 100}%` }" @pointerdown="saltar">
+        <div ref="lienzo" class="lienzo" :class="{ recorriendo: !!recorrido }" :style="{ width: `${zoom * 100}%` }" @pointerdown="empezarRecorrido">
           <!-- Regla de tiempo -->
           <div class="regla">
             <span v-for="m in marcasRegla" :key="m" class="marca-regla" :style="{ left: porcentaje(m) + '%' }">
@@ -36,14 +37,16 @@
 
           <!-- Una pista por situación -->
           <div v-for="p in pistas" :key="p.nombre" class="pista">
-            <button v-for="t in p.tags" :key="t.id" type="button" class="bloque" :class="{ publicado: t.publicado, arrastrando: arrastre?.id === t.id }"
-                    :style="estiloBloque(t)"
-                    :aria-label="`${t.titulo}: ${formatearTiempo(limitesDeTag(t, duracion).inicio)} a ${formatearTiempo(limitesDeTag(t, duracion).fin)}. Flechas para moverlo 1 segundo`"
+            <button v-for="t in p.tags" :key="t.id" type="button" class="bloque" :class="{ publicado: t.publicado, arrastrando: arrastre?.id === t.id, activo: t.id === activo }"
+                    :style="estiloBloque(t)" :title="`${numeros[t.id] ? numeros[t.id] + '. ' : ''}${t.titulo}`"
+                    :aria-current="t.id === activo ? 'true' : undefined"
+                    :aria-label="`${numeros[t.id] ? 'Clip ' + numeros[t.id] + ', ' : ''}${t.titulo}: ${formatearTiempo(limitesDeTag(t, duracion).inicio)} a ${formatearTiempo(limitesDeTag(t, duracion).fin)}. Flechas para moverlo 1 segundo`"
                     @pointerdown.stop="empezar($event, t, 'mover')"
                     @keydown.left.prevent="moverTag(t.id, -1)" @keydown.right.prevent="moverTag(t.id, 1)"
                     @keydown.enter.prevent="emit('ver', t)">
               <span class="borde inicio" @pointerdown.stop="empezar($event, t, 'inicio')"></span>
               <span class="momento" :style="{ left: momentoEnBloque(t) + '%' }"></span>
+              <span v-if="numeros[t.id]" class="numero" :style="{ color: colorTag(t.color).texto }" aria-hidden="true">{{ numeros[t.id] }}</span>
               <span class="borde fin" @pointerdown.stop="empezar($event, t, 'fin')"></span>
             </button>
           </div>
@@ -67,7 +70,11 @@ const props = defineProps({
   duracion: { type: Number, required: true },
   tiempo: { type: Number, default: 0 },
   tags: { type: Array, required: true },
-  botones: { type: Array, default: () => [] }
+  botones: { type: Array, default: () => [] },
+  // Id del clip que se está viendo (se resalta, igual que en la lista de clips)
+  activo: { type: [String, Number], default: null },
+  // Número de cada clip (id → número), el mismo que en la lista de clips
+  numeros: { type: Object, default: () => ({}) }
 })
 const emit = defineEmits(['saltar', 'ver'])
 
@@ -141,9 +148,37 @@ const segundoEn = (clientX) => {
   return Math.min(props.duracion, Math.max(0, ((clientX - caja.left) / caja.width) * props.duracion))
 }
 
-const saltar = (e) => {
-  if (!props.duracion) return
-  emit('saltar', segundoEn(e.clientX))
+// ─── Recorrer el tiempo arrastrando sobre la regla o una pista vacía ───
+// Sin Shift, el cabezal sigue al mouse; con Shift, se mueve 10 veces más lento desde donde estaba (para afinar)
+const FACTOR_LENTO = 0.1
+const recorrido = ref(null)
+
+const alRecorrer = (e) => {
+  const r = recorrido.value
+  if (!r) return
+  if (e.shiftKey) r.segundo += (e.clientX - r.x) / r.pxPorSegundo * FACTOR_LENTO
+  else r.segundo = segundoEn(e.clientX)
+  r.segundo = Math.min(props.duracion, Math.max(0, r.segundo))
+  r.x = e.clientX
+  emit('saltar', r.segundo)
+}
+
+const terminarRecorrido = () => {
+  recorrido.value = null
+  window.removeEventListener('pointermove', alRecorrer)
+  window.removeEventListener('pointerup', terminarRecorrido)
+  window.removeEventListener('pointercancel', terminarRecorrido)
+}
+
+const empezarRecorrido = (e) => {
+  if (!props.duracion || !lienzo.value || e.button > 0) return
+  e.preventDefault()
+  const segundo = e.shiftKey ? props.tiempo : segundoEn(e.clientX)
+  recorrido.value = { x: e.clientX, segundo, pxPorSegundo: lienzo.value.getBoundingClientRect().width / props.duracion }
+  emit('saltar', segundo)
+  window.addEventListener('pointermove', alRecorrer)
+  window.addEventListener('pointerup', terminarRecorrido)
+  window.addEventListener('pointercancel', terminarRecorrido)
 }
 
 // ─── Arrastre ─────────────────────────────────────────────
@@ -190,12 +225,15 @@ const empezar = (e, tag, modo) => {
 // Mientras se reproduce, si el cabezal sale de la parte visible, se lleva a la vista
 watch(() => props.tiempo, (t) => {
   const caja = desplazable.value
-  if (!caja || !lienzo.value || arrastre.value || zoom.value === 1) return
+  if (!caja || !lienzo.value || arrastre.value || recorrido.value || zoom.value === 1) return
   const x = (porcentaje(t) / 100) * lienzo.value.scrollWidth
   if (x < caja.scrollLeft || x > caja.scrollLeft + caja.clientWidth) caja.scrollLeft = x - caja.clientWidth * 0.1
 })
 
-onBeforeUnmount(alSoltar)
+onBeforeUnmount(() => {
+  alSoltar()
+  terminarRecorrido()
+})
 </script>
 
 <style scoped>
@@ -218,6 +256,7 @@ onBeforeUnmount(alSoltar)
 .punto { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .desplazable { flex: 1; overflow-x: auto; overflow-y: hidden; }
 .lienzo { position: relative; min-width: 100%; cursor: pointer; }
+.lienzo.recorriendo { cursor: ew-resize; }
 .regla { position: relative; height: 22px; border-bottom: 1px solid var(--o-borde, #e2e8f0); }
 .marca-regla {
   position: absolute;
@@ -244,6 +283,21 @@ onBeforeUnmount(alSoltar)
 .bloque.publicado { opacity: 0.55; }
 .bloque.arrastrando { cursor: grabbing; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25); z-index: 2; }
 .bloque:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
+/* El clip que se está viendo: el mismo que se resalta en la lista */
+.bloque.activo { top: 2px; height: 26px; box-shadow: 0 0 0 2px var(--o-texto, #0f172a), 0 2px 8px rgba(15, 23, 42, 0.3); z-index: 3; }
+.numero {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .borde { position: absolute; top: -2px; bottom: -2px; width: 8px; cursor: ew-resize; touch-action: none; }
 .borde.inicio { left: -4px; }
 .borde.fin { right: -4px; }

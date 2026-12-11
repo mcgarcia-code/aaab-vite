@@ -24,19 +24,16 @@
         </select>
         <span v-if="!arbitros.length" :id="`${id}-arbitro-ayuda`" class="form-text">Elegí antes los árbitros involucrados.</span>
       </div>
-      <div class="col-6 col-md-3">
-        <label :for="`${id}-sancion`" class="form-label small fw-bold mb-1">Sanción aplicada</label>
-        <select :id="`${id}-sancion`" :value="modelo.sancion" class="form-select form-select-sm" @change="cambiar('sancion', $event.target.value)">
-          <option value="">—</option>
+      <!-- Sanción aplicada y la que correspondía: "Otra" abre un campo corto para escribirla -->
+      <div v-for="s in CAMPOS_SANCION" :key="s.campo" class="col-6 col-md-3">
+        <label :for="`${id}-${s.campo}`" class="form-label small fw-bold mb-1">{{ s.etiqueta }}</label>
+        <select :id="`${id}-${s.campo}`" :value="modelo[s.campo]" class="form-select form-select-sm" @change="cambiarSancion(s.campo, $event.target.value)">
+          <option value="">{{ s.vacia }}</option>
           <option v-for="(nombre, clave) in SANCIONES" :key="clave" :value="clave">{{ nombre }}</option>
         </select>
-      </div>
-      <div class="col-6 col-md-3">
-        <label :for="`${id}-correcta`" class="form-label small fw-bold mb-1">Correspondía</label>
-        <select :id="`${id}-correcta`" :value="modelo.sancionCorrecta" class="form-select form-select-sm" @change="cambiar('sancionCorrecta', $event.target.value)">
-          <option value="">— (la misma)</option>
-          <option v-for="(nombre, clave) in SANCIONES" :key="clave" :value="clave">{{ nombre }}</option>
-        </select>
+        <input v-if="modelo[s.campo] === SANCION_OTRA" :id="`${id}-${s.campo}-escrita`" :value="modelo[CAMPO_SANCION_ESCRITA[s.campo]] || ''"
+               type="text" :maxlength="MAX_SANCION_ESCRITA" class="form-control form-control-sm mt-1" placeholder="¿Cuál?"
+               :aria-label="`${s.etiqueta}: escribí cuál`" @input="cambiarEscrita(s.campo, $event.target.value)">
       </div>
     </div>
   </div>
@@ -44,11 +41,14 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { ZONAS_CANCHA, SANCIONES, JUGADA_VACIA, resumenJugada } from '@/composables/useAaabTv'
+import {
+  ZONAS_CANCHA, SANCIONES, SANCION_OTRA, MAX_SANCION_ESCRITA, CAMPO_SANCION_ESCRITA, JUGADA_VACIA, resumenJugada
+} from '@/composables/useAaabTv'
 
 // Datos de la jugada de un clip: zona de la cancha, qué árbitro tomó la decisión, sanción aplicada y la que correspondía.
 // Todos opcionales; plegado por defecto (se abre solo si ya tiene algo cargado).
-// v-model: { zona, arbitro, sancion, sancionCorrecta } o null. arbitro: id de uno de los árbitros involucrados
+// v-model: { zona, arbitro, sancion, sancionCorrecta, sancionOtra, sancionCorrectaOtra } o null.
+// arbitro: id de uno de los árbitros involucrados. sancionOtra / sancionCorrectaOtra: el texto si la sanción es "otra"
 const props = defineProps({
   id: { type: String, required: true },
   // Árbitros involucrados del clip: [{ id, nombre }]
@@ -57,6 +57,11 @@ const props = defineProps({
   abierta: { type: Boolean, default: false }
 })
 const jugada = defineModel({ type: Object, default: null })
+
+const CAMPOS_SANCION = [
+  { campo: 'sancion', etiqueta: 'Sanción aplicada', vacia: '—' },
+  { campo: 'sancionCorrecta', etiqueta: 'Correspondía', vacia: '— (la misma)' }
+]
 
 const modelo = computed(() => jugada.value || JUGADA_VACIA())
 const resumen = computed(() => resumenJugada(jugada.value, props.arbitros))
@@ -68,10 +73,18 @@ const cambiar = (campo, valor) => {
   jugada.value = datos
 }
 
+// Al dejar "Otra", se borra lo escrito
+const cambiarSancion = (campo, valor) => {
+  const datos = { ...modelo.value, [campo]: valor || null }
+  if (valor !== SANCION_OTRA) datos[CAMPO_SANCION_ESCRITA[campo]] = null
+  delete datos.equipo
+  jugada.value = datos
+}
+const cambiarEscrita = (campo, texto) => cambiar(CAMPO_SANCION_ESCRITA[campo], texto.slice(0, MAX_SANCION_ESCRITA))
+
 // Si se saca de los involucrados al árbitro que tomó la decisión, se borra
 watch(() => props.arbitros.map(a => a.id).join(','), () => {
   const elegido = jugada.value?.arbitro
   if (elegido && !props.arbitros.some(a => Number(a.id) === Number(elegido))) cambiar('arbitro', null)
 })
 </script>
-

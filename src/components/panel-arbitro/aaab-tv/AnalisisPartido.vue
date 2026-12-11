@@ -74,6 +74,12 @@
           <label for="tv-fecha" class="form-label small fw-bold">Fecha</label>
           <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control">
         </div>
+        <!-- Árbitros del partido: se eligen una vez y cada clip arranca con ellos al valorarlo -->
+        <div class="col-12">
+          <label for="tv-arbitros-partido" class="form-label small fw-bold mb-1">Árbitros del partido</label>
+          <SelectorArbitros id="tv-arbitros-partido" v-model="arbitrosPartido" />
+          <span v-if="sesion.arbitros.length" class="form-text">Cada clip los toma al valorarlo; si en una jugada fue otro, lo cambiás en ese clip.</span>
+        </div>
       </div>
       <p class="small text-muted mt-2 mb-0">
         Cargá el video del tiempo, sincronizalo con el pitazo y revisá, ajustá y publicá los clips.
@@ -124,17 +130,19 @@
 
           <template v-else>
             <div class="marco-video">
-              <video ref="videoRef" :src="video.url" controls playsinline preload="metadata"
+              <video ref="videoRef" :src="video.url" controls playsinline preload="metadata" @wheel="alGirarRuedaVideo"
                      @loadedmetadata="alCargarMetadatos" @timeupdate="alAvanzarVideo" @play="reproduciendo = true" @pause="reproduciendo = false"
                      @error="formatoNoCompatible = true"></video>
               <span v-if="finPrevia !== null" class="aviso-previa">Viendo clip · termina en {{ formatearTiempo(finPrevia) }}</span>
             </div>
 
             <!-- Línea de tiempo con los clips marcados -->
-            <div class="linea-tiempo mt-2" role="slider" tabindex="0" aria-label="Línea de tiempo del partido"
+            <div class="linea-tiempo mt-2" :class="{ arrastrando: !!arrastreLinea }" role="slider" tabindex="0" aria-label="Línea de tiempo del partido"
                  :aria-valuemin="0" :aria-valuemax="video.duracion" :aria-valuenow="Math.floor(tiempoActual)"
-                 :aria-valuetext="formatearTiempo(tiempoActual)" @click="saltarConClick">
-              <span v-for="m in marcasLinea" :key="m.id" class="marca-clip" :style="m.estilo" :title="m.titulo"></span>
+                 :aria-valuetext="formatearTiempo(tiempoActual)"
+                 @pointerdown="empezarArrastreLinea" @pointermove="moverArrastreLinea" @pointerup="terminarArrastreLinea" @pointercancel="terminarArrastreLinea"
+                 @wheel.prevent="moverConRueda">
+              <span v-for="m in marcasLinea" :key="m.id" class="marca-clip" :class="{ activa: m.id === idClipActivo }" :style="m.estilo" :title="m.titulo"></span>
               <span class="cabezal" :style="{ left: porcentaje(tiempoActual) + '%' }"></span>
             </div>
 
@@ -163,6 +171,10 @@
               </div>
             </div>
             <p class="small text-muted mt-1 mb-0 text-truncate"><i class="bi bi-file-earmark-play" aria-hidden="true"></i> {{ video.nombre }}</p>
+            <p class="small text-muted mb-0 d-none d-md-block">
+              <i class="bi bi-mouse" aria-hidden="true"></i> Arrastrá sobre la barra para mover el tiempo (con <kbd>Shift</kbd>, más lento).
+              La rueda del mouse sobre el video o la barra avanza cuadro a cuadro (con <kbd>Shift</kbd>, de a 1 s).
+            </p>
             <div v-if="formatoNoCompatible" class="alert alert-warning small py-2 mt-2 mb-0" role="alert">
               <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
               Este navegador no puede reproducir este video (pasa con algunos videos de iPhone o WhatsApp, en HEVC o .mov).
@@ -171,7 +183,8 @@
 
             <!-- Línea de tiempo por situación: ver, mover y ajustar cada clip -->
             <LineaTiempoPistas v-if="video.duracion && clipsDescargables.length" :duracion="video.duracion" :tiempo="tiempoActual"
-                               :tags="tagsOrdenados" :botones="botones" @saltar="irAlSegundo" @ver="verClip" />
+                               :tags="tagsOrdenados" :botones="botones" :activo="idClipActivo" :numeros="numerosClip"
+                               @saltar="irAlSegundo" @ver="verClip" />
           </template>
         </section>
 
@@ -230,14 +243,17 @@
 
           <EstadoVacio v-if="!sesion.tags.length" icono="bi-bookmark" titulo="Todavía no marcaste nada" :mensaje="`Cada tag genera un clip de ${VENTANA_SEGUNDOS * 2} segundos.`" />
 
-          <ul v-else class="list-unstyled m-0 d-flex flex-column gap-2 clips">
-            <li v-for="t in tagsOrdenados" :key="t.id">
-            <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado }" :style="{ '--color-tag': colorTag(t.color).solido }">
+          <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-2 clips">
+            <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id">
+            <div class="card shadow-sm border-light-subtle rounded-3 p-2 h-100 clip" :class="{ publicado: t.publicado, activo: t.id === idClipActivo }"
+                 :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="t.id === idClipActivo ? 'true' : undefined">
               <div class="d-flex align-items-start gap-2">
                 <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input mt-1"
                        :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo}`">
                 <div class="flex-grow-1 min-w-0">
                   <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <span v-if="numerosClip[t.id]" class="numero-clip" :title="`Clip ${numerosClip[t.id]} (el mismo número que en la línea de tiempo)`">{{ numerosClip[t.id] }}</span>
+                    <span v-if="t.id === idClipActivo" class="estado-pill estado-rojo"><i class="bi bi-play-circle-fill" aria-hidden="true"></i> En el video</span>
                     <!-- Tocar la situación la cambia (si se marcó un botón por otro) -->
                     <button type="button" class="estado-pill border-0 boton-situacion" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }"
                             :aria-label="`Cambiar la situación ${t.nombre}`" title="Cambiar situación" @click="cambiandoSituacion = t">
@@ -346,7 +362,7 @@
     </template>
 
     <!-- ============ VALORAR UN TAG ============ -->
-    <ValorarTag :tag="valorando" :momento="valorando ? momentoTexto(valorando) : ''" @cerrar="valorando = null" @guardar="guardarValoracion" />
+    <ValorarTag :tag="valorando" :momento="valorando ? momentoTexto(valorando) : ''" :arbitros-partido="sesion.arbitros" @cerrar="valorando = null" @guardar="guardarValoracion" />
 
     <!-- ============ CAMBIAR LA SITUACIÓN DE UN TAG ============ -->
     <CambiarSituacion :mostrar="!!cambiandoSituacion" :actual="cambiandoSituacion || undefined" :botones="botones"
@@ -361,7 +377,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, inject, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { fechaDMA } from '@/utils/fechas'
 import { crearZip, descargarBlob } from '@/utils/zip'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -382,6 +398,7 @@ import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPis
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
 import ValorarTag from '@/components/panel-arbitro/aaab-tv/ValorarTag.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
+import SelectorArbitros from '@/components/SelectorArbitros.vue'
 
 // Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
 // El marcado en vivo está en EnVivoPantallaCompleta.vue
@@ -392,7 +409,7 @@ const notificar = inject('notificar')
 const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
   cargarVideo, soltarVideo, archivoDelVideo, borrarTag, moverTag, ajustarTag, cambiarSituacionTag, puedePublicar,
-  sincronizar, publicaAutorizado,
+  sincronizar, publicaAutorizado, fijarArbitrosPartido,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
 } = useAaabTv()
 
@@ -414,7 +431,19 @@ const descargarEstadisticas = async () => {
   if (!res.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res.message })
 }
 
-const VELOCIDADES = [0.5, 1, 2]
+// ─── Árbitros del partido ─────────────────────────────────────
+// Al cambiarlos, los toman los clips sin árbitros o con los anteriores del partido (no los cambiados a mano)
+const arbitrosPartido = computed({
+  get: () => sesion.arbitros,
+  set: (lista) => {
+    const cambiados = fijarArbitrosPartido(lista)
+    if (cambiados && lista.length) {
+      toast({ tipo: 'success', titulo: 'Árbitros del partido', mensaje: `${cambiados === 1 ? 'Un clip los tomó' : `${cambiados} clips los tomaron`}. Guardá el evento para no perder el cambio.` })
+    }
+  }
+})
+
+const VELOCIDADES = [0.25, 0.5, 1, 2]
 // Cuadro a cuadro: se detectan los cuadros por segundo del video mientras se reproduce (30 hasta saberlo)
 const { duracionCuadro, observar: observarCuadros } = useCuadrosPorSegundo()
 const CAMPOS_AJUSTE = [
@@ -457,6 +486,8 @@ const resumenEvento = computed(() => {
   return [...cuentas].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad)
 })
 const maximoResumen = computed(() => Math.max(1, ...resumenEvento.value.map(r => r.cantidad)))
+// Los clips ubicados en el video (se pueden ver, descargar y publicar)
+const clipsDescargables = computed(() => tagsOrdenados.value.filter(t => t.segundo !== null))
 
 // ─── Video ──────────────────────────────────────────────────
 const videoRef = ref(null)
@@ -584,12 +615,57 @@ const cambiarVelocidad = (v) => {
 
 const porcentaje = (segundo) => (video.duracion ? Math.min(100, Math.max(0, (segundo / video.duracion) * 100)) : 0)
 
-const saltarConClick = (e) => {
+// ─── Mover el tiempo con el mouse ────────────────────────────
+// Arrastrar sobre la barra lleva el video a ese punto mientras se mueve (se pausa para ver cada cuadro).
+// Con Shift el arrastre va 10 veces más lento: cada píxel mueve una décima de lo normal, para afinar el momento
+const FACTOR_LENTO = 0.1
+const arrastreLinea = ref(null)
+const acotarTiempo = (segundo) => Math.min(Math.max(0, segundo), videoRef.value?.duration || video.duracion || 0)
+
+const empezarArrastreLinea = (e) => {
   const v = videoRef.value
-  if (!v || !video.duracion) return
-  const caja = e.currentTarget.getBoundingClientRect()
+  if (!v || !video.duracion || e.button > 0) return
+  e.preventDefault()
+  e.currentTarget.setPointerCapture?.(e.pointerId)
+  v.pause()
   finPrevia.value = null
-  v.currentTime = ((e.clientX - caja.left) / caja.width) * video.duracion
+  const caja = e.currentTarget.getBoundingClientRect()
+  arrastreLinea.value = { x: e.clientX, segundo: 0, segundosPorPixel: video.duracion / caja.width }
+  // Sin Shift, el toque lleva directo a ese punto; con Shift, se arranca desde donde está
+  if (!e.shiftKey) v.currentTime = acotarTiempo(((e.clientX - caja.left) / caja.width) * video.duracion)
+  arrastreLinea.value.segundo = v.currentTime
+}
+
+const moverArrastreLinea = (e) => {
+  const a = arrastreLinea.value
+  const v = videoRef.value
+  if (!a || !v) return
+  const factor = e.shiftKey ? FACTOR_LENTO : 1
+  a.segundo = acotarTiempo(a.segundo + (e.clientX - a.x) * a.segundosPorPixel * factor)
+  a.x = e.clientX
+  v.currentTime = a.segundo
+}
+
+const terminarArrastreLinea = (e) => {
+  if (!arrastreLinea.value) return
+  e.currentTarget.releasePointerCapture?.(e.pointerId)
+  arrastreLinea.value = null
+}
+
+// Rueda del mouse: cuadro a cuadro (con Shift, de a 1 s)
+const moverConRueda = (e) => {
+  if (!videoRef.value || e.ctrlKey) return
+  const delta = e.deltaY || e.deltaX
+  if (!delta) return
+  const sentido = delta > 0 ? 1 : -1
+  if (e.shiftKey) mover(sentido)
+  else pasoCuadro(sentido)
+}
+// Sobre el video la rueda mueve el tiempo (la página se sigue desplazando con la rueda fuera del video)
+const alGirarRuedaVideo = (e) => {
+  if (e.ctrlKey) return
+  e.preventDefault()
+  moverConRueda(e)
 }
 
 const marcasLinea = computed(() =>
@@ -597,7 +673,7 @@ const marcasLinea = computed(() =>
     const { inicio, fin } = limitesDeTag(t, video.duracion)
     return {
       id: t.id,
-      titulo: `${t.titulo} · ${formatearTiempo(inicio)} – ${formatearTiempo(fin)}`,
+      titulo: `${numerosClip.value[t.id]}. ${t.titulo} · ${formatearTiempo(inicio)} – ${formatearTiempo(fin)}`,
       estilo: { left: porcentaje(inicio) + '%', width: Math.max(0.6, porcentaje(fin) - porcentaje(inicio)) + '%', background: colorTag(t.color).solido }
     }
   })
@@ -615,10 +691,47 @@ const verClip = (t) => {
   const v = videoRef.value
   if (!v) return
   const { inicio, fin } = limitesDeTag(t, video.duracion)
+  idClipElegido.value = t.id
+  tiempoActual.value = inicio
   v.currentTime = inicio
   finPrevia.value = fin
   v.play().catch(() => {})
 }
+
+// ─── Clip que se está viendo: une la línea de tiempo con la lista de clips ───
+// Es el clip en el que está el cabezal (si se superponen, el último que se tocó o el de momento más cercano).
+// Se resalta en las dos líneas de tiempo y en la lista, que se desplaza hasta él
+const idClipElegido = ref(null)
+// Número de cada clip ubicado en el video (el mismo que en la línea de tiempo y en el nombre del archivo)
+const numerosClip = computed(() => Object.fromEntries(clipsDescargables.value.map((t, i) => [t.id, i + 1])))
+const idClipActivo = computed(() => {
+  if (!video.url || !video.duracion) return null
+  const ahora = tiempoActual.value
+  const debajo = clipsDescargables.value.filter(t => {
+    const { inicio, fin } = limitesDeTag(t, video.duracion)
+    return ahora >= inicio && ahora <= fin
+  })
+  if (!debajo.length) return null
+  if (debajo.some(t => t.id === idClipElegido.value)) return idClipElegido.value
+  return debajo.reduce((a, b) => (Math.abs(b.segundo - ahora) < Math.abs(a.segundo - ahora) ? b : a)).id
+})
+
+// La lista solo se desplaza por dentro (en escritorio); en el celular queda debajo del video y no se mueve la página.
+// Si se está escribiendo en un clip, no se mueve
+const listaClips = ref(null)
+watch(idClipActivo, async (id) => {
+  if (!id) return
+  await nextTick()
+  const lista = listaClips.value
+  if (!lista || lista.scrollHeight <= lista.clientHeight || lista.contains(document.activeElement)) return
+  const item = lista.querySelector(`[data-clip="${id}"]`)
+  if (!item) return
+  const arriba = item.offsetTop - lista.offsetTop
+  const abajo = arriba + item.offsetHeight
+  if (arriba < lista.scrollTop || abajo > lista.scrollTop + lista.clientHeight) {
+    lista.scrollTo({ top: Math.max(0, arriba - 8), behavior: 'smooth' })
+  }
+})
 
 // ─── Estado del evento ──────────────────────────────────────
 // En qué paso está el evento abierto: marcar → sincronizar → revisar y publicar
@@ -758,7 +871,6 @@ const pedirBorrarEvento = (ev) => {
 }
 
 // ─── Descargar clips (para todos) ───────────────────────────
-const clipsDescargables = computed(() => tagsOrdenados.value.filter(t => t.segundo !== null))
 
 const nombreClip = (t, numero) => nombreArchivoClip(numero, t.titulo || t.nombre, limitesDeTag(t, video.duracion).inicio)
 
@@ -811,8 +923,9 @@ const alPresionarTecla = (e) => {
     alternarReproduccion()
     return
   }
-  if (e.key === 'ArrowLeft' && videoRef.value) { e.preventDefault(); mover(-5); return }
-  if (e.key === 'ArrowRight' && videoRef.value) { e.preventDefault(); mover(5); return }
+  // Flechas: de a 5 s; con Shift, de a 1 s
+  if (e.key === 'ArrowLeft' && videoRef.value) { e.preventDefault(); mover(e.shiftKey ? -1 : -5); return }
+  if (e.key === 'ArrowRight' && videoRef.value) { e.preventDefault(); mover(e.shiftKey ? 1 : 5); return }
   // Cuadro a cuadro: coma atrás, punto adelante
   if (e.key === ',' && videoRef.value) { e.preventDefault(); pasoCuadro(-1); return }
   if (e.key === '.' && videoRef.value) { e.preventDefault(); pasoCuadro(1) }
@@ -874,6 +987,8 @@ onBeforeUnmount(() => {
   cursor: pointer;
   overflow: hidden;
 }
+.linea-tiempo { touch-action: none; user-select: none; }
+.linea-tiempo.arrastrando { cursor: ew-resize; }
 .linea-tiempo:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
 .marca-clip {
   position: absolute;
@@ -881,7 +996,10 @@ onBeforeUnmount(() => {
   bottom: 5px;
   border-radius: 4px;
   opacity: 0.85;
+  pointer-events: none;
 }
+/* El clip que se está viendo: más alto y con borde, igual que en la lista */
+.marca-clip.activa { top: 1px; bottom: 1px; opacity: 1; box-shadow: 0 0 0 2px var(--o-texto, #0f172a); z-index: 1; }
 .cabezal {
   position: absolute;
   top: 0;
@@ -910,6 +1028,19 @@ onBeforeUnmount(() => {
 /* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
 .clip { border-left: 4px solid var(--color-tag) !important; }
 .clip.publicado { background: var(--o-superficie, #f8fafc); opacity: 0.8; }
+/* El clip que se está viendo en el video (el mismo resaltado en la línea de tiempo) */
+.clip.activo { box-shadow: 0 0 0 2px var(--color-tag), 0 4px 12px rgba(15, 23, 42, 0.15) !important; opacity: 1; }
+.numero-clip {
+  min-width: 1.6rem;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--color-tag);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .tiempo-clip { font-size: 0.8rem; font-weight: 700; color: var(--o-texto-medio, #475569); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .ajuste-clip {
   display: flex;

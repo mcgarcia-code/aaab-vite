@@ -4,7 +4,7 @@ import { crearRepositorioEventos, resumirEvento, AAAB_TV_CON_SERVIDOR, AAAB_TV_C
 import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaAutorizado } from '@/api/aaabTvClips'
 import {
   VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
-  acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag,
+  acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara
 } from '@/utils/aaabTv'
 
@@ -73,6 +73,8 @@ const SESION_VACIA = () => ({
   // Se guardan con el evento; el archivo no (es local): al reabrirlo se vuelve a elegir y la
   // sincronización se conserva. Al publicar, cada clip lleva también esos ángulos
   camaras: [],
+  // Árbitros del partido: [{ id, nombre }]. Se eligen una vez y cada clip los toma al valorarlo
+  arbitros: [],
   // Evento guardado del que viene esta sesión (null = todavía no se guardó)
   idEvento: null,
   // Huella de lo que se guardó o abrió por última vez: si la sesión cambió, hay cambios sin guardar
@@ -311,7 +313,7 @@ export function useAaabTv() {
       titulo: boton.nombre,
       descripcion: '',
       decision: null,
-      arbitros: [],
+      arbitros: sesion.arbitros.map(a => ({ ...a })),
       seleccionado: true,
       publicado: false
     }
@@ -349,6 +351,15 @@ export function useAaabTv() {
     const tag = sesion.tags.find(t => t.id === id)
     if (!tag || tag.segundo === null) return
     tag.segundo = Math.max(0, tag.segundo + delta)
+  }
+
+  // Árbitros del partido: los toman los clips sin árbitros o con los anteriores del partido.
+  // Devuelve cuántos clips cambiaron
+  const fijarArbitrosPartido = (lista) => {
+    const nuevos = (lista || []).map(a => ({ id: a.id, nombre: a.nombre }))
+    const cambiados = aplicarArbitrosEvento(sesion.tags, nuevos, sesion.arbitros)
+    sesion.arbitros = nuevos
+    return cambiados
   }
 
   const tagsOrdenados = computed(() =>
@@ -422,7 +433,8 @@ export function useAaabTv() {
       tags: copiar(sesion.tags),
       reloj: { acumulado: segundosReloj.value, inicioReal: sesion.reloj.inicioReal },
       sincronizacion: sesion.sincronizacion,
-      camaras: copiar(sesion.camaras)
+      camaras: copiar(sesion.camaras),
+      arbitros: copiar(sesion.arbitros)
     }
     // La huella es la de lo que se manda (si se marca un tag mientras guarda, queda como cambio sin guardar)
     const huella = huellaDe(evento)
@@ -444,6 +456,8 @@ export function useAaabTv() {
     soltarArchivosCamara()
     Object.assign(sesion, SESION_VACIA(), {
       camaras: Array.isArray(ev.camaras) ? ev.camaras.map(c => ({ ...c })) : [],
+      // Eventos sin árbitros del partido (anteriores, o el servidor todavía no los guarda): los de sus clips
+      arbitros: Array.isArray(ev.arbitros) && ev.arbitros.length ? ev.arbitros.map(a => ({ id: a.id, nombre: a.nombre })) : arbitrosDeTags(ev.tags),
       partido: ev.partido || '',
       fecha: ev.fecha || '',
       // Siempre en vivo. Los eventos viejos marcados sobre el video ya traen sus tags ubicados
@@ -724,6 +738,7 @@ export function useAaabTv() {
     segundosReloj, tagsOrdenados, tagsSinSincronizar,
     cargarPanel, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora,
     cargarVideo, soltarVideo, archivoDelVideo, agregarCamara, cargarArchivoCamara, archivoCamara, quitarCamara, sincronizarCamara,
+    fijarArbitrosPartido,
     marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
     eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,

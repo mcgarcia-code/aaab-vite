@@ -158,7 +158,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import {
-  DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, SANCIONES, arbitroDeJugada, estadoGeneral, formatearTiempo
+  DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, nombreSancion, mismaSancion, arbitroDeJugada, estadoGeneral, formatearTiempo
 } from '@/composables/useAaabTv'
 import { pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import { fechaArg } from '@/utils/fechas'
@@ -261,9 +261,11 @@ const sancionesDistintas = computed(() => {
   const mapa = new Map()
   clipsDelPeriodo.value.forEach(c => {
     const j = c.jugada
-    if (!j?.sancion || !j.sancionCorrecta || j.sancion === j.sancionCorrecta) return
-    const clave = `${j.sancion}|${j.sancionCorrecta}`
-    const fila = mapa.get(clave) || { aplicada: SANCIONES[j.sancion], correspondia: SANCIONES[j.sancionCorrecta], cantidad: 0 }
+    if (!j?.sancion || !j.sancionCorrecta || mismaSancion(j)) return
+    const aplicada = nombreSancion(j)
+    const correspondia = nombreSancion(j, 'sancionCorrecta')
+    const clave = `${aplicada}|${correspondia}`
+    const fila = mapa.get(clave) || { aplicada, correspondia, cantidad: 0 }
     fila.cantidad++
     mapa.set(clave, fila)
   })
@@ -366,8 +368,8 @@ const exportarExcel = async () => {
         (c.arbitros || []).map(a => a.nombre).join(' · '),
         ZONAS_CANCHA[c.jugada?.zona] || '',
         arbitroDeJugada(c.jugada, c.arbitros) || EQUIPOS[c.jugada?.equipo] || '',
-        SANCIONES[c.jugada?.sancion] || '',
-        SANCIONES[c.jugada?.sancionCorrecta] || '',
+        nombreSancion(c.jugada),
+        nombreSancion(c.jugada, 'sancionCorrecta'),
         c.cantidadVistas || 0,
         c.descripcion || ''
       ]), [36, 18, 28, 12, 9, 10, 14, 22, 18, 14, 40, 13, 34, 24, 12, 26, 26, 8, 50], [0, 1, 2, 7, 10, 12, 13, 15, 16, 18])

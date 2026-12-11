@@ -5,7 +5,8 @@ import {
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
   resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada,
-  VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag
+  VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag,
+  nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -312,5 +313,54 @@ describe('jugada: árbitro que tomó la decisión', () => {
       { nombre: 'Pérez', total: 2, correcta: 1, incorrecta: 1, a_revisar: 0 },
       { nombre: 'Gómez', total: 1, correcta: 1, incorrecta: 0, a_revisar: 0 }
     ])
+  })
+})
+
+describe('sanciones: pérdida de posesión y otra escrita', () => {
+  it('nombra la sanción, escrita si es "otra"', () => {
+    expect(nombreSancion({ sancion: 'perdida_posesion' })).toBe('Pérdida de posesión')
+    expect(nombreSancion({ sancionCorrecta: 'otra', sancionCorrectaOtra: ' Retención ' }, 'sancionCorrecta')).toBe('Retención')
+    expect(nombreSancion({ sancion: 'otra' })).toBe('Otra')
+    expect(nombreSancion(null)).toBe('')
+  })
+  it('compara las escritas por texto', () => {
+    expect(mismaSancion({ sancion: 'otra', sancionOtra: 'Retención', sancionCorrecta: 'otra', sancionCorrectaOtra: 'retencion' })).toBe(true)
+    expect(mismaSancion({ sancion: 'otra', sancionOtra: 'Retención', sancionCorrecta: 'otra', sancionCorrectaOtra: 'Pasos' })).toBe(false)
+    expect(mismaSancion({ sancion: 'exclusion', sancionCorrecta: 'exclusion' })).toBe(true)
+  })
+  it('pide el texto de "otra"', () => {
+    expect(faltaSancionEscrita({ sancion: 'otra', sancionOtra: '  ' })).toBe(true)
+    expect(faltaSancionEscrita({ sancion: 'otra', sancionOtra: 'Pasos' })).toBe(false)
+    expect(faltaSancionEscrita(null)).toBe(false)
+  })
+  it('resumen y estadísticas con la escrita', () => {
+    const j = { sancion: 'otra', sancionOtra: 'Pasos', sancionCorrecta: 'perdida_posesion' }
+    expect(resumenJugada(j)).toBe('Pasos (correspondía: Pérdida de posesión)')
+    expect(resumenClips([{ etiqueta: 'X', jugada: { sancion: 'otra', sancionOtra: 'Pasos', sancionCorrecta: 'otra', sancionCorrectaOtra: 'pasos' } }]).sancionAcertada).toBe(1)
+  })
+})
+
+describe('árbitros del partido', () => {
+  const a = { id: 1, nombre: 'Pérez' }
+  const b = { id: 2, nombre: 'Gómez' }
+  const c = { id: 3, nombre: 'López' }
+  it('los toman los clips sin árbitros o con los anteriores del partido', () => {
+    const tags = [
+      { id: 't1', arbitros: [] },
+      { id: 't2', arbitros: [a, b] },
+      { id: 't3', arbitros: [c], jugada: { arbitro: 3 } },
+      { id: 't4', arbitros: [b, a], jugada: { arbitro: 1 } }
+    ]
+    expect(aplicarArbitrosEvento(tags, [a, b], [])).toBe(1)
+    expect(tags[0].arbitros).toEqual([a, b])
+    expect(aplicarArbitrosEvento(tags, [b, c], [a, b])).toBe(3)
+    expect(tags[2].arbitros).toEqual([c]) // elegido a mano: no se pisa
+    expect(tags[3].arbitros).toEqual([b, c])
+    expect(tags[3].jugada.arbitro).toBeNull() // el que decidió ya no está
+  })
+  it('evento viejo: los más repetidos entre sus clips', () => {
+    expect(arbitrosDeTags([{ arbitros: [a, b] }, { arbitros: [b, a] }, { arbitros: [c] }, {}])).toEqual([a, b])
+    expect(arbitrosDeTags([])).toEqual([])
+    expect(mismosArbitros([a, b], [b, a])).toBe(true)
   })
 })

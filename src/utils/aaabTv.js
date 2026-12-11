@@ -137,12 +137,33 @@ export const SANCIONES = {
   tiro_libre: 'Tiro libre',
   siete_metros: '7 metros',
   pasivo: 'Juego pasivo',
+  perdida_posesion: 'Pérdida de posesión',
   amonestacion: 'Amonestación (amarilla)',
   exclusion: '2 minutos',
   descalificacion: 'Descalificación (roja)',
-  descalificacion_informe: 'Descalificación con informe (azul)'
+  descalificacion_informe: 'Descalificación con informe (azul)',
+  otra: 'Otra (escribila)'
 }
-export const JUGADA_VACIA = () => ({ zona: null, arbitro: null, sancion: null, sancionCorrecta: null })
+// "Otra": la sanción que no está en la lista se escribe a mano (sancionOtra / sancionCorrectaOtra), con pocos caracteres
+export const SANCION_OTRA = 'otra'
+export const MAX_SANCION_ESCRITA = 40
+// Campo del texto escrito de cada sanción
+export const CAMPO_SANCION_ESCRITA = { sancion: 'sancionOtra', sancionCorrecta: 'sancionCorrectaOtra' }
+export const JUGADA_VACIA = () => ({ zona: null, arbitro: null, sancion: null, sancionCorrecta: null, sancionOtra: null, sancionCorrectaOtra: null })
+// Nombre de la sanción aplicada ('sancion') o de la que correspondía ('sancionCorrecta'): la escrita si es "otra"
+export const nombreSancion = (jugada, campo = 'sancion') => {
+  const clave = jugada?.[campo]
+  if (!clave) return ''
+  if (clave === SANCION_OTRA) return String(jugada[CAMPO_SANCION_ESCRITA[campo]] || '').trim() || 'Otra'
+  return SANCIONES[clave] || ''
+}
+// Se eligió "Otra" en alguna sanción y no se escribió cuál (validar antes de guardar)
+export const faltaSancionEscrita = (jugada) =>
+  Object.entries(CAMPO_SANCION_ESCRITA).some(([campo, escrita]) => jugada?.[campo] === SANCION_OTRA && !String(jugada[escrita] || '').trim())
+// La sanción aplicada coincide con la que correspondía (si las dos son "otra", se comparan los textos)
+export const mismaSancion = (jugada) =>
+  !!jugada?.sancion && jugada.sancion === jugada.sancionCorrecta &&
+  (jugada.sancion !== SANCION_OTRA || normalizarTexto(nombreSancion(jugada)) === normalizarTexto(nombreSancion(jugada, 'sancionCorrecta')))
 // Nombre del árbitro que tomó la decisión, buscado entre los involucrados ([{ id, nombre }])
 export const arbitroDeJugada = (jugada, arbitros = []) =>
   (jugada?.arbitro ? (arbitros || []).find(a => Number(a.id) === Number(jugada.arbitro))?.nombre || '' : '')
@@ -150,9 +171,9 @@ export const arbitroDeJugada = (jugada, arbitros = []) =>
 export const resumenJugada = (jugada, arbitros = []) => {
   if (!jugada) return ''
   const quien = arbitroDeJugada(jugada, arbitros)
-  const partes = [ZONAS_CANCHA[jugada.zona], quien ? `Decidió ${quien}` : EQUIPOS[jugada.equipo], SANCIONES[jugada.sancion]].filter(Boolean)
-  const distinta = jugada.sancionCorrecta && jugada.sancionCorrecta !== jugada.sancion
-  return `${partes.join(' · ')}${distinta ? ` (correspondía: ${SANCIONES[jugada.sancionCorrecta]})` : ''}`
+  const partes = [ZONAS_CANCHA[jugada.zona], quien ? `Decidió ${quien}` : EQUIPOS[jugada.equipo], nombreSancion(jugada)].filter(Boolean)
+  const distinta = jugada.sancionCorrecta && !mismaSancion(jugada)
+  return `${partes.join(' · ')}${distinta ? ` (correspondía: ${nombreSancion(jugada, 'sancionCorrecta')})` : ''}`
 }
 
 // Panel de un usuario: el guardado, salvo que no haya o sea un predeterminado viejo sin cambios
@@ -197,8 +218,42 @@ export const nombreArchivoClip = (numero, titulo, inicio) => {
 // Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
 export const huellaDe = (s) => JSON.stringify({
   partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
-  camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase }))
+  camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase })),
+  arbitros: (s.arbitros || []).map(a => a.id)
 })
+
+// ─── Árbitros del partido (los del evento) ───────────────────────────
+// Se eligen una vez por evento y cada clip arranca con ellos al valorarlo
+const idsArbitros = (lista) => (lista || []).map(a => Number(a.id)).sort((a, b) => a - b).join(',')
+export const mismosArbitros = (a, b) => idsArbitros(a) === idsArbitros(b)
+// Al cambiar los árbitros del partido, los toman los tags que no tenían árbitros o tenían los anteriores del
+// partido (no se pisan los que se eligieron a mano en un clip). Si el árbitro que decidió ya no está, se borra.
+// Devuelve cuántos tags cambiaron
+export const aplicarArbitrosEvento = (tags, nuevos, anteriores = []) => {
+  let cambiados = 0
+  tags.forEach(t => {
+    const propios = t.arbitros || []
+    if (propios.length && !mismosArbitros(propios, anteriores)) return
+    if (mismosArbitros(propios, nuevos)) return
+    t.arbitros = nuevos.map(a => ({ ...a }))
+    if (t.jugada?.arbitro && !nuevos.some(a => Number(a.id) === Number(t.jugada.arbitro))) t.jugada = { ...t.jugada, arbitro: null }
+    cambiados++
+  })
+  return cambiados
+}
+// Árbitros del partido de un evento guardado sin ellos (de antes de este cambio, o el servidor todavía no los
+// guarda): los que más se repiten entre sus tags
+export const arbitrosDeTags = (tags = []) => {
+  const cuentas = new Map()
+  tags.forEach(t => {
+    if (!t.arbitros?.length) return
+    const clave = idsArbitros(t.arbitros)
+    const previo = cuentas.get(clave)
+    cuentas.set(clave, { arbitros: previo?.arbitros || t.arbitros, cantidad: (previo?.cantidad || 0) + 1 })
+  })
+  const masUsado = [...cuentas.values()].sort((a, b) => b.cantidad - a.cantidad)[0]
+  return masUsado ? masUsado.arbitros.map(a => ({ id: a.id, nombre: a.nombre })) : []
+}
 
 // ─── Clips de AAAB TV ─────────────────────────────────────────────
 // Un clip se publica en uno o más canales: el público y/o los de los grupos de la asociación.
@@ -262,7 +317,7 @@ export const resumenClips = (clips = []) => {
     const j = c.jugada
     if (j?.sancion && j?.sancionCorrecta) {
       conSancion++
-      if (j.sancion === j.sancionCorrecta) sancionAcertada++
+      if (mismaSancion(j)) sancionAcertada++
     }
   })
   const valoradas = Object.values(porDecision).reduce((a, b) => a + b, 0)

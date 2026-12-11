@@ -14,9 +14,13 @@
       </select>
 
       <span class="form-label small fw-bold d-block">Árbitros involucrados</span>
+      <p v-if="usaArbitrosPartido" class="small text-muted mb-1">
+        <i class="bi bi-people" aria-hidden="true"></i> Los del partido. Cambialos si en esta jugada fue otro.
+      </p>
       <SelectorArbitros id="valorar-arbitros" v-model="form.arbitros" />
 
       <DatosJugada id="valorar-jugada" v-model="form.jugada" :arbitros="form.arbitros" abierta />
+      <p v-if="error" class="text-danger small fw-semibold mt-2 mb-0" role="alert">{{ error }}</p>
     </form>
 
     <template #footer>
@@ -29,11 +33,11 @@
 </template>
 
 <script setup>
-import { reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
-import { DECISIONES, colorTag } from '@/utils/aaabTv'
+import { DECISIONES, colorTag, faltaSancionEscrita } from '@/utils/aaabTv'
 
 // Modal para valorar un tag del análisis: decisión, árbitros involucrados y datos de la jugada.
 // Lo usan todos (también los árbitros): sale en las estadísticas del partido. Trabaja sobre una copia
@@ -42,21 +46,33 @@ const props = defineProps({
   // Tag a valorar (null: cerrado)
   tag: { type: Object, default: null },
   // Texto del momento del tag (ej. "12:30 – 12:46")
-  momento: { type: String, default: '' }
+  momento: { type: String, default: '' },
+  // Árbitros del partido ([{ id, nombre }]): con ellos arranca un clip que todavía no tiene árbitros
+  arbitrosPartido: { type: Array, default: () => [] }
 })
 const emit = defineEmits(['cerrar', 'guardar'])
 
 const form = reactive({ decision: null, arbitros: [], jugada: null })
+const error = ref('')
+const usaArbitrosPartido = computed(() => !props.tag?.arbitros?.length && props.arbitrosPartido.length > 0)
 const original = () => ({
   decision: props.tag?.decision ?? null,
-  arbitros: [...(props.tag?.arbitros || [])],
+  arbitros: (props.tag?.arbitros?.length ? props.tag.arbitros : props.arbitrosPartido).map(a => ({ ...a })),
   jugada: props.tag?.jugada ? { ...props.tag.jugada } : null
 })
-watch(() => props.tag, (t) => { if (t) Object.assign(form, original()) }, { immediate: true })
+watch(() => props.tag, (t) => {
+  error.value = ''
+  if (t) Object.assign(form, original())
+}, { immediate: true })
 
 const hayCambios = computed(() => !!props.tag && JSON.stringify(form) !== JSON.stringify(original()))
 
 const guardar = () => {
+  if (faltaSancionEscrita(form.jugada)) {
+    error.value = 'Elegiste "Otra" en la sanción: escribí cuál fue.'
+    return
+  }
+  error.value = ''
   emit('guardar', { decision: form.decision, arbitros: [...form.arbitros], jugada: form.jugada ? { ...form.jugada } : null })
 }
 </script>
