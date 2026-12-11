@@ -115,6 +115,7 @@ const cargar = async () => {
     const { mensajes: lista = [], ...resto } = res.payload || {}
     mensajes.value = lista
     Object.assign(estado, resto)
+    avisarCambio()
   } finally {
     cargando.value = false
   }

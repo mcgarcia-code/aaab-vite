@@ -3,12 +3,12 @@
 
     <!-- ============ PROXIMA DESIGNACION ============ -->
     <section class="area-hero">
-      <!-- Coordinadores: informes de sus grupos esperando revisión -->
-      <RouterLink v-if="informesParaRevisar > 0" to="/panel-arbitro/coordinadores/informes-coordinadores" class="aviso-pendiente mb-3" role="status">
-        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+      <!-- Pendientes: informes para revisar (coordinadores) y respuestas de la coordinación (observadores) -->
+      <RouterLink v-for="p in pendientes" :key="p.to" :to="p.to" class="aviso-pendiente mb-3" role="status">
+        <i :class="['bi', p.icono]" aria-hidden="true"></i>
         <span class="min-w-0">
           <span class="d-block fw-bold">Pendiente</span>
-          <span class="d-block">{{ informesParaRevisar }} {{ informesParaRevisar === 1 ? 'informe para revisar' : 'informes para revisar' }}</span>
+          <span class="d-block">{{ p.texto }}</span>
         </span>
         <i class="bi bi-chevron-right ms-auto" aria-hidden="true"></i>
       </RouterLink>
@@ -441,24 +441,46 @@ const esHoy = (diaMes) => {
 }
 
 // ====================================================
-// PENDIENTES DEL COORDINADOR (rol 4): informes de sus grupos sin revisar
+// PENDIENTES
+// - Coordinadores (rol 4): informes de sus grupos sin revisar
+// - Observadores y coordinadores (rol 2 y 4): observaciones donde la coordinación general respondió y no lo vieron
 // ====================================================
+const ROL_OBSERVADOR = 2
 const ROL_COORDINADOR = 4
 const informesParaRevisar = ref(0)
-const cargarInformesParaRevisar = async () => {
-  if (Number(auth.getUser()?.rol) !== ROL_COORDINADOR) return
-  try {
-    const res = await api.get({ entity: 'informes', action: 'contarInformesCoordinador' })
-    if (res?.ok) informesParaRevisar.value = Number(res.payload?.paraRevisar) || 0
-  } catch (err) {
-    console.error('Error al contar los informes para revisar:', err)
+const respuestasObservaciones = ref(0)
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+const pendientes = computed(() => [
+  informesParaRevisar.value > 0 && {
+    to: '/panel-arbitro/coordinadores/informes-coordinadores',
+    icono: 'bi-file-earmark-text',
+    texto: plural(informesParaRevisar.value, 'informe para revisar', 'informes para revisar')
+  },
+  respuestasObservaciones.value > 0 && {
+    to: '/panel-arbitro/observaciones/mis-observaciones',
+    icono: 'bi-chat-dots',
+    texto: plural(respuestasObservaciones.value, 'observación con respuesta de la coordinación', 'observaciones con respuesta de la coordinación')
   }
+].filter(Boolean))
+
+const contar = async (entity, action, destino, campo) => {
+  try {
+    const res = await api.get({ entity, action })
+    if (res?.ok) destino.value = Number(res.payload?.[campo]) || 0
+  } catch (err) {
+    console.error(`Error al contar pendientes (${entity}.${action}):`, err)
+  }
+}
+const cargarPendientes = () => {
+  const rol = Number(auth.getUser()?.rol)
+  if (rol === ROL_COORDINADOR) contar('informes', 'contarInformesCoordinador', informesParaRevisar, 'paraRevisar')
+  if ([ROL_OBSERVADOR, ROL_COORDINADOR].includes(rol)) contar('observaciones', 'contarPendientesObservador', respuestasObservaciones, 'respuestas')
 }
 
 onMounted(() => {
   cargarAvisos()
   cargarProximaDesignacion()
-  cargarInformesParaRevisar()
+  cargarPendientes()
 })
 </script>
 

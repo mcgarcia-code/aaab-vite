@@ -313,12 +313,14 @@ useHead({
 const busqueda = ref('')
 const observaciones = ref([])
 
-// Conversación con la coordinación: aviso en el listado si la coordinación escribió último y sigue abierta
-const respondioCoordinacion = (o) => o.conversacion_ultimo_emisor === 'coordinacion' && !o.conversacion_cerrada_el
+// Conversación con la coordinación: aviso en el listado si la coordinación escribió algo que todavía no vio
+const respondioCoordinacion = (o) => Number(o.conversacion_sin_leer_observador) === 1
 const actualizarConversacion = (id, { cantidad, ultimoEmisor, cerrada }) => {
   const fila = observaciones.value.find(o => o.id === id)
   if (!fila) return
+  // Al abrir el detalle se cargó la conversación: ya la vio
   Object.assign(fila, {
+    conversacion_sin_leer_observador: 0,
     conversacion_mensajes: cantidad,
     conversacion_ultimo_emisor: ultimoEmisor,
     conversacion_cerrada_el: cerrada ? (fila.conversacion_cerrada_el || new Date().toISOString()) : null
