@@ -85,7 +85,7 @@
         <div class="ms-lg-auto d-flex align-items-center gap-2">
           <span v-if="hayCambiosSinGuardar" class="small fw-semibold text-warning-emphasis"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Sin guardar</span>
           <span v-else-if="sesion.idEvento" class="small fw-semibold text-success"><i class="bi bi-check2" aria-hidden="true"></i> Guardado</span>
-          <button v-if="hayCambiosSinGuardar || !sesion.idEvento" type="button" class="btn btn-sm btn-danger rounded-pill fw-bold" :disabled="!sesion.tags.length || guardandoEvento" @click="guardarEventoActual">
+          <button v-if="hayCambiosSinGuardar || !sesion.idEvento" type="button" class="btn btn-sm btn-outline-dark rounded-pill fw-bold" :disabled="!sesion.tags.length || guardandoEvento" @click="guardarEventoActual">
             <span v-if="guardandoEvento" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
             Guardar
           </button>
@@ -175,7 +175,7 @@
               </div>
               <div class="d-flex align-items-center gap-1">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Velocidad">
-                  <button v-for="v in VELOCIDADES" :key="v" type="button" class="btn" :class="velocidad === v ? 'btn-danger' : 'btn-outline-danger'" @click="cambiarVelocidad(v)">{{ v }}x</button>
+                  <button v-for="v in VELOCIDADES" :key="v" type="button" class="btn" :class="velocidad === v ? 'btn-dark' : 'btn-light border'" @click="cambiarVelocidad(v)">{{ v }}x</button>
                 </div>
                 <button type="button" class="btn btn-sm btn-light border" title="Cambiar video" aria-label="Cambiar video" @click="abrirSelectorVideo">
                   <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
@@ -194,7 +194,8 @@
             </div>
 
             <!-- Línea de tiempo por situación: ver, mover y ajustar cada clip -->
-            <LineaTiempoPistas v-if="paso === 2 && video.duracion && clipsDescargables.length" :duracion="video.duracion" :tiempo="tiempoActual"
+            <!-- En el celular no va: se navega con la lista de clips y el panel queda pegado al video -->
+            <LineaTiempoPistas v-if="paso === 2 && video.duracion && clipsDescargables.length" class="d-none d-md-block" :duracion="video.duracion" :tiempo="tiempoActual"
                                :tags="tagsOrdenados" :botones="botones" :activo="idClipActivo" :numeros="numerosClip"
                                @saltar="irAlSegundo" @ver="verClip" />
           </template>
@@ -227,7 +228,7 @@
         </section>
 
         <!-- Otras cámaras del mismo partido (con la principal cargada) -->
-        <CamarasPartido v-if="video.url" :principal="videoRef" :reproduciendo="reproduciendo"
+        <CamarasPartido v-if="paso === 1 && video.url" :principal="videoRef" :reproduciendo="reproduciendo"
                         :tiempo="tiempoActual" :velocidad="velocidad" />
 
         <!-- Paso 1 listo: a revisar -->
@@ -244,7 +245,7 @@
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
-      <aside class="col-12 d-flex flex-column gap-3" :class="{ 'col-xl-4': paso !== 3 }">
+      <aside class="col-12 gap-3" :class="paso === 3 ? 'aside-publicar' : 'col-xl-4 d-flex flex-column'">
         <!-- Clip actual: se valora acá y se pasa al siguiente -->
         <div v-if="paso === 2 && clipPanel" ref="panelClip">
           <ClipActual ref="clipActual" :id-tag="clipPanel.id" :numero="numerosClip[clipPanel.id] || null"
@@ -255,18 +256,12 @@
         </div>
 
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-2 pb-2 border-bottom border-2 border-danger">
-            <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2"><i class="bi bi-collection-play text-danger fs-5" aria-hidden="true"></i> Todos los clips <span class="badge rounded-pill bg-dark">{{ sesion.tags.length }}</span></h6>
-            <span v-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
-          </div>
-
-          <!-- Resumen del evento: cuántas veces se marcó cada situación -->
-          <div v-if="paso === 3 && resumenEvento.length" class="resumen-evento mb-2" aria-label="Resumen del evento">
-            <div v-for="r in resumenEvento" :key="r.nombre" class="fila-resumen" :title="`${r.nombre}: ${r.cantidad}`">
-              <span class="nombre-resumen text-truncate">{{ r.nombre }}</span>
-              <span class="pista-resumen"><span class="barra-resumen" :style="{ width: (r.cantidad / maximoResumen) * 100 + '%' }"></span></span>
-              <span class="cantidad-resumen">{{ r.cantidad }}</span>
-            </div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+            <h6 class="fw-bold m-0 small text-uppercase text-muted">Todos los clips · {{ sesion.tags.length }}</h6>
+            <button v-if="paso === 3 && puedePublicar && clipsPublicables.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
+              {{ todosSeleccionados ? 'Quitar todos' : 'Elegir todos para publicar' }}
+            </button>
+            <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
           </div>
 
           <div v-if="paso !== 2 && tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
@@ -278,61 +273,66 @@
           <!-- Índice compacto: una fila por clip; tocarla lleva el panel (y el video) a ese clip -->
           <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-1 clips">
             <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id" class="d-flex align-items-center gap-2">
-              <input v-if="puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
+              <input v-if="paso === 3 && puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
                      :disabled="t.publicado || t.segundo === null" :aria-label="`Seleccionar ${t.titulo} para publicar`">
-              <button type="button" class="fila-clip" :class="{ activa: t.id === clipPanel?.id, publicado: t.publicado }"
-                      :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="t.id === clipPanel?.id ? 'true' : undefined" @click="irAClip(t)">
+              <button type="button" class="fila-clip" :class="{ activa: paso === 2 && t.id === clipPanel?.id, publicado: t.publicado }"
+                      :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="paso === 2 && t.id === clipPanel?.id ? 'true' : undefined" @click="irAClip(t)">
                 <span v-if="numerosClip[t.id]" class="numero-clip">{{ numerosClip[t.id] }}</span>
                 <span v-else class="numero-clip sin-numero" title="Sin sincronizar">–</span>
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
+                <span v-if="t.publicado" class="estado-pill estado-verde estado-fila">Publicado</span>
                 <span class="tiempo-fila">{{ t.segundo !== null ? formatearTiempo(limitesDeTag(t, video.duracion).inicio) : formatearTiempo(t.segundoReloj) }}</span>
                 <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
                 <span v-else class="estado-fila text-muted">Sin valorar</span>
               </button>
             </li>
           </ul>
+        </section>
 
-          <div v-if="paso === 3 && sesion.tags.length" class="row g-2 mt-1">
-          <!-- Descargar: para todos (cada árbitro se lleva sus clips para analizarlos) -->
-          <div class="col-12">
-          <div class="d-flex flex-column gap-2 border-top pt-3">
-            <div v-if="recortando" class="d-flex align-items-center gap-2 small fw-semibold" role="status">
-              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ progreso }}
-            </div>
-            <button type="button" class="btn btn-dark fw-bold w-100" :disabled="!clipsDescargables.length || !video.url || recortando" @click="descargarClips(clipsDescargables)">
-              <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> Descargar {{ clipsDescargables.length === 1 ? 'el clip' : `los ${clipsDescargables.length} clips` }} (ZIP)
-            </button>
-            <span v-if="!video.url" class="small text-muted">Cargá el video del partido para descargar los clips.</span>
-            <span v-else class="small text-muted">Se recortan en tu dispositivo, sin subir el video. La primera vez descarga la herramienta de recorte (unos 30 MB).</span>
-          </div>
-          </div>
-
-          <!-- Estadísticas del partido en PDF: salen de todos los tags, no hace falta el video -->
-          <div class="col-12">
-          <div class="d-flex flex-column gap-2 border-top pt-3">
-            <button type="button" class="btn btn-outline-dark fw-bold w-100" :disabled="generandoPdf" @click="descargarEstadisticas">
-              <span v-if="generandoPdf" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-              <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas del partido (PDF)
-            </button>
-            <span v-if="tagsSinSincronizar.length" class="small text-muted">
-              {{ tagsSinSincronizar.length === 1 ? 'Un tag no tiene' : `${tagsSinSincronizar.length} tags no tienen` }} minuto: sincronizá el video para que figure.
-            </span>
-          </div>
-          </div>
-
-          <div v-if="puedePublicar" class="col-12">
-          <div class="d-flex flex-column gap-2 border-top pt-3">
+        <!-- Paso 3: lo que se hace con los clips -->
+        <section v-if="paso === 3 && sesion.tags.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 d-flex flex-column gap-3" aria-label="Descargar y publicar">
+          <!-- Publicar: coordinadores y observadores -->
+          <div v-if="puedePublicar" class="d-flex flex-column gap-2">
+            <h6 class="fw-bold m-0 small text-uppercase text-muted">Publicar en AAAB TV</h6>
             <span class="small text-muted">
-              {{ seleccionados.length }} para publicar ·
+              {{ seleccionados.length ? `${seleccionados.length} ${seleccionados.length === 1 ? 'clip elegido' : 'clips elegidos'}` : 'Tildá en la lista los clips a publicar' }} ·
               {{ publicaAutorizado ? 'salen autorizados' : 'quedan pendientes hasta que los autorice el coordinador general' }}
             </span>
             <button type="button" class="btn btn-danger rounded-pill fw-bold w-100" :disabled="!seleccionados.length" @click="abrirPublicar">
-              <i class="bi bi-broadcast" aria-hidden="true"></i> Publicar en AAAB TV
+              <i class="bi bi-broadcast" aria-hidden="true"></i> Publicar {{ seleccionados.length ? `${seleccionados.length} ${seleccionados.length === 1 ? 'clip' : 'clips'}` : '' }}
             </button>
           </div>
+
+          <!-- Descargar: para todos (cada árbitro se lleva sus clips para analizarlos) -->
+          <div class="d-flex flex-column gap-2" :class="{ 'border-top pt-3': puedePublicar }">
+            <h6 class="fw-bold m-0 small text-uppercase text-muted">Descargar</h6>
+            <div v-if="recortando" class="d-flex align-items-center gap-2 small fw-semibold" role="status">
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ progreso }}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!clipsDescargables.length || !video.url || recortando" @click="descargarClips(clipsDescargables)">
+                <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> {{ clipsDescargables.length === 1 ? 'El clip' : `Los ${clipsDescargables.length} clips` }} (ZIP)
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :disabled="generandoPdf" @click="descargarEstadisticas">
+                <span v-if="generandoPdf" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas (PDF)
+              </button>
+            </div>
+            <span class="small text-muted">{{ video.url ? 'Los clips se recortan en tu dispositivo, sin subir el video.' : 'Cargá el video del partido para descargar los clips.' }}</span>
           </div>
+
+          <!-- Resumen del evento: cuántas veces se marcó cada situación -->
+          <div v-if="resumenEvento.length" class="border-top pt-3">
+            <h6 class="fw-bold mb-2 small text-uppercase text-muted">Situaciones del partido</h6>
+            <div class="resumen-evento" aria-label="Resumen del evento">
+              <div v-for="r in resumenEvento" :key="r.nombre" class="fila-resumen" :title="`${r.nombre}: ${r.cantidad}`">
+                <span class="nombre-resumen text-truncate">{{ r.nombre }}</span>
+                <span class="pista-resumen"><span class="barra-resumen" :style="{ width: (r.cantidad / maximoResumen) * 100 + '%' }"></span></span>
+                <span class="cantidad-resumen">{{ r.cantidad }}</span>
+              </div>
+            </div>
           </div>
-          <p v-if="paso === 3 && sesion.tags.length && !puedePublicar" class="small text-muted border-top pt-2 mt-3 mb-0">
+          <p v-if="!puedePublicar" class="small text-muted border-top pt-2 mb-0">
             <i class="bi bi-info-circle" aria-hidden="true"></i> Valorá cada situación para que salga en tus estadísticas. Publicar en AAAB TV es solo para coordinadores y observadores.
           </p>
         </section>
@@ -950,6 +950,13 @@ const descargarClips = async (lista) => {
 // Los seleccionados que se pueden publicar: ubicados en el video y todavía sin publicar
 const seleccionados = computed(() => tagsOrdenados.value.filter(t => t.seleccionado && !t.publicado && t.segundo !== null))
 const mostrarPublicar = ref(false)
+// Elegir o quitar de una vez todos los que se pueden publicar
+const clipsPublicables = computed(() => tagsOrdenados.value.filter(t => !t.publicado && t.segundo !== null))
+const todosSeleccionados = computed(() => clipsPublicables.value.length > 0 && clipsPublicables.value.every(t => t.seleccionado))
+const alternarTodos = () => {
+  const elegir = !todosSeleccionados.value
+  clipsPublicables.value.forEach(t => { t.seleccionado = elegir })
+}
 
 const abrirPublicar = () => {
   if (!video.url) {
@@ -1112,6 +1119,13 @@ onBeforeUnmount(() => {
 }
 .paso.hecho .circulo { background: #dcfce7; color: #166534; }
 .paso.actual .circulo { background: #dc2626; color: #fff; }
+
+/* Paso 3: la lista a la izquierda y lo que se hace con los clips a la derecha */
+.aside-publicar { display: flex; flex-direction: column; }
+@media (min-width: 992px) {
+  .aside-publicar { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+  .aside-publicar .clips { max-height: 70vh; }
+}
 
 /* Índice: una fila por clip */
 .fila-clip {

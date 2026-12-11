@@ -1,7 +1,7 @@
 <template>
   <div class="mt-2">
     <span v-if="abierta && !sinTitulo" class="form-label small fw-bold d-block mt-3 mb-0">Datos de la jugada <span class="fw-normal text-muted">(opcional)</span></span>
-    <button v-else type="button" class="btn btn-link btn-sm p-0 fw-bold text-decoration-none" :aria-expanded="abierto" @click="abierto = !abierto">
+    <button v-else-if="!abierta" type="button" class="btn btn-link btn-sm p-0 fw-bold text-decoration-none" :aria-expanded="abierto" @click="abierto = !abierto">
       <i :class="['bi', abierto ? 'bi-chevron-down' : 'bi-chevron-right']" aria-hidden="true"></i>
       Datos de la jugada <span class="fw-normal text-muted">(opcional)</span>
       <span v-if="!abierto && resumen" class="fw-normal text-muted"> · {{ resumen }}</span>

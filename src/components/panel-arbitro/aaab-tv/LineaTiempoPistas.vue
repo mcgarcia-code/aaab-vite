@@ -289,7 +289,8 @@ onBeforeUnmount(() => {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-left: 5px;
   overflow: hidden;
   font-size: 0.65rem;
   font-weight: 800;

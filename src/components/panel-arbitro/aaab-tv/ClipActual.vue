@@ -55,7 +55,7 @@
     <span class="form-label small fw-bold d-block mt-3 mb-1">Decisión arbitral</span>
     <div class="row g-1" role="group" aria-label="Decisión arbitral">
       <div v-for="(d, clave, i) in DECISIONES" :key="clave" class="col-4">
-        <button type="button" class="btn w-100 fw-bold boton-decision" :class="tag.decision === clave ? `elegida ${d.clase}` : 'btn-light border'"
+        <button type="button" class="btn w-100 fw-bold boton-decision" :class="['border', `decision-${clave}`, { elegida: tag.decision === clave }]"
                 :aria-pressed="tag.decision === clave" :title="`${d.etiqueta} (${i + 1})`" @click="elegirDecision(clave)">
           {{ d.etiqueta }}
         </button>
@@ -97,7 +97,7 @@
       <i v-if="!guardando && posicion < total" class="bi bi-arrow-right" aria-hidden="true"></i>
     </button>
     <p class="small text-muted text-center mt-2 mb-0 d-none d-md-block">
-      Atajos: <kbd>1</kbd> Correcta · <kbd>2</kbd> Incorrecta · <kbd>3</kbd> A revisar · <kbd>N</kbd> siguiente · <kbd>P</kbd> anterior
+      <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> valorar · <kbd>N</kbd> <kbd>P</kbd> siguiente / anterior
     </p>
   </section>
 </template>
@@ -200,7 +200,12 @@ defineExpose({ elegirDecision })
 .boton-situacion .bi { font-size: 0.65em; opacity: 0.7; }
 .tiempo-clip { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .boton-decision { min-height: 44px; font-size: 0.85rem; }
-.boton-decision.elegida { border: 2px solid currentColor; }
+.boton-decision { background: var(--o-tarjeta, #fff); color: var(--o-texto, #0f172a); }
+.boton-decision:hover { background: var(--o-superficie, #f8fafc); }
+.boton-decision.elegida { border-width: 2px !important; }
+.decision-correcta.elegida { background: #dcfce7; border-color: #16a34a !important; color: #166534; }
+.decision-incorrecta.elegida { background: #fee2e2; border-color: #dc2626 !important; color: #991b1b; }
+.decision-a_revisar.elegida { background: #fef3c7; border-color: #d97706 !important; color: #92400e; }
 .boton-arbitro { min-height: 40px; }
 .boton-siguiente { min-height: 46px; }
 .ajuste-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
