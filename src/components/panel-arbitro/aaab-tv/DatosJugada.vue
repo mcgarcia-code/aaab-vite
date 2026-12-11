@@ -1,12 +1,12 @@
 <template>
   <div class="mt-2">
-    <span v-if="abierta" class="form-label small fw-bold d-block mt-3 mb-0">Datos de la jugada <span class="fw-normal text-muted">(opcional)</span></span>
+    <span v-if="abierta && !sinTitulo" class="form-label small fw-bold d-block mt-3 mb-0">Datos de la jugada <span class="fw-normal text-muted">(opcional)</span></span>
     <button v-else type="button" class="btn btn-link btn-sm p-0 fw-bold text-decoration-none" :aria-expanded="abierto" @click="abierto = !abierto">
       <i :class="['bi', abierto ? 'bi-chevron-down' : 'bi-chevron-right']" aria-hidden="true"></i>
       Datos de la jugada <span class="fw-normal text-muted">(opcional)</span>
       <span v-if="!abierto && resumen" class="fw-normal text-muted"> · {{ resumen }}</span>
     </button>
-    <div v-if="abierta || abierto" class="row g-2 mt-1">
+    <div v-if="abierta || abierto" class="row g-2" :class="{ 'mt-1': !sinTitulo }">
       <div :class="columna">
         <label :for="`${id}-zona`" class="form-label small fw-bold mb-1">Zona</label>
         <select :id="`${id}-zona`" :value="modelo.zona" class="form-select form-select-sm" @change="cambiar('zona', $event.target.value)">
@@ -35,6 +35,8 @@
                type="text" :maxlength="MAX_SANCION_ESCRITA" class="form-control form-control-sm mt-1" placeholder="¿Cuál?"
                :aria-label="`${s.etiqueta}: escribí cuál`" @input="cambiarEscrita(s.campo, $event.target.value)">
       </div>
+      <!-- Campos extra de quien lo usa (el panel del clip suma el título) -->
+      <slot />
     </div>
   </div>
 </template>
@@ -57,6 +59,8 @@ const props = defineProps({
   abierta: { type: Boolean, default: false },
   // false: sin el "Tomó la decisión" (el panel del clip actual lo muestra como botones)
   conArbitro: { type: Boolean, default: true },
+  // Sin el título "Datos de la jugada" (el panel del clip muestra los campos sueltos)
+  sinTitulo: { type: Boolean, default: false },
   // Clases de cada campo (el panel angosto los pone de a dos)
   columna: { type: String, default: 'col-6 col-md-3' }
 })

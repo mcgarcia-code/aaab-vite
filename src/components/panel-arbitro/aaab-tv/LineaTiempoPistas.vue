@@ -11,10 +11,9 @@
           <i class="bi bi-zoom-in" aria-hidden="true"></i>
         </button>
       </div>
-      <span class="small text-muted d-none d-md-inline">
-        Tocá un clip para verlo · arrastralo para moverlo · arrastrá sus bordes para ajustar el inicio y el fin ·
-        arrastrá sobre la regla para mover el tiempo (con <kbd>Shift</kbd>, más lento)
-      </span>
+      <i class="bi bi-info-circle text-muted d-none d-md-inline" tabindex="0" role="img"
+         aria-label="Tocá un clip para verlo, arrastralo para moverlo y arrastrá sus bordes para ajustar el inicio y el fin. Arrastrá sobre la regla para mover el tiempo; con Shift, más lento. La rueda del mouse sobre el video avanza cuadro a cuadro."
+         title="Tocá un clip para verlo · arrastralo para moverlo · arrastrá sus bordes para ajustar el inicio y el fin · arrastrá sobre la regla para mover el tiempo (Shift: más lento) · rueda sobre el video: cuadro a cuadro"></i>
     </div>
 
     <div class="cuerpo">

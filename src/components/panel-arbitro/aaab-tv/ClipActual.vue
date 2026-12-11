@@ -23,7 +23,7 @@
     </div>
 
     <!-- Ver y ajustar el clip -->
-    <div class="d-flex align-items-center gap-1 flex-wrap mt-3">
+    <div class="d-flex align-items-center gap-1 flex-wrap mt-2 herramientas">
       <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!sePuedeVer" @click="emit('ver')">
         <i class="bi bi-play-fill" aria-hidden="true"></i> Ver clip
       </button>
@@ -50,9 +50,6 @@
                 :aria-label="`${campo.nombre}: 1 segundo más`" @click="ajustarTag(tag.id, campo.clave, 1)">+</button>
       </div>
     </div>
-
-    <label :for="`clip-actual-titulo-${tag.id}`" class="form-label small fw-bold mt-3 mb-1">Título</label>
-    <input :id="`clip-actual-titulo-${tag.id}`" v-model="tag.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
 
     <!-- Valoración: se guarda en el clip a medida que se elige -->
     <span class="form-label small fw-bold d-block mt-3 mb-1">Decisión arbitral</span>
@@ -85,7 +82,13 @@
       <span class="form-text">Cambia los árbitros de este clip; los del partido siguen iguales.</span>
     </div>
 
-    <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" columna="col-6" abierta />
+    <!-- Sanción, correspondía, zona y título: de a dos -->
+    <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" columna="col-6" abierta sin-titulo class="mt-3">
+      <div class="col-6">
+        <label :for="`clip-actual-titulo-${tag.id}`" class="form-label small fw-bold mb-1">Título</label>
+        <input :id="`clip-actual-titulo-${tag.id}`" v-model="tag.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
+      </div>
+    </DatosJugada>
     <p v-if="faltaSancionEscrita(tag.jugada)" class="small text-danger fw-semibold mt-2 mb-0" role="alert">Elegiste "Otra" en la sanción: escribí cuál fue.</p>
 
     <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 mt-3 boton-siguiente" :disabled="guardando" @click="emit('siguiente', { guardar: true })">
@@ -180,6 +183,7 @@ defineExpose({ elegirDecision })
 <style scoped>
 .min-w-0 { min-width: 0; }
 .clip-actual { border: 2px solid var(--color-tag) !important; }
+.herramientas .btn { padding: 2px 8px; font-size: 0.78rem; }
 .boton-nav { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .numero-clip {
   min-width: 1.6rem;

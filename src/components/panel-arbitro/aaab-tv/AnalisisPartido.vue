@@ -56,68 +56,67 @@
     </section>
 
     <template v-if="haySesion && !eligiendoEvento">
-    <!-- ============ EVENTO: todo gira alrededor de él (marcar → guardar → sincronizar → revisar y publicar) ============ -->
-    <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" aria-labelledby="tv-titulo-evento">
-      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom border-2 border-danger">
-        <h6 id="tv-titulo-evento" class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2">
-          <i class="bi bi-calendar-event text-danger fs-5" aria-hidden="true"></i> {{ sesion.idEvento ? 'Evento abierto' : 'Evento nuevo' }}
-        </h6>
-        <span v-if="etapa" class="estado-pill" :class="etapa.clase"><i :class="['bi', etapa.icono]" aria-hidden="true"></i> {{ etapa.texto }}</span>
+    <!-- ============ ENCABEZADO DEL EVENTO: una línea + los pasos ============ -->
+    <section class="card shadow-sm border-light-subtle rounded-3 mb-3 encabezado-evento" aria-label="Evento abierto">
+      <div class="d-flex flex-wrap align-items-center gap-2 gap-lg-3 px-3 py-2">
+        <button type="button" class="btn btn-link btn-sm p-0 fw-semibold text-decoration-none" @click="cambiarEvento">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i> Mis eventos
+        </button>
+        <div class="vr d-none d-md-block"></div>
+        <div class="min-w-0 me-auto me-lg-0">
+          <div class="fw-bold text-truncate titulo-evento">{{ sesion.partido || 'Partido sin nombre' }}</div>
+          <div class="small text-muted">
+            {{ fechaDMA(sesion.fecha) }} · {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados
+          </div>
+        </div>
+        <div class="d-none d-lg-flex align-items-center gap-1 flex-wrap">
+          <span class="small fw-bold text-muted text-uppercase">Árbitros</span>
+          <span v-for="a in sesion.arbitros" :key="a.id" class="badge rounded-pill text-bg-dark fw-semibold">{{ a.nombre }}</span>
+          <span v-if="!sesion.arbitros.length" class="small text-muted">sin elegir</span>
+          <button type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none" @click="paso = 1">Cambiar</button>
+        </div>
+        <div class="ms-lg-auto d-flex align-items-center gap-2">
+          <span v-if="hayCambiosSinGuardar" class="small fw-semibold text-warning-emphasis"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Sin guardar</span>
+          <span v-else-if="sesion.idEvento" class="small fw-semibold text-success"><i class="bi bi-check2" aria-hidden="true"></i> Guardado</span>
+          <button v-if="hayCambiosSinGuardar || !sesion.idEvento" type="button" class="btn btn-sm btn-danger rounded-pill fw-bold" :disabled="!sesion.tags.length || guardandoEvento" @click="guardarEventoActual">
+            <span v-if="guardandoEvento" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            Guardar
+          </button>
+        </div>
       </div>
 
-      <!-- Fuera del paso 1, el evento queda en una línea -->
-      <p v-if="paso !== 1" class="small mb-0 d-flex flex-wrap align-items-center gap-2">
-        <strong>{{ sesion.partido || 'Partido sin nombre' }}</strong>
-        <span class="text-muted">{{ fechaDMA(sesion.fecha) }}</span>
-        <span class="text-muted">· Árbitros: {{ sesion.arbitros.map(a => a.nombre).join(' y ') || 'sin elegir' }}</span>
-        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="paso = 1">Cambiar</button>
-      </p>
-      <div v-show="paso === 1" class="row g-2 align-items-end">
-        <div class="col-12 col-md-8">
-          <label for="tv-partido" class="form-label small fw-bold">Partido</label>
+      <!-- Pasos: preparar → revisar y valorar → descargar y publicar -->
+      <nav class="pasos border-top" aria-label="Pasos del evento">
+        <button v-for="p in PASOS" :key="p.numero" type="button" class="paso" :class="{ actual: paso === p.numero, hecho: p.numero === 1 && preparado && paso !== 1 }"
+                :aria-current="paso === p.numero ? 'step' : undefined" @click="paso = p.numero">
+          <span class="circulo" aria-hidden="true">
+            <i v-if="p.numero === 1 && preparado && paso !== 1" class="bi bi-check-lg"></i>
+            <template v-else>{{ p.numero }}</template>
+          </span>
+          {{ p.nombre }}
+          <span v-if="p.numero === 1 && sesion.sincronizacion !== null && paso !== 1" class="d-none d-md-inline fw-normal text-muted">· arranca en {{ formatearTiempo(sesion.sincronizacion) }}</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Paso 1: datos del partido y árbitros -->
+    <section v-if="paso === 1" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" aria-label="Datos del partido">
+      <div class="row g-2 align-items-start">
+        <div class="col-12 col-md-5">
+          <label for="tv-partido" class="form-label small fw-bold mb-1">Partido</label>
           <input id="tv-partido" v-model="sesion.partido" type="text" maxlength="80" class="form-control" placeholder="Ej: River vs. Ferro — Liga de Honor">
         </div>
-        <div class="col-12 col-md-4">
-          <label for="tv-fecha" class="form-label small fw-bold">Fecha</label>
+        <div class="col-12 col-md-3">
+          <label for="tv-fecha" class="form-label small fw-bold mb-1">Fecha</label>
           <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control">
         </div>
         <!-- Árbitros del partido: se eligen una vez y cada clip arranca con ellos al valorarlo -->
-        <div class="col-12">
+        <div class="col-12 col-md-4">
           <label for="tv-arbitros-partido" class="form-label small fw-bold mb-1">Árbitros del partido</label>
           <SelectorArbitros id="tv-arbitros-partido" v-model="arbitrosPartido" />
-          <span v-if="sesion.arbitros.length" class="form-text">Cada clip los toma al valorarlo; si en una jugada fue otro, lo cambiás en ese clip.</span>
         </div>
       </div>
-
-      <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-        <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold" :disabled="!sesion.tags.length || guardandoEvento" @click="guardarEventoActual">
-          <span v-if="guardandoEvento" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-          <i v-else class="bi bi-floppy" aria-hidden="true"></i> {{ sesion.idEvento ? 'Guardar cambios' : 'Guardar evento' }}
-        </button>
-        <button type="button" class="btn btn-sm btn-light border fw-bold" @click="cambiarEvento">
-          <i class="bi bi-folder2-open" aria-hidden="true"></i> Cambiar evento
-        </button>
-        <span v-if="hayCambiosSinGuardar" class="estado-pill estado-ambar"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> Tags sin guardar</span>
-        <span v-else-if="sesion.idEvento" class="estado-pill estado-verde"><i class="bi bi-check-circle" aria-hidden="true"></i> Evento guardado</span>
-      </div>
     </section>
-
-    <!-- ============ PASOS: preparar → revisar y valorar → descargar y publicar ============ -->
-    <nav class="pasos mb-3" aria-label="Pasos del evento">
-      <button v-for="(p, i) in PASOS" :key="p.numero" type="button" class="paso" :class="{ actual: paso === p.numero, hecho: p.numero === 1 && preparado }"
-              :aria-current="paso === p.numero ? 'step' : undefined" @click="paso = p.numero">
-        <span class="circulo" aria-hidden="true">
-          <i v-if="p.numero === 1 && preparado && paso !== 1" class="bi bi-check-lg"></i>
-          <template v-else>{{ p.numero }}</template>
-        </span>
-        <span class="text-start">
-          <span class="d-block fw-bold">{{ p.nombre }}</span>
-          <span v-if="p.numero === 1 && sesion.sincronizacion !== null && paso !== 1" class="d-none d-md-block small text-muted">Arranca en {{ formatearTiempo(sesion.sincronizacion) }}</span>
-          <span v-else-if="p.numero === 2 && sesion.tags.length" class="d-none d-md-block small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
-        </span>
-        <span v-if="i < PASOS.length - 1" class="linea-paso d-none d-md-block" aria-hidden="true"></span>
-      </button>
-    </nav>
 
     <div class="row g-3">
       <!-- ============ VIDEO / EN VIVO ============ -->
@@ -191,8 +190,8 @@
                 </button>
               </div>
             </div>
-            <p class="small text-muted mt-1 mb-0 text-truncate"><i class="bi bi-file-earmark-play" aria-hidden="true"></i> {{ video.nombre }}</p>
-            <p class="small text-muted mb-0 d-none d-md-block">
+            <p v-if="paso === 1" class="small text-muted mt-1 mb-0 text-truncate"><i class="bi bi-file-earmark-play" aria-hidden="true"></i> {{ video.nombre }}</p>
+            <p v-if="paso === 1" class="small text-muted mb-0 d-none d-md-block">
               <i class="bi bi-mouse" aria-hidden="true"></i> Arrastrá sobre la barra para mover el tiempo (con <kbd>Shift</kbd>, más lento).
               La rueda del mouse sobre el video o la barra avanza cuadro a cuadro (con <kbd>Shift</kbd>, de a 1 s).
             </p>
@@ -270,7 +269,7 @@
           </div>
 
           <!-- Resumen del evento: cuántas veces se marcó cada situación -->
-          <div v-if="resumenEvento.length" class="resumen-evento mb-2" aria-label="Resumen del evento">
+          <div v-if="paso === 3 && resumenEvento.length" class="resumen-evento mb-2" aria-label="Resumen del evento">
             <div v-for="r in resumenEvento" :key="r.nombre" class="fila-resumen" :title="`${r.nombre}: ${r.cantidad}`">
               <span class="nombre-resumen text-truncate">{{ r.nombre }}</span>
               <span class="pista-resumen"><span class="barra-resumen" :style="{ width: (r.cantidad / maximoResumen) * 100 + '%' }"></span></span>
@@ -278,7 +277,7 @@
             </div>
           </div>
 
-          <div v-if="tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
+          <div v-if="paso !== 2 && tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
             {{ tagsSinSincronizar.length }} {{ tagsSinSincronizar.length === 1 ? 'tag marcado en vivo' : 'tags marcados en vivo' }} sin sincronizar con el video.
           </div>
 
@@ -799,11 +798,6 @@ const ETAPAS = {
   sinVideo: { texto: 'Cargá el video para ver los clips', clase: 'estado-gris', icono: 'bi-camera-video' },
   listo: { texto: 'Listo para revisar y publicar', clase: 'estado-verde', icono: 'bi-check2-circle' }
 }
-const etapa = computed(() => {
-  if (!sesion.tags.length) return null
-  if (tagsSinSincronizar.value.length) return ETAPAS.sincronizar
-  return video.url ? ETAPAS.listo : ETAPAS.sinVideo
-})
 // En Mis eventos no hay video cargado: se mira solo si falta sincronizar
 const estadoEvento = (ev) => (ev.tagsSinSincronizar
   ? ETAPAS.sincronizar
@@ -1083,46 +1077,39 @@ onBeforeUnmount(() => {
   .clips { max-height: 40vh; overflow-y: auto; padding-right: 2px; }
 }
 
-/* Pasos */
-.pasos {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--o-tarjeta, #fff);
-  border: 1px solid var(--o-borde, #e2e8f0);
-  overflow-x: auto;
-}
+/* Encabezado del evento y pasos */
+.titulo-evento { max-width: 32rem; }
+.pasos { display: flex; gap: 4px; padding: 6px 10px; overflow-x: auto; }
 .paso {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 6px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
   background: transparent;
   color: var(--o-texto-medio, #475569);
   font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .paso:hover { background: var(--o-superficie, #f8fafc); }
 .paso:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
-.paso.actual { color: var(--o-texto, #0f172a); }
+.paso.actual { color: var(--o-texto, #0f172a); background: var(--o-chip, #e2e8f0); }
 .circulo {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  font-size: 0.78rem;
   font-weight: 800;
   background: var(--o-chip, #e2e8f0);
 }
 .paso.hecho .circulo { background: #dcfce7; color: #166534; }
 .paso.actual .circulo { background: #dc2626; color: #fff; }
-.linea-paso { flex: 1; height: 2px; min-width: 16px; background: var(--o-borde, #cbd5e1); }
 
 /* Índice: una fila por clip */
 .fila-clip {
