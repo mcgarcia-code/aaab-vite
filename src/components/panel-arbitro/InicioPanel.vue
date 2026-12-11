@@ -3,6 +3,16 @@
 
     <!-- ============ PROXIMA DESIGNACION ============ -->
     <section class="area-hero">
+      <!-- Coordinadores: informes de sus grupos esperando revisión -->
+      <RouterLink v-if="informesParaRevisar > 0" to="/panel-arbitro/coordinadores/informes-coordinadores" class="aviso-pendiente mb-3" role="status">
+        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>
+        <span class="min-w-0">
+          <span class="d-block fw-bold">Pendiente</span>
+          <span class="d-block">{{ informesParaRevisar }} {{ informesParaRevisar === 1 ? 'informe para revisar' : 'informes para revisar' }}</span>
+        </span>
+        <i class="bi bi-chevron-right ms-auto" aria-hidden="true"></i>
+      </RouterLink>
+
       <!-- Partidos suspendidos: aviso arriba de la próxima designación -->
       <RouterLink v-for="s in partidosSuspendidos" :key="'susp-' + s.id" to="/panel-arbitro/designaciones" class="aviso-suspendido mb-3" role="status">
         <i class="bi bi-slash-circle" aria-hidden="true"></i>
@@ -430,9 +440,25 @@ const esHoy = (diaMes) => {
   return diaMes === hoy
 }
 
+// ====================================================
+// PENDIENTES DEL COORDINADOR (rol 4): informes de sus grupos sin revisar
+// ====================================================
+const ROL_COORDINADOR = 4
+const informesParaRevisar = ref(0)
+const cargarInformesParaRevisar = async () => {
+  if (Number(auth.getUser()?.rol) !== ROL_COORDINADOR) return
+  try {
+    const res = await api.get({ entity: 'informes', action: 'contarInformesCoordinador' })
+    if (res?.ok) informesParaRevisar.value = Number(res.payload?.paraRevisar) || 0
+  } catch (err) {
+    console.error('Error al contar los informes para revisar:', err)
+  }
+}
+
 onMounted(() => {
   cargarAvisos()
   cargarProximaDesignacion()
+  cargarInformesParaRevisar()
 })
 </script>
 
@@ -763,6 +789,22 @@ onMounted(() => {
 }
 .aviso-suspendido > .bi:first-child { font-size: 1.5rem; color: var(--o-rojo-texto, #dc2626); }
 .aviso-suspendido:hover { background: var(--o-rojo-fondo, #fee2e2); color: var(--o-rojo-texto, #7f1d1d); }
+/* Pendiente del coordinador: mismo formato que el aviso de suspendido, en ámbar */
+.aviso-pendiente {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--o-ambar-fondo, #fffbeb);
+  border: 1px solid var(--o-ambar-borde, #fde68a);
+  border-left: 4px solid #d97706;
+  color: var(--o-ambar-texto, #92400e);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+.aviso-pendiente > .bi:first-child { font-size: 1.5rem; color: var(--o-ambar-texto, #d97706); }
+.aviso-pendiente:hover { color: var(--o-ambar-texto, #92400e); filter: brightness(0.98); }
 .reminder-pill {
   background: var(--o-ambar-fondo, #fffbeb);
   color: var(--o-ambar-texto, #92400e);
