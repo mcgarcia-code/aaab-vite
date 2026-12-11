@@ -1,5 +1,6 @@
 <template>
-  <div>
+  <!-- Las columnas se arman según el lugar que tiene la pantalla (va dentro de los paneles árbitro y admin, con menú lateral) -->
+  <div class="analisis">
     <!-- Selector del video (Revisar evento) -->
     <input ref="inputVideo" type="file" accept="video/*" class="d-none" aria-hidden="true" tabindex="-1" @change="elegirVideo">
 
@@ -110,9 +111,9 @@
       </nav>
     </section>
 
-    <div class="row g-3">
+    <div class="area-revisar" :class="{ 'sin-video': paso === 3 }">
       <!-- ============ VIDEO / EN VIVO ============ -->
-      <div v-show="paso !== 3" class="col-12 col-xl-8">
+      <div v-show="paso !== 3" class="min-w-0">
 
         <!-- Video del partido: se carga después, para sincronizar y revisar los clips -->
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
@@ -245,7 +246,7 @@
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
-      <aside class="col-12 gap-3" :class="paso === 3 ? 'aside-publicar' : 'col-xl-4 d-flex flex-column'">
+      <aside class="min-w-0 gap-3" :class="paso === 3 ? 'aside-publicar' : 'd-flex flex-column'">
         <!-- Clip actual: se valora acá y se pasa al siguiente -->
         <div v-if="paso === 2 && clipPanel" ref="panelClip">
           <ClipActual ref="clipActual" :id-tag="clipPanel.id" :numero="numerosClip[clipPanel.id] || null"
@@ -1075,7 +1076,7 @@ onBeforeUnmount(() => {
 .input-tiempo { width: 80px; text-align: center; }
 
 /* Índice de clips: en escritorio scrollea por dentro */
-@media (min-width: 1200px) {
+@container revisar (min-width: 900px) {
   .clips { max-height: 40vh; overflow-y: auto; padding-right: 2px; }
 }
 
@@ -1122,10 +1123,22 @@ onBeforeUnmount(() => {
 
 /* Paso 3: la lista a la izquierda y lo que se hace con los clips a la derecha */
 .aside-publicar { display: flex; flex-direction: column; }
-@media (min-width: 992px) {
+@container revisar (min-width: 900px) {
   .aside-publicar { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
   .aside-publicar .clips { max-height: 70vh; }
 }
+
+/* Video y clips: una columna; con lugar, el panel del clip a un ancho fijo cómodo y el video con el resto.
+   Se mide el lugar de la pantalla (no la ventana): en los paneles hay menú lateral y tarjeta */
+.analisis { container: revisar / inline-size; }
+.area-revisar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@container revisar (min-width: 900px) {
+  .area-revisar { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+@container revisar (min-width: 1200px) {
+  .area-revisar { grid-template-columns: minmax(0, 1fr) 400px; }
+}
+.area-revisar.sin-video { grid-template-columns: minmax(0, 1fr); }
 
 /* Índice: una fila por clip */
 .fila-clip {

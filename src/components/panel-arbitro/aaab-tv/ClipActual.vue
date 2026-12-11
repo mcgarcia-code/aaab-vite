@@ -199,7 +199,7 @@ defineExpose({ elegirDecision })
 .boton-situacion { cursor: pointer; }
 .boton-situacion .bi { font-size: 0.65em; opacity: 0.7; }
 .tiempo-clip { font-size: 0.85rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.boton-decision { min-height: 44px; font-size: 0.85rem; }
+.boton-decision { min-height: 44px; font-size: 0.85rem; padding-left: 4px; padding-right: 4px; white-space: nowrap; }
 .boton-decision { background: var(--o-tarjeta, #fff); color: var(--o-texto, #0f172a); }
 .boton-decision:hover { background: var(--o-superficie, #f8fafc); }
 .boton-decision.elegida { border-width: 2px !important; }
