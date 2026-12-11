@@ -5,7 +5,7 @@ import {
   AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, AAAB_TV_COMENTARIOS_DECISION, DESTINO_AAAB_TV
 } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
-import { participaEnComentariosDe, idGrupoDe } from '@/utils/aaabTv'
+import { participaEnComentariosDe } from '@/utils/aaabTv'
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
@@ -48,8 +48,8 @@ import { participaEnComentariosDe, idGrupoDe } from '@/utils/aaabTv'
 //   GET  listarComentarios   { idClip }                           → [comentario]
 //   POST agregarComentario   { idClip, texto, segundo, idPadre }  → comentario (solo rol 2 y 4, coordinador general y admin)
 //   Con VITE_AAAB_TV_COMENTARIOS_DECISION:
-//     participantes de un clip: quien lo publicó, la coordinación general, los árbitros autorizados y, si el
-//     clip es un video externo, el coordinador del grupo de quien lo subió. Solo ellos comentan y responden
+//     participantes de un clip (también de un video externo): quien lo publicó, la coordinación general y los
+//     árbitros autorizados. Solo ellos comentan y responden
 //     listarComentarios: a los participantes, todos; al resto, solo el comentario final (si hay)
 //     agregarComentario  { idClip, texto, segundo, idPadre, final?: true, decision? } → comentario
 //       final: solo la coordinación general, sin idPadre y con decision ('correcta'|'incorrecta'|'a_revisar'):
@@ -547,10 +547,7 @@ const enNavegador = (clavePanel, claveListas) => {
     const conNombre = await Promise.all(destinos.map(async idGrupo => ({ idGrupo, nombre: await nombreCanalDe(idGrupo), estado })))
     return {
       id: nuevoId(), anotaciones: [], ...datos,
-      idAutor: autor.id ?? null, tipoAutor: tipoUsuario(autor), autor: nombreDe(autor), publicadoEl: ahoraIso(),
-      // Para saber qué coordinador de grupo comenta los videos externos
-      idGrupoAutor: autor.esAutoridad ? null : idGrupoDe(autor),
-      destinos: conNombre
+      idAutor: autor.id ?? null, tipoAutor: tipoUsuario(autor), autor: nombreDe(autor), publicadoEl: ahoraIso(),      destinos: conNombre
     }
   }
   const guardarNuevos = (nuevos) => (escribir(CLAVE_CLIPS, [...nuevos, ...leerClips()])
