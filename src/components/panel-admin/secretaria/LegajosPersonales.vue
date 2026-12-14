@@ -120,7 +120,7 @@
                     <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar.." v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
                     <td class="p-2 border-bottom border-2">
                       <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="NO">NO</option><option value="SI">SÍ</option>
+                        <option value="">TODOS</option><option value="NO">NO</option><option value="SI">SÍ</option><option value="BAJA">BAJA TEMPORAL</option>
                       </select>
                     </td>
                     <td class="p-2 border-bottom border-2">
@@ -205,7 +205,10 @@
                         </button>
                       </div>
                     </td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido">{{ a.apellido }}</td>
+                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido">
+                      {{ a.apellido }}
+                      <span v-if="a.baja_temporal_desde" class="badge text-bg-danger ms-1" title="Usuario dado de baja temporalmente: no puede entrar al panel"><i class="bi bi-lock-fill"></i> BAJA</span>
+                    </td>
                     <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ a.nombre }}</td>
                     <td class="text-center">
                       <div class="d-flex align-items-center justify-content-center gap-1">
@@ -279,6 +282,7 @@
                   <div class="text-dark fw-bold text-uppercase d-flex align-items-center gap-2 texto-105">
                     <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
                     {{ a.apellido }}, {{ a.nombre }}
+                    <span v-if="a.baja_temporal_desde" class="badge text-bg-danger" title="Usuario dado de baja temporalmente: no puede entrar al panel"><i class="bi bi-lock-fill"></i> BAJA</span>
                   </div>
                   <div class="small text-muted fw-bold font-monospace">#{{ a.id }}</div>
                 </div>
@@ -356,6 +360,7 @@
           >
           <span class="fw-bold fs-5 d-block">{{ modoModal === 'editar' ? `Editar árbitro` : 'Registrar Nuevo Árbitro' }}</span>
           <div v-if="modoModal === 'editar'" class="text-muted small">ID #{{ formModal.id }} — {{ formModal.apellido }}, {{ formModal.nombre }}</div>
+          <span v-if="modoModal === 'editar' && bajaModal.desde" class="badge text-bg-danger mt-2"><i class="bi bi-lock-fill me-1"></i>Baja temporal desde el {{ fechaArg(bajaModal.desde) }}</span>
         </div>
       </template>
 
@@ -563,6 +568,45 @@
             <textarea aria-label="Observaciones" v-model="formModal.observaciones" class="form-control shadow-none border-secondary-subtle" rows="3"></textarea>
           </div>
 
+          <!-- Baja temporal: corta el acceso al panel (distinto de Inactivo). Se aplica en el momento, no con Guardar cambios -->
+          <template v-if="modoModal === 'editar' && (puedeDarDeBaja || bajaModal.desde)">
+            <div class="col-12 border-bottom border-2 pb-1 text-uppercase fw-bold text-muted small mt-4">Acceso al panel</div>
+            <div class="col-12">
+              <div v-if="bajaModal.desde" class="alert alert-danger d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3 p-3 mb-0">
+                <i class="bi bi-lock-fill fs-4 d-none d-md-block"></i>
+                <div class="flex-grow-1 small">
+                  <strong class="d-block">Dado de baja temporalmente desde el {{ fechaArg(bajaModal.desde) }}</strong>
+                  No puede entrar a su usuario hasta que lo reactiven.
+                  <span v-if="bajaModal.motivo" class="d-block texto-pre-line mt-1"><strong>Motivo:</strong> {{ bajaModal.motivo }}</span>
+                </div>
+                <button v-if="puedeDarDeBaja" type="button" @click="confirmarReactivar" :disabled="cambiandoBaja" class="btn btn-success fw-bold flex-shrink-0">
+                  <span v-if="cambiandoBaja" class="spinner-border spinner-border-sm me-1"></span>
+                  <i v-else class="bi bi-unlock-fill me-1"></i>REACTIVAR USUARIO
+                </button>
+              </div>
+              <template v-else-if="!pidiendoBaja">
+                <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
+                  <small class="text-muted flex-grow-1">Puede entrar a su usuario. La baja temporal le corta el acceso (aunque tenga la sesión abierta) hasta que lo reactiven. No es lo mismo que Inactivo.</small>
+                  <button type="button" @click="pedirBaja" class="btn btn-outline-danger fw-bold flex-shrink-0">
+                    <i class="bi bi-lock-fill me-1"></i>DAR DE BAJA TEMPORALMENTE
+                  </button>
+                </div>
+              </template>
+              <div v-else ref="cajaBaja" class="border border-danger-subtle rounded-3 p-3">
+                <label for="motivo-baja" class="small fw-bold text-dark mb-1">Motivo (opcional)</label>
+                <textarea id="motivo-baja" v-model="motivoBaja" maxlength="255" rows="2" class="form-control shadow-none border-secondary-subtle mb-2" placeholder="Ej.: falta de pago, sanción, pedido personal…"></textarea>
+                <small class="text-muted d-block mb-2">No se le avisa al árbitro. Se aplica en el momento, sin tocar Guardar cambios.</small>
+                <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
+                  <button type="button" @click="pidiendoBaja = false; motivoBaja = ''" :disabled="cambiandoBaja" class="btn btn-light border fw-bold">NO DAR DE BAJA</button>
+                  <button type="button" @click="cambiarBajaTemporal(true)" :disabled="cambiandoBaja" class="btn btn-danger fw-bold">
+                    <span v-if="cambiandoBaja" class="spinner-border spinner-border-sm me-1"></span>
+                    CONFIRMAR BAJA
+                  </button>
+                </div>
+              </div>
+            </div>
+          </template>
+
         </div>
       </form>
 
@@ -724,11 +768,12 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
+import { ref, onMounted, computed, reactive, inject, watch, nextTick } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
+import { usePermisos } from '@/composables/usePermisos'
 import { normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
@@ -855,6 +900,71 @@ const generarPasswordDni = async () => {
     notificar({ titulo: 'Error', mensaje: e?.message || 'No se pudo generar la contraseña', tipo: 'danger' })
   } finally {
     generandoPassword.value = false
+  }
+}
+
+// ─── Baja temporal del usuario (solo admin y secretario) ──────────
+// Va aparte de formModal: se aplica en el momento y no cuenta como cambio sin guardar
+const { rol: rolUsuario } = usePermisos()
+const puedeDarDeBaja = computed(() => ['admin', 'secretario'].includes(String(rolUsuario.value || '').trim().toLowerCase()))
+const bajaModal = ref({ desde: null, motivo: null })
+const pidiendoBaja = ref(false)
+const motivoBaja = ref('')
+const cambiandoBaja = ref(false)
+
+const cajaBaja = ref(null)
+const pedirBaja = async () => {
+  pidiendoBaja.value = true
+  await nextTick()
+  cajaBaja.value?.scrollIntoView({ block: 'nearest' })
+  cajaBaja.value?.querySelector('textarea')?.focus({ preventScroll: true })
+}
+
+const prepararBajaModal = (arbitro) => {
+  bajaModal.value = { desde: arbitro?.baja_temporal_desde || null, motivo: arbitro?.baja_temporal_motivo || null }
+  pidiendoBaja.value = false
+  motivoBaja.value = ''
+}
+
+const confirmarReactivar = () => {
+  const { apellido, nombre } = formModal.value
+  notificar({
+    titulo: '¿Reactivar usuario?',
+    mensaje: `${apellido}, ${nombre} va a poder volver a entrar a su usuario.`,
+    tipo: 'success',
+    textoConfirmar: 'REACTIVAR',
+    alConfirmar: () => cambiarBajaTemporal(false)
+  })
+}
+
+const cambiarBajaTemporal = async (baja) => {
+  const idArbitro = formModal.value.id
+  if (!idArbitro) return
+  const motivo = motivoBaja.value.trim()
+  if (motivo.length > 255) {
+    notificar({ titulo: 'Motivo muy largo', mensaje: 'El motivo puede tener hasta 255 caracteres.', tipo: 'danger' })
+    return
+  }
+  cambiandoBaja.value = true
+  try {
+    const res = await api.post({
+      entity: 'arbitros',
+      action: 'cambiarBajaTemporal',
+      payload: { idArbitro, baja, motivo }
+    })
+    if (!res?.ok) throw new Error(res?.message || 'No se pudo cambiar el acceso del usuario')
+    const desde = res.payload?.baja_temporal_desde || null
+    const motivoGuardado = res.payload?.baja_temporal_motivo || null
+    bajaModal.value = { desde, motivo: motivoGuardado }
+    const enLista = arbitros.value.find(a => a.id == idArbitro)
+    if (enLista) Object.assign(enLista, { baja_temporal_desde: desde, baja_temporal_motivo: motivoGuardado })
+    pidiendoBaja.value = false
+    motivoBaja.value = ''
+    mostrarToastExito(baja ? 'Usuario dado de baja temporalmente' : 'Usuario reactivado')
+  } catch (e) {
+    notificar({ titulo: 'Error', mensaje: e?.message || 'No se pudo cambiar el acceso del usuario', tipo: 'danger' })
+  } finally {
+    cambiandoBaja.value = false
   }
 }
 
@@ -1190,6 +1300,7 @@ const editarArbitro = async (arbitro) => {
   movilidades.forEach(v => {
     movilidadArray.value.push(v.trim())
   })
+  prepararBajaModal(arbitro)
   modoModal.value = 'editar'
   mostrarModal.value = true
 }
@@ -1557,7 +1668,11 @@ const arbitrosFiltrados = computed(() => {
     : arbitros.value.filter(a => {
         for (const { key, val } of activos) {
           if (key === 'rol') { if (a.rol != val) return false; continue }
-          if (key === 'es_activo') { if ((val === 'SI') !== (a.es_activo == 1)) return false; continue }
+          if (key === 'es_activo') {
+            if (val === 'BAJA') { if (!a.baja_temporal_desde) return false; continue }
+            if ((val === 'SI') !== (a.es_activo == 1)) return false
+            continue
+          }
           if (key === 'apto_medico') { if ((val === 'SI') !== !!a.apto_medico) return false; continue }
           // Grupo y subgrupo salen de un select: comparacion exacta para que
           // "1" no matchee "10" ni "A" matchee dentro de otro texto.
