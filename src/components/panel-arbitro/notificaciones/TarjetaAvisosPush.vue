@@ -47,8 +47,17 @@
 import { computed, inject, onMounted } from 'vue'
 import { usePush } from '@/composables/usePush'
 
+// panel: 'arbitro' | 'curso' (cambian los ejemplos de los textos)
+const props = defineProps({ panel: { type: String, default: 'arbitro' } })
+
 const toast = inject('toast')
 const { estado, procesando, activo, cargarEstado, activar, desactivar } = usePush()
+
+const TEXTOS_CURSO = {
+  activo: 'Te llegan notificaciones en este dispositivo aunque la app esté cerrada: exámenes habilitados, convocatorias a mini, cambios en el cronograma y los mensajes del curso.',
+  inactivo: 'Activalos para recibir una notificación en este dispositivo cada vez que tengas un aviso nuevo del curso (exámenes, convocatorias a mini, cronograma, etc.).',
+  'no-configurado': 'Los avisos en el dispositivo todavía no están disponibles. Mientras tanto te siguen llegando acá en Notificaciones.'
+}
 
 const TEXTOS = {
   cargando: 'Revisando si este dispositivo recibe avisos…',
@@ -60,7 +69,7 @@ const TEXTOS = {
   'no-configurado': 'Los avisos en el dispositivo todavía no están disponibles. Mientras tanto te siguen llegando por email y acá en Avisos.'
 }
 
-const texto = computed(() => TEXTOS[estado.value] || '')
+const texto = computed(() => (props.panel === 'curso' && TEXTOS_CURSO[estado.value]) || TEXTOS[estado.value] || '')
 const claseIcono = computed(() => {
   if (estado.value === 'activo') return 'icono-activo'
   if (estado.value === 'bloqueado') return 'icono-alerta'

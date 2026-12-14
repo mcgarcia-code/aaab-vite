@@ -8,6 +8,10 @@
         </button>
       </div>
 
+      <div class="px-3 px-md-4 pt-3 pt-md-4">
+        <TarjetaAvisosPush panel="curso" />
+      </div>
+
       <EstadoCargando v-if="cargando" texto="Cargando notificaciones" />
       <EstadoVacio v-else-if="!notificaciones.length" :error="errorCarga" @reintentar="cargar" icono="bi-bell-slash" titulo="No tenés notificaciones" />
       <div v-else class="card-body p-3 p-md-4 d-flex flex-column gap-2">
@@ -31,6 +35,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import TarjetaAvisosPush from '@/components/panel-arbitro/notificaciones/TarjetaAvisosPush.vue'
 import { onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { useNotificacionesCurso, ICONOS_NOTIFICACION } from '@/composables/useNotificacionesCurso'

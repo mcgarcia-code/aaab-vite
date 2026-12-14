@@ -60,6 +60,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'observaciones_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Observaciones del curso' },
   { clave: 'examenes_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Exámenes del curso' },
   { clave: 'practicas_catalogo', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Práctica del catálogo' },
+  { clave: 'notificaciones_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Notificaciones push (mensajes a los alumnos)' },
   { clave: 'facturacion', modulo: 'facturacion', categoria: 'Herramientas', etiqueta: 'Facturación' },
   { clave: 'informes', modulo: 'informes', categoria: 'Herramientas', etiqueta: 'Informes' },
   { clave: 'catalogo_preguntas', modulo: 'catalogo_preguntas', categoria: 'Herramientas', etiqueta: 'Catálogo de preguntas' },
@@ -136,7 +137,8 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'clases_asistencia', to: '/panel-admin/curso-arbitros/cronograma', title: 'Clases y asistencia', icon: 'bi bi-calendar3-week', desc: 'Cronograma y exámenes por clase', pendiente: 'clasesSinAsistencia' },
       { modulo: 'observaciones_curso', to: '/panel-admin/curso-arbitros/observaciones-curso', title: 'Observaciones del curso', icon: 'bi bi-clipboard-data-fill', desc: 'Observaciones de los aspirantes', pendiente: 'observacionesCurso' },
       { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/examenes-curso', title: 'Exámenes del curso', icon: 'bi bi-journal-check', desc: 'Exámenes y resultados' },
-      { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' }
+      { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },
+      { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' }
     ]
   },
   {

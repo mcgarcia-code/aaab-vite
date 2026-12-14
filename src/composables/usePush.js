@@ -1,4 +1,4 @@
-// Notificaciones push en este dispositivo (panel del árbitro).
+// Notificaciones push en este dispositivo (panel del árbitro y panel del curso: el back sabe de quién es por el token).
 // estado:
 //  'cargando' | 'activo' | 'inactivo'
 //  'bloqueado'       → el permiso fue negado: hay que habilitarlo desde el navegador

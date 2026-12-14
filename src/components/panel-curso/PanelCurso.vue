@@ -153,6 +153,7 @@ import { useModulosCurso, TITULOS_SECCION_CURSO } from '@/composables/useModulos
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
 import MenuPerfil from '@/components/comunes/MenuPerfil.vue'
 import BarraInferior from '@/components/comunes/BarraInferior.vue'
+import { quitarDeEsteDispositivo } from '@/composables/usePush'
 import '@/assets/css/panel.css'
 
 useHead({
@@ -206,7 +207,14 @@ const anioActual = new Date().getFullYear()
 watch(() => route.fullPath, () => { mostrarMenuPerfil.value = false })
 
 const volver = () => router.push('/panel-curso')
-const cerrarSesion = () => auth.logout()
+const cerrarSesion = async () => {
+  // Este dispositivo deja de recibir los avisos de quien sale (como mucho se espera 2 s)
+  await Promise.race([
+    quitarDeEsteDispositivo().catch(err => console.error('Error al quitar el push:', err)),
+    new Promise(resolver => setTimeout(resolver, 2000))
+  ])
+  auth.logout()
+}
 
 // ─── Notificaciones ──────────────────────────────────────────────
 const { notificaciones, noLeidas, cargar: cargarNotificaciones, marcarLeidas } = useNotificacionesCurso()
