@@ -146,7 +146,7 @@
           </div>
 
           <!-- EMPTY STATE -->
-          <EstadoVacio v-if="pedidosPaginados.length === 0" icono="bi-cart-x" titulo="No hay ningún pedido registrado" />
+          <EstadoVacio v-if="pedidosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerPedidos" icono="bi-cart-x" titulo="No hay ningún pedido registrado" />
 
           <!-- PAGINACIÓN -->
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -363,15 +363,19 @@ const { totalPaginas, paginados: pedidosPaginados } = usePaginacion(pedidosFiltr
 
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
+const errorCarga = ref(false)
 const obtenerPedidos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidos' })
     if (res.ok) {
       pedidos.value = (res.payload || []).sort((a, b) => b.id - a.id)
+    } else {
+      errorCarga.value = true
     }
   } catch {
-    toast({ titulo: 'Error', mensaje: 'Problema al cargar los pedidos.', tipo: 'danger' })
+    errorCarga.value = true
   }
   cargando.value = false
 }

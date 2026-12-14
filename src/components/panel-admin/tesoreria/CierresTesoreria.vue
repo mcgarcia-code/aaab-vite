@@ -36,7 +36,7 @@
         <div class="card-body p-0 p-md-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando cierres" />
 
-          <EstadoVacio v-else-if="cierresOrdenados.length === 0" icono="bi-calendar3" titulo="Todavía no se realizó ningún cierre" />
+          <EstadoVacio v-else-if="cierresOrdenados.length === 0" :error="errorCarga" @reintentar="obtenerCierres" icono="bi-calendar3" titulo="Todavía no se realizó ningún cierre" />
 
           <template v-else>
           <!-- Celular: tarjetas con PDF y Excel a la vista (el menú desplegable queda cortado dentro de la tabla) -->
@@ -123,11 +123,14 @@ const periodoCerrar = ref(new Date().toISOString().slice(0, 7))
 
 const cierresOrdenados = computed(() => [...cierres.value].sort((a, b) => b.periodo.localeCompare(a.periodo)))
 
+const errorCarga = ref(false)
 const obtenerCierres = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'tesoreria', action: 'obtenerCierres', payload: {} })
     if (res.ok) cierres.value = Array.isArray(res.payload) ? res.payload : []
+    else errorCarga.value = true
   } finally {
     cargando.value = false
   }

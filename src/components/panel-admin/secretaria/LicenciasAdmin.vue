@@ -159,7 +159,7 @@
             </div>
 
             <!-- EMPTY STATE -->
-            <EstadoVacio v-if="licenciasPaginadas.length === 0" icono="bi-search" titulo="No se encontraron licencias" />
+            <EstadoVacio v-if="licenciasPaginadas.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-search" titulo="No se encontraron licencias" />
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -431,7 +431,9 @@ const { totalPaginas, paginados: licenciasPaginadas } = usePaginacion(licenciasF
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 
+const errorCarga = ref(false)
 const obtenerLicencias = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({
@@ -439,6 +441,7 @@ const obtenerLicencias = async () => {
       action: 'obtenerTodasLasLicencias'
     })
     if (res.ok) licencias.value = res.payload
+    else errorCarga.value = true
   } finally {
     cargando.value = false
   }

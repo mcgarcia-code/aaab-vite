@@ -16,7 +16,7 @@
 
         <div v-else>
           <!-- Estado: Sin eventos -->
-          <EstadoVacio v-if="!eventos.length" icono="bi-calendar-x" titulo="No hay eventos de tipo asamblea o recuperatorio cargados" />
+          <EstadoVacio v-if="!eventos.length" :error="errorCarga" @reintentar="cargarTodo" icono="bi-calendar-x" titulo="No hay eventos de tipo asamblea o recuperatorio cargados" />
 
           <!-- Estado: Lista de eventos -->
           <div v-else class="row g-3">
@@ -361,7 +361,9 @@ function badgeCategoria(categoria) {
   return TIPO_BADGE_MAP[String(categoria || '').toLowerCase()] || 'bg-danger-subtle text-danger'
 }
 
+const errorCarga = ref(false)
 async function cargarTodo() {
+  errorCarga.value = false
   const [ev, gr, hab, arb] = await Promise.all([
     api.get({
       entity: 'reuniones',
@@ -382,6 +384,7 @@ async function cargarTodo() {
       payload: {}
     }, { ttl: 60 * 1000 })
   ])
+  if (!ev?.ok || !hab?.ok) errorCarga.value = true
   const listaEv = ev?.payload ?? ev ?? []
   const listaGr = gr?.payload ?? gr ?? []
   const listaHab = hab?.payload ?? hab ?? []

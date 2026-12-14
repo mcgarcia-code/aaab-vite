@@ -36,6 +36,8 @@
 
           <EstadoVacio
             v-else-if="!grupos.length"
+            :error="errorCarga"
+            @reintentar="cargar()"
             icono="bi-people"
             :titulo="esAdmin ? 'No hay grupos activos' : 'No tenés grupos a cargo'"
             :mensaje="esAdmin ? '' : 'Cuando te asignen un grupo vas a ver acá a sus árbitros.'"
@@ -340,7 +342,7 @@ const notificar = inject('notificar')
 const router = useRouter()
 
 const {
-  cargando, guardando, grupos, idGrupo, asambleas, idAsamblea, parejas,
+  cargando, errorCarga, guardando, grupos, idGrupo, asambleas, idAsamblea, parejas,
   pestana, vista, infoGuardado, movidos,
   anioObservaciones, aniosObservaciones, resumenDe,
   porId, delGrupo, unidades, puestoNivel, companero,

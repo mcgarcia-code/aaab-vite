@@ -221,7 +221,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="informesPaginados.length === 0" icono="bi-clipboard-check" titulo="Todavía no hay informes cargados" />
+              <EstadoVacio v-if="informesPaginados.length === 0" :error="errorCarga" @reintentar="obtenerInformes" icono="bi-clipboard-check" titulo="Todavía no hay informes cargados" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -416,7 +416,9 @@ watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 /* ====================================================
    CARGA DE DATOS
    ==================================================== */
+const errorCarga = ref(false)
 const obtenerInformes = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'informes', action: 'obtenerInformesAdmin' })
@@ -424,10 +426,10 @@ const obtenerInformes = async () => {
       informes.value = (res.payload || []).sort((a, b) => b.id - a.id)
     } else {
       informes.value = []
-      toast({ titulo: 'Sin datos', mensaje: 'No se pudieron cargar los informes.', tipo: 'warning' })
+      errorCarga.value = true
     }
   } catch {
-    toast({ titulo: 'Error', mensaje: 'Problema al cargar los informes.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

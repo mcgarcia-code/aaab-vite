@@ -97,7 +97,7 @@
           </div>
 
           <!-- EMPTY STATE -->
-          <EstadoVacio v-if="stockPaginado.length === 0" icono="bi-box-seam" titulo="No se encontró indumentaria" />
+          <EstadoVacio v-if="stockPaginado.length === 0" :error="errorCarga" @reintentar="obtenerStock" icono="bi-box-seam" titulo="No se encontró indumentaria" />
 
           <!-- PAGINACIÓN -->
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-5" />
@@ -250,10 +250,13 @@ watch(totalPaginas, (nuevo) => {
   else if (paginaActual.value > nuevo) paginaActual.value = nuevo
 })
 
+const errorCarga = ref(false)
 const obtenerStock = async () => {
+  errorCarga.value = false
   cargandoTabla.value = true
   try {
     const respuesta = await api.get({ entity: 'indumentaria', action: 'obtenerStock' })
+    if (!respuesta.ok) errorCarga.value = true
 
     if (respuesta.ok) {
       listaStock.value = (respuesta.payload || []).map(prenda => {
@@ -271,6 +274,7 @@ const obtenerStock = async () => {
     }
   } catch (err) {
     console.error("Error al cargar el inventario:", err)
+    errorCarga.value = true
   } finally {
     cargandoTabla.value = false
   }

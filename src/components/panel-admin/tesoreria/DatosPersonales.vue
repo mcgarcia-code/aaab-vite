@@ -139,7 +139,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="datosPaginados.length === 0" icono="bi-search" titulo="No se encontraron registros" />
+              <EstadoVacio v-if="datosPaginados.length === 0" :error="errorCarga" @reintentar="cargarDatos" icono="bi-search" titulo="No se encontraron registros" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -213,10 +213,14 @@ const obtenerGrupos = async () => {
   }
 }
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
-    const { payload } = await api.get({ entity: 'arbitros', action: 'getArbitros' })
+    const res = await api.get({ entity: 'arbitros', action: 'getArbitros' })
+    const payload = res?.payload
+    if (!res?.ok) errorCarga.value = true
     if (payload) {
       listaCompleta.value = payload.sort((a, b) => {
         const nombreA = `${a.apellido || ''} ${a.nombre || ''}`.trim().toLowerCase()
@@ -226,6 +230,7 @@ const cargarDatos = async () => {
     }
   } catch (err) {
     console.error("Error cargando datos:", err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

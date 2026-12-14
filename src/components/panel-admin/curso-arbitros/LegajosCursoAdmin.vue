@@ -142,7 +142,7 @@
                   </div>
                 </div>
               </div>
-              <EstadoVacio v-if="!legajosPaginados.length" icono="bi-search" titulo="No se encontraron inscriptos" />
+              <EstadoVacio v-if="!legajosPaginados.length" :error="errorCarga" @reintentar="cargarDatos" icono="bi-search" titulo="No se encontraron inscriptos" />
             </div>
 
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -458,7 +458,9 @@ const requiereMotivo = computed(() => ['baja', 'rechazado'].includes(nuevoEstado
 const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
 
 // ─── Cargas ──────────────────────────────────────────────────────
+const errorCarga = ref(false)
 const cargarDatos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const [res, resAnios] = await Promise.all([
@@ -470,7 +472,7 @@ const cargarDatos = async () => {
     legajos.value = res.payload || []
   } catch (e) {
     console.error('cargarDatos:', e)
-    notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

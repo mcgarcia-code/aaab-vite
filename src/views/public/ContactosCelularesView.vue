@@ -86,7 +86,7 @@
 
                 <tr v-if="arbitrosPaginados.length === 0">
                   <td colspan="5" class="border-0 bg-white">
-                    <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" />
+                    <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" :error="errorCarga" @reintentar="cargarDatos" />
                   </td>
                 </tr>
               </tbody>
@@ -122,7 +122,7 @@
             </div>
 
             <div v-if="arbitrosPaginados.length === 0" class="bg-white rounded-3 shadow-sm border mt-3">
-              <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" />
+              <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" :error="errorCarga" @reintentar="cargarDatos" />
             </div>
           </div>
 
@@ -175,23 +175,25 @@ const registrosPorPagina = 8
 
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => filtros[k] = '')
 
-const notificar = inject('notificar')
 const toast = inject('toast')
 
 // --- LÓGICA DE CARGA ---
 const cargando = ref(false)
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
-    const {payload} = await api.get({
+    const res = await api.get({
       entity: "arbitros",
       action:"getArbitros"
     })
-    arbitros.value = payload || []
+    arbitros.value = res?.payload || []
+    errorCarga.value = !res?.ok
   } catch (err) {
     console.error("Error al cargar datos:", err)
-    notificar({ titulo: 'Error', mensaje: 'No se pudieron cargar los datos de la tabla.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

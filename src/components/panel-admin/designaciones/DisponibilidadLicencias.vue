@@ -271,7 +271,7 @@
               </div>
             </div>
 
-            <EstadoVacio v-if="arbitrosPaginados.length === 0" icono="bi-search" titulo="No se encontraron registros" />
+            <EstadoVacio v-if="arbitrosPaginados.length === 0" :error="errorCarga" @reintentar="cargarDatos" icono="bi-search" titulo="No se encontraron registros" />
           </div>
 
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -370,14 +370,18 @@ const designadosDomingo = ref(new Set())
 const paginaActual = ref(1)
 const registrosPorPagina = 8
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
-    const [{ payload }, resFamiliares] = await Promise.all([
+    const [resArbitros, resFamiliares] = await Promise.all([
       api.get({ entity: "arbitros", action: "getArbitros" }),
       // Familiares / DT: endpoint aparte, solo para roles de administración
       api.get({ entity: "familiares", action: "obtenerFamiliaresTodos", payload: {} }).catch(() => null),
     ])
+    if (!resArbitros?.ok) errorCarga.value = true
+    const payload = resArbitros?.payload || []
     const familiaresPorArbitro = {}
     if (resFamiliares?.ok) {
       for (const f of resFamiliares.payload || []) familiaresPorArbitro[f.idArbitro] = f.familiares
@@ -437,7 +441,7 @@ const cargarDatos = async () => {
     }
   } catch (err) {
     console.error("Error al cargar datos:", err)
-    toast({ titulo: 'Error', mensaje: 'No se pudieron cargar los datos de la tabla.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

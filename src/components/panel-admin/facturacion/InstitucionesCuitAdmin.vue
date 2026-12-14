@@ -156,7 +156,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="institucionesPaginadas.length === 0" icono="bi-building-x" titulo="Sin resultados" />
+              <EstadoVacio v-if="institucionesPaginadas.length === 0" :error="errorCarga" @reintentar="cargarDatos" icono="bi-building-x" titulo="Sin resultados" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -311,14 +311,20 @@ const { hayCambios } = useCambiosSinGuardar(
   mostrarModal
 )
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
+  errorCarga.value = false
   cargando.value = true // Habilita el spinner al iniciar
   try {
     const res = await api.get({ entity: 'facturacion', action: 'getInstitucionesCuit' })
     if (res.payload) {
       instituciones.value = res.payload
     }
-  } catch (err) { console.error('Error al cargar instituciones:', err) }
+    errorCarga.value = !res?.ok
+  } catch (err) {
+    console.error('Error al cargar instituciones:', err)
+    errorCarga.value = true
+  }
   finally {
     cargando.value = false // Detiene el spinner al finalizar
   }

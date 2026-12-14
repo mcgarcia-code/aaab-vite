@@ -190,7 +190,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="sancionesPaginadas.length === 0" icono="bi-search" titulo="No se encontraron sanciones" />
+              <EstadoVacio v-if="sancionesPaginadas.length === 0" :error="errorCarga" @reintentar="fetchSanciones" icono="bi-search" titulo="No se encontraron sanciones" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -573,13 +573,17 @@ const { totalPaginas, paginados: sancionesPaginadas } = usePaginacion(sancionesF
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 
+const errorCarga = ref(false)
 const fetchSanciones = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'sanciones', action: 'obtenerSanciones' })
     sanciones.value = listaDe(res)
+    errorCarga.value = !res?.ok
   } catch (err) {
     console.error("Error:", err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

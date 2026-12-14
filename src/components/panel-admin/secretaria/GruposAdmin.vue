@@ -68,7 +68,7 @@
               </div>
             </div>
 
-            <EstadoVacio v-if="gruposPaginados.length === 0" icono="bi-person-x" titulo="No se encontraron grupos" />
+            <EstadoVacio v-if="gruposPaginados.length === 0" :error="errorCarga" @reintentar="obtenerGrupos" icono="bi-person-x" titulo="No se encontraron grupos" />
 
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
@@ -254,12 +254,16 @@ const limpiarFiltrosTabla = () => {
   filtros.busqueda = ''
 }
 
+const errorCarga = ref(false)
 const obtenerGrupos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.getCacheado({ entity: 'grupos', action: 'obtenerGrupos', payload: {} })
     if (res.ok) {
       listaGrupos.value = Array.isArray(res.payload) ? res.payload : []
+    } else {
+      errorCarga.value = true
     }
   } finally {
     cargando.value = false

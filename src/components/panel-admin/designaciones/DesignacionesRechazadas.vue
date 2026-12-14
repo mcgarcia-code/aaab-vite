@@ -169,7 +169,7 @@
           </div>
 
           <!-- EMPTY STATE -->
-          <EstadoVacio v-if="rechazosPaginados.length === 0" icono="bi-check-circle" titulo="No hay designaciones rechazadas" />
+          <EstadoVacio v-if="rechazosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerRechazos" icono="bi-check-circle" titulo="No hay designaciones rechazadas" />
 
           <!-- PAGINACIÓN -->
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -421,7 +421,9 @@ const { totalPaginas, paginados: rechazosPaginados } = usePaginacion(rechazosFil
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 
+const errorCarga = ref(false)
 const obtenerRechazos = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({
@@ -430,9 +432,12 @@ const obtenerRechazos = async () => {
     })
     if ((res.ok || res.success) && Array.isArray(res.payload)) {
       rechazos.value = res.payload
+    } else {
+      errorCarga.value = true
     }
   } catch (err) {
     console.error('Error al obtener rechazos:', err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

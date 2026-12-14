@@ -9,7 +9,7 @@
 
     <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
 
-    <EstadoVacio v-else-if="!reunionesDelArbitroDetalle.length" icono="bi-clock-history" titulo="No hay reuniones registradas para este árbitro" />
+    <EstadoVacio v-else-if="!reunionesDelArbitroDetalle.length" :error="errorCarga" @reintentar="cargarHistorialArbitro" icono="bi-clock-history" titulo="No hay reuniones registradas para este árbitro" />
 
     <div v-else>
       <div class="d-flex justify-content-end mb-3" v-if="añosDetalleArbitro.length">
@@ -107,11 +107,13 @@ const cargandoHistorial            = ref(false)
 const reunionesArbitroSeleccionado = ref([])
 const filtroAñoDetalle             = ref(anioActual())
 
-watch(() => [props.show, props.arbitro?.id], async ([abierto, id]) => {
-  if (!abierto || !id) return
-  filtroAñoDetalle.value = anioActual()
+const errorCarga = ref(false)
+const cargarHistorialArbitro = async () => {
+  const id = props.arbitro?.id
+  if (!id) return
   reunionesArbitroSeleccionado.value = []
   cargandoHistorial.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({
       entity: 'reuniones',
@@ -120,8 +122,18 @@ watch(() => [props.show, props.arbitro?.id], async ([abierto, id]) => {
     })
     if ((res.ok || res.success) && res.payload)
       reunionesArbitroSeleccionado.value = res.payload
-  } catch (e) { console.error('Error al cargar historial del árbitro:', e) }
+    else errorCarga.value = true
+  } catch (e) {
+    console.error('Error al cargar historial del árbitro:', e)
+    errorCarga.value = true
+  }
   finally { cargandoHistorial.value = false }
+}
+
+watch(() => [props.show, props.arbitro?.id], ([abierto, id]) => {
+  if (!abierto || !id) return
+  filtroAñoDetalle.value = anioActual()
+  cargarHistorialArbitro()
 }, { immediate: true })
 
 const reunionesDelArbitroDetalle = computed(() => {

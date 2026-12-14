@@ -151,6 +151,7 @@ export const textoUltimaObservacion = (r) => (r.ultima ? `${numeroCorto(r.ultima
 // modo: 'coordinador' (sus grupos) o 'admin' (todos los grupos). Los dos pueden editar
 export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const cargando = ref(false)
+  const errorCarga = ref(false)
   const guardando = ref(false)
   const grupos = ref([])
   const idGrupo = ref(null)
@@ -291,6 +292,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const cargar = async ({ conservarOrdenes = false } = {}) => {
     const sinGuardar = { ...ordenes.value }
     cargando.value = true
+    errorCarga.value = false
     try {
       const resultado = await api.get({
         entity: 'orden_merito',
@@ -311,7 +313,9 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
       infoGuardado.value = { nivel: null, notas: null, disponibilidad: null, ...(d.guardados || {}) }
     } catch (err) {
       console.error('Error al cargar el orden de mérito:', err)
-      toast({ titulo: 'Error', mensaje: 'No se pudo cargar el orden de mérito.', tipo: 'danger' })
+      // Sin grupos cargados se muestra el error en pantalla; si ya había datos, alcanza con el aviso
+      if (grupos.value.length) toast({ titulo: 'Error', mensaje: 'No se pudo cargar el orden de mérito.', tipo: 'danger' })
+      else errorCarga.value = true
     } finally {
       cargando.value = false
     }
@@ -341,7 +345,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   }
 
   return {
-    cargando, guardando, grupos, idGrupo, asambleas, idAsamblea, arbitros, parejas,
+    cargando, errorCarga, guardando, grupos, idGrupo, asambleas, idAsamblea, arbitros, parejas,
     pestana, vista, ordenes, infoGuardado, movidos,
     anioObservaciones, aniosObservaciones, resumenDe,
     porId, delGrupo, unidades, puestoNivel, companero,

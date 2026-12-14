@@ -184,7 +184,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="observacionesPaginadas.length === 0" icono="bi-clipboard-x" titulo="No hay observaciones registradas" />
+              <EstadoVacio v-if="observacionesPaginadas.length === 0" :error="errorCarga" @reintentar="obtenerObservaciones" icono="bi-clipboard-x" titulo="No hay observaciones registradas" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -783,7 +783,9 @@ const { totalPaginas, paginados: observacionesPaginadas } = usePaginacion(observ
 
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
+const errorCarga = ref(false)
 const obtenerObservaciones = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'observaciones', action: 'obtenerEvaluaciones' })
@@ -791,10 +793,10 @@ const obtenerObservaciones = async () => {
       observaciones.value = (res.payload || []).sort((a, b) => b.id - a.id)
     } else {
       observaciones.value = []
-      toast({ titulo: 'Sin datos', mensaje: 'No se pudieron cargar las observaciones.', tipo: 'warning' })
+      errorCarga.value = true
     }
   } catch {
-    toast({ titulo: 'Error', mensaje: 'Problema al cargar las observaciones.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

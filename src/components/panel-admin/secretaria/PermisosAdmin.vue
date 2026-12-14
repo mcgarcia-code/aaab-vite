@@ -150,7 +150,7 @@
             </div>
 
             <!-- EMPTY STATE -->
-            <EstadoVacio v-if="usuariosPaginados.length === 0" icono="bi-search" titulo="No se encontraron usuarios" />
+            <EstadoVacio v-if="usuariosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerUsuarios" icono="bi-search" titulo="No se encontraron usuarios" />
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -512,7 +512,9 @@ const validarFormulario = () => {
   return Object.keys(errores).length === 0
 }
 
+const errorCarga = ref(false)
 const obtenerUsuarios = async () => {
+  errorCarga.value = false
   cargando.value = true
   try {
     const res = await api.get({ entity: 'usuarios_admin', action: 'listarUsuariosAdmin', payload: {} })
@@ -520,10 +522,10 @@ const obtenerUsuarios = async () => {
       const usuarios = Array.isArray(res.payload) ? res.payload : res.payload?.usuarios
       listaUsuarios.value = Array.isArray(usuarios) ? usuarios : []
     } else {
-      toast({ titulo: 'Error', mensaje: res.message || 'No se pudieron cargar los usuarios.', tipo: 'danger' })
+      errorCarga.value = true
     }
   } catch {
-    toast({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

@@ -137,7 +137,7 @@
         </div>
         <div class="card-body bg-white p-3 p-md-4">
           <EstadoCargando v-if="cargandoHistorial && !historial.length" texto="Cargando historial" />
-          <EstadoVacio v-else-if="!historial.length" icono="bi-megaphone" titulo="Todavía no se envió ninguna" />
+          <EstadoVacio v-else-if="!historial.length" :error="errorCarga" @reintentar="cargarHistorial" icono="bi-megaphone" titulo="Todavía no se envió ninguna" />
           <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
             <li v-for="n in historial" :key="n.id" class="border rounded-3 p-3">
               <div class="d-flex flex-column flex-md-row justify-content-between gap-1">
@@ -231,13 +231,17 @@ const contarDestinatarios = () => {
 }
 watch(() => [form.destino, form.grupos.length], contarDestinatarios)
 
+const errorCarga = ref(false)
 const cargarHistorial = async () => {
+  errorCarga.value = false
   cargandoHistorial.value = true
   try {
-    historial.value = listaDe(await api.get({ entity: 'notificaciones_generales', action: 'obtenerNotificacionesGenerales', payload: {} }))
+    const res = await api.get({ entity: 'notificaciones_generales', action: 'obtenerNotificacionesGenerales', payload: {} })
+    historial.value = listaDe(res)
+    errorCarga.value = !res?.ok
   } catch (err) {
     console.error('Error al cargar el historial:', err)
-    toast({ titulo: 'Error', mensaje: 'No se pudo cargar el historial.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargandoHistorial.value = false
   }

@@ -16,7 +16,7 @@
         <!-- ============ REGLAS ============ -->
         <div v-if="!reglaAbierta" class="card-body bg-white p-3">
           <EstadoCargando v-if="cargandoReglas && !reglas.length" texto="Cargando reglas" />
-          <EstadoVacio v-else-if="!reglas.length" icono="bi-ui-checks-grid" titulo="Todavía no hay preguntas cargadas" />
+          <EstadoVacio v-else-if="!reglas.length" :error="errorCarga" @reintentar="recargar" icono="bi-ui-checks-grid" titulo="Todavía no hay preguntas cargadas" />
           <template v-else>
             <div v-if="totalSinCorrecta" class="alert alert-warning py-2 px-3 small fw-semibold mb-3">
               <i class="bi bi-exclamation-triangle-fill me-1"></i>
@@ -148,7 +148,7 @@
 </template>
 
 <script setup>
-import { reactive, computed, watch, onMounted, inject } from 'vue'
+import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -204,11 +204,13 @@ const cargarPreguntasRegla = async () => {
   }
 }
 
+const errorCarga = ref(false)
 const recargar = async () => {
+  errorCarga.value = false
   try {
-    await Promise.all([cargarReglas(), cargarPreguntasRegla()])
+    await Promise.all([cargarReglas().catch((e) => { errorCarga.value = true; throw e }), cargarPreguntasRegla()])
   } catch (e) {
-    avisarError(e)
+    if (!errorCarga.value) avisarError(e)
   }
 }
 
