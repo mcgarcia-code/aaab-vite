@@ -1,5 +1,6 @@
 <template>
-  <div class="estado-vacio">
+  <EstadoError v-if="error" @reintentar="emit('reintentar')" />
+  <div v-else class="estado-vacio">
     <span class="estado-icono">
       <i :class="['bi', icono]"></i>
     </span>
@@ -10,12 +11,16 @@
 </template>
 
 <script setup>
-// Estado "sin datos" común a todas las secciones del panel
+// Estado "sin datos" común a todas las secciones del panel.
+// Con :error="true" muestra "No se pudo cargar" con Reintentar (así un error no parece una lista vacía)
+import EstadoError from '@/components/comunes/EstadoError.vue'
 defineProps({
   icono: { type: String, default: 'bi-inbox' },
   titulo: { type: String, required: true },
-  mensaje: { type: String, default: '' }
+  mensaje: { type: String, default: '' },
+  error: { type: Boolean, default: false }
 })
+const emit = defineEmits(['reintentar'])
 </script>
 
 <style scoped>

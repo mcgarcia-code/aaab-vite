@@ -51,7 +51,7 @@
 
       <div class="card-body bg-white p-0">
         <EstadoCargando v-if="cargando" texto="Buscando en tu legajo" />
-        <EstadoVacio v-else-if="sancionesFiltradas.length === 0" icono="bi-patch-check"
+        <EstadoVacio v-else-if="sancionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerSancionesLocales" icono="bi-patch-check"
                      titulo="Sin resultados"
                      mensaje="No se encontraron medidas disciplinarias con los filtros aplicados." />
 
@@ -352,14 +352,18 @@ const { totalPaginas, paginados: sancionesPaginadas } = usePaginacion(sancionesF
 
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
+const errorCarga = ref(false)
 const obtenerSancionesLocales = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const idEmisor = arbitro.value.id || arbitro.value.id_arbitro
     const res = await api.get({ entity: 'sanciones', action: 'obtenerSancionesArbitro', payload: { id_arbitro: idEmisor } })
     sanciones.value = listaDe(res)
+    errorCarga.value = !res?.ok
   } catch (err) {
     console.error(err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

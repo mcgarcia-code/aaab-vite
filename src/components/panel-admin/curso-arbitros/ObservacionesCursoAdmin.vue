@@ -4,10 +4,11 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Observaciones de los aspirantes · {{ observacionesFiltradas.length }} observaciones de partidos en {{ anio }}</p>
+          <p class="seccion-descripcion">Observaciones de los aspirantes · {{ observacionesFiltradas.length }} observaciones de partidos {{ anio ? 'en ' + anio : 'de todos los años' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+              <option :value="0">TODOS</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
             <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
@@ -196,6 +197,7 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
+import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
@@ -238,7 +240,7 @@ const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTA
 const cargarObservaciones = async () => {
   cargando.value = true
   try {
-    const res = await api.get({ entity: 'observaciones_curso_arbitro', action: 'obtenerObservacionesCursoAdmin', payload: { anio: anio.value } })
+    const res = await api.get({ entity: 'observaciones_curso_arbitro', action: 'obtenerObservacionesCursoAdmin', payload: { anio: anio.value || 'todos' } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar las observaciones')
     observaciones.value = res.payload || []
   } catch (e) {
@@ -307,7 +309,7 @@ const abrirEditar = (o) => {
 
 const alGuardar = async (f) => {
   const anioObs = Number(String(f.fechaPartido).substring(0, 4))
-  if (anioObs !== anio.value) anio.value = anioObs
+  if (anio.value && anioObs !== anio.value) anio.value = anioObs
   else await cargarObservaciones()
 }
 
@@ -329,7 +331,15 @@ const confirmarEliminar = (o) => {
   })
 }
 
-onMounted(cargarObservaciones)
+const route = useRoute()
+onMounted(() => {
+  // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
+  if (route.query.pendientes) {
+    anio.value = 0
+    filtros.estado = 'pendiente'
+  }
+  cargarObservaciones()
+})
 </script>
 
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>

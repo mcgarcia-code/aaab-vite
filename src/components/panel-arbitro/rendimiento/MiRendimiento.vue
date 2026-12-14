@@ -21,6 +21,8 @@
       <EstadoVacio v-else-if="!datosArbitro.id" icono="bi-person-x"
                    titulo="No se pudo identificar al árbitro" />
 
+      <EstadoError v-else-if="errorCarga" @reintentar="cargarDatos" />
+
       <div v-else class="card-body p-3 p-md-4">
         <!-- RESUMEN -->
         <div class="row g-2 g-md-3 mb-4">
@@ -136,6 +138,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { api } from '@/api/api'
@@ -341,15 +344,18 @@ const cargarEventosExamen = async () => {
   examenes.value = sortPorFecha(completarExamenes(examenes.value, eventos, ausencias, auth.getUser()?.id_grupo))
 }
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
   const idArbitro = datosArbitro.value.id
   if (!idArbitro) return
   cargando.value = true
+  errorCarga.value = false
   try {
     const [resReuniones, resExamenes] = await Promise.all([
       api.get({ entity: 'reuniones', action: 'obtenerAsistenciasArbitro', payload: { idArbitro } }),
       api.get({ entity: 'examenes',  action: 'obtenerExamenesArbitro',    payload: { idArbitro } }),
     ])
+    errorCarga.value = !(resReuniones.ok || resReuniones.success) || !(resExamenes.ok || resExamenes.success)
     if ((resReuniones.ok || resReuniones.success) && resReuniones.payload)
       reuniones.value = sortPorFecha(mapearFilasReuniones(resReuniones.payload))
     if ((resExamenes.ok || resExamenes.success) && resExamenes.payload)
@@ -357,6 +363,7 @@ const cargarDatos = async () => {
     await cargarEventosExamen()
   } catch (e) {
     console.error('cargarDatos:', e)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

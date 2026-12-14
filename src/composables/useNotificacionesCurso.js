@@ -14,16 +14,20 @@ export const ICONOS_NOTIFICACION = {
 export function useNotificacionesCurso() {
   const notificaciones = ref([])
   const cargando = ref(false)
+  const errorCarga = ref(false)
 
   const noLeidas = computed(() => notificaciones.value.filter(n => !n.leida))
 
   const cargar = async () => {
     cargando.value = true
+    errorCarga.value = false
     try {
       const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerMisNotificacionesCurso', payload: {} })
       if (res?.ok) notificaciones.value = res.payload || []
+      else errorCarga.value = true
     } catch (e) {
       console.error('notificaciones curso:', e)
+      errorCarga.value = true
     } finally {
       cargando.value = false
     }
@@ -38,5 +42,5 @@ export function useNotificacionesCurso() {
     }
   }
 
-  return { notificaciones, noLeidas, cargando, cargar, marcarLeidas }
+  return { notificaciones, noLeidas, cargando, errorCarga, cargar, marcarLeidas }
 }

@@ -34,7 +34,7 @@
           </div>
 
           <!-- SIN DATOS -->
-          <EstadoVacio v-if="observacionesFiltradas.length === 0" icono="bi-clipboard-check" titulo="No tenés observaciones aprobadas en el período seleccionado" />
+          <EstadoVacio v-if="observacionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerObservaciones" icono="bi-clipboard-check" titulo="No tenés observaciones aprobadas en el período seleccionado" />
 
           <!-- TARJETAS -->
           <div v-else class="p-3 p-md-4">
@@ -117,7 +117,7 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import { ref, computed, onMounted, inject } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
@@ -127,7 +127,6 @@ import { fechaDMA } from '@/utils/fechas'
 
 useHead({ title: 'Mis Observaciones | Curso AAAB' })
 
-const toast = inject('toast')
 
 const observaciones = ref([])
 const cargando = ref(false)
@@ -151,14 +150,16 @@ const observacionesFiltradas = computed(() =>
   observaciones.value.filter(o => !filtroAnio.value || String(o.fecha_partido || '').startsWith(String(filtroAnio.value)))
 )
 
+const errorCarga = ref(false)
 const obtenerObservaciones = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerMisObservacionesCurso', payload: {} })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar tus observaciones')
     observaciones.value = res.payload || []
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

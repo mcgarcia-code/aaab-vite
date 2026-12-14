@@ -13,7 +13,7 @@
 
         <EstadoCargando v-if="cargando" texto="Cargando historial" />
 
-        <EstadoVacio v-else-if="notificaciones.length === 0" icono="bi-bell-slash"
+        <EstadoVacio v-else-if="notificaciones.length === 0" :error="errorCarga" @reintentar="cargarHistorial" icono="bi-bell-slash"
                      titulo="Historial limpio" mensaje="No tenés ninguna notificación registrada." />
 
         <!-- LISTA UNIFICADA (Reemplaza a la tabla hackeada por CSS) -->
@@ -142,15 +142,20 @@ const getIcono = (tipo) => {
   }
 }
 
+const errorCarga = ref(false)
 const cargarHistorial = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'notificaciones', action: 'obtenerNotificaciones' })
     if (res.ok) {
       notificaciones.value = res.payload
+    } else {
+      errorCarga.value = true
     }
   } catch (error) {
     console.error('Error obteniendo historial de notificaciones', error)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

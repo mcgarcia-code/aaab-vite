@@ -39,7 +39,7 @@
 
           <!-- ================= PROXIMAS ================= -->
           <div v-if="vistaActiva === 'proximas'">
-            <EstadoVacio v-if="proximas.length === 0" icono="bi-calendar-x"
+            <EstadoVacio v-if="proximas.length === 0" :error="errorCarga" @reintentar="cargarMisDesignaciones" icono="bi-calendar-x"
                          titulo="No tenés designaciones próximas"
                          mensaje="Este fin de semana no fuiste designado." />
 
@@ -155,7 +155,7 @@
 
           <!-- ================= ANTERIORES ================= -->
           <div v-else class="anteriores">
-            <EstadoVacio v-if="anteriores.length === 0" icono="bi-clock-history"
+            <EstadoVacio v-if="anteriores.length === 0" :error="errorCarga" @reintentar="cargarMisDesignaciones" icono="bi-clock-history"
                          titulo="Todavía no tenés designaciones anteriores" />
 
             <template v-else>
@@ -616,13 +616,16 @@ const anioSeleccionado = ref(anioActual())
 const mesesAbiertos = ref([])
 const diasAbiertos = ref([])
 
+const errorCarga = ref(false)
 const cargarMisDesignaciones = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({
       entity: 'designaciones',
       action: 'obtenerDesignacionesArbitro'
     })
+    if (!(res.ok || res.success)) errorCarga.value = true
     if ((res.ok || res.success) && res.payload) {
       partidos.value = (res.payload || []).map(normalizarRechazo)
 
@@ -636,6 +639,7 @@ const cargarMisDesignaciones = async () => {
     }
   } catch (err) {
     console.error('Error al cargar mis designaciones:', err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

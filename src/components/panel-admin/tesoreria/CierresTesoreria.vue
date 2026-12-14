@@ -38,7 +38,22 @@
 
           <EstadoVacio v-else-if="cierresOrdenados.length === 0" icono="bi-calendar3" titulo="Todavía no se realizó ningún cierre" />
 
-          <div v-else class="table-responsive planilla-scroll border rounded shadow-sm">
+          <template v-else>
+          <!-- Celular: tarjetas con PDF y Excel a la vista (el menú desplegable queda cortado dentro de la tabla) -->
+          <ul class="list-unstyled mb-0 d-md-none">
+            <li v-for="c in cierresOrdenados" :key="'cel-' + c.id" class="border-bottom p-3 d-flex align-items-center gap-2">
+              <div class="flex-grow-1 min-w-0">
+                <span class="fw-bold text-dark d-block">{{ c.periodo }}</span>
+                <span class="small text-muted d-block">Cerrado el {{ c.fecha_cierre }}<template v-if="c.cerrado_por"> · {{ c.cerrado_por }}</template></span>
+              </div>
+              <span v-if="descargando[c.periodo]" class="spinner-border spinner-border-sm text-secondary flex-shrink-0"></span>
+              <template v-else>
+                <button class="btn btn-light border shadow-sm boton-tactil text-danger flex-shrink-0" @click="descargar(c, 'pdf')" title="Descargar PDF" aria-label="Descargar PDF"><i class="bi bi-file-earmark-pdf fs-5"></i></button>
+                <button class="btn btn-light border shadow-sm boton-tactil text-success flex-shrink-0" @click="descargar(c, 'excel')" title="Descargar Excel" aria-label="Descargar Excel"><i class="bi bi-table fs-5"></i></button>
+              </template>
+            </li>
+          </ul>
+          <div class="table-responsive planilla-scroll border rounded shadow-sm d-none d-md-block">
             <table class="table table-hover align-middle mb-0 texto-085">
               <thead class="table-light">
                 <tr>
@@ -79,6 +94,7 @@
               </tbody>
             </table>
           </div>
+          </template>
         </div>
       </div>
     </div>
@@ -164,5 +180,8 @@ onMounted(obtenerCierres)
 </script>
 
 <style scoped>
+.min-w-0 { min-width: 0; }
+/* Tamaño cómodo para tocar con el dedo */
+.boton-tactil { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
 </style>

@@ -68,8 +68,8 @@
                   <tr class="bg-light">
                     <td class="p-2 border-bottom border-2 col-fija col-id"></td>
                     <td class="p-2 border-bottom border-2 col-fija col-acciones"></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar.." v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar.." v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                    <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                    <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
                     <td v-for="c in COLUMNAS" :key="'f-' + c.id" class="p-2 border-bottom border-2">
                       <select v-if="c.id === 'anio_curso'" v-model="filtros.anio_curso" class="form-select form-select-sm shadow-none text-uppercase text-dark" aria-label="Año">
                         <option value="">TODOS</option>

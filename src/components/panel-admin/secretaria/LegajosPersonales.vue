@@ -116,8 +116,8 @@
                   <tr class="bg-light">
                     <td class="p-2 align-middle text-center border-bottom border-2 col-fija col-id"></td>
                     <td class="p-2 border-bottom border-2 col-fija col-acciones"></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar.." v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar.." v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                    <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                    <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
                     <td class="p-2 border-bottom border-2">
                       <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
                         <option value="">TODOS</option><option value="NO">NO</option><option value="SI">SÍ</option><option value="BAJA">BAJA TEMPORAL</option>
@@ -154,8 +154,8 @@
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por fecha de ingreso" v-model="filtros.fecha_ingreso" class="form-control form-control-sm shadow-none"></td>
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por email" v-model="filtros.email" class="form-control form-control-sm shadow-none"></td>
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dirección" v-model="filtros.direccion" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><selProvincia v-model="filtros.provincia" :provincias="provincias" class="form-select form-select-sm shadow-none" /></td>
-                    <td class="p-2 border-bottom border-2"><selLocalidad v-model="filtros.localidad" :localidades="localidadesFiltradas" class="form-select form-select-sm shadow-none" /></td>
+                    <td class="p-2 border-bottom border-2"><selProvincia v-model="filtros.provincia" :provincias="provincias" aria-label="Filtrar por provincia" class="form-select form-select-sm shadow-none filtro-select-ancho" /></td>
+                    <td class="p-2 border-bottom border-2"><selLocalidad v-model="filtros.localidad" :localidades="localidadesFiltradas" aria-label="Filtrar por localidad" class="form-select form-select-sm shadow-none filtro-select-ancho" /></td>
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none"></td>
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por celular" v-model="filtros.celular" class="form-control form-control-sm shadow-none"></td>
                     <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por fecha de nacimiento" v-model="filtros.fecha_nacimiento" class="form-control form-control-sm shadow-none"></td>
@@ -355,7 +355,7 @@
           <img
             v-if="modoModal === 'editar'"
             :src="urlFotoModal"
-            @error="(e) => e.target.src = 'https://ui-avatars.com/api/?name=Sin+Foto&background=334155&color=fff'" alt="Foto del árbitro"
+            @error="(e) => e.target.src = FOTO_SIN_FOTO" alt="Foto del árbitro"
             class="perfil-img-legajo shadow-sm mb-2"
           >
           <span class="fw-bold fs-5 d-block">{{ modoModal === 'editar' ? `Editar árbitro` : 'Registrar Nuevo Árbitro' }}</span>
@@ -774,6 +774,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
 import { usePermisos } from '@/composables/usePermisos'
+import { FOTO_SIN_FOTO, FOTO_SIN_FOTO_ROJA } from '@/utils/fotoPorDefecto'
 import { normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
@@ -1040,7 +1041,7 @@ watch(() => handball.error.value, (mensaje) => {
 
 const urlFotoModal = computed(() => {
   if (!formModal.value.dni) {
-    return 'https://ui-avatars.com/api/?name=Sin+Foto&background=dc2626&color=fff'
+    return FOTO_SIN_FOTO_ROJA
   }
   const dniLimpio = String(formModal.value.dni).trim()
   return `https://arbitroshandball.com.ar/uploads/carnet-arbitros/${dniLimpio}.webp`
@@ -1088,7 +1089,7 @@ const aprobarSolicitud = async (solicitud) => {
     if (res.ok || res.success) {
       mostrarModalSolicitudes.value = false
 
-      notificar({ titulo: 'Aprobado', mensaje: 'Se aprobó la solicitud de cambios.', tipo: 'success' })
+      mostrarToastExito('Se aprobó la solicitud de cambios.')
       solicitud.estado = 'aprobado'
     } else {
       notificar({ titulo: 'Error', mensaje: 'No se pudo aprobar.', tipo: 'danger' })
@@ -1127,7 +1128,7 @@ const rechazarSolicitud = async (solicitud) => {
       solicitud.motivo_rechazo = motivo
       cancelarRechazoSolicitud()
       mostrarModalSolicitudes.value = false
-      notificar({ titulo: 'Rechazado', mensaje: 'Se rechazó la solicitud y se le avisó al árbitro con el motivo.', tipo: 'success' })
+      mostrarToastExito('Se rechazó la solicitud y se le avisó al árbitro con el motivo.')
     } else {
       notificar({ titulo: 'Error', mensaje: res.message || 'No se pudo rechazar.', tipo: 'danger' })
     }
@@ -1772,6 +1773,8 @@ const claseEstadoSolicitud = (estado) => (estado ? 'estado-' + estado : 'estado-
 </script>
 
 <style scoped>
+/* Filtros de Provincia y Localidad: que se lea "Todas" (antes se cortaba en "Toc") */
+.filtro-select-ancho { min-width: 130px; }
 .lista-categorias { max-height: 220px; overflow-y: auto; background: var(--o-tarjeta, #fff); }
 /* ====================================================
    ESTILOS GENERALES

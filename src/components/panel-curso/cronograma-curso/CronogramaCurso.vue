@@ -7,7 +7,7 @@
 
       <div class="card-body p-3 p-md-4">
         <EstadoCargando v-if="cargando" texto="Cargando cronograma" />
-        <div v-else-if="error" class="alert alert-danger small mb-0">{{ error }}</div>
+        <EstadoError v-else-if="error" @reintentar="cargar(anio)" />
         <EstadoVacio v-else-if="!clases.length" icono="bi-calendar-x" titulo="Todavía no hay clases cargadas" />
         <template v-else>
           <!-- PRÓXIMA CLASE: siempre visible -->
@@ -88,6 +88,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { reactive, computed, watch, onMounted, defineComponent, h } from 'vue'
 import { MESES_CORTOS } from '@/utils/fechas'
 import { useHead } from '@unhead/vue'

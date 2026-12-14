@@ -27,7 +27,7 @@
 
           <!-- ================= PROXIMAS ================= -->
           <div v-if="vistaActiva === 'proximas'">
-            <EstadoVacio v-if="proximas.length === 0" icono="bi-calendar-x" titulo="No tenés designaciones próximas" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
+            <EstadoVacio v-if="proximas.length === 0" :error="errorCarga" @reintentar="cargar" icono="bi-calendar-x" titulo="No tenés designaciones próximas" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
 
             <div v-else v-for="dia in diasProximas" :key="'prox-' + dia.fecha" class="mb-4">
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -67,7 +67,7 @@
 
           <!-- ================= ANTERIORES ================= -->
           <div v-else class="anteriores">
-            <EstadoVacio v-if="anteriores.length === 0" icono="bi-clock-history" titulo="Todavía no tenés designaciones anteriores" />
+            <EstadoVacio v-if="anteriores.length === 0" :error="errorCarga" @reintentar="cargar" icono="bi-clock-history" titulo="Todavía no tenés designaciones anteriores" />
 
             <template v-else>
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -154,7 +154,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import { ref, computed, watch, onMounted, inject } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { MESES } from '@/utils/fechas'
 import { useHead } from '@unhead/vue'
@@ -163,7 +163,6 @@ import { anioActual } from '@/utils/anios'
 
 useHead({ title: 'Mis Designaciones | Curso AAAB' })
 
-const toast = inject('toast')
 
 const encuentros = ref([])
 const modalidad = ref('')
@@ -253,18 +252,22 @@ const toggleDia = (mesClave, fecha) => {
   else diasAbiertos.value.splice(i, 1)
 }
 
-onMounted(async () => {
+const errorCarga = ref(false)
+const cargar = async () => {
+  cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerMisDesignacionesCurso', payload: {} })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar tus designaciones')
     modalidad.value = res.payload?.modalidad || ''
     encuentros.value = res.payload?.encuentros || []
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }
-})
+}
+onMounted(cargar)
 </script>
 
 <style scoped>

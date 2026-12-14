@@ -10,6 +10,8 @@
 
       <EstadoCargando v-if="cargando" texto="Cargando tus aportes" />
 
+      <EstadoError v-else-if="errorCarga" @reintentar="cargarTodo" />
+
       <div class="card-body p-4" v-else-if="estadoCuenta">
         <div class="text-center mb-4">
           <span class="text-muted small text-uppercase fw-bold d-block mb-1">Saldo Estimado Actual</span>
@@ -22,22 +24,22 @@
         </div>
 
         <div class="row g-2 text-center">
-          <div class="col-4">
-            <div class="bg-light rounded p-2 border">
+          <div class="col-12 col-sm-4">
+            <div class="bg-light rounded p-2 border d-flex d-sm-block justify-content-between align-items-center gap-2">
               <span class="d-block small text-muted">Saldo Último Cierre</span>
-              <span class="fw-bold text-dark">{{ formatearMonto(estadoCuenta.saldo_ultimo_cierre) }}</span>
+              <span class="fw-bold text-nowrap text-dark">{{ formatearMonto(estadoCuenta.saldo_ultimo_cierre) }}</span>
             </div>
           </div>
-          <div class="col-4">
-            <div class="bg-light rounded p-2 border">
+          <div class="col-12 col-sm-4">
+            <div class="bg-light rounded p-2 border d-flex d-sm-block justify-content-between align-items-center gap-2">
               <span class="d-block small text-muted">Débitos Pendientes</span>
-              <span class="fw-bold text-danger">{{ formatearMonto(estadoCuenta.debitos_pendientes) }}</span>
+              <span class="fw-bold text-nowrap text-danger">{{ formatearMonto(estadoCuenta.debitos_pendientes) }}</span>
             </div>
           </div>
-          <div class="col-4">
-            <div class="bg-light rounded p-2 border">
+          <div class="col-12 col-sm-4">
+            <div class="bg-light rounded p-2 border d-flex d-sm-block justify-content-between align-items-center gap-2">
               <span class="d-block small text-muted">Créditos Pendientes</span>
-              <span class="fw-bold text-success">{{ formatearMonto(estadoCuenta.creditos_pendientes) }}</span>
+              <span class="fw-bold text-nowrap text-success">{{ formatearMonto(estadoCuenta.creditos_pendientes) }}</span>
             </div>
           </div>
         </div>
@@ -57,8 +59,8 @@
       </div>
     </div>
 
-    <!-- MOVIMIENTOS PENDIENTES -->
-    <div ref="cardMovimientos" class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
+    <!-- MOVIMIENTOS PENDIENTES (si falló la carga, el aviso de error ya está arriba) -->
+    <div v-show="!errorCarga" ref="cardMovimientos" class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
       <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
         <h5 class="fw-bold m-0 text-dark d-flex align-items-center gap-2">
           <i class="bi bi-list-check"></i> Movimientos del Período Actual
@@ -88,7 +90,7 @@
     </div>
 
     <!-- HISTORIAL DE CIERRES -->
-    <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
+    <div v-show="!errorCarga" class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
       <div class="card-header bg-white py-3 border-bottom">
         <h5 class="fw-bold m-0 text-dark d-flex align-items-center gap-2">
           <i class="bi bi-calendar-check"></i> Historial de Cierres
@@ -98,7 +100,21 @@
         <div v-if="errorPdf" class="alert alert-danger small m-3 py-2">{{ errorPdf }}</div>
         <EstadoVacio v-if="!cargando && historialCierres.length === 0" icono="bi-journal-x"
                      titulo="Todavía no tenés cierres registrados" />
-        <div v-else class="table-responsive">
+        <!-- Celular: lista (la tabla no entra en 390 px) -->
+        <ul v-if="historialCierres.length" class="list-unstyled mb-0 d-md-none">
+          <li v-for="h in historialCierres" :key="'cel-' + h.periodo" class="border-bottom p-3 d-flex align-items-center gap-3">
+            <div class="flex-grow-1 min-w-0">
+              <span class="fw-bold text-dark d-block">{{ h.periodo }}</span>
+              <span class="small text-muted d-block">Saldo del mes: <span class="fw-semibold" :class="Number(h.saldo_mes) > 0 ? 'text-danger' : 'text-success'">{{ formatearMonto(h.saldo_mes) }}</span></span>
+              <span class="small text-muted d-block">Acumulado: <span class="fw-bold" :class="Number(h.saldo_acumulado) > 0 ? 'text-danger' : 'text-success'">{{ formatearMonto(h.saldo_acumulado) }}</span></span>
+            </div>
+            <button @click="descargarPdf(h.periodo)" :disabled="!!descargando[h.periodo]" class="btn btn-light border shadow-sm text-danger boton-pdf flex-shrink-0" title="Descargar detalle del cierre" aria-label="Descargar detalle del cierre">
+              <span v-if="descargando[h.periodo]" class="spinner-border spinner-border-sm"></span>
+              <i v-else class="bi bi-file-earmark-pdf fs-5"></i>
+            </button>
+          </li>
+        </ul>
+        <div v-if="historialCierres.length" class="table-responsive d-none d-md-block">
           <table class="table align-middle mb-0 texto-085">
             <thead class="table-light">
               <tr>
@@ -142,6 +158,7 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -190,9 +207,11 @@ const recargosActivos = computed(() => {
   return recargos.value.filter(r => Number(r.activo) !== 0 && (!r.fecha_hasta || r.fecha_hasta >= hoy))
 })
 
+const errorCarga = ref(false)
 const cargarEstadoCuenta = async () => {
   const res = await api.get({ entity: 'tesoreria', action: 'obtenerEstadoCuenta', payload: {} })
   if (res.ok) estadoCuenta.value = res.payload
+  else errorCarga.value = true
 }
 
 const cargarRecargos = async () => {
@@ -202,6 +221,7 @@ const cargarRecargos = async () => {
 
 const cargarTodo = async () => {
   cargando.value = true
+  errorCarga.value = false
   paginaActual.value = 1
   try {
     await Promise.all([cargarEstadoCuenta(), cargarRecargos()])
@@ -228,5 +248,8 @@ onMounted(cargarTodo)
 <style scoped>
 .item-movimiento { transition: background-color 0.2s; }
 .item-movimiento:hover { background-color: var(--o-superficie, #f8fafc); }
+.min-w-0 { min-width: 0; }
+/* Tamaño cómodo para tocar con el dedo */
+.boton-pdf { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 
 </style>

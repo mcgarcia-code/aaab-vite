@@ -9,7 +9,7 @@
       </div>
 
       <EstadoCargando v-if="cargando" texto="Cargando notificaciones" />
-      <EstadoVacio v-else-if="!notificaciones.length" icono="bi-bell-slash" titulo="No tenés notificaciones" />
+      <EstadoVacio v-else-if="!notificaciones.length" :error="errorCarga" @reintentar="cargar" icono="bi-bell-slash" titulo="No tenés notificaciones" />
       <div v-else class="card-body p-3 p-md-4 d-flex flex-column gap-2">
         <div v-for="n in notificaciones" :key="n.id" class="notif-item d-flex gap-3 align-items-start" :class="{ nueva: !n.leida }">
           <div class="icono-notif flex-shrink-0" :class="ICONOS_NOTIFICACION[n.tipo]?.bg || 'bg-secondary'">
@@ -38,7 +38,7 @@ import { fechaHoraDMA } from '@/utils/fechas'
 
 useHead({ title: 'Notificaciones | Curso AAAB' })
 
-const { notificaciones, noLeidas, cargando, cargar, marcarLeidas } = useNotificacionesCurso()
+const { notificaciones, noLeidas, cargando, errorCarga, cargar, marcarLeidas } = useNotificacionesCurso()
 
 onMounted(cargar)
 </script>

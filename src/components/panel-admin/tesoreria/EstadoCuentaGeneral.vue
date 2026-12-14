@@ -20,7 +20,24 @@
         <div class="card-body p-0 p-md-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando estado de cuenta" />
 
-          <div v-else class="table-responsive planilla-scroll border rounded shadow-sm">
+          <template v-else>
+          <!-- Celular: una tarjeta por árbitro; tocarla abre sus movimientos -->
+          <div class="d-md-none">
+            <RouterLink v-for="a in arbitrosFiltrados" :key="'cel-' + a.id" :to="{ path: '/panel-admin/tesoreria/aportes-pagos/movimientos', query: { id_arbitro: a.id } }"
+                        class="d-flex align-items-center gap-2 border-bottom p-3 text-decoration-none fila-arbitro">
+              <div class="flex-grow-1 min-w-0">
+                <span class="fw-bold text-dark text-uppercase d-block text-truncate">{{ a.apellido }}, {{ a.nombre }}</span>
+                <span class="small text-muted d-block">Último cierre {{ formatearMonto(a.saldo_ultimo_cierre) }} · Sin cerrar {{ formatearMonto(a.pendiente_sin_cerrar) }}</span>
+              </div>
+              <span class="fw-bold text-end flex-shrink-0" :class="saldoTotal(a) > 0 ? 'text-danger' : 'text-success'">{{ formatearMonto(saldoTotal(a)) }}</span>
+              <i class="bi bi-chevron-right text-muted flex-shrink-0"></i>
+            </RouterLink>
+            <div v-if="arbitrosFiltrados.length === 0" class="py-5 text-center text-muted">
+              <i class="bi bi-search d-block fs-1 mb-2"></i>
+              <p class="m-0 fw-bold">No se encontraron árbitros.</p>
+            </div>
+          </div>
+          <div class="table-responsive planilla-scroll border rounded shadow-sm d-none d-md-block">
             <table class="table table-hover align-middle mb-0 texto-085">
               <thead class="table-light">
                 <tr>
@@ -52,6 +69,7 @@
               </tbody>
             </table>
           </div>
+          </template>
         </div>
       </div>
     </div>
@@ -121,5 +139,7 @@ onMounted(obtenerEstadoGlobal)
 </script>
 
 <style scoped>
+.min-w-0 { min-width: 0; }
+.fila-arbitro:active { background-color: var(--o-superficie, #f8fafc); }
 
 </style>

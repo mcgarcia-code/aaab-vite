@@ -99,7 +99,7 @@
 
           <div class="card-body p-0 bg-white flex-grow-1">
 
-            <EstadoVacio v-if="licencias.length === 0" icono="bi-calendar"
+            <EstadoVacio v-if="licencias.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-calendar"
                          titulo="No tenés licencias registradas" />
 
             <!-- LISTA RESPONSIVA (Reemplaza a la etiqueta table) -->
@@ -251,18 +251,22 @@ const parseFecha = (fechaStr) => {
   return new Date(`20${anio}-${mes}-${dia}`)
 }
 
+const errorCarga = ref(false)
 const obtenerLicencias = async () => {
+  errorCarga.value = false
   try {
     const res = await api.get({
       entity: 'licencias',
       action: 'obtenerHistorial',
     })
+    if (!res?.ok) errorCarga.value = true
     licencias.value = (res.payload || []).sort((a, b) => {
       return parseFecha(b.fecha_licencia) - parseFecha(a.fecha_licencia)
     })
     paginaActual.value = 1
   } catch (err) {
     console.error("Error al cargar historial:", err)
+    errorCarga.value = true
   }
 }
 

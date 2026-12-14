@@ -43,7 +43,7 @@
             <div class="col-md-2 text-center pe-2">Acciones</div>
           </div>
 
-          <EstadoVacio v-if="pedidosPaginados.length === 0" icono="bi-bag"
+          <EstadoVacio v-if="pedidosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerPedidos" icono="bi-bag"
                        titulo="Sin resultados" mensaje="No se encontraron pedidos." />
 
           <!-- Filas de Datos -->
@@ -173,10 +173,13 @@ const { totalPaginas, paginados: pedidosPaginados } = usePaginacion(pedidosFiltr
 
 watch(busqueda, () => { paginaActual.value = 1 })
 
+const errorCarga = ref(false)
 const obtenerPedidos = async () => {
   cargando.value = true
+  errorCarga.value = false
   const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidosArbitro' })
   if (res.ok) pedidos.value = res.payload
+  else errorCarga.value = true
   cargando.value = false
 }
 

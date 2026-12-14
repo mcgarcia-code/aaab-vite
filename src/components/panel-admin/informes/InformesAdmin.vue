@@ -329,6 +329,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -567,7 +568,12 @@ const mostrarCarga = ref(false)
 const abrirModalCarga = () => { mostrarCarga.value = true }
 const cerrarModalCarga = () => { mostrarCarga.value = false }
 
-onMounted(obtenerInformes)
+const route = useRoute()
+onMounted(() => {
+  // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
+  if (route.query.pendientes) Object.assign(filtros, { estado: 'creado', anio: '' })
+  obtenerInformes()
+})
 </script>
 
 <style scoped>

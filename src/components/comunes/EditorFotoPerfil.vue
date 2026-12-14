@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import { FOTO_SIN_FOTO } from '@/utils/fotoPorDefecto'
 import { ref, onBeforeUnmount, defineAsyncComponent, h } from 'vue'
 import { api } from '@/api/api'
 
@@ -51,7 +52,7 @@ const props = defineProps({
   entity: { type: String, required: true },
   action: { type: String, required: true },
   textoAyuda: { type: String, default: 'Esta foto se usará en tu panel y en tu credencial digital.' },
-  fotoPorDefecto: { type: String, default: 'https://ui-avatars.com/api/?name=Sin+Foto&background=334155&color=fff' }
+  fotoPorDefecto: { type: String, default: FOTO_SIN_FOTO }
 })
 
 const emit = defineEmits(['actualizada', 'aviso'])

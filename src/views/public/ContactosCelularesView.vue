@@ -176,6 +176,7 @@ const registrosPorPagina = 8
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => filtros[k] = '')
 
 const notificar = inject('notificar')
+const toast = inject('toast')
 
 // --- LÓGICA DE CARGA ---
 const cargando = ref(false)
@@ -202,7 +203,7 @@ const copiarAlPortapapeles = async (numero) => {
   if (!numero) return
   try {
     await navigator.clipboard.writeText(numero)
-    notificar({ titulo: 'Copiado', mensaje: `Número copiado: ${numero}`, tipo: 'success' })
+    toast({ mensaje: `Número copiado: ${numero}`, tipo: 'success', duracion: 2000 })
   } catch (err) {
     console.error('Error al copiar:', err)
   }

@@ -20,7 +20,7 @@
                 class="w-100 h-100 object-fit-cover"
                 style="border-radius: 12px;"
                 :src="urlFoto"
-                @error="e => e.target.src = 'https://ui-avatars.com/api/?name=Sin+Foto&background=dc2626&color=fff'" alt="Foto del árbitro"
+                @error="e => e.target.src = FOTO_SIN_FOTO_ROJA" alt="Foto del árbitro"
               >
             </div>
 
@@ -98,6 +98,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, computed, onMounted } from 'vue'
 import { cargarHtml2canvas } from '@/utils/librerias'
 import { api } from '@/api/api'
+import { FOTO_SIN_FOTO_ROJA } from '@/utils/fotoPorDefecto'
 import QrcodeVue from 'qrcode.vue'
 import { useHead } from '@unhead/vue'
 import logo from '@/assets/fotos/logo.png'

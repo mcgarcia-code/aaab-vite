@@ -61,7 +61,7 @@
         </div>
 
         <EstadoCargando v-if="cargando" texto="Cargando tus exámenes" />
-        <EstadoVacio v-else-if="!examenes.length" icono="bi-clipboard" titulo="Todavía no tenés exámenes cargados" />
+        <EstadoVacio v-else-if="!examenes.length" :error="errorCarga" @reintentar="recargar" icono="bi-clipboard" titulo="Todavía no tenés exámenes cargados" />
         <div v-else class="card-body p-3 p-md-4">
           <PestanasSeccion v-model="pestana" :pestanas="pestanasConCantidad" class="mb-3" />
 
@@ -218,11 +218,13 @@ const cargarTodo = async () => {
   online.value = resOnline?.ok ? resOnline.payload || [] : []
 }
 
+const errorCarga = ref(false)
 const recargar = async () => {
+  errorCarga.value = false
   try {
     await cargarTodo()
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   }
 }
 
@@ -240,8 +242,8 @@ const descargarPdf = async (e) => {
 onMounted(async () => {
   try {
     await cargarTodo()
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

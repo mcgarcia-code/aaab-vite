@@ -152,6 +152,7 @@ import { useModulosArbitro } from '@/composables/useModulosArbitro'
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
 import MenuPerfil from '@/components/comunes/MenuPerfil.vue'
 import BarraInferior from '@/components/comunes/BarraInferior.vue'
+import { FOTO_SIN_FOTO } from '@/utils/fotoPorDefecto'
 
 // Módulos del menú lateral (escritorio)
 const { gruposModulos } = useModulosArbitro()
@@ -177,7 +178,7 @@ const urlFoto = computed(() => {
   return `https://arbitroshandball.com.ar/uploads/carnet-arbitros/${dniLimpio}.webp?t=${versionFoto.value}`
 })
 
-const FOTO_POR_DEFECTO = 'https://ui-avatars.com/api/?name=Sin+Foto&background=334155&color=fff'
+const FOTO_POR_DEFECTO = FOTO_SIN_FOTO
 
 const onErrorFoto = (e) => {
   if (e.target.src !== FOTO_POR_DEFECTO) e.target.src = FOTO_POR_DEFECTO

@@ -110,7 +110,7 @@
                   </tr>
                   <tr v-if="institucionesPaginadas.length === 0">
                     <td colspan="5" class="border-0 bg-white">
-                      <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" />
+                      <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" :error="errorCarga" @reintentar="cargarDatos" />
                     </td>
                   </tr>
                 </tbody>
@@ -182,7 +182,7 @@
               </div>
 
               <div v-if="institucionesPaginadas.length === 0" class="bg-white rounded-3 shadow-sm border border-light-subtle mt-2">
-                <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" />
+                <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" :error="errorCarga" @reintentar="cargarDatos" />
               </div>
             </div>
 
@@ -254,8 +254,10 @@ const limpiarFiltros = () => {
   filtros.condicion = ''
 }
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({
       entity: 'facturacion',
@@ -263,8 +265,10 @@ const cargarDatos = async () => {
       payload: {}
     })
     instituciones.value = listaDe(res)
+    errorCarga.value = !res?.ok
   } catch (err) {
     console.error("Error al cargar instituciones:", err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

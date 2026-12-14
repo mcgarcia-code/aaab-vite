@@ -279,6 +279,7 @@ useHead({
 })
 
 const notificar = inject('notificar')
+const toast = inject('toast')
 
 const instituciones = ref([])
 const filtros = reactive({ club: '', forma_de_pago: '', cuit: '', condicion: '', email: '', celular: '' })
@@ -371,7 +372,7 @@ const guardarDatos = async () => {
     })
 
     if (res.ok || res.success) {
-      notificar({ titulo: '¡Éxito!', mensaje: `Institución ${modoModal.value === 'nuevo' ? 'creada' : 'actualizada'} correctamente.`, tipo: 'success' })
+      toast({ mensaje: `Institución ${modoModal.value === 'nuevo' ? 'creada' : 'actualizada'} correctamente.`, tipo: 'success' })
       mostrarModal.value = false
       await cargarDatos()
     } else {
@@ -397,7 +398,7 @@ const eliminarInstitucion = async (id) => {
   try {
     const res = await api.post({ entity: 'facturacion', action: 'eliminarInstitucion', payload: { id } })
     if (res.ok || res.success) {
-      notificar({ titulo: 'Eliminado', mensaje: 'La institución fue eliminada.', tipo: 'success' })
+      toast({ mensaje: 'La institución fue eliminada.', tipo: 'success' })
       await cargarDatos()
     }
   } catch {

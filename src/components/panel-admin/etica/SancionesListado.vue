@@ -433,6 +433,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -808,7 +809,12 @@ const limpiarFiltros = () => {
   filtros.arbitro = ''; filtros.busqueda = ''; filtros.desde = ''; filtros.hasta = ''; filtros.anio = anioActual(); filtros.estado = ''; filtros.conNuevos = false
 }
 
-onMounted(fetchSanciones)
+const route = useRoute()
+onMounted(() => {
+  // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
+  if (route.query.pendientes) Object.assign(filtros, { conNuevos: true, anio: '' })
+  fetchSanciones()
+})
 </script>
 
 <style scoped>

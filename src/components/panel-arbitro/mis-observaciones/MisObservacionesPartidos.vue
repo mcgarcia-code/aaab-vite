@@ -34,7 +34,7 @@
           </div>
 
           <!-- SIN DATOS -->
-          <EstadoVacio v-if="observacionesFiltradas.length === 0" icono="bi-clipboard-check"
+          <EstadoVacio v-if="observacionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerObservaciones" icono="bi-clipboard-check"
                        titulo="Sin observaciones en este período"
                        mensaje="No tenés partidos observados aprobados en el período seleccionado." />
 
@@ -284,8 +284,10 @@ const cerrarDetalle = () => {
 }
 
 // -------------------- CARGA --------------------
+const errorCarga = ref(false)
 const obtenerObservaciones = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const idArbitro = auth.user?.id ?? auth.usuario?.id ?? null
     const res = await api.get({
@@ -294,8 +296,10 @@ const obtenerObservaciones = async () => {
       payload: idArbitro ? { idArbitro } : {}
     })
     observaciones.value = ((res.ok || res.success) && Array.isArray(res.payload)) ? res.payload : []
+    errorCarga.value = !(res.ok || res.success)
   } catch (error) {
     console.error('Error al obtener observaciones:', error)
+    errorCarga.value = true
     observaciones.value = []
   } finally {
     cargando.value = false

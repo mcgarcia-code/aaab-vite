@@ -9,17 +9,17 @@ import { usePermisos } from '@/composables/usePermisos'
 // Qué muestra cada pendiente en el Inicio (quién ve cada uno: PENDIENTES_POR_CARGO)
 const TIPOS_PENDIENTE = [
   { clave: 'solicitudesDatos', icono: 'bi-person-lines-fill', to: '/panel-admin/secretaria/modificacion-datos', detalle: 'Legajos', singular: 'solicitud de cambio de datos', plural: 'solicitudes de cambio de datos' },
-  { clave: 'licencias', icono: 'bi-calendar-date', to: '/panel-admin/secretaria/licencias', detalle: 'Licencias', singular: 'licencia para aprobar', plural: 'licencias para aprobar' },
+  { clave: 'licencias', icono: 'bi-calendar-date', to: '/panel-admin/secretaria/licencias?pendientes=1', detalle: 'Licencias', singular: 'licencia para aprobar', plural: 'licencias para aprobar' },
   { clave: 'reuniones', icono: 'bi-calendar-event', to: '/panel-admin/secretaria/eventos-notificaciones', detalle: 'Eventos', singular: 'reunión para aprobar', plural: 'reuniones para aprobar' },
-  { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
+  { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas?pendientes=1', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
   { clave: 'clipsAaabTv', icono: 'bi-camera-reels', to: '/panel-admin/desarrollo-arbitral/aaab-tv', detalle: 'AAAB TV · Autorizar', singular: 'clip de AAAB TV para autorizar', plural: 'clips de AAAB TV para autorizar' },
   { clave: 'observaciones', icono: 'bi-clipboard-data', to: '/panel-admin/desarrollo-arbitral/observaciones?pendientes=1', detalle: 'Observaciones realizadas', singular: 'observación para aprobar', plural: 'observaciones para aprobar' },
   { clave: 'respuestasObservaciones', icono: 'bi-chat-dots', to: '/panel-admin/desarrollo-arbitral/observaciones?respuestas=1', detalle: 'Observaciones realizadas', singular: 'observador respondió y espera tu respuesta', plural: 'observadores respondieron y esperan tu respuesta' },
-  { clave: 'informes', icono: 'bi-file-earmark-text', to: '/panel-admin/informes', detalle: 'Informes', singular: 'informe sin revisar', plural: 'informes sin revisar' },
-  { clave: 'descargos', icono: 'bi-chat-text', to: '/panel-admin/tribunal/sanciones', detalle: 'Listado de sanciones', singular: 'sanción con descargos nuevos', plural: 'sanciones con descargos nuevos' },
-  { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
+  { clave: 'informes', icono: 'bi-file-earmark-text', to: '/panel-admin/informes?pendientes=1', detalle: 'Informes', singular: 'informe sin revisar', plural: 'informes sin revisar' },
+  { clave: 'descargos', icono: 'bi-chat-text', to: '/panel-admin/tribunal/sanciones?pendientes=1', detalle: 'Listado de sanciones', singular: 'sanción con descargos nuevos', plural: 'sanciones con descargos nuevos' },
+  { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos?pendientes=1', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
   { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/legajos-curso', detalle: 'Curso · Legajos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
-  { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
+  { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso?pendientes=1', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/cronograma', detalle: 'Curso · Clases y asistencia', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
 ]
 
