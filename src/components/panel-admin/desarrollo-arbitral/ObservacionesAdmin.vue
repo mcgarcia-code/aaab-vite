@@ -1238,7 +1238,8 @@ const exportarExcel = async () => {
 onMounted(() => {
   obtenerObservaciones()
   obtenerTorneos()
-  // Desde el pendiente del Inicio: las que esperan respuesta, de cualquier año
+  // Desde los pendientes del Inicio: las que esperan aprobación o respuesta, de cualquier año
+  if (route.query.pendientes) Object.assign(filtros, { estado: 'pendiente', anio: '' })
   if (route.query.respuestas) Object.assign(filtros, { estado: 'respuesta', anio: '' })
 })
 </script>
