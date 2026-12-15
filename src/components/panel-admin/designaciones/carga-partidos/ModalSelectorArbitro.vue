@@ -88,24 +88,27 @@
         Usar "{{ texto.trim().toUpperCase() }}" (árbitro externo)
       </button>
 
-      <button
+      <!-- Tocar el nombre asigna; tocar una etiqueta de repetición abre su historial -->
+      <div
         v-for="a in arbitros"
         :key="a.id"
-        type="button"
-        @click="emit('asignar', a)"
-        class="opcion-arbitro d-flex flex-wrap align-items-center justify-content-between gap-1"
+        class="opcion-arbitro opcion-con-repeticiones d-flex flex-wrap align-items-center justify-content-between gap-1"
       >
-        <span>{{ a.apellido }}, {{ a.nombre }}</span>
+        <button type="button" class="boton-nombre flex-grow-1 text-start" @click="emit('asignar', a)">
+          {{ a.apellido }}, {{ a.nombre }}
+        </button>
         <span v-if="repeticionesDe(a).length" class="d-inline-flex flex-wrap gap-1">
-          <span
+          <button
             v-for="r in repeticionesDe(a)"
             :key="r.equipo"
-            class="badge rounded-pill repeticion"
+            type="button"
+            class="badge rounded-pill repeticion border-0"
             :class="r.cantidad >= repeticiones.umbral ? 'text-bg-danger' : 'text-bg-light border'"
-            :title="`Ya dirigió a ${r.equipo} en esta categoría ${r.cantidad} ${r.cantidad === 1 ? 'vez' : 'veces'} este año (última: ${fechaCorta(r.ultima)})`"
-          >{{ r.equipo }} ×{{ r.cantidad }}</span>
+            :title="`Ver los ${r.cantidad} partidos de ${r.equipo} en esta categoría este año`"
+            @click="historial = { arbitro: a, ...r }"
+          >{{ r.equipo }} ×{{ r.cantidad }} <i class="bi bi-chevron-right"></i></button>
         </span>
-      </button>
+      </div>
 
       <button
         v-if="permiteExterno && texto.trim() && arbitros.length > 0"
@@ -120,17 +123,45 @@
 
     <p v-if="repeticiones" class="text-muted small mt-2 mb-0">
       <i class="bi bi-arrow-repeat me-1"></i>
-      «Ferro ×2»: veces que ya dirigió a ese equipo en esta categoría este año. En rojo, desde {{ repeticiones.umbral }}.
+      «Ferro ×2»: veces que ya dirigió a ese equipo en esta categoría este año (tocala para ver los partidos). En rojo, desde {{ repeticiones.umbral }}: este sería el {{ repeticiones.umbral + 1 }}° o más.
     </p>
     <p v-if="permiteExterno" class="text-muted small mt-2 mb-0">
       <i class="bi bi-info-circle me-1"></i>
       Si el árbitro no está en el padrón (ej: viene del interior), escribí su nombre y usá la opción en rojo. Queda designado pero no le aparece en su panel.
     </p>
   </ModalBase>
+
+  <!-- HISTORIAL: partidos de ese equipo y categoría con ese árbitro en el año -->
+  <ModalBase
+    :show="!!historial"
+    :titulo="historial ? `${historial.arbitro.apellido}, ${historial.arbitro.nombre} · ${historial.equipo}` : ''"
+    icono="bi-arrow-repeat"
+    color-icono="bg-danger-subtle text-danger"
+    max-width="460px"
+    :z-index="(Number(zIndex) || 1040) + 20"
+    @close="historial = null"
+  >
+    <template v-if="historial">
+      <p class="small text-muted text-center">
+        {{ historial.cantidad }} {{ historial.cantidad === 1 ? 'partido' : 'partidos' }} con {{ historial.equipo }} en esta categoría este año.
+        Si lo designás en este, sería la {{ historial.cantidad + 1 }}ª vez.
+      </p>
+      <ul class="list-group list-group-flush border rounded-3 small">
+        <li v-for="(x, i) in historial.partidos" :key="i" class="list-group-item">
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <span class="fw-bold text-nowrap">{{ fechaLarga(x.fecha) }}</span>
+            <span class="text-break flex-grow-1">{{ x.local }} vs. {{ x.visitante }}</span>
+            <span v-if="x.estado !== 'publicado'" class="badge text-bg-light border">Sin publicar</span>
+          </div>
+          <div v-if="x.cancha" class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ x.cancha }}</div>
+        </li>
+      </ul>
+    </template>
+  </ModalBase>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 
 // Elegir árbitro (o persona de mesa / observador) para un partido.
@@ -154,7 +185,12 @@ const props = defineProps({
 })
 
 const repeticionesDe = (a) => props.repeticiones?.porArbitro?.[a.id] || []
-const fechaCorta = (f) => (f ? String(f).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '')
+// Historial abierto: { arbitro, equipo, cantidad, partidos }
+const historial = ref(null)
+const fechaLarga = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join('/') : '')
+
+// Al cerrar el selector se cierra también el historial
+watch(() => props.show, (visible) => { if (!visible) historial.value = null })
 
 const emit = defineEmits([
   'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda',
@@ -194,5 +230,20 @@ const texto = computed({
 .repeticion {
   font-size: 0.72rem;
   font-weight: 600;
+  cursor: pointer;
+}
+
+/* La fila del árbitro: el nombre asigna, las etiquetas abren el historial */
+.opcion-con-repeticiones {
+  cursor: default;
+}
+
+.boton-nombre {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 </style>
