@@ -196,6 +196,7 @@ const routes = [
       { path: 'designaciones/disponibilidad-licencias', name: 'DisponibilidadLicencias', component: () => import('@/components/panel-admin/designaciones/DisponibilidadLicencias.vue'), meta: { modulo: 'disponibilidad_licencias' } },
       { path: 'designaciones/partidos', name: 'CargaPartidos', component: () => import('@/components/panel-admin/designaciones/CargaPartidos.vue'), meta: { modulo: 'partidos' } },
       { path: 'designaciones/designaciones-rechazadas', name: 'DesignacionesRechazadas', component: () => import('@/components/panel-admin/designaciones/DesignacionesRechazadas.vue'), meta: { modulo: 'designaciones_rechazadas' }, },
+      { path: 'designaciones/reparto', name: 'RepartoDesignaciones', component: () => import('@/components/panel-admin/designaciones/RepartoDesignaciones.vue'), meta: { modulo: 'reparto_designaciones' } },
       { path: 'designaciones/orden-merito', name: 'OrdenMeritoAdmin', component: () => import('@/components/panel-admin/designaciones/OrdenMeritoAdmin.vue'), meta: { modulo: 'orden_merito', rolesAdmin: ['coordinador general'] } },
 
       // --- TRIBUNAL ---

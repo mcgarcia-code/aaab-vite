@@ -38,6 +38,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'disponibilidad_licencias', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Disponibilidad y licencias' },
   { clave: 'partidos', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Partidos' },
   { clave: 'designaciones_rechazadas', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Designaciones rechazadas' },
+  { clave: 'reparto_designaciones', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Reparto de designaciones' },
   { clave: 'orden_merito', modulo: 'orden_merito', categoria: 'Designaciones Arbitrales', etiqueta: 'Orden de mérito' },
   { clave: 'datos_personales', modulo: 'datos_personales', categoria: 'Tesorería', etiqueta: 'Datos personales' },
   { clave: 'valores_aporte', modulo: 'tesoreria_config', categoria: 'Tesorería', etiqueta: 'Aportes y pagos · Valores y porcentaje' },
@@ -106,6 +107,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'disponibilidad_licencias', to: '/panel-admin/designaciones/disponibilidad-licencias', title: 'Disponibilidad y licencias', icon: 'bi bi-calendar-date-fill', desc: 'Quién puede dirigir cada fecha' },
       { modulo: 'partidos', to: '/panel-admin/designaciones/partidos', title: 'Partidos', icon: 'bi bi-clipboard2-data-fill', desc: 'Cargá y asigná partidos' },
       { modulo: 'designaciones_rechazadas', to: '/panel-admin/designaciones/designaciones-rechazadas', title: 'Designaciones rechazadas', icon: 'bi bi-x-octagon', desc: 'Rechazos de los árbitros', pendiente: 'rechazos' },
+      { modulo: 'reparto_designaciones', to: '/panel-admin/designaciones/reparto', title: 'Reparto de designaciones', icon: 'bi bi-bar-chart', desc: 'Partidos por persona en el torneo' },
       { modulo: 'orden_merito', rolesAdmin: ['coordinador general'], to: '/panel-admin/designaciones/orden-merito', title: 'Orden de mérito', icon: 'bi bi-award-fill', desc: 'Por grupo: nivel, notas, disponibilidad y parejas' }
     ]
   },
