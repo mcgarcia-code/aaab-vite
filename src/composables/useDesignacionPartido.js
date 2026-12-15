@@ -35,10 +35,28 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   const avisosDesignacionPendiente = ref([])
   const designacionPendiente = ref(null) // { p, numero }
 
+  // Repetición de equipos: por árbitro, cuántas veces dirigió a cada equipo de este partido en esta categoría
+  // en el año (publicados y designados). Se pide al abrir el selector de árbitro 1/2
+  const repeticiones = ref({ partidoId: null, umbral: 3, porArbitro: {} })
+  const cargarRepeticiones = async (partido) => {
+    repeticiones.value = { partidoId: partido.id, umbral: 3, porArbitro: {} }
+    if (!partido.id) return
+    const res = await api.get({ entity: 'designaciones', action: 'obtenerRepeticionesPartido', payload: { idPartido: partido.id } })
+    // Si mientras tanto se abrió otro partido, no se pisa
+    if (res?.ok && res.payload && repeticiones.value.partidoId === partido.id) {
+      repeticiones.value = { partidoId: partido.id, umbral: res.payload.umbral, porArbitro: res.payload.porArbitro || {} }
+    }
+  }
+  const repeticionesSelector = computed(() => {
+    const numero = seleccionArbitro.value?.numero
+    return numero === 1 || numero === 2 ? repeticiones.value : null
+  })
+
   const abrirSelectorArbitro = (partido, numero) => {
     seleccionArbitro.value = { partido, numero }
     busquedaArbitro.value = ''
     mostrarSelectorArbitro.value = true
+    if (numero === 1 || numero === 2) cargarRepeticiones(partido)
   }
 
   const cerrarSelectorArbitro = () => {
@@ -675,7 +693,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
 
   return {
     // selector de árbitro
-    mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector,
+    mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
     abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
     // segundo delegado técnico (desde el selector del delegado)
     opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,

@@ -260,6 +260,7 @@
       :permite-externo="permiteExterno"
       :texto-sin-arbitro="SIN_ARBITRO"
       :segundo-delegado="opcionSegundoDelegado"
+      :repeticiones="repeticionesSelector"
       @close="cerrarSelectorArbitro"
       @asignar="asignarArbitro"
       @sin-arbitro="asignarSinArbitro"
@@ -410,7 +411,7 @@ const {
 } = carga
 
 const {
-  mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector,
+  mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
   abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
   opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
   mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,

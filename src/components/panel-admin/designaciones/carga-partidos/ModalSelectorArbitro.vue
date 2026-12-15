@@ -93,9 +93,18 @@
         :key="a.id"
         type="button"
         @click="emit('asignar', a)"
-        class="opcion-arbitro"
+        class="opcion-arbitro d-flex flex-wrap align-items-center justify-content-between gap-1"
       >
-        {{ a.apellido }}, {{ a.nombre }}
+        <span>{{ a.apellido }}, {{ a.nombre }}</span>
+        <span v-if="repeticionesDe(a).length" class="d-inline-flex flex-wrap gap-1">
+          <span
+            v-for="r in repeticionesDe(a)"
+            :key="r.equipo"
+            class="badge rounded-pill repeticion"
+            :class="r.cantidad >= repeticiones.umbral ? 'text-bg-danger' : 'text-bg-light border'"
+            :title="`Ya dirigió a ${r.equipo} en esta categoría ${r.cantidad} ${r.cantidad === 1 ? 'vez' : 'veces'} este año (última: ${fechaCorta(r.ultima)})`"
+          >{{ r.equipo }} ×{{ r.cantidad }}</span>
+        </span>
       </button>
 
       <button
@@ -109,6 +118,10 @@
       </button>
     </div>
 
+    <p v-if="repeticiones" class="text-muted small mt-2 mb-0">
+      <i class="bi bi-arrow-repeat me-1"></i>
+      «Ferro ×2»: veces que ya dirigió a ese equipo en esta categoría este año. En rojo, desde {{ repeticiones.umbral }}.
+    </p>
     <p v-if="permiteExterno" class="text-muted small mt-2 mb-0">
       <i class="bi bi-info-circle me-1"></i>
       Si el árbitro no está en el padrón (ej: viene del interior), escribí su nombre y usá la opción en rojo. Queda designado pero no le aparece en su panel.
@@ -135,8 +148,13 @@ const props = defineProps({
   permiteExterno: { type: Boolean, default: false },
   textoSinArbitro: { type: String, default: 'Sin Árbitro' },
   // Opción de segundo delegado técnico: { modo: 'delegado' | 'delegado_2', nombre } o null
-  segundoDelegado: { type: Object, default: null }
+  segundoDelegado: { type: Object, default: null },
+  // Repetición de equipos (árbitro 1 y 2): { umbral, porArbitro: { id: [{ equipo, cantidad, ultima }] } } o null
+  repeticiones: { type: Object, default: null }
 })
+
+const repeticionesDe = (a) => props.repeticiones?.porArbitro?.[a.id] || []
+const fechaCorta = (f) => (f ? String(f).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '')
 
 const emit = defineEmits([
   'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda',
@@ -170,5 +188,11 @@ const texto = computed({
 
 .opcion-arbitro:hover {
   background: var(--o-rojo-fondo, #fef2f2);
+}
+
+/* Veces que ya dirigió a cada equipo del partido (misma categoría, en el año) */
+.repeticion {
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 </style>
