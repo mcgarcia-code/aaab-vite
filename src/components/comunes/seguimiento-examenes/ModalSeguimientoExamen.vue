@@ -96,7 +96,29 @@
         </div>
 
         <!-- ============ RESPUESTAS FINALES ============ -->
-        <RevisionPractica v-else :revision="detalle.revision" />
+        <template v-else>
+          <!-- Porcentaje final (oficial si finalizó; si no, estimado con las respuestas guardadas) -->
+          <div v-if="resultado" class="resultado-final rounded-3 border p-3 mb-3 d-flex flex-wrap align-items-center gap-3" :class="resultado.aprueba ? 'resultado-aprueba' : 'resultado-desaprueba'">
+            <div class="text-center">
+              <div class="resultado-porcentaje" :class="resultado.aprueba ? 'text-success' : 'text-danger'">{{ textoPorcentaje(resultado.porcentaje) }}</div>
+              <div class="dato-etiqueta">{{ resultado.oficial ? 'Nota final' : 'Porcentaje estimado' }}</div>
+            </div>
+            <div class="flex-grow-1 small">
+              <span class="badge fs-6 mb-1" :class="resultado.aprueba ? 'bg-success' : 'bg-danger'">
+                {{ resultado.oficial ? (resultado.aprueba ? 'Aprobó' : 'No aprobó') : (resultado.aprueba ? 'Aprobaría' : 'No aprobaría') }}
+              </span>
+              <span class="text-muted ms-1">mínimo {{ textoPorcentaje(resultado.umbral) }}</span>
+              <div class="text-dark mt-1">
+                {{ resultado.correctas }} de {{ resultado.total }} preguntas correctas<template v-if="resultado.sinResponder"> · {{ resultado.sinResponder }} sin responder</template>
+                · {{ detalle.puntaje }}/{{ detalle.posible }} puntos
+              </div>
+              <div v-if="!resultado.oficial" class="text-muted mt-1">
+                <i class="bi bi-info-circle me-1"></i>Estimado con las respuestas guardadas hasta ahora: el examen no está finalizado. La nota oficial se calcula al finalizar.
+              </div>
+            </div>
+          </div>
+          <RevisionPractica :revision="detalle.revision" />
+        </template>
       </template>
     </template>
   </ModalBase>
@@ -162,6 +184,19 @@ const fueraDePantalla = computed(() => {
   if (duracion.value === null || visible === null || visible === undefined) return null
   return Math.max(0, duracion.value - visible)
 })
+// Resultado: el oficial si finalizó (nota y aprobado guardados); si no, el estimado con las respuestas guardadas
+const resultado = computed(() => {
+  const d = detalle.value
+  const e = d?.estimado
+  if (!e) return null
+  const oficial = d.estado === 'finalizado' && d.calificacion !== null && d.calificacion !== undefined
+  return {
+    ...e,
+    oficial,
+    porcentaje: oficial ? d.calificacion : e.porcentaje,
+    aprueba: oficial && d.aprobado !== null && d.aprobado !== undefined ? !!d.aprobado : e.aprueba
+  }
+})
 const dispositivos = computed(() => [...new Set((detalle.value?.pasos || []).map(p => resumirDispositivo(p.dispositivo)))])
 const sesiones = computed(() => new Set((detalle.value?.pasos || []).map(p => p.sesion).filter(Boolean)).size)
 
@@ -180,6 +215,9 @@ const textoPaso = (p) => {
 
 <style scoped>
 .dato-resumen { background: var(--o-chip, #f8fafc); }
+.resultado-porcentaje { font-size: 2rem; font-weight: 800; line-height: 1; }
+.resultado-aprueba { background: var(--o-verde-fondo, #f0fdf4); border-color: var(--o-verde-borde, #bbf7d0) !important; }
+.resultado-desaprueba { background: var(--o-rojo-fondo, #fef2f2); border-color: var(--o-rojo-borde, #fecaca) !important; }
 .dato-etiqueta { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--o-texto-medio, #64748b); }
 
 /* Línea de tiempo: una raya vertical con el ícono de cada paso */
