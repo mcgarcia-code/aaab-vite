@@ -120,7 +120,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, inject } from 'vue'
+import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
@@ -137,7 +137,7 @@ const props = defineProps({
 })
 const esCurso = computed(() => props.tipo === 'curso')
 
-useHead({ title: props.tipo === 'curso' ? 'Aptos médicos del curso | Panel AAAB' : 'Aptos médicos | Panel AAAB' })
+useHead({ title: computed(() => esCurso.value ? 'Aptos médicos del curso | Panel AAAB' : 'Aptos médicos | Panel AAAB') })
 
 const toast = inject('toast')
 const { cargarPendientes } = useModulosAdmin()
@@ -256,6 +256,20 @@ const rechazar = async () => {
 }
 
 onMounted(cargar)
+
+// Secretaría y Curso usan esta misma pantalla: al pasar de una a otra el router la reutiliza,
+// así que al cambiar el tipo se vacía todo y se vuelve a cargar
+watch(() => props.tipo, () => {
+  seleccionado.value = null
+  mostrarRechazo.value = false
+  aptos.value = []
+  sinApto.value = []
+  temporada.value = 0
+  busqueda.value = ''
+  pestana.value = 'pendiente'
+  cargado.value = false
+  cargar()
+})
 </script>
 
 <style scoped>
