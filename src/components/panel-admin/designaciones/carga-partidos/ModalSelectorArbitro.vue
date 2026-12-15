@@ -104,7 +104,7 @@
             type="button"
             class="badge rounded-pill repeticion border-0"
             :class="r.cantidad >= repeticiones.umbral ? 'text-bg-danger' : 'text-bg-light border'"
-            :title="`Ver los ${r.cantidad} partidos de ${r.equipo} en esta categoría este año`"
+            :title="`Ver los ${r.cantidad} partidos de ${r.equipo} en esta categoría en el ${repeticiones.torneo || 'torneo'}`"
             @click="historial = { arbitro: a, ...r }"
           >{{ r.equipo }} ×{{ r.cantidad }} <i class="bi bi-chevron-right"></i></button>
         </span>
@@ -123,7 +123,7 @@
 
     <p v-if="repeticiones" class="text-muted small mt-2 mb-0">
       <i class="bi bi-arrow-repeat me-1"></i>
-      «Ferro ×2»: veces que ya dirigió a ese equipo en esta categoría este año (tocala para ver los partidos). En rojo, desde {{ repeticiones.umbral }}: este sería el {{ repeticiones.umbral + 1 }}° o más.
+      «Ferro ×2»: veces que ya dirigió a ese equipo en esta categoría en el {{ repeticiones.torneo || 'torneo en curso' }} (tocala para ver los partidos). En rojo, desde {{ repeticiones.umbral }}: este sería el {{ repeticiones.umbral + 1 }}° o más.
     </p>
     <p v-if="permiteExterno" class="text-muted small mt-2 mb-0">
       <i class="bi bi-info-circle me-1"></i>
@@ -143,7 +143,7 @@
   >
     <template v-if="historial">
       <p class="small text-muted text-center">
-        {{ historial.cantidad }} {{ historial.cantidad === 1 ? 'partido' : 'partidos' }} con {{ historial.equipo }} en esta categoría este año.
+        {{ historial.cantidad }} {{ historial.cantidad === 1 ? 'partido' : 'partidos' }} con {{ historial.equipo }} en esta categoría en el {{ repeticiones?.torneo || 'torneo' }}.
         Si lo designás en este, sería la {{ historial.cantidad + 1 }}ª vez.
       </p>
       <ul class="list-group list-group-flush border rounded-3 small">

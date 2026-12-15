@@ -36,15 +36,15 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   const designacionPendiente = ref(null) // { p, numero }
 
   // Repetición de equipos: por árbitro, cuántas veces dirigió a cada equipo de este partido en esta categoría
-  // en el año (publicados y designados). Se pide al abrir el selector de árbitro 1/2
-  const repeticiones = ref({ partidoId: null, umbral: 3, porArbitro: {} })
+  // en el torneo (Apertura / Clausura; publicados y designados). Se pide al abrir el selector de árbitro 1/2
+  const repeticiones = ref({ partidoId: null, umbral: 3, torneo: '', porArbitro: {} })
   const cargarRepeticiones = async (partido) => {
-    repeticiones.value = { partidoId: partido.id, umbral: 3, porArbitro: {} }
+    repeticiones.value = { partidoId: partido.id, umbral: 3, torneo: '', porArbitro: {} }
     if (!partido.id) return
     const res = await api.get({ entity: 'designaciones', action: 'obtenerRepeticionesPartido', payload: { idPartido: partido.id } })
     // Si mientras tanto se abrió otro partido, no se pisa
     if (res?.ok && res.payload && repeticiones.value.partidoId === partido.id) {
-      repeticiones.value = { partidoId: partido.id, umbral: res.payload.umbral, porArbitro: res.payload.porArbitro || {} }
+      repeticiones.value = { partidoId: partido.id, umbral: res.payload.umbral, torneo: res.payload.torneo || '', porArbitro: res.payload.porArbitro || {} }
     }
   }
   const repeticionesSelector = computed(() => {
