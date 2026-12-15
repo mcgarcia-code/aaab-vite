@@ -117,6 +117,20 @@
                   <span class="leyenda-muestra muestra-publicado"></span>
                   Publicado
                 </button>
+                <button
+                  @click="toggleFiltroEstado('sin_confirmar')"
+                  class="chip-estado"
+                  :class="{ 'chip-activo': filtroEstado === 'sin_confirmar' }"
+                  title="Partidos publicados donde alguien todavía no confirmó"
+                >
+                  <i class="bi bi-hourglass-split text-warning"></i>
+                  Sin confirmar
+                </button>
+                <span class="small text-muted d-inline-flex flex-wrap align-items-center gap-2 ms-lg-2">
+                  <span><i class="bi bi-check-circle-fill text-success"></i> confirmó</span>
+                  <span><i class="bi bi-eye-fill text-info"></i> la vio</span>
+                  <span><i class="bi bi-hourglass-split text-warning"></i> no la vio</span>
+                </span>
               </div>
 
               <div class="input-group input-group-sm shadow-sm buscador-grupo flex-shrink-0" style="min-width: 260px; max-width: 380px;">

@@ -99,7 +99,7 @@
                   :class="[colorClase(p, 1), { 'sin-match': esSinMatch(p, 1), 'externo': esExterno(p, 1), 'sin-arbitro': esSinArbitro(p, 1), 'vacio': !p.arbitro_1 }]"
                   :title="tituloCelda(p, 1)"
                 >
-                  {{ p.arbitro_1 || '— Asignar —' }}
+                  <MarcaConfirmacion :confirmacion="confirmacionDe(p, 1)" />{{ p.arbitro_1 || '— Asignar —' }}
                 </button>
                 <button
                   v-if="p.arbitro_1"
@@ -120,7 +120,7 @@
                   :class="[colorClase(p, 2), { 'sin-match': esSinMatch(p, 2), 'externo': esExterno(p, 2), 'sin-arbitro': esSinArbitro(p, 2), 'vacio': !p.arbitro_2 }]"
                   :title="tituloCelda(p, 2)"
                 >
-                  {{ p.arbitro_2 || '— Asignar —' }}
+                  <MarcaConfirmacion :confirmacion="confirmacionDe(p, 2)" />{{ p.arbitro_2 || '— Asignar —' }}
                 </button>
                 <button
                   v-if="p.arbitro_2"
@@ -140,7 +140,7 @@
                 :class="{ 'externo': esExternoRol(p, 'observador'), 'vacio': !p.observador }"
                 :title="tituloCeldaRol(p, 'observador')"
               >
-                {{ p.observador || '— Asignar —' }}
+                <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'observador')" />{{ p.observador || '— Asignar —' }}
               </button>
             </td>
             <td>
@@ -151,13 +151,13 @@
                   :class="[colorClaseDelegado(p), { 'externo': esExternoRol(p, 'delegado'), 'vacio': !p.delegado }]"
                   :title="tituloCeldaRol(p, 'delegado') + (p.delegado_2 ? ' · ' + tituloCeldaRol(p, 'delegado_2') : '')"
                 >
-                  {{ p.delegado || '— Asignar —' }}
+                  <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'delegado')" />{{ p.delegado || '— Asignar —' }}
                   <span
                     v-if="p.delegado_2"
                     class="badge rounded-pill border text-bg-light ms-1"
                     :class="colorClaseDelegado(p, 2)"
-                    :title="tituloCeldaRol(p, 'delegado_2')"
-                  >+1</span>
+                    :title="tituloCeldaRol(p, 'delegado_2') + (confirmacionDe(p, 'delegado_2') ? ' · ' + tituloConfirmacion(confirmacionDe(p, 'delegado_2')) : '')"
+                  >+1<MarcaConfirmacion v-if="confirmacionDe(p, 'delegado_2')" :confirmacion="confirmacionDe(p, 'delegado_2')" class="ms-1 me-0" /></span>
                 </button>
                 <button
                   v-if="p.delegado"
@@ -175,9 +175,10 @@
               @click="emit('mesa', p)"
               class="btn-mesa"
               :class="{ 'con-mesa': tieneMesa(p) }"
-              :title="tituloMesa(p)"
+              :title="tituloMesa(p) + (confirmacionMesa(p) ? ' · ' + tituloConfirmacion(confirmacionMesa(p)) : '')"
             >
               <i class="bi bi-table texto-18px"></i>
+              <MarcaConfirmacion v-if="confirmacionMesa(p)" :confirmacion="confirmacionMesa(p)" class="marca-mesa" />
             </button>
           </td>
             <td class="text-center">
@@ -209,8 +210,9 @@
 import {
   estadoDesignacion, tituloEstado, cantidadAvisos, etiquetaAvisos, textoAvisos,
   colorClase, colorClaseDelegado, esSinArbitro, esExterno, esSinMatch, tituloCelda,
-  esExternoRol, tituloCeldaRol, tieneMesa, tituloMesa
+  esExternoRol, tituloCeldaRol, tieneMesa, tituloMesa, confirmacionDe, confirmacionMesa, tituloConfirmacion
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import MarcaConfirmacion from '@/components/panel-admin/designaciones/carga-partidos/MarcaConfirmacion.vue'
 
 // Grilla de escritorio: una fila por partido, agrupada por cancha del día elegido.
 defineProps({
@@ -427,5 +429,19 @@ const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'av
   background: var(--o-rojo-fondo, #fee2e2);
   border-color: #dc2626;
   color: var(--o-rojo-texto, #dc2626);
+}
+
+/* Confirmación de la mesa: en la esquina del botón */
+.btn-mesa {
+  position: relative;
+}
+
+.marca-mesa {
+  position: absolute;
+  top: -7px;
+  right: -8px;
+  margin: 0;
+  background: var(--o-tarjeta, #fff);
+  border-radius: 50%;
 }
 </style>

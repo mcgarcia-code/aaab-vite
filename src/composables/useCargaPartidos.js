@@ -6,7 +6,7 @@ import { ref, computed, watch, nextTick } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import {
-  estadoDesignacion, cantidadAvisos, etiquetaAvisos, textoAvisos, gruposAvisos, esSinMatch,
+  estadoDesignacion, faltaConfirmar, cantidadAvisos, etiquetaAvisos, textoAvisos, gruposAvisos, esSinMatch,
   parsearFecha, etiquetaDia, claveFecha, ordenarPorFechaHorario
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
@@ -131,7 +131,7 @@ export function useCargaPartidos({ toast }) {
      ==================================================== */
   const fechaSeleccionada = ref('')
   const filtroBusqueda = ref('')
-  const filtroEstado = ref('') // '' | 'a_designar' | 'designado' | 'publicado'
+  const filtroEstado = ref('') // '' | 'a_designar' | 'designado' | 'publicado' | 'sin_confirmar'
 
   const toggleFiltroEstado = (estado) => {
     filtroEstado.value = filtroEstado.value === estado ? '' : estado
@@ -242,7 +242,9 @@ export function useCargaPartidos({ toast }) {
       if (f !== fechaSeleccionada.value) return false
 
       // Filtro por estado de designación
-      if (filtroEstado.value && estadoDesignacion(p) !== filtroEstado.value) return false
+      if (filtroEstado.value === 'sin_confirmar') {
+        if (!faltaConfirmar(p)) return false
+      } else if (filtroEstado.value && estadoDesignacion(p) !== filtroEstado.value) return false
 
       if (!busqueda) return true
       const textoPartido = normalizarTexto(

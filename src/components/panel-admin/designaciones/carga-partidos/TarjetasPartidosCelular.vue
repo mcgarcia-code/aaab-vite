@@ -103,7 +103,7 @@
                 class="celda-arbitro-mobile w-100 text-start"
                 :class="[colorClase(p, 1), { 'sin-match': esSinMatch(p, 1), 'externo': esExterno(p, 1), 'sin-arbitro': esSinArbitro(p, 1), 'vacio': !p.arbitro_1 }]"
               >
-                {{ p.arbitro_1 || '— Asignar —' }}
+                <MarcaConfirmacion :confirmacion="confirmacionDe(p, 1)" />{{ p.arbitro_1 || '— Asignar —' }}
               </button>
             </div>
             <div class="col-6">
@@ -113,7 +113,7 @@
                 class="celda-arbitro-mobile w-100 text-start"
                 :class="[colorClase(p, 2), { 'sin-match': esSinMatch(p, 2), 'externo': esExterno(p, 2), 'sin-arbitro': esSinArbitro(p, 2), 'vacio': !p.arbitro_2 }]"
               >
-                {{ p.arbitro_2 || '— Asignar —' }}
+                <MarcaConfirmacion :confirmacion="confirmacionDe(p, 2)" />{{ p.arbitro_2 || '— Asignar —' }}
               </button>
             </div>
           </div>
@@ -153,7 +153,7 @@
                 class="celda-arbitro-mobile w-100 text-start"
                 :class="{ 'externo': esExternoRol(p, 'observador'), 'vacio': !p.observador }"
               >
-                {{ p.observador || '— Asignar —' }}
+                <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'observador')" />{{ p.observador || '— Asignar —' }}
               </button>
             </div>
             <div class="col-6">
@@ -163,13 +163,13 @@
                 class="celda-arbitro-mobile w-100 text-start"
                 :class="[colorClaseDelegado(p), { 'externo': esExternoRol(p, 'delegado'), 'vacio': !p.delegado }]"
               >
-                {{ p.delegado || '— Asignar —' }}
+                <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'delegado')" />{{ p.delegado || '— Asignar —' }}
                 <span
                   v-if="p.delegado_2"
                   class="badge rounded-pill border text-bg-light ms-1"
                   :class="colorClaseDelegado(p, 2)"
-                  :title="'2° delegado: ' + p.delegado_2"
-                >+1</span>
+                  :title="'2° delegado: ' + p.delegado_2 + (confirmacionDe(p, 'delegado_2') ? ' · ' + tituloConfirmacion(confirmacionDe(p, 'delegado_2')) : '')"
+                >+1<MarcaConfirmacion v-if="confirmacionDe(p, 'delegado_2')" :confirmacion="confirmacionDe(p, 'delegado_2')" class="ms-1 me-0" /></span>
               </button>
               <button
                 v-if="p.delegado"
@@ -190,6 +190,7 @@
           >
             <i class="bi bi-table texto-16px"></i>
             <span class="small fw-bold">{{ tieneMesa(p) ? 'Mesa de control asignada' : 'Planillero / Cronometrista' }}</span>
+            <span v-if="confirmacionMesa(p)" class="badge text-bg-light"><MarcaConfirmacion :confirmacion="confirmacionMesa(p)" class="me-0" /></span>
           </button>
         </div>
       </div>
@@ -202,8 +203,9 @@
 import {
   estadoDesignacion, etiquetaEstado, cantidadAvisos, etiquetaAvisos, textoAvisos,
   colorClase, colorClaseDelegado, esSinArbitro, esExterno, esSinMatch,
-  esExternoRol, tieneMesa
+  esExternoRol, tieneMesa, confirmacionDe, confirmacionMesa, tituloConfirmacion
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import MarcaConfirmacion from '@/components/panel-admin/designaciones/carga-partidos/MarcaConfirmacion.vue'
 
 // Vista de celular: una tarjeta por partido, agrupada por cancha del día elegido.
 defineProps({

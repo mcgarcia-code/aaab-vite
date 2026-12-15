@@ -96,9 +96,11 @@
                 <span v-else class="text-muted"><span class="spinner-border spinner-border-sm me-1"></span>Contando destinatarios…</span>
               </div>
 
+              <CuandoEnviar v-model:programar="form.programar" v-model:fecha="form.fecha" :error="errores.fecha" nombre="notificaciones_curso-cuando" />
+
               <button type="submit" class="btn btn-danger fw-bold rounded-pill py-2" :disabled="enviando">
                 <span v-if="enviando" class="spinner-border spinner-border-sm me-1"></span>
-                <i v-else class="bi bi-send me-1"></i>{{ enviando ? 'Enviando…' : 'Enviar notificación' }}
+                <i v-else :class="['bi', form.programar ? 'bi-clock' : 'bi-send', 'me-1']"></i>{{ enviando ? 'Guardando…' : (form.programar ? 'Programar notificación' : 'Enviar notificación') }}
               </button>
             </div>
           </form>
@@ -108,24 +110,32 @@
       <!-- HISTORIAL -->
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 border-bottom d-flex justify-content-between align-items-center gap-2">
-          <p class="seccion-descripcion mb-0">Enviadas · últimas {{ historial.length }}</p>
+          <p class="seccion-descripcion mb-0">Enviadas y programadas · últimas {{ historial.length }}</p>
           <BotonHerramienta tipo="actualizar" :cargando="cargandoHistorial" @click="cargarHistorial" />
         </div>
         <div class="card-body bg-white p-3 p-md-4">
           <EstadoCargando v-if="cargandoHistorial && !historial.length" texto="Cargando historial" />
           <EstadoVacio v-else-if="!historial.length" :error="errorCarga" @reintentar="cargarHistorial" icono="bi-megaphone" titulo="Todavía no se envió ninguna" />
           <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
-            <li v-for="n in historial" :key="n.id" class="border rounded-3 p-3">
+            <li v-for="n in historial" :key="n.id" class="border rounded-3 p-3" :class="{ 'border-warning': n.estado === 'programada', 'opacity-75': n.estado === 'cancelada' }">
               <div class="d-flex flex-column flex-md-row justify-content-between gap-1">
                 <span class="fw-bold text-break">{{ n.titulo }}</span>
-                <span class="small text-muted text-nowrap">{{ n.fecha }} · {{ n.enviadoPor }}</span>
+                <span class="small text-muted text-nowrap">{{ n.estado === 'programada' ? 'Programada por' : n.fecha + ' ·' }} {{ n.enviadoPor }}</span>
               </div>
               <p class="small mb-2 mt-1 text-break texto-multilinea">{{ n.mensaje }}</p>
               <div class="d-flex flex-wrap gap-1">
                 <span class="badge rounded-pill text-bg-light border"><i class="bi bi-people me-1"></i>{{ n.destino }}</span>
-                <span class="badge rounded-pill text-bg-light border">{{ n.cantidad }} {{ n.cantidad === 1 ? 'alumno' : 'alumnos' }}</span>
+                <span v-if="n.estado === 'enviada'" class="badge rounded-pill text-bg-light border">{{ n.cantidad }} {{ n.cantidad === 1 ? 'alumno' : 'alumnos' }}</span>
                 <span v-if="n.conEmail" class="badge rounded-pill text-bg-light border"><i class="bi bi-envelope me-1"></i>También por email</span>
+                <span v-if="n.estado === 'programada'" class="estado-pill estado-ambar"><i class="bi bi-clock me-1"></i>Sale el {{ n.programadaPara }}</span>
+                <span v-else-if="n.estado === 'enviando'" class="estado-pill estado-azul"><i class="bi bi-hourglass-split me-1"></i>Enviándose</span>
+                <span v-else-if="n.estado === 'cancelada'" class="estado-pill estado-gris"><i class="bi bi-x-circle me-1"></i>Cancelada (era para el {{ n.programadaPara }})</span>
+                <span v-else-if="n.estado === 'error'" class="estado-pill estado-rojo"><i class="bi bi-exclamation-triangle me-1"></i>No se pudo enviar</span>
+                <span v-else-if="n.programadaPara" class="badge rounded-pill text-bg-light border"><i class="bi bi-clock-history me-1"></i>Programada</span>
               </div>
+              <button v-if="n.estado === 'programada'" type="button" class="btn btn-outline-danger btn-sm fw-bold rounded-pill px-3 mt-2" :disabled="cancelando === n.id" @click="confirmarCancelacion(n)">
+                <span v-if="cancelando === n.id" class="spinner-border spinner-border-sm me-1"></span>Cancelar el envío
+              </button>
             </li>
           </ul>
         </div>
@@ -142,6 +152,8 @@ import { api, listaDe } from '@/api/api'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import CuandoEnviar from '@/components/comunes/push/CuandoEnviar.vue'
+import { validarProgramacion, textoProgramacion } from '@/utils/programacion'
 
 useHead({
   title: 'Notificaciones push del curso | AAAB',
@@ -163,7 +175,7 @@ const DESTINOS = [
   { valor: 'anual', texto: 'Modalidad anual', icono: 'bi-calendar3' },
   { valor: 'intensivo', texto: 'Modalidad intensivo', icono: 'bi-lightning-charge' }
 ]
-const form = reactive({ titulo: '', mensaje: '', destino: 'todos', email: false })
+const form = reactive({ titulo: '', mensaje: '', destino: 'todos', email: false, programar: false, fecha: '' })
 
 const resumen = computed(() => {
   const texto = form.mensaje.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
@@ -220,6 +232,10 @@ const validar = () => {
   const mensaje = form.mensaje.trim()
   if (titulo.length < 3) errores.titulo = 'Escribí un título (mínimo 3 caracteres).'
   if (mensaje.length < 3) errores.mensaje = 'Escribí el mensaje (mínimo 3 caracteres).'
+  if (form.programar) {
+    const errorFecha = validarProgramacion(form.fecha)
+    if (errorFecha) errores.fecha = errorFecha
+  }
   return Object.keys(errores).length === 0
 }
 
@@ -232,10 +248,10 @@ const confirmarEnvio = () => {
   }
   const aQuienes = DESTINOS.find(o => o.valor === form.destino).texto.toLowerCase()
   notificar({
-    titulo: '¿Enviar la notificación?',
-    mensaje: `Le va a llegar a ${aQuienes === 'todos los alumnos' ? aQuienes : `los alumnos de ${aQuienes}`}${cantidad ? ` (${cantidad})` : ''}${form.email ? ', también por email' : ''}. No se puede deshacer.`,
+    titulo: form.programar ? '¿Programar la notificación?' : '¿Enviar la notificación?',
+    mensaje: `Le va a llegar a ${aQuienes === 'todos los alumnos' ? aQuienes : `los alumnos de ${aQuienes}`}${cantidad ? ` (${cantidad})` : ''}${form.email ? ', también por email' : ''}${form.programar ? ` el ${textoProgramacion(form.fecha)}. Hasta entonces la podés cancelar desde el historial.` : '. No se puede deshacer.'}`,
     tipo: 'success',
-    textoConfirmar: 'Enviar',
+    textoConfirmar: form.programar ? 'Programar' : 'Enviar',
     alConfirmar: enviar
   })
 }
@@ -246,16 +262,18 @@ const enviar = async () => {
     const res = await api.post({
       entity: 'notificaciones_curso',
       action: 'enviarNotificacionCursoPush',
-      payload: { titulo: form.titulo.trim(), mensaje: form.mensaje.trim(), email: form.email, ...destinoPayload() }
+      payload: { titulo: form.titulo.trim(), mensaje: form.mensaje.trim(), email: form.email, ...destinoPayload(), programar: form.programar ? form.fecha : '' }
     })
     if (!res.ok) throw new Error(res.message || 'Error del servidor')
-    const { alumnos, emails } = res.payload
-    toast({
+    const { alumnos, emails, programada } = res.payload
+    if (programada) {
+      toast({ titulo: 'Notificación programada', mensaje: `Sale el ${programada}. Podés cancelarla desde el historial.`, tipo: 'success' })
+    } else toast({
       titulo: 'Notificación enviada',
       mensaje: `Le llegó a ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}${emails ? ` (${emails} mails en camino)` : ''}.`,
       tipo: 'success'
     })
-    Object.assign(form, { titulo: '', mensaje: '', email: false })
+    Object.assign(form, { titulo: '', mensaje: '', email: false, programar: false, fecha: '' })
     cargarHistorial()
   } catch (err) {
     console.error('Error al enviar la notificación:', err)
@@ -263,6 +281,27 @@ const enviar = async () => {
   } finally {
     enviando.value = false
   }
+}
+
+const cancelando = ref(0)
+const confirmarCancelacion = (n) => {
+  notificar({
+    titulo: '¿Cancelar el envío?',
+    mensaje: `«${n.titulo}» no se va a enviar. Si la necesitás, la tenés que volver a cargar.`,
+    tipo: 'danger',
+    textoConfirmar: 'Cancelar el envío',
+    alConfirmar: async () => {
+      cancelando.value = n.id
+      const res = await api.post({ entity: 'notificaciones_curso', action: 'cancelarNotificacionCursoPush', payload: { id: n.id } })
+      cancelando.value = 0
+      if (!res?.ok) {
+        toast({ titulo: 'No se pudo cancelar', mensaje: res?.message, tipo: 'danger' })
+      } else {
+        toast({ titulo: 'Envío cancelado', tipo: 'success' })
+      }
+      cargarHistorial()
+    }
+  })
 }
 
 onMounted(() => {

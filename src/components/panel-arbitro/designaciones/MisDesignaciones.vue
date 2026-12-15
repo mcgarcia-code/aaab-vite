@@ -5,7 +5,12 @@
 
       <!-- ================= HEADER ================= -->
       <div class="card-header bg-white p-0 border-bottom">
-        <p class="seccion-descripcion mx-3 my-3">Partidos, horarios y canchas</p>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2">
+          <p class="seccion-descripcion my-1">Partidos, horarios y canchas</p>
+          <button type="button" class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 d-inline-flex align-items-center gap-1 boton-calendario" @click="abrirCalendario">
+            <i class="bi bi-calendar-plus"></i> Agregar a mi calendario
+          </button>
+        </div>
 
         <div
           v-if="infoTorneo && vistaActiva === 'proximas'"
@@ -104,6 +109,28 @@
 
                     <!-- ACCION / ESTADO DE RECHAZO + INFORME -->
                     <div class="mt-2 pt-2 border-top">
+                      <!-- CONFIRMACIÓN: si el partido cambia, hay que volver a confirmar -->
+                      <div v-if="p.requiere_confirmacion && !p.rechazada && !p.suspendido" class="mb-2">
+                        <span v-if="p.confirmado" class="estado-pill estado-verde d-inline-flex align-items-center gap-1">
+                          <i class="bi bi-check-circle-fill"></i> Confirmada el {{ p.confirmado }}
+                        </span>
+                        <div v-else class="aviso-confirmar d-flex flex-wrap align-items-center gap-2">
+                          <span class="small fw-bold text-dark flex-grow-1">
+                            <i class="bi bi-hourglass-split text-warning me-1"></i>Confirmá que vas a este partido
+                          </span>
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-success fw-bold d-inline-flex align-items-center gap-1 boton-confirmar"
+                            :disabled="confirmando === p.id"
+                            @click="confirmar(p)"
+                          >
+                            <span v-if="confirmando === p.id" class="spinner-border spinner-border-sm"></span>
+                            <i v-else class="bi bi-check-lg"></i>
+                            Confirmo
+                          </button>
+                        </div>
+                      </div>
+
                       <div v-if="p.rechazada" class="mb-2">
                         <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                           <span class="estado-pill d-inline-flex align-items-center gap-1" :class="badgeEstadoRechazo(p.rechazo_estado)">
@@ -523,6 +550,42 @@
       </template>
     </ModalBase>
 
+    <!-- CALENDARIO: suscripción a las designaciones -->
+    <ModalBase
+      :show="mostrarCalendario"
+      titulo="Tus designaciones en el calendario"
+      icono="bi-calendar-plus"
+      color-icono="bg-danger-subtle text-danger"
+      max-width="480px"
+      @close="mostrarCalendario = false"
+    >
+      <EstadoCargando v-if="cargandoCalendario" texto="Preparando tu enlace" />
+      <template v-else-if="enlaceCalendario">
+        <p class="small text-muted">
+          Tus designaciones publicadas aparecen solas en tu calendario y se actualizan cuando cambian.
+          Google puede tardar unas horas en mostrar un cambio: lo último siempre está en «Mis designaciones».
+        </p>
+        <div class="d-grid gap-2">
+          <a :href="enlaceGoogle" target="_blank" rel="noopener" class="btn btn-danger fw-bold rounded-pill py-2">
+            <i class="bi bi-google me-1"></i> Agregar a Google Calendar
+          </a>
+          <a :href="enlaceWebcal" class="btn btn-outline-dark fw-bold rounded-pill py-2">
+            <i class="bi bi-apple me-1"></i> iPhone u otro calendario
+          </a>
+          <button type="button" class="btn btn-outline-secondary fw-bold rounded-pill py-2" @click="copiarEnlace">
+            <i class="bi bi-clipboard me-1"></i> Copiar el enlace
+          </button>
+        </div>
+        <p class="small text-muted mt-3 mb-1">
+          <i class="bi bi-shield-lock me-1"></i>El enlace es personal: no lo compartas. Si lo compartiste sin querer, generá uno nuevo y el anterior deja de funcionar.
+        </p>
+        <button type="button" class="btn btn-link btn-sm p-0 text-danger" :disabled="cargandoCalendario" @click="regenerarEnlace">
+          Generar un enlace nuevo
+        </button>
+      </template>
+      <p v-else class="small text-danger mb-0">No se pudo preparar el enlace. Intentá de nuevo.</p>
+    </ModalBase>
+
   </div>
 </template>
 
@@ -846,6 +909,58 @@ const motivoValido = computed(() => {
   return true
 })
 
+// Calendario: enlace personal (iCalendar) para Google Calendar, iPhone u otros
+const mostrarCalendario = ref(false)
+const cargandoCalendario = ref(false)
+const enlaceCalendario = ref('')
+const enlaceWebcal = computed(() => enlaceCalendario.value.replace(/^https:\/\//, 'webcal://'))
+const enlaceGoogle = computed(() => `https://calendar.google.com/calendar/render?cid=${encodeURIComponent(enlaceWebcal.value)}`)
+
+const pedirEnlace = async (accion) => {
+  cargandoCalendario.value = true
+  const res = accion === 'regenerarEnlaceCalendario'
+    ? await api.post({ entity: 'calendario', action: accion, payload: {} })
+    : await api.get({ entity: 'calendario', action: accion, payload: {} })
+  cargandoCalendario.value = false
+  enlaceCalendario.value = res?.ok ? res.payload.enlace : ''
+  return !!res?.ok
+}
+
+const abrirCalendario = () => {
+  mostrarCalendario.value = true
+  if (!enlaceCalendario.value) pedirEnlace('obtenerEnlaceCalendario')
+}
+
+const copiarEnlace = async () => {
+  try {
+    await navigator.clipboard.writeText(enlaceCalendario.value)
+    toast({ titulo: 'Enlace copiado', mensaje: 'Pegalo en tu calendario como «Agregar calendario desde URL».', tipo: 'success' })
+  } catch {
+    toast({ titulo: 'No se pudo copiar', mensaje: enlaceCalendario.value, tipo: 'danger' })
+  }
+}
+
+const regenerarEnlace = async () => {
+  if (await pedirEnlace('regenerarEnlaceCalendario')) {
+    toast({ titulo: 'Enlace nuevo generado', mensaje: 'El anterior ya no funciona. Si lo tenías en el calendario, agregalo de nuevo.', tipo: 'success' })
+  }
+}
+
+// Confirmar la designación: el designador lo ve en Partidos. Si después cambia el partido, hay que volver a confirmar
+const confirmando = ref(0)
+const confirmar = async (partido) => {
+  if (confirmando.value) return
+  confirmando.value = partido.id
+  const res = await api.post({ entity: 'designaciones', action: 'confirmarDesignacion', payload: { id: partido.id } })
+  confirmando.value = 0
+  if (!res?.ok) {
+    toast({ titulo: 'No se pudo confirmar', mensaje: res?.message || 'Intentá de nuevo.', tipo: 'danger' })
+    return
+  }
+  partido.confirmado = res.payload.confirmado
+  toast({ titulo: 'Designación confirmada', mensaje: 'Gracias. Si el partido cambia, te avisamos y vas a tener que confirmar de nuevo.', tipo: 'success' })
+}
+
 const abrirModalRechazo = (partido) => {
   partidoRechazo.value = partido
   motivoSeleccionado.value = ''
@@ -1128,6 +1243,19 @@ onMounted(cargarMisDesignaciones)
 /* Partido suspendido: tachado y con aviso rojo */
 .timeline-card.card-suspendida { border-left-color: #94a3b8; opacity: 0.95; }
 .timeline-card.card-suspendida .text-uppercase.text-break { text-decoration: line-through; color: var(--o-texto-suave, #64748b) !important; }
+/* Pendiente de confirmar */
+.aviso-confirmar {
+  padding: 6px 6px 6px 10px;
+  border-radius: 12px;
+  background: var(--o-ambar-fondo, #fffbeb);
+  border: 1px solid var(--o-ambar-borde, #fde68a);
+}
+
+.boton-confirmar {
+  min-height: 38px;
+  padding-inline: 14px;
+}
+
 .aviso-suspendido {
   display: flex;
   align-items: flex-start;

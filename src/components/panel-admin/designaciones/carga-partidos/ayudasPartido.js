@@ -201,3 +201,33 @@ export const tituloMesa = (p) => {
   if (p.cronometrista) partes.push('Cronometrista: ' + p.cronometrista)
   return partes.length ? partes.join(' · ') : 'Mesa de control (sin asignar)'
 }
+
+/* ====================================================
+   CONFIRMACIÓN DE LOS DESIGNADOS (partidos publicados)
+   p.confirmaciones viene del back: { idPersona: { estado: 'confirmado' | 'visto' | 'pendiente', cuando } }
+   ==================================================== */
+export const ESTADOS_CONFIRMACION = {
+  confirmado: { icono: 'bi-check-circle-fill', clase: 'text-success', texto: 'Confirmó' },
+  visto: { icono: 'bi-eye-fill', clase: 'text-info', texto: 'La vio, sin confirmar' },
+  pendiente: { icono: 'bi-hourglass-split', clase: 'text-warning', texto: 'Todavía no la vio' }
+}
+const COLUMNA_LUGAR = { 1: 'id_arb1', 2: 'id_arb2', observador: 'id_observador', delegado: 'id_delegado', delegado_2: 'id_delegado_2', planillero: 'id_planillero', cronometrista: 'id_cronometrista' }
+const ORDEN_CONFIRMACION = { pendiente: 0, visto: 1, confirmado: 2 }
+
+// Confirmación de la persona de ese lugar (null si no está publicado o todavía no se le avisó)
+export const confirmacionDe = (p, lugar) => {
+  const id = p[COLUMNA_LUGAR[lugar]]
+  return id ? p.confirmaciones?.[id] || null : null
+}
+
+// La peor de las dos de la mesa (planillero y cronometrista)
+export const confirmacionMesa = (p) => [confirmacionDe(p, 'planillero'), confirmacionDe(p, 'cronometrista')]
+  .filter(Boolean)
+  .sort((a, b) => ORDEN_CONFIRMACION[a.estado] - ORDEN_CONFIRMACION[b.estado])[0] || null
+
+export const faltaConfirmar = (p) => Object.keys(COLUMNA_LUGAR).some(lugar => {
+  const c = confirmacionDe(p, lugar)
+  return c && c.estado !== 'confirmado'
+})
+
+export const tituloConfirmacion = (c) => (c ? ESTADOS_CONFIRMACION[c.estado].texto + (c.cuando ? ` (${c.cuando})` : '') : '')
