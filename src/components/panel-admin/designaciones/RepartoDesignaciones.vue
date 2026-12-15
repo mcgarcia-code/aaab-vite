@@ -6,11 +6,6 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Reparto de designaciones · {{ datos?.periodo || '' }} · partidos publicados, sin los suspendidos</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="torneo" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Torneo" @change="cargar">
-              <option value="todo">Todo el año</option>
-              <option value="apertura">Apertura</option>
-              <option value="clausura">Clausura</option>
-            </select>
             <select v-model.number="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año" @change="cargar">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
@@ -195,8 +190,6 @@ const ETIQUETA_FUNCION = { arbitro: 'árbitro', delegado: 'delegado técnico', o
 
 const anioActual = new Date().getFullYear()
 const anio = ref(anioActual)
-// Por defecto, el torneo en curso (Apertura hasta julio, Clausura desde agosto)
-const torneo = ref(new Date().getMonth() < 7 ? 'apertura' : 'clausura')
 const funcion = ref('arbitro')
 const datos = ref(null)
 const cargando = ref(false)
@@ -251,7 +244,7 @@ const fechaCorta = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join(
 const cargar = async () => {
   cargando.value = true
   errorCarga.value = false
-  const res = await api.get({ entity: 'designaciones', action: 'obtenerRepartoDesignaciones', payload: { anio: anio.value, torneo: torneo.value, funcion: funcion.value } })
+  const res = await api.get({ entity: 'designaciones', action: 'obtenerRepartoDesignaciones', payload: { anio: anio.value, funcion: funcion.value } })
   cargando.value = false
   if (!res?.ok || !res.payload) {
     errorCarga.value = true
@@ -266,7 +259,7 @@ const abrirDetalle = async (f) => {
   seleccionada.value = f
   detalle.value = null
   cargandoDetalle.value = true
-  const res = await api.get({ entity: 'designaciones', action: 'obtenerDetalleReparto', payload: { anio: anio.value, torneo: torneo.value, funcion: funcion.value, id: f.id } })
+  const res = await api.get({ entity: 'designaciones', action: 'obtenerDetalleReparto', payload: { anio: anio.value, funcion: funcion.value, id: f.id } })
   cargandoDetalle.value = false
   detalle.value = res?.ok ? res.payload : { categorias: [], partidos: [], rechazos: [] }
 }
@@ -277,7 +270,7 @@ const exportarExcel = async () => {
   if (exportando.value || !filas.value.length) return
   exportando.value = true
   try {
-    const res = await api.get({ entity: 'designaciones', action: 'obtenerHistorialReparto', payload: { anio: anio.value, torneo: torneo.value, funcion: funcion.value } })
+    const res = await api.get({ entity: 'designaciones', action: 'obtenerHistorialReparto', payload: { anio: anio.value, funcion: funcion.value } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo armar el Excel')
     const ids = new Set(filas.value.map(p => p.id))
     const ExcelJS = await cargarExcelJS()
