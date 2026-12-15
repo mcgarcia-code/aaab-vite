@@ -6,13 +6,6 @@
         <p class="seccion-descripcion">Modificá tus datos personales</p>
 
         <div class="d-flex flex-wrap gap-2 justify-content-md-end">
-            <span v-if="aptoVigente" class="estado-pill estado-verde px-3 py-2 d-inline-flex align-items-center gap-2">
-                <i class="bi bi-heart-pulse-fill"></i> APTO MÉDICO: SÍ
-            </span>
-            <span v-else class="estado-pill estado-rojo px-3 py-2 d-inline-flex align-items-center gap-2 animate__animated animate__pulse animate__infinite">
-                <i class="bi bi-exclamation-triangle-fill"></i> APTO MÉDICO: NO
-            </span>
-
             <span v-if="edicionAbierta" class="estado-pill estado-verde px-3 py-2 d-inline-flex align-items-center w-auto">
                 <i class="bi bi-pencil-square me-1"></i> Edición Abierta
             </span>
@@ -48,7 +41,7 @@
             </div>
         </div>
 
-        <TarjetaAptoMedico @estado="aptoVigente = $event" />
+        <TarjetaAptoMedico />
 
         <h6 class="text-danger fw-bold text-uppercase mb-3 texto-08 espaciado-1">Información de contacto</h6>
         <div class="row g-3 mb-5">
@@ -255,8 +248,6 @@ useHead({
 // Inyectamos el notificador global
 const toast = inject('toast')
 const arbitro = ref(auth.getUser() || {})
-// Lo actualiza la tarjeta del apto médico (el dato guardado en la sesión puede ser de antes de aprobarlo)
-const aptoVigente = ref(arbitro.value.apto_medico == 1)
 
 // Los <input type="date"> solo aceptan 'YYYY-MM-DD'. Si la fecha viene con hora
 // (ej: '1990-05-15 00:00:00') el input queda en blanco y podría perderse al guardar.
