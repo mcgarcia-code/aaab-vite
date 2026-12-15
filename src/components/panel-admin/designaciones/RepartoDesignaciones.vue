@@ -123,16 +123,39 @@
       <EstadoCargando v-if="cargandoDetalle" texto="Cargando sus partidos" />
       <template v-else-if="detalle">
         <p class="small text-muted text-center">Historial · {{ seleccionada.partidos }} {{ seleccionada.partidos === 1 ? 'partido' : 'partidos' }} como {{ ETIQUETA_FUNCION[funcion] }} · {{ datos.periodo }}</p>
-        <template v-if="detalle.categorias.length">
-          <h6 class="small fw-bold text-uppercase text-muted mb-2">Por categoría</h6>
-          <div v-for="c in detalle.categorias" :key="c.categoria" class="d-flex align-items-center gap-2 mb-1 small">
-            <span class="categoria text-truncate" :title="c.categoria">{{ c.categoria }}</span>
-            <div class="barra flex-grow-1"><div class="barra-relleno relleno-normal" :style="{ width: (100 * c.cantidad / detalle.categorias[0].cantidad) + '%' }"></div></div>
-            <span class="fw-bold cantidad">{{ c.cantidad }}</span>
+
+        <!-- BUSCADOR: club, equipo, categoría o cancha -->
+        <div v-if="detalle.partidos.length || detalle.rechazos.length" class="mb-3">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
+            <input v-model.trim="filtroHistorial" type="search" class="form-control shadow-none" placeholder="Club, equipo, categoría o cancha" aria-label="Buscar en el historial por club, equipo, categoría o cancha">
           </div>
-          <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Partidos</h6>
-          <ul class="list-group list-group-flush border rounded-3 small">
-            <li v-for="x in detalle.partidos" :key="x.id" class="list-group-item">
+          <p v-if="filtroHistorial" class="small fw-bold mt-2 mb-0" aria-live="polite">
+            {{ partidosFiltrados.length }} de {{ detalle.partidos.length }} {{ detalle.partidos.length === 1 ? 'partido coincide' : 'partidos coinciden' }} con «{{ filtroHistorial }}»<template v-if="detalle.rechazos.length"> · {{ rechazosFiltrados.length }} {{ rechazosFiltrados.length === 1 ? 'rechazo' : 'rechazos' }}</template>
+          </p>
+        </div>
+
+        <template v-if="detalle.categorias.length">
+          <template v-if="!filtroHistorial">
+            <h6 class="small fw-bold text-uppercase text-muted mb-2">Por categoría</h6>
+            <div v-for="c in detalle.categorias" :key="c.categoria" class="d-flex align-items-center gap-2 mb-1 small">
+              <span class="categoria text-truncate" :title="c.categoria">{{ c.categoria }}</span>
+              <div class="barra flex-grow-1"><div class="barra-relleno relleno-normal" :style="{ width: (100 * c.cantidad / detalle.categorias[0].cantidad) + '%' }"></div></div>
+              <span class="fw-bold cantidad">{{ c.cantidad }}</span>
+            </div>
+
+            <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Por equipo <span class="fw-normal text-lowercase">(tocá uno para filtrar)</span></h6>
+            <div class="d-flex flex-wrap gap-1">
+              <button v-for="e in equiposHistorial" :key="e.equipo" type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" @click="filtroHistorial = e.equipo">
+                {{ e.equipo }} <span class="fw-bold">{{ e.cantidad }}</span>
+              </button>
+            </div>
+          </template>
+
+          <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Partidos<template v-if="filtroHistorial"> ({{ partidosFiltrados.length }})</template></h6>
+          <p v-if="!partidosFiltrados.length" class="small text-muted mb-0">Ningún partido coincide con la búsqueda.</p>
+          <ul v-else class="list-group list-group-flush border rounded-3 small">
+            <li v-for="x in partidosFiltrados" :key="x.id" class="list-group-item">
               <div class="d-flex flex-wrap gap-2 align-items-center">
                 <span class="fw-bold text-nowrap">{{ x.fecha }}{{ x.horario ? ' · ' + x.horario + ' hs' : '' }}</span>
                 <span class="text-break flex-grow-1">{{ x.local }} vs. {{ x.visitante }} <span class="text-muted">({{ x.categoria || 'Sin categoría' }})</span></span>
@@ -144,10 +167,10 @@
         </template>
         <p v-else class="text-center text-muted small mb-0">No tuvo partidos publicados en este período.</p>
 
-        <template v-if="detalle.rechazos.length">
-          <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Rechazos ({{ detalle.rechazos.length }})</h6>
+        <template v-if="rechazosFiltrados.length">
+          <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Rechazos ({{ rechazosFiltrados.length }})</h6>
           <ul class="list-group list-group-flush border rounded-3 small">
-            <li v-for="r in detalle.rechazos" :key="r.id" class="list-group-item">
+            <li v-for="r in rechazosFiltrados" :key="r.id" class="list-group-item">
               <div class="d-flex flex-wrap gap-2 align-items-center">
                 <span class="fw-bold text-nowrap">{{ r.fecha }}</span>
                 <span class="text-break flex-grow-1">{{ r.local }} vs. {{ r.visitante }} <span class="text-muted">({{ r.categoria || 'Sin categoría' }})</span></span>
@@ -255,8 +278,35 @@ const cargar = async () => {
   if (filtroGrupo.value && !grupos.value.includes(filtroGrupo.value)) filtroGrupo.value = ''
 }
 
+// Historial: buscador por club, equipo, categoría o cancha (todas las palabras tienen que aparecer)
+const filtroHistorial = ref('')
+const coincideHistorial = (texto) => {
+  const palabras = normalizar(filtroHistorial.value).split(/\s+/).filter(Boolean)
+  const donde = normalizar(texto)
+  return palabras.every(p => donde.includes(p))
+}
+const partidosFiltrados = computed(() => (detalle.value?.partidos || [])
+  .filter(x => coincideHistorial(`${x.local} ${x.visitante} ${x.categoria} ${x.cancha}`)))
+const rechazosFiltrados = computed(() => (detalle.value?.rechazos || [])
+  .filter(r => coincideHistorial(`${r.local} ${r.visitante} ${r.categoria}`)))
+// Equipos que más dirigió (local o visitante), para filtrar con un toque
+const equiposHistorial = computed(() => {
+  const cuenta = {}
+  for (const x of detalle.value?.partidos || []) {
+    for (const equipo of [x.local, x.visitante]) {
+      const nombre = String(equipo || '').trim()
+      if (nombre) cuenta[nombre] = (cuenta[nombre] || 0) + 1
+    }
+  }
+  return Object.entries(cuenta)
+    .map(([equipo, cantidad]) => ({ equipo, cantidad }))
+    .sort((a, b) => b.cantidad - a.cantidad || a.equipo.localeCompare(b.equipo, 'es'))
+    .slice(0, 12)
+})
+
 const abrirDetalle = async (f) => {
   seleccionada.value = f
+  filtroHistorial.value = ''
   detalle.value = null
   cargandoDetalle.value = true
   const res = await api.get({ entity: 'designaciones', action: 'obtenerDetalleReparto', payload: { anio: anio.value, funcion: funcion.value, id: f.id } })
