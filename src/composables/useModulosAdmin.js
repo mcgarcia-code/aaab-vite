@@ -10,6 +10,7 @@ import { usePermisos } from '@/composables/usePermisos'
 const TIPOS_PENDIENTE = [
   { clave: 'solicitudesDatos', icono: 'bi-person-lines-fill', to: '/panel-admin/secretaria/modificacion-datos', detalle: 'Legajos', singular: 'solicitud de cambio de datos', plural: 'solicitudes de cambio de datos' },
   { clave: 'licencias', icono: 'bi-calendar-date', to: '/panel-admin/secretaria/licencias?pendientes=1', detalle: 'Licencias', singular: 'licencia para aprobar', plural: 'licencias para aprobar' },
+  { clave: 'aptosMedicos', icono: 'bi-heart-pulse', to: '/panel-admin/secretaria/aptos-medicos', detalle: 'Aptos médicos', singular: 'apto médico para revisar', plural: 'aptos médicos para revisar' },
   { clave: 'reuniones', icono: 'bi-calendar-event', to: '/panel-admin/secretaria/eventos-notificaciones', detalle: 'Eventos', singular: 'reunión para aprobar', plural: 'reuniones para aprobar' },
   { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas?pendientes=1', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
   { clave: 'clipsAaabTv', icono: 'bi-camera-reels', to: '/panel-admin/desarrollo-arbitral/aaab-tv', detalle: 'AAAB TV · Autorizar', singular: 'clip de AAAB TV para autorizar', plural: 'clips de AAAB TV para autorizar' },
@@ -20,6 +21,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos?pendientes=1', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
   { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/legajos-curso', detalle: 'Curso · Legajos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
   { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso?pendientes=1', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
+  { clave: 'aptosMedicosCurso', icono: 'bi-heart-pulse', to: '/panel-admin/curso-arbitros/aptos-medicos', detalle: 'Curso · Aptos médicos', singular: 'apto médico del curso para revisar', plural: 'aptos médicos del curso para revisar' },
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/cronograma', detalle: 'Curso · Clases y asistencia', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
 ]
 
@@ -45,13 +47,13 @@ const clipsAaabTvPendientes = computed(() => {
 // Qué pendientes ve cada cargo (va solo por cargo, no por los permisos sueltos).
 // El admin ve todos; un cargo que no está en la lista (ej. facturación) no ve ninguno
 const PENDIENTES_POR_CARGO = {
-  'secretario': ['solicitudesDatos', 'licencias', 'reuniones', 'rechazos', 'informes'],
+  'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'informes'],
   'designador': ['rechazos', 'informes'],
   'tesorero': ['pedidos'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
   'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
-  'curso': ['inscripcionesCurso', 'observacionesCurso', 'clasesSinAsistencia'],
+  'curso': ['inscripcionesCurso', 'observacionesCurso', 'aptosMedicosCurso', 'clasesSinAsistencia'],
   'informes': ['informes']
 }
 

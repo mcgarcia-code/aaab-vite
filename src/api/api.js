@@ -138,6 +138,29 @@ async function descargarArchivo(datos = {}, nombreArchivo = 'archivo') {
   window.URL.revokeObjectURL(url)
 }
 
+// Pide un archivo protegido (ej. el apto médico) para mostrarlo en pantalla, sin descargarlo.
+// Devuelve { ok, blob, tipo, message } y, como request(), nunca lanza
+async function obtenerArchivo(datos = {}) {
+  try {
+    const respuesta = await fetch(BASE_URL, obtenerConfigJson(datos))
+    if (respuesta.status === 401) {
+      manejarSesionVencida()
+      return { ok: false, message: 'Tu sesión venció. Volvé a ingresar.' }
+    }
+    const tipo = respuesta.headers.get('content-type') || ''
+    if (!respuesta.ok || tipo.includes('application/json')) {
+      let message = 'No se pudo abrir el archivo'
+      try {
+        message = (await respuesta.json()).message || message
+      } catch { /* noop */ }
+      return { ok: false, message }
+    }
+    return { ok: true, blob: await respuesta.blob(), tipo }
+  } catch {
+    return { ok: false, message: 'No hay conexión con el servidor. Revisá tu internet e intentá de nuevo.' }
+  }
+}
+
 // ─── Caché de catálogos ───────────────────────────────────────────────
 // Para datos que muchas pantallas piden igual y cambian poco (grupos, torneos, provincias, lista de árbitros).
 // - Pedidos iguales en simultáneo comparten la misma llamada.
@@ -188,4 +211,5 @@ export const api = {
   post: (data = {}, destino = {}) => postInvalidando(data, 'json', destino),
   postFile: (data = {}, destino = {}) => postInvalidando(data, 'archivo', destino),
   getFile: (data = {}, nombreArchivo) => descargarArchivo(data, nombreArchivo),
+  obtenerArchivo,
 }

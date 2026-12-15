@@ -14,6 +14,8 @@
           <span v-if="MODALIDADES_CURSO[perfil.modalidad_curso]" class="badge" :class="MODALIDADES_CURSO[perfil.modalidad_curso].clase">{{ MODALIDADES_CURSO[perfil.modalidad_curso].etiqueta }} {{ perfil.anio_curso }}</span>
         </div>
 
+        <TarjetaAptoMedico />
+
         <!-- DATOS QUE NO SE EDITAN -->
         <h6 class="titulo-seccion"><i class="bi bi-person-vcard me-1"></i> Datos personales</h6>
         <div class="row g-3 mb-4">
@@ -130,6 +132,7 @@ import { GENEROS_CURSO, MODALIDADES_CURSO, DOMINIO_USUARIO_CURSO, textoDtClubes 
 import { fechaDMA } from '@/utils/fechas'
 import { usePerfilCurso } from '@/composables/usePerfilCurso'
 import InputPassword from '@/components/comunes/InputPassword.vue'
+import TarjetaAptoMedico from '@/components/comunes/apto-medico/TarjetaAptoMedico.vue'
 
 useHead({ title: 'Datos Personales | Curso AAAB' })
 

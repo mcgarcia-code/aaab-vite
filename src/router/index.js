@@ -189,6 +189,7 @@ const routes = [
       { path: 'secretaria/grupos', name: 'GruposAdmin', component: () => import('@/components/panel-admin/secretaria/GruposAdmin.vue'), meta: { modulo: 'grupos' } },
       { path: 'secretaria/solicitudes-institucionales', name: 'SolicitudesInstitucionales', component: () => import('@/components/panel-admin/secretaria/SolicitudesInstitucionales.vue'), meta: { modulo: 'solicitudes_institucionales' } },
       { path: 'secretaria/notificaciones-push', name: 'NotificacionesPushAdmin', component: () => import('@/components/panel-admin/secretaria/NotificacionesPushAdmin.vue'), meta: { modulo: 'notificaciones_generales' } },
+      { path: 'secretaria/aptos-medicos', name: 'AptosMedicosAdmin', component: () => import('@/components/panel-admin/secretaria/AptosMedicosAdmin.vue'), meta: { modulo: 'aptos_medicos' } },
 
       // --- DESIGNACIONES ---
 
@@ -247,6 +248,7 @@ const routes = [
       { path: 'curso-arbitros/examenes-curso', name: 'ExamenesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ExamenesCursoAdmin.vue'), meta: { modulo: 'examenes_curso' }},
       { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'practicas_catalogo' }},
       { path: 'curso-arbitros/notificaciones-push', name: 'NotificacionesPushCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/NotificacionesPushCursoAdmin.vue'), meta: { modulo: 'notificaciones_curso' }},
+      { path: 'curso-arbitros/aptos-medicos', name: 'AptosMedicosCursoAdmin', component: () => import('@/components/panel-admin/secretaria/AptosMedicosAdmin.vue'), props: { tipo: 'curso' }, meta: { modulo: 'aptos_medicos_curso' } },
 
 
     ]

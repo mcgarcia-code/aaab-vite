@@ -30,6 +30,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'grupos', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Grupos' },
   { clave: 'solicitudes_institucionales', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Solicitudes institucionales' },
   { clave: 'notificaciones_generales', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Notificaciones push (mensajes a los árbitros)' },
+  { clave: 'aptos_medicos', modulo: 'secretaria', categoria: 'Secretaría General', etiqueta: 'Aptos médicos de los árbitros' },
   { clave: 'permisos', modulo: 'permisos', categoria: 'Secretaría General', etiqueta: 'Permisos (usuarios del panel)' },
   { clave: 'gestion_reuniones', modulo: 'gestion_reuniones', categoria: 'Secretaría General', etiqueta: 'Aprobar reuniones, asignar disertantes y ver la asistencia de todos los grupos' },
   { clave: 'sanciones', modulo: 'etica', categoria: 'Tribunal de Ética', etiqueta: 'Listado de sanciones' },
@@ -61,6 +62,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'examenes_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Exámenes del curso' },
   { clave: 'practicas_catalogo', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Práctica del catálogo' },
   { clave: 'notificaciones_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Notificaciones push (mensajes a los alumnos)' },
+  { clave: 'aptos_medicos_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Aptos médicos de los alumnos' },
   { clave: 'facturacion', modulo: 'facturacion', categoria: 'Herramientas', etiqueta: 'Facturación' },
   { clave: 'informes', modulo: 'informes', categoria: 'Herramientas', etiqueta: 'Informes' },
   { clave: 'catalogo_preguntas', modulo: 'catalogo_preguntas', categoria: 'Herramientas', etiqueta: 'Catálogo de preguntas' },
@@ -85,6 +87,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'grupos', to: '/panel-admin/secretaria/grupos', title: 'Grupos', icon: 'bi bi-people-fill', desc: 'Grupos de árbitros' },
       { modulo: 'solicitudes_institucionales', to: '/panel-admin/secretaria/solicitudes-institucionales', title: 'Solicitudes institucionales', icon: 'bi bi-envelope-paper', desc: 'Pedidos de los coordinadores' },
       { modulo: 'notificaciones_generales', to: '/panel-admin/secretaria/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a todos los árbitros o por grupo' },
+      { modulo: 'aptos_medicos', to: '/panel-admin/secretaria/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los árbitros', pendiente: 'aptosMedicos' },
       { modulo: 'permisos', to: '/panel-admin/secretaria/permisos', title: 'Permisos', icon: 'bi bi-person-lock', desc: 'Usuarios del panel y sus roles' }
     ]
   },
@@ -138,7 +141,8 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'observaciones_curso', to: '/panel-admin/curso-arbitros/observaciones-curso', title: 'Observaciones del curso', icon: 'bi bi-clipboard-data-fill', desc: 'Observaciones de los aspirantes', pendiente: 'observacionesCurso' },
       { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/examenes-curso', title: 'Exámenes del curso', icon: 'bi bi-journal-check', desc: 'Exámenes y resultados' },
       { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },
-      { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' }
+      { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' },
+      { modulo: 'aptos_medicos_curso', to: '/panel-admin/curso-arbitros/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los alumnos', pendiente: 'aptosMedicosCurso' }
     ]
   },
   {
