@@ -105,6 +105,7 @@
               >
                 <MarcaConfirmacion :confirmacion="confirmacionDe(p, 1)" />{{ p.arbitro_1 || '— Asignar —' }}
               </button>
+              <small v-if="confirmacionDe(p, 1)" class="d-block text-muted mt-1 texto-confirmacion">{{ tituloConfirmacion(confirmacionDe(p, 1)) }}</small>
             </div>
             <div class="col-6">
               <label class="form-label small fw-bold text-muted mb-1">Árbitro 2</label>
@@ -115,6 +116,7 @@
               >
                 <MarcaConfirmacion :confirmacion="confirmacionDe(p, 2)" />{{ p.arbitro_2 || '— Asignar —' }}
               </button>
+              <small v-if="confirmacionDe(p, 2)" class="d-block text-muted mt-1 texto-confirmacion">{{ tituloConfirmacion(confirmacionDe(p, 2)) }}</small>
             </div>
           </div>
 
@@ -155,6 +157,7 @@
               >
                 <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'observador')" />{{ p.observador || '— Asignar —' }}
               </button>
+              <small v-if="confirmacionDe(p, 'observador')" class="d-block text-muted mt-1 texto-confirmacion">{{ tituloConfirmacion(confirmacionDe(p, 'observador')) }}</small>
             </div>
             <div class="col-6">
               <label class="form-label small fw-bold text-muted mb-1">Del. Técnico</label>
@@ -171,6 +174,7 @@
                   :title="'2° delegado: ' + p.delegado_2 + (confirmacionDe(p, 'delegado_2') ? ' · ' + tituloConfirmacion(confirmacionDe(p, 'delegado_2')) : '')"
                 >+1<MarcaConfirmacion v-if="confirmacionDe(p, 'delegado_2')" :confirmacion="confirmacionDe(p, 'delegado_2')" class="ms-1 me-0" /></span>
               </button>
+              <small v-if="confirmacionDe(p, 'delegado')" class="d-block text-muted mt-1 texto-confirmacion">{{ tituloConfirmacion(confirmacionDe(p, 'delegado')) }}</small>
               <button
                 v-if="p.delegado"
                 @click="emit('color', p, 'delegado')"
@@ -192,6 +196,11 @@
             <span class="small fw-bold">{{ tieneMesa(p) ? 'Mesa de control asignada' : 'Planillero / Cronometrista' }}</span>
             <span v-if="confirmacionMesa(p)" class="badge text-bg-light"><MarcaConfirmacion :confirmacion="confirmacionMesa(p)" class="me-0" /></span>
           </button>
+          <small v-if="confirmacionDe(p, 'planillero') || confirmacionDe(p, 'cronometrista')" class="d-block text-muted mt-1 texto-confirmacion">
+            <template v-if="confirmacionDe(p, 'planillero')">Planillero: {{ tituloConfirmacion(confirmacionDe(p, 'planillero')) }}</template>
+            <template v-if="confirmacionDe(p, 'planillero') && confirmacionDe(p, 'cronometrista')"> · </template>
+            <template v-if="confirmacionDe(p, 'cronometrista')">Cronometrista: {{ tituloConfirmacion(confirmacionDe(p, 'cronometrista')) }}</template>
+          </small>
         </div>
       </div>
 
@@ -287,5 +296,11 @@ const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'av
   background-color: var(--o-verde-fondo, #dcfce7);
   color: var(--o-verde-texto, #166534);
   border: 1px solid #4ade80;
+}
+
+/* Estado de la confirmación escrito (en el celular no hay tooltip) */
+.texto-confirmacion {
+  font-size: 0.75rem;
+  line-height: 1.2;
 }
 </style>

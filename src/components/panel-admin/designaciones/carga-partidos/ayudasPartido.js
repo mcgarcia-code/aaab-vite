@@ -209,7 +209,7 @@ export const tituloMesa = (p) => {
 export const ESTADOS_CONFIRMACION = {
   confirmado: { icono: 'bi-check-circle-fill', clase: 'text-success', texto: 'Confirmó' },
   visto: { icono: 'bi-eye-fill', clase: 'text-info', texto: 'La vio, sin confirmar' },
-  pendiente: { icono: 'bi-hourglass-split', clase: 'text-warning', texto: 'Todavía no la vio' }
+  pendiente: { icono: 'bi-hourglass-split', clase: 'text-warning', texto: 'No la vio' }
 }
 const COLUMNA_LUGAR = { 1: 'id_arb1', 2: 'id_arb2', observador: 'id_observador', delegado: 'id_delegado', delegado_2: 'id_delegado_2', planillero: 'id_planillero', cronometrista: 'id_cronometrista' }
 const ORDEN_CONFIRMACION = { pendiente: 0, visto: 1, confirmado: 2 }
