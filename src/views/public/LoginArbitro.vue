@@ -132,7 +132,11 @@ const iniciarSesion = async () => {
         return
       }
 
-      if (res.payload.admin) {
+      // Se llegó al login desde una página que pide sesión: se vuelve ahí (solo rutas internas)
+      const volver = String(route.query.volver || '')
+      if (volver.startsWith('/') && !volver.startsWith('//') && !res.payload.curso) {
+        router.push(volver)
+      } else if (res.payload.admin) {
         router.push('/panel-admin')
       } else if (res.payload.curso) {
         router.push('/panel-curso')

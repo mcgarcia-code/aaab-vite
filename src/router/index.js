@@ -28,8 +28,9 @@ const routes = [
   { path: '/sanciones', name: 'sanciones', component: () => import('@/views/public/SancionesView.vue') },
   { path: '/catalogo', name: 'catalogoOnline', component: () => import('@/views/public/CatalogoOnlineView.vue') },
   { path: '/glosario', name: 'glosario', component: () => import('@/views/public/GlosarioView.vue') },
-  { path: '/contactos-celulares', name: 'ContactosCelulares', component: () => import('@/views/public/ContactosCelularesView.vue') },
-  { path: '/coordinadores-base', name: 'CoordinadoresBase', component: () => import('@/views/public/CoordinadoresDatosView.vue') },
+  // Muestran datos de los árbitros: piden iniciar sesión (antes eran públicas)
+  { path: '/contactos-celulares', name: 'ContactosCelulares', component: () => import('@/views/public/ContactosCelularesView.vue'), meta: { requiresAuth: true } },
+  { path: '/coordinadores-base', name: 'CoordinadoresBase', component: () => import('@/views/public/CoordinadoresDatosView.vue'), meta: { requiresAuth: true } },
   { path: '/registro-arbitro', name: 'RegistroArbitro', component: () => import('@/views/public/RegistroArbitro.vue') },
   { path: '/registro-curso-arbitro', name: 'RegistroArbitroCurso', component: () => import('@/views/public/RegistroArbitroCurso.vue') },
 
@@ -274,7 +275,8 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.matched.some(record => record.meta.requiresAuth)) {
     if (!estaLogueado) {
-      return next('/login-arbitro')
+      // Después de iniciar sesión vuelve a la página que se quería abrir
+      return next({ path: '/login-arbitro', query: { volver: to.fullPath } })
     }
 
     // Los alumnos del curso solo usan su panel
