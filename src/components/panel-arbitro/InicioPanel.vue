@@ -315,6 +315,16 @@ const fechaLimpiaDesignacion = (fecha) => {
   return (!f || f.startsWith('0000')) ? '' : f
 }
 
+// "La vio" (lo ve el designador): solo las que este Inicio muestra. La próxima siempre; las dos siguientes,
+// solo en pantallas grandes (en el celular están ocultas)
+const marcarVistasEnPantalla = () => {
+  const proxima = designacionesActivas.value[0]
+  if (!proxima) return
+  const enCompu = window.matchMedia?.('(min-width: 992px)').matches
+  const ids = [proxima, ...(enCompu ? designacionesActivas.value.slice(1, 3) : [])].map(p => p.id)
+  api.post({ entity: 'designaciones', action: 'marcarDesignacionesVistas', payload: { ids } })
+}
+
 const cargarProximaDesignacion = async () => {
   try {
     const res = await api.get({ entity: 'designaciones', action: 'obtenerDesignacionesArbitro' })
@@ -332,6 +342,7 @@ const cargarProximaDesignacion = async () => {
           if (diff !== 0) return diff
           return String(a.horario || '').localeCompare(String(b.horario || ''))
         })
+      marcarVistasEnPantalla()
     }
   } catch (e) {
     console.error(e)

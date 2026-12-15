@@ -686,7 +686,9 @@ const cargarMisDesignaciones = async () => {
   try {
     const res = await api.get({
       entity: 'designaciones',
-      action: 'obtenerDesignacionesArbitro'
+      action: 'obtenerDesignacionesArbitro',
+      // Esta pantalla muestra todas: quedan como vistas (lo ve el designador en Partidos)
+      payload: { marcarVistas: true }
     })
     if (!(res.ok || res.success)) errorCarga.value = true
     if ((res.ok || res.success) && res.payload) {
