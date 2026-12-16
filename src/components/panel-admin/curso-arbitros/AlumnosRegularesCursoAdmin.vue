@@ -185,7 +185,7 @@
             <span class="estado-pill" :class="op.clase">{{ op.etiqueta }}</span>
           </label>
         </div>
-        <label for="nf-motivo" class="form-label small fw-bold text-dark">Observación (opcional)</label>
+        <label for="nf-motivo" class="form-label small fw-bold text-dark">Observación (opcional, la ve el aspirante)</label>
         <textarea id="nf-motivo" v-model.trim="notaFinal.motivo" rows="2" maxlength="500" class="form-control"></textarea>
         <div class="form-text">Se actualiza el estado en Legajos del Curso, queda en el historial y se le avisa al aspirante por notificación y email.</div>
       </div>
@@ -397,12 +397,13 @@ const { hayCambios: hayCambiosNotaFinal } = useCambiosSinGuardar(
 )
 
 const abrirNotaFinal = (f) => {
-  notaFinal.value = { fila: f, valor: f.notaFinal, motivo: '' }
+  // Arranca con la observación guardada, para verla y no borrarla al volver a guardar
+  notaFinal.value = { fila: f, valor: f.notaFinal, motivo: f.alumno.motivoEstado || '' }
 }
 
 const guardarNotaFinal = async () => {
   const { fila, valor, motivo } = notaFinal.value
-  if (valor === fila.notaFinal && !motivo) {
+  if (valor === fila.notaFinal && motivo === (fila.alumno.motivoEstado || '')) {
     notaFinal.value = null
     return
   }
