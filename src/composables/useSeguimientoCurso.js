@@ -1,6 +1,6 @@
 // Seguimiento de los alumnos regulares del curso: asistencia, mini, parcialitos, teórico final, práctico y físico.
 // Lo usa AlumnosRegularesCursoAdmin.vue con los datos de seguimiento_curso_arbitro/obtenerSeguimientoCurso.
-import { porcentajeAsistencia } from '@/composables/useAsistenciaCurso'
+import { porcentajeAsistencia, colorAsistencia } from '@/composables/useAsistenciaCurso'
 import { PORCENTAJE_APROBACION_DEFECTO } from '@/composables/useExamenesCurso'
 
 export const ETIQUETAS_TIPO_EXAMEN = { teorico: 'Teórico', practico: 'Práctico', fisico: 'Físico' }
@@ -18,7 +18,19 @@ export const NOTA_FINAL = {
   pendiente: { etiqueta: 'Pendiente', clase: 'estado-gris', estado: 'regular' },
 }
 
-export const notaFinalDeEstado = (estado) => (estado === 'aprobado' || estado === 'desaprobado' ? estado : 'pendiente')
+// Qué le falta a un alumno (sobre una fila de armarSeguimiento): desaprobado o todavía sin rendir;
+// asistencia por debajo del mínimo. Lo usan el filtro "Debe" de Alumnos regulares y la ficha del alumno.
+export const DEBE_CURSO = {
+  teorico: { etiqueta: 'Teórico final', debe: (f) => f.final !== 'aprobado' },
+  practico: { etiqueta: 'Práctico', debe: (f) => f.practico !== 'aprobado' },
+  fisico: { etiqueta: 'Físico', debe: (f) => f.fisico !== 'aprobado' },
+  parcialitos: { etiqueta: 'Parcialitos', debe: (f) => f.parcialitos.aprobados < f.parcialitos.total },
+  clases: { etiqueta: 'Asistencia a clases', debe: (f) => colorAsistencia(f.asistencia.porcentaje) === 'roja' },
+  mini: { etiqueta: 'Asistencia a mini', debe: (f) => f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja' },
+}
+export const queDebe = (f) => Object.entries(DEBE_CURSO).filter(([, d]) => d.debe(f)).map(([clave, d]) => ({ clave, etiqueta: d.etiqueta }))
+
+export const notaFinalDeEstado =(estado) => (estado === 'aprobado' || estado === 'desaprobado' ? estado : 'pendiente')
 
 const corresponde = (curso, alumno) => curso === 'ambos' || curso === alumno.modalidadCurso
 

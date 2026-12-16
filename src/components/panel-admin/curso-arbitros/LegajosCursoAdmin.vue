@@ -99,7 +99,7 @@
                         </button>
                       </div>
                     </td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido">{{ l.apellido }}</td>
+                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido"><button type="button" class="boton-nombre" title="Ver ficha" @click="abrirFicha(l)">{{ l.apellido }}</button></td>
                     <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ l.nombre }}</td>
                     <td v-for="c in COLUMNAS" :key="c.id" class="text-dark" :class="{ 'text-center': c.centro }">
                       <span v-if="c.id === 'estado'" class="estado-pill" :class="ESTADOS_CURSO[l.estado]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[l.estado]?.etiqueta || l.estado }}</span>
@@ -121,7 +121,7 @@
             <div class="d-md-none p-3 bg-light">
               <div v-for="l in legajosPaginados" :key="'m-' + l.id" class="card shadow-sm mb-3 border-light-subtle rounded-3" :class="{ 'border-danger border-2': l.estado === 'baja' }">
                 <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase texto-105">{{ l.apellido }}, {{ l.nombre }}</div>
+                  <button type="button" class="boton-nombre text-dark fw-bold text-uppercase texto-105" @click="abrirFicha(l)">{{ l.apellido }}, {{ l.nombre }} <i class="bi bi-chevron-right small"></i></button>
                   <span class="estado-pill" :class="ESTADOS_CURSO[l.estado]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[l.estado]?.etiqueta || l.estado }}</span>
                 </div>
                 <div class="card-body pt-0 px-3 pb-3 small text-dark">
@@ -185,113 +185,8 @@
       </template>
     </ModalBase>
 
-    <!-- MODAL HISTORIAL -->
-    <ModalBase :show="mostrarHistorial" @close="mostrarHistorial = false" icono="history" colorIcono="bg-warning-subtle text-warning-emphasis" maxWidth="820px">
-      <template #header>
-        <div class="text-center w-100">
-          <span class="fw-bold fs-5">Historial en el curso</span>
-          <div v-if="legajoHistorial" class="text-muted small mt-1 text-uppercase">{{ legajoHistorial.apellido }}, {{ legajoHistorial.nombre }} · DNI {{ legajoHistorial.dni }}</div>
-        </div>
-      </template>
-      <div v-if="cargandoHistorial" class="text-center py-4"><span class="spinner-border text-warning"></span><p class="text-muted mt-2 mb-0 fw-bold small">Cargando historial...</p></div>
-      <div v-else-if="historial" class="text-start">
-        <div class="row g-2 mb-3">
-          <div class="col-6 col-md-3"><div class="resumen-historial"><div class="valor">{{ historial.resumen.inscripciones }}</div><div class="etiqueta">Inscripciones</div></div></div>
-          <div class="col-6 col-md-3"><div class="resumen-historial"><div class="valor text-danger">{{ historial.resumen.bajas }}</div><div class="etiqueta">Bajas / abandonos</div></div></div>
-          <div class="col-6 col-md-3"><div class="resumen-historial"><div class="valor text-warning">{{ historial.resumen.desaprobados }}</div><div class="etiqueta">Desaprobado</div></div></div>
-          <div class="col-6 col-md-3"><div class="resumen-historial"><div class="valor" :class="historial.resumen.aprobado ? 'text-success' : 'text-muted'">{{ historial.resumen.aprobado ? 'Sí' : 'No' }}</div><div class="etiqueta">Aprobó</div></div></div>
-        </div>
-        <div v-if="historial.resumen.anios.length" class="small text-muted mb-3">Años en el curso: <strong class="text-dark">{{ historial.resumen.anios.join(', ') }}</strong></div>
-
-        <div class="accordion acordeon-seccion">
-          <!-- Exámenes rendidos -->
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesHistorial.examenes }" @click="seccionesHistorial.examenes = !seccionesHistorial.examenes">
-                <i class="bi bi-journal-check me-2"></i> Exámenes rendidos
-                <span class="badge bg-light text-dark border ms-2">{{ historial.examenes?.length || 0 }}</span>
-              </button>
-            </h2>
-            <div v-show="seccionesHistorial.examenes" class="accordion-body">
-              <div v-if="!historial.examenes?.length" class="text-muted small fst-italic">No rindió exámenes.</div>
-              <div v-else class="table-responsive">
-                <table class="table table-sm align-middle small mb-0">
-                  <thead class="table-light">
-                    <tr><th>Año</th><th>Fecha</th><th>Tipo</th><th>Examen</th><th class="text-center">Nota</th><th class="text-center">Resultado</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="e in historial.examenes" :key="'hx-' + e.id">
-                      <td>{{ e.anio }}</td>
-                      <td class="text-nowrap">{{ fechaHoraDMA(e.fecha) }}</td>
-                      <td>{{ TIPOS_EXAMEN_HISTORIAL[e.tipo] || e.tipo }}</td>
-                      <td>{{ e.titulo }}</td>
-                      <td class="text-center fw-bold">{{ notaHistorial(e) }}</td>
-                      <td class="text-center">
-                        <span v-if="e.ausente" class="estado-pill estado-naranja">Ausente</span>
-                        <span v-else-if="e.aprobado === true" class="estado-pill estado-aprobado">Aprobado</span>
-                        <span v-else-if="e.aprobado === false" class="estado-pill estado-rojo">Desaprobado</span>
-                        <span v-else class="estado-pill estado-gris">—</span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div class="small text-muted mt-1">
-                  Aprobados: <strong class="text-success">{{ historial.examenes.filter(e => e.aprobado === true).length }}</strong> de {{ historial.examenes.length }}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Asistencia a clases -->
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesHistorial.asistencia }" @click="seccionesHistorial.asistencia = !seccionesHistorial.asistencia">
-                <i class="bi bi-calendar-check me-2"></i> Asistencia a clases
-              </button>
-            </h2>
-            <div v-show="seccionesHistorial.asistencia" class="accordion-body">
-              <div v-if="!historial.asistencia?.length" class="text-muted small fst-italic">Sin asistencias registradas.</div>
-              <div v-else class="d-flex flex-wrap gap-2">
-                <span v-for="a in historial.asistencia" :key="'ha-' + a.anio" class="badge bg-light text-dark border">
-                  {{ a.anio }}: {{ a.presentes }} presentes · {{ a.ausentes }} ausentes
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Movimientos -->
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesHistorial.movimientos }" @click="seccionesHistorial.movimientos = !seccionesHistorial.movimientos">
-                <i class="bi bi-clock-history me-2"></i> Movimientos
-                <span class="badge bg-light text-dark border ms-2">{{ historial.eventos.length }}</span>
-              </button>
-            </h2>
-            <div v-show="seccionesHistorial.movimientos" class="accordion-body">
-              <div v-if="!historial.eventos.length" class="text-muted small fst-italic">Sin movimientos registrados.</div>
-              <ul v-else class="linea-tiempo list-unstyled mb-0">
-                <li v-for="h in historial.eventos" :key="h.id" class="mb-3">
-                  <div class="d-flex flex-wrap align-items-center gap-2">
-                    <span class="fw-bold text-dark small">{{ fechaHoraDMA(h.fecha) }}</span>
-                    <span class="badge bg-light text-dark border">{{ EVENTOS_HISTORIAL[h.evento] || h.evento }}</span>
-                    <span v-if="h.anio_curso" class="small text-muted">{{ MODALIDADES_CURSO[h.modalidad_curso]?.etiqueta || 'Curso' }} {{ h.anio_curso }}</span>
-                  </div>
-                  <div class="small mt-1">
-                    <template v-if="h.estado_anterior">
-                      <span class="estado-pill" :class="ESTADOS_CURSO[h.estado_anterior]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[h.estado_anterior]?.etiqueta || h.estado_anterior }}</span>
-                      <i class="bi bi-arrow-right mx-1"></i>
-                    </template>
-                    <span v-if="h.estado_nuevo" class="estado-pill" :class="ESTADOS_CURSO[h.estado_nuevo]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[h.estado_nuevo]?.etiqueta || h.estado_nuevo }}</span>
-                  </div>
-                  <div v-if="h.motivo" class="small text-dark mt-1"><strong>Motivo:</strong> {{ h.motivo }}</div>
-                  <div class="small text-muted">Por: {{ h.responsable }}</div>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </ModalBase>
+    <!-- FICHA DEL ALUMNO (el historial es una de sus pestañas) -->
+    <FichaAlumnoCurso :id-alumno="ficha.id" :pestana-inicial="ficha.pestana" @close="ficha = { id: null, pestana: 'resumen' }" />
 
     <!-- MODAL CAMBIO DE ESTADO -->
     <ModalBase
@@ -354,6 +249,7 @@ import { useHead } from '@unhead/vue'
 import { crearPlanillaExcel, pintarCabeceraExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
+import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import FormularioCursoArbitro from '@/components/FormularioCursoArbitro.vue'
 import {
@@ -569,45 +465,10 @@ const confirmarEstado = async () => {
   }
 }
 
-// ─── Historial ───────────────────────────────────────────────────
-const TIPOS_EXAMEN_HISTORIAL = { teorico: 'Teórico', practico: 'Práctico', fisico: 'Físico' }
-
-const notaHistorial = (e) => {
-  if (e.ausente || e.nota === null) return '—'
-  if (e.tipo === 'practico') return e.nota >= 1 ? 'Aprob.' : 'Desap.'
-  if (e.online) return `${Number((e.nota / (e.notaMaxima || 100) * 100).toFixed(2))}%`
-  return String(Number(e.nota))
-}
-const EVENTOS_HISTORIAL = {
-  inscripcion: 'Inscripción',
-  reinscripcion: 'Reinscripción por formulario',
-  cambio_estado: 'Cambio de estado',
-}
-const mostrarHistorial = ref(false)
-const legajoHistorial = ref(null)
-const historial = ref(null)
-const cargandoHistorial = ref(false)
-
-// Secciones abiertas del acordeón del historial (Exámenes abierto por defecto)
-const seccionesHistorial = reactive({ examenes: true, asistencia: false, movimientos: false })
-
-const abrirHistorial = async (l) => {
-  Object.assign(seccionesHistorial, { examenes: true, asistencia: false, movimientos: false })
-  legajoHistorial.value = l
-  historial.value = null
-  mostrarHistorial.value = true
-  cargandoHistorial.value = true
-  try {
-    const res = await api.get({ entity: 'legajos_curso_arbitro', action: 'obtenerHistorialCurso', payload: { idAlumno: l.id } })
-    if (!res?.ok) throw new Error(res?.message || 'No se pudo cargar el historial')
-    historial.value = res.payload
-  } catch (e) {
-    notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
-    mostrarHistorial.value = false
-  } finally {
-    cargandoHistorial.value = false
-  }
-}
+// ─── Ficha del alumno ────────────────────────────────────────────
+const ficha = ref({ id: null, pestana: 'resumen' })
+const abrirFicha = (l, pestana = 'resumen') => { ficha.value = { id: l.id, pestana } }
+const abrirHistorial = (l) => abrirFicha(l, 'historial')
 
 // ─── Excel ───────────────────────────────────────────────────────
 const exportarExcel = async () => {
@@ -640,9 +501,8 @@ onMounted(() => {
 .col-nombre { left: 330px; min-width: 150px; }
 .col-nombre::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: linear-gradient(to right, rgba(0,0,0,0.1), transparent); }
 
-.resumen-historial { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; padding: 8px; text-align: center; height: 100%; }
-.resumen-historial .valor { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
-.resumen-historial .etiqueta { font-size: 0.7rem; color: var(--o-texto-suave, #64748b); font-weight: 700; text-transform: uppercase; }
-.linea-tiempo li { border-left: 3px solid var(--o-ambar-borde, #fde68a); padding-left: 12px; }
+/* Nombre del alumno: abre su ficha */
+.boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.boton-nombre:hover { text-decoration: underline; }
 .fila-baja td, .tabla-fija tbody .fila-baja .col-fija { background-color: var(--o-rojo-fondo, #fef2f2) !important; }
 </style>

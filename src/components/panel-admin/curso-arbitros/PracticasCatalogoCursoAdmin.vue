@@ -101,7 +101,7 @@
                   </thead>
                   <tbody>
                     <tr v-for="a in filas" :key="a.id">
-                      <td class="col-alumno celda-nombre text-uppercase">{{ a.apellido }}, {{ a.nombre }}</td>
+                      <td class="col-alumno celda-nombre text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = a.id">{{ a.apellido }}, {{ a.nombre }}</button></td>
                       <td class="celda"><span class="badge" :class="MODALIDADES_CURSO[a.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[a.modalidadCurso]?.corta }}</span></td>
                       <td class="celda fw-bold" :class="{ 'text-muted fw-normal': !a.practicas }">{{ a.practicas }}</td>
                       <td class="celda" :class="{ 'text-muted': !a.practicasMes }">{{ a.practicasMes }}</td>
@@ -122,7 +122,7 @@
                 <div v-for="a in filas" :key="'m-' + a.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
                   <div class="card-body p-3 small text-dark">
                     <div class="d-flex justify-content-between align-items-start gap-2">
-                      <div class="fw-bold text-uppercase min-w-0">{{ a.apellido }}, {{ a.nombre }}</div>
+                      <button type="button" class="boton-nombre fw-bold text-uppercase min-w-0" @click="fichaId = a.id">{{ a.apellido }}, {{ a.nombre }} <i class="bi bi-chevron-right small"></i></button>
                       <span class="badge flex-shrink-0" :class="MODALIDADES_CURSO[a.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[a.modalidadCurso]?.corta }}</span>
                     </div>
                     <div class="row g-2 mt-2">
@@ -209,6 +209,9 @@
         <button type="button" class="btn btn-outline-secondary fw-bold px-4" @click="cerrar">Cerrar</button>
       </template>
     </ModalBase>
+
+    <!-- FICHA DEL ALUMNO -->
+    <FichaAlumnoCurso :id-alumno="fichaId" pestana-inicial="practicas" @close="fichaId = null" />
   </div>
 </template>
 
@@ -220,6 +223,7 @@ import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import ModalBase from '@/components/ModalBase.vue'
+import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import SeguimientoCurso from '@/components/panel-admin/curso-arbitros/SeguimientoCurso.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { UMBRAL_APROBADO, textoNumeroPregunta, textoReglas, textoPorcentaje } from '@/utils/cuestionarios'
@@ -296,6 +300,8 @@ const ORDENES = {
   promedio: (a, b) => (b.promedio ?? -1) - (a.promedio ?? -1)
 }
 
+// Ficha del alumno abierta (id del legajo del curso)
+const fichaId = ref(null)
 const filas = computed(() => {
   const texto = normalizarTexto(filtros.texto)
   const lista = delCurso.value.filter(a =>
@@ -338,6 +344,10 @@ const cerrarDetalle = () => {
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>
 <style scoped src="@/assets/css/planilla-curso.css"></style>
 <style scoped>
+/* Nombre del alumno: abre su ficha */
+.boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.boton-nombre:hover { text-decoration: underline; }
+
 .min-w-0 { min-width: 0; }
 .dato-resumen { background: var(--o-chip, #f8fafc); }
 .dato-etiqueta { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; color: var(--o-texto-medio, #64748b); }

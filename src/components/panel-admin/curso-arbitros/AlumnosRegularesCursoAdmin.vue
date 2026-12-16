@@ -71,7 +71,7 @@
                 </thead>
                 <tbody>
                   <tr v-for="f in filas" :key="f.alumno.id">
-                    <td class="col-alumno celda-nombre text-uppercase">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</td>
+                    <td class="col-alumno celda-nombre text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = f.alumno.id">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</button></td>
                     <td class="celda"><span class="badge" :class="MODALIDADES_CURSO[f.alumno.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[f.alumno.modalidadCurso]?.corta }}</span></td>
                     <td class="celda" :class="celdaPorcentaje(f.asistencia.porcentaje)" :title="`${f.asistencia.presentes} de ${f.asistencia.total} clases`">
                       {{ f.asistencia.presentes }}/{{ f.asistencia.total }}<template v-if="f.asistencia.porcentaje !== null"> · {{ f.asistencia.porcentaje }}%</template>
@@ -102,7 +102,7 @@
                         <button @click="abrirNotaFinal(f)" class="btn btn-link btn-sm p-0 text-danger" title="Nota final" :aria-label="'Nota final de ' + f.alumno.apellido">
                           <i class="bi bi-award texto-18px"></i>
                         </button>
-                        <button @click="seleccionado = f" class="btn btn-link btn-sm p-0 text-dark" title="Ver detalle" :aria-label="'Ver detalle de ' + f.alumno.apellido">
+                        <button @click="fichaId = f.alumno.id" class="btn btn-link btn-sm p-0 text-dark" title="Ver ficha" :aria-label="'Ver ficha de ' + f.alumno.apellido">
                           <i class="bi bi-eye texto-18px"></i>
                         </button>
                       </div>
@@ -158,7 +158,7 @@
                   </div>
                   <div class="d-flex gap-2 mt-3">
                     <button @click="abrirNotaFinal(f)" class="btn btn-sm btn-outline-danger flex-fill fw-bold"><i class="bi bi-award me-1"></i> Nota final</button>
-                    <button @click="seleccionado = f" class="btn btn-sm btn-outline-secondary flex-fill fw-bold"><i class="bi bi-eye me-1"></i> Detalle</button>
+                    <button @click="fichaId = f.alumno.id" class="btn btn-sm btn-outline-secondary flex-fill fw-bold"><i class="bi bi-person-vcard me-1"></i> Ficha</button>
                   </div>
                 </div>
               </div>
@@ -203,89 +203,8 @@
       </template>
     </ModalBase>
 
-    <!-- DETALLE -->
-    <ModalBase :show="!!seleccionado" @close="seleccionado = null" icono="person_search" colorIcono="bg-danger-subtle text-danger" maxWidth="820px">
-      <template #header>
-        <div v-if="seleccionado" class="text-center w-100">
-          <span class="fw-bold fs-5 text-uppercase">{{ seleccionado.alumno.apellido }}, {{ seleccionado.alumno.nombre }}</span>
-          <div class="text-muted small mt-1">{{ MODALIDADES_CURSO[seleccionado.alumno.modalidadCurso]?.etiqueta }} {{ anio }}</div>
-        </div>
-      </template>
-      <div v-if="seleccionado" class="text-start">
-        <div class="accordion acordeon-seccion">
-          <!-- Exámenes rendidos -->
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesDetalle.examenes }" @click="seccionesDetalle.examenes = !seccionesDetalle.examenes">
-                <i class="bi bi-journal-check me-2"></i> Exámenes rendidos
-                <span class="badge bg-light text-dark border ms-2">{{ seleccionado.detalleExamenes.length }}</span>
-              </button>
-            </h2>
-            <div v-show="seccionesDetalle.examenes" class="accordion-body">
-              <div v-if="!seleccionado.detalleExamenes.length" class="small text-muted fst-italic">No hay exámenes de su curso en {{ anio }}.</div>
-              <div v-else class="d-flex flex-column gap-2">
-                <div v-for="d in seleccionado.detalleExamenes" :key="'ex-' + d.examen.id" class="fila-detalle">
-                  <div class="d-flex justify-content-between align-items-start gap-2">
-                    <div class="min-w-0 small">
-                      <div class="fw-bold text-dark">{{ d.examen.titulo }}</div>
-                      <div class="text-muted">{{ fechaDMA(d.examen.fecha) }}</div>
-                    </div>
-                    <div class="text-end flex-shrink-0">
-                      <div class="fw-bold small">{{ textoNota(d) }}</div>
-                      <span v-if="!d.nota" class="estado-pill estado-gris">No rindió</span>
-                      <span v-else-if="d.nota.ausente" class="estado-pill estado-naranja">Ausente</span>
-                      <span v-else-if="d.nota.aprobado === true" class="estado-pill estado-aprobado">Aprobado</span>
-                      <span v-else-if="d.nota.aprobado === false" class="estado-pill estado-rojo">Desaprobado</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Asistencia a clases -->
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesDetalle.asistencia }" @click="seccionesDetalle.asistencia = !seccionesDetalle.asistencia">
-                <i class="bi bi-calendar-check me-2"></i> Asistencia a clases
-                <span class="badge bg-light text-dark border ms-2">{{ seleccionado.detalleClases.length }}</span>
-              </button>
-            </h2>
-            <div v-show="seccionesDetalle.asistencia" class="accordion-body">
-              <div v-if="!seleccionado.detalleClases.length" class="small text-muted fst-italic">Todavía no hay clases dictadas.</div>
-              <div v-else class="d-flex flex-column gap-1">
-                <div v-for="d in seleccionado.detalleClases" :key="'cl-' + d.clase.id" class="fila-detalle d-flex justify-content-between align-items-center gap-2">
-                  <span class="small min-w-0"><strong>{{ fechaDMA(d.clase.fecha) }}</strong> · {{ d.clase.titulo }}</span>
-                  <span class="badge flex-shrink-0" :class="claseAsistencia(d.asistencia)">{{ textoAsistencia(d.asistencia) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Encuentros de mini (solo curso anual) -->
-          <div v-if="seleccionado.alumno.modalidadCurso === 'anual'" class="accordion-item">
-            <h2 class="accordion-header">
-              <button type="button" class="accordion-button" :class="{ collapsed: !seccionesDetalle.mini }" @click="seccionesDetalle.mini = !seccionesDetalle.mini">
-                <i class="bi bi-people me-2"></i> Encuentros de mini
-                <span class="badge bg-light text-dark border ms-2">{{ seleccionado.detalleMini.length }}</span>
-              </button>
-            </h2>
-            <div v-show="seccionesDetalle.mini" class="accordion-body">
-              <div v-if="!seleccionado.detalleMini.length" class="small text-muted fst-italic">No fue convocado/a a encuentros de mini.</div>
-              <div v-else class="d-flex flex-column gap-1">
-                <div v-for="m in seleccionado.detalleMini" :key="'mi-' + m.idEncuentro" class="fila-detalle d-flex justify-content-between align-items-center gap-2">
-                  <span class="small min-w-0"><strong>{{ fechaDMA(m.fecha) }}</strong> · {{ m.titulo }}</span>
-                  <span class="badge flex-shrink-0" :class="claseAsistencia(m.asistencia)">{{ textoAsistencia(m.asistencia) }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <template #footer>
-        <button type="button" @click="seleccionado = null" class="btn btn-danger rounded-pill px-4 fw-bold w-100">CERRAR</button>
-      </template>
-    </ModalBase>
+    <!-- FICHA DEL ALUMNO -->
+    <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" />
   </div>
 </template>
 
@@ -296,12 +215,12 @@ import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
+import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
-import { textoNotaExamen, formatoNota } from '@/composables/useExamenesCurso'
-import { RESULTADOS, NOTA_FINAL, armarSeguimiento } from '@/composables/useSeguimientoCurso'
+import { formatoNota } from '@/composables/useExamenesCurso'
+import { RESULTADOS, NOTA_FINAL, DEBE_CURSO, queDebe, armarSeguimiento } from '@/composables/useSeguimientoCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
 import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import { normalizarTexto } from '@/utils/texto'
@@ -319,21 +238,11 @@ const filtros = reactive({ texto: '', modalidad: '', notaFinal: '', debe: '' })
 
 // Filtro "Debe": desaprobado o todavía sin rendir (pendiente); asistencia por debajo del mínimo
 const DEBE = {
-  algo: { etiqueta: 'Algo', debe: (f) => Object.entries(DEBE).some(([c, d]) => c !== 'algo' && d.debe(f)) },
-  teorico: { etiqueta: 'Teórico final', debe: (f) => f.final !== 'aprobado' },
-  practico: { etiqueta: 'Práctico', debe: (f) => f.practico !== 'aprobado' },
-  fisico: { etiqueta: 'Físico', debe: (f) => f.fisico !== 'aprobado' },
-  parcialitos: { etiqueta: 'Parcialitos', debe: (f) => f.parcialitos.aprobados < f.parcialitos.total },
-  clases: { etiqueta: 'Asistencia a clases', debe: (f) => colorAsistencia(f.asistencia.porcentaje) === 'roja' },
-  mini: { etiqueta: 'Asistencia a mini', debe: (f) => f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja' },
+  algo: { etiqueta: 'Algo', debe: (f) => queDebe(f).length > 0 },
+  ...DEBE_CURSO,
 }
-const seleccionado = ref(null)
-
-// Secciones abiertas del acordeón del detalle (Exámenes abierto por defecto)
-const seccionesDetalle = reactive({ examenes: true, asistencia: false, mini: false })
-watch(seleccionado, (nuevo) => {
-  if (nuevo) Object.assign(seccionesDetalle, { examenes: true, asistencia: false, mini: false })
-})
+// Ficha del alumno abierta (id del legajo)
+const fichaId = ref(null)
 
 const seguimiento = computed(() => armarSeguimiento(datos.value))
 
@@ -386,9 +295,6 @@ const textoRecuperatorios = (f) => f.recuperatorios
   .map(r => `${r.orden}° recuperatorio: ${notaRecuperatorio(r)} (${r.aprobado ? 'aprobado' : 'desaprobado'})`)
   .join(' · ')
 
-const textoAsistencia = (a) => (a === 'presente' ? 'Presente' : a === 'ausente' ? 'Ausente' : 'Sin marcar')
-const claseAsistencia = (a) => (a === 'presente' ? 'bg-success' : a === 'ausente' ? 'bg-secondary' : 'bg-light text-muted border')
-const textoNota = (d) => (d.nota ? textoNotaExamen({ ...d.examen, ...d.nota }) : '—')
 
 const cargar = async () => {
   cargando.value = true
@@ -499,6 +405,9 @@ onMounted(cargar)
 <style scoped src="@/assets/css/acordeon-curso.css"></style>
 <style scoped>
 .dato-etiqueta { font-size: 0.65rem; font-weight: 800; color: var(--o-texto-suave, #64748b); text-transform: uppercase; }
+/* Nombre del alumno: abre su ficha */
+.boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.boton-nombre:hover { text-decoration: underline; }
 .fila-detalle { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 8px; padding: 6px 10px; }
 .opcion-final { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
 .opcion-final.activa { border-color: #dc2626; background: var(--o-rojo-fondo, #fef2f2); }

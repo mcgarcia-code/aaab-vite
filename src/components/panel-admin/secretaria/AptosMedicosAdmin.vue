@@ -34,7 +34,8 @@
             <li v-for="f in filas" :key="pestana === 'sin_apto' ? f.tipo + f.id_persona : f.id" class="list-group-item py-3">
               <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
                 <div class="flex-grow-1 min-w-0">
-                  <div class="fw-bold text-dark text-uppercase">{{ f.apellido }}, <span class="text-capitalize">{{ f.nombre?.toLowerCase() }}</span></div>
+                  <button v-if="esCurso" type="button" class="boton-nombre fw-bold text-dark text-uppercase" title="Ver ficha del alumno" @click="fichaId = f.id_persona">{{ f.apellido }}, <span class="text-capitalize">{{ f.nombre?.toLowerCase() }}</span> <i class="bi bi-chevron-right small"></i></button>
+                  <div v-else class="fw-bold text-dark text-uppercase">{{ f.apellido }}, <span class="text-capitalize">{{ f.nombre?.toLowerCase() }}</span></div>
                   <div class="small text-muted d-flex flex-wrap gap-2 align-items-center mt-1">
                     <span>DNI {{ f.dni || '-' }}</span>
                     <span v-if="f.grupo">· {{ f.grupo }}</span>
@@ -116,6 +117,9 @@
         </button>
       </template>
     </ModalBase>
+
+    <!-- FICHA DEL ALUMNO (solo aptos del curso) -->
+    <FichaAlumnoCurso v-if="esCurso" :id-alumno="fichaId" @close="fichaId = null" />
   </div>
 </template>
 
@@ -129,12 +133,15 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ModalBase from '@/components/ModalBase.vue'
+import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import VisorAptoMedico from '@/components/comunes/apto-medico/VisorAptoMedico.vue'
 
 // Misma pantalla para los dos: árbitros (Secretaría) y alumnos del curso (Curso de Árbitros)
 const props = defineProps({
   tipo: { type: String, default: 'arbitro' }
 })
+// Ficha del alumno abierta (id del legajo del curso)
+const fichaId = ref(null)
 const esCurso = computed(() => props.tipo === 'curso')
 
 useHead({ title: computed(() => esCurso.value ? 'Aptos médicos del curso | Panel AAAB' : 'Aptos médicos | Panel AAAB') })
@@ -273,6 +280,10 @@ watch(() => props.tipo, () => {
 </script>
 
 <style scoped>
+/* Nombre del alumno: abre su ficha */
+.boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.boton-nombre:hover { text-decoration: underline; }
+
 .boton-tactil {
   min-height: 44px;
 }

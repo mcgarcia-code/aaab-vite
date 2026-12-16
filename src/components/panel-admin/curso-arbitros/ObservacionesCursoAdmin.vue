@@ -74,7 +74,7 @@
                       </div>
                     </td>
                     <td class="fw-bold text-dark">{{ fechaDMA(o.fecha_partido) }}</td>
-                    <td class="fw-bold text-dark text-uppercase">{{ o.apellido }}, {{ o.nombre }}</td>
+                    <td class="fw-bold text-dark text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }}</button></td>
                     <td class="text-center"><span class="badge" :class="MODALIDADES_CURSO[o.modalidad_curso]?.clase">{{ MODALIDADES_CURSO[o.modalidad_curso]?.corta }}</span></td>
                     <td class="text-center"><span class="badge" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span></td>
                     <td class="text-dark">{{ o.encuentro }}</td>
@@ -96,7 +96,7 @@
               <div v-for="o in observacionesFiltradas" :key="'m-' + o.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
                 <div class="card-body p-3 small text-dark">
                   <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                    <span class="fw-bold text-uppercase">{{ o.apellido }}, {{ o.nombre }}</span>
+                    <button type="button" class="boton-nombre fw-bold text-uppercase" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }} <i class="bi bi-chevron-right small"></i></button>
                     <span class="flex-shrink-0" :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span>
                   </div>
                   <div><span class="badge me-1" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span>{{ fechaDMA(o.fecha_partido) }} · {{ o.encuentro }}</div>
@@ -190,6 +190,9 @@
         <button type="button" @click="cerrar" class="btn btn-danger rounded-pill px-4 fw-bold w-100">CERRAR</button>
       </template>
     </ModalBase>
+
+    <!-- FICHA DEL ALUMNO -->
+    <FichaAlumnoCurso :id-alumno="fichaId" pestana-inicial="observaciones" @close="fichaId = null" />
   </div>
 </template>
 
@@ -201,6 +204,7 @@ import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
+import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import ModalObservacionCurso from '@/components/ModalObservacionCurso.vue'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION, TIPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
@@ -235,6 +239,8 @@ const observacionesFiltradas = computed(() => {
 })
 
 const limpiarFiltros = () => Object.assign(filtros, { texto: '', modalidad: '', estado: '', tipo: '' })
+// Ficha del alumno abierta (id del legajo del curso)
+const fichaId = ref(null)
 const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTADOS_REVISION_OBSERVACION.pendiente
 
 const cargarObservaciones = async () => {
@@ -344,6 +350,10 @@ onMounted(() => {
 
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>
 <style scoped>
+/* Nombre del alumno: abre su ficha */
+.boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
+.boton-nombre:hover { text-decoration: underline; }
+
 
 .dato-etiqueta { font-size: 0.65rem; font-weight: 800; color: var(--o-texto-suave, #64748b); text-transform: uppercase; }
 .revision { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; background: var(--o-superficie, #f8fafc); }
