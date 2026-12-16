@@ -19,16 +19,20 @@ export const NOTA_FINAL = {
 }
 
 // Qué le falta a un alumno (sobre una fila de armarSeguimiento): desaprobado o todavía sin rendir;
-// asistencia por debajo del mínimo. Lo usan el filtro "Debe" de Alumnos regulares y la ficha del alumno.
+// asistencia por debajo del mínimo. Lo usan el filtro "Debe" de Alumnos regulares, la ficha y el tablero.
+// requisito: false = se puede filtrar, pero no es requisito para aprobar (no cuenta en "Le falta", "Algo" ni "Listos")
 export const DEBE_CURSO = {
   teorico: { etiqueta: 'Teórico final', debe: (f) => f.final !== 'aprobado' },
   practico: { etiqueta: 'Práctico', debe: (f) => f.practico !== 'aprobado' },
   fisico: { etiqueta: 'Físico', debe: (f) => f.fisico !== 'aprobado' },
-  parcialitos: { etiqueta: 'Parcialitos', debe: (f) => f.parcialitos.aprobados < f.parcialitos.total },
+  parcialitos: { etiqueta: 'Parcialitos', requisito: false, debe: (f) => f.parcialitos.aprobados < f.parcialitos.total },
   clases: { etiqueta: 'Asistencia a clases', debe: (f) => colorAsistencia(f.asistencia.porcentaje) === 'roja' },
   mini: { etiqueta: 'Asistencia a mini', debe: (f) => f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja' },
 }
-export const queDebe = (f) => Object.entries(DEBE_CURSO).filter(([, d]) => d.debe(f)).map(([clave, d]) => ({ clave, etiqueta: d.etiqueta }))
+// Requisitos que le faltan para aprobar el curso
+export const queDebe = (f) => Object.entries(DEBE_CURSO)
+  .filter(([, d]) => d.requisito !== false && d.debe(f))
+  .map(([clave, d]) => ({ clave, etiqueta: d.etiqueta }))
 
 export const notaFinalDeEstado = (estado) => (estado === 'aprobado' || estado === 'desaprobado' ? estado : 'pendiente')
 

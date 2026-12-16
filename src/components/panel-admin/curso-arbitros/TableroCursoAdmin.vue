@@ -201,7 +201,6 @@ const motivosRiesgo = (f) => {
   const m = []
   if (colorAsistencia(f.asistencia.porcentaje) === 'roja') m.push(`Asistencia ${f.asistencia.porcentaje}%`)
   if (f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja') m.push(`Mini ${f.mini.porcentaje}%`)
-  if (f.parcialitos.desaprobados) m.push(`${f.parcialitos.desaprobados} parcialito${f.parcialitos.desaprobados === 1 ? '' : 's'} desaprobado${f.parcialitos.desaprobados === 1 ? '' : 's'}`)
   if (f.final === 'desaprobado') m.push('Teórico final desaprobado')
   if (f.practico === 'desaprobado') m.push('Práctico desaprobado')
   if (f.fisico === 'desaprobado') m.push('Físico desaprobado')
