@@ -211,7 +211,7 @@
     </ModalBase>
 
     <!-- FICHA DEL ALUMNO -->
-    <FichaAlumnoCurso :id-alumno="fichaId" pestana-inicial="practicas" @close="fichaId = null" />
+    <FichaAlumnoCurso :id-alumno="fichaId" pestana-inicial="resumen" @close="fichaId = null" />
   </div>
 </template>
 

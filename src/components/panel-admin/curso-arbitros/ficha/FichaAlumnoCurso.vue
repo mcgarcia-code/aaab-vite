@@ -188,36 +188,6 @@
         <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Para revisarlas o editarlas: Observaciones del curso.</p>
       </div>
 
-      <!-- ── PRÁCTICAS DEL CATÁLOGO ── -->
-      <div v-else-if="pestana === 'practicas'">
-        <div v-if="!datos.practicas.practicas.length" class="small text-muted fst-italic">Todavía no hizo prácticas del catálogo.</div>
-        <template v-else>
-          <div class="row g-2 mb-3">
-            <div class="col-6"><div class="dato-resumen"><div class="valor">{{ datos.practicas.practicas.length }}</div><div class="etiqueta">Prácticas terminadas</div></div></div>
-            <div class="col-6"><div class="dato-resumen"><div class="valor">{{ promedioPracticas }}%</div><div class="etiqueta">Promedio</div></div></div>
-          </div>
-          <div class="etiqueta-seccion">Últimas prácticas</div>
-          <div class="d-flex flex-column gap-1 mb-3">
-            <div v-for="p in datos.practicas.practicas.slice(0, 10)" :key="p.id" class="fila-detalle d-flex justify-content-between align-items-center gap-2 small">
-              <span class="min-w-0">{{ fechaHoraDMA(p.finalizadoEn) }} · {{ p.correctas }}/{{ p.cantidad }} correctas</span>
-              <span class="fw-bold flex-shrink-0" :class="p.calificacion >= 75 ? 'text-success' : 'text-danger'">{{ formatoNota(p.calificacion) }}%</span>
-            </div>
-          </div>
-          <template v-if="datos.practicas.falladas.length">
-            <div class="etiqueta-seccion">Preguntas que más falla</div>
-            <div class="d-flex flex-column gap-1">
-              <div v-for="q in datos.practicas.falladas" :key="q.id" class="fila-detalle small">
-                <div class="d-flex justify-content-between gap-2">
-                  <strong>{{ q.codigo }}<template v-if="q.subcodigo">.{{ q.subcodigo }}</template></strong>
-                  <span class="text-danger fw-bold flex-shrink-0">{{ q.errores }} de {{ q.respondidas }} mal</span>
-                </div>
-                <div class="text-muted text-break">{{ q.texto }}</div>
-              </div>
-            </div>
-          </template>
-        </template>
-      </div>
-
       <!-- ── HISTORIAL ── -->
       <div v-else-if="pestana === 'historial'">
         <div class="row g-2 mb-3">
@@ -276,14 +246,14 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO, GENEROS_CURSO, textoDtClubes } from '@/composables/useCursoArbitro'
 import { RESULTADOS, NOTA_FINAL, ETIQUETAS_TIPO_EXAMEN, armarSeguimiento, notaFinalDeEstado, queDebe, aproboNota } from '@/composables/useSeguimientoCurso'
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
-import { textoNotaExamen, formatoNota } from '@/composables/useExamenesCurso'
+import { textoNotaExamen } from '@/composables/useExamenesCurso'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION, TIPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { fechaDMA, fechaHoraDMA } from '@/utils/fechas'
 
 const props = defineProps({
   // Id del alumno (registro_curso_arbitro); null = cerrada
   idAlumno: { type: Number, default: null },
-  // Pestaña con la que abre: resumen, examenes, asistencia, observaciones, practicas, historial, datos
+  // Pestaña con la que abre: resumen, examenes, asistencia, observaciones, historial, datos
   pestanaInicial: { type: String, default: 'resumen' },
   zIndex: { type: [Number, String], default: undefined },
 })
@@ -333,17 +303,12 @@ const resultadosFinales = computed(() => (fila.value
 const examenesOtrosAnios = computed(() => (datos.value?.historial.examenes || []).filter(e => e.anio !== legajo.value?.anio_curso))
 const asistenciaOtrosAnios = computed(() => (datos.value?.historial.asistencia || []).filter(a => a.anio !== legajo.value?.anio_curso))
 
-const promedioPracticas = computed(() => {
-  const lista = datos.value?.practicas.practicas || []
-  return lista.length ? formatoNota(Math.round(lista.reduce((s, p) => s + p.calificacion, 0) / lista.length)) : '—'
-})
 
 const pestanas = computed(() => [
   { clave: 'resumen', etiqueta: 'Resumen', icono: 'bi-person-vcard' },
   { clave: 'examenes', etiqueta: 'Exámenes', icono: 'bi-journal-check', cantidad: fila.value?.detalleExamenes.length ?? null },
   { clave: 'asistencia', etiqueta: 'Asistencia', icono: 'bi-calendar-check' },
   { clave: 'observaciones', etiqueta: 'Observaciones', icono: 'bi-eye', cantidad: datos.value?.observaciones.length ?? null },
-  { clave: 'practicas', etiqueta: 'Prácticas', icono: 'bi-ui-checks-grid', cantidad: datos.value?.practicas.practicas.length ?? null },
   { clave: 'historial', etiqueta: 'Historial', icono: 'bi-clock-history' },
   { clave: 'datos', etiqueta: 'Datos', icono: 'bi-person-lines-fill' },
 ])
