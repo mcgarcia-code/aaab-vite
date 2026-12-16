@@ -14,6 +14,9 @@
           </div>
         </div>
 
+        <!-- Pestañas del grupo (Alumnos / Clases y mini) -->
+        <PestanasGrupoCurso />
+
         <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando encuentros de mini" />
           <div v-else-if="!fechas.length" class="text-center py-5 text-muted">
@@ -187,6 +190,7 @@
 </template>
 
 <script setup>
+import PestanasGrupoCurso from '@/components/panel-admin/curso-arbitros/PestanasGrupoCurso.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'

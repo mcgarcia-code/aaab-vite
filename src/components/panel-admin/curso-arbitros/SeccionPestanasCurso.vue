@@ -1,19 +1,16 @@
 <template>
   <!-- Pantallas del curso agrupadas en pestañas (cada pestaña pide su propio permiso) -->
+  <!-- Las pestañas se dibujan dentro de la tarjeta de cada pantalla (PestanasGrupoCurso) -->
   <div>
-    <div v-if="visibles.length > 1" class="px-3 px-md-4 pb-2">
-      <PestanasSeccion v-model="activa" :pestanas="visibles" />
-    </div>
     <KeepAlive>
-      <component :is="actual.componente" v-if="actual" :key="actual.clave" />
+      <component :is="actual.componente" v-if="actual" :key="actual.instancia || actual.clave" v-bind="actual.props || {}" />
     </KeepAlive>
   </div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent } from 'vue'
+import { computed, defineAsyncComponent, provide } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 
 const props = defineProps({
@@ -21,13 +18,17 @@ const props = defineProps({
   grupo: { type: String, required: true },
 })
 
+const Cronograma = defineAsyncComponent(() => import('@/components/panel-admin/curso-arbitros/CronogramaCursoAdmin.vue'))
+
 const GRUPOS = {
   alumnos: [
     { clave: 'regulares', etiqueta: 'Alumnos regulares', icono: 'bi-person-check-fill', modulo: 'alumnos_regulares', componente: defineAsyncComponent(() => import('@/components/panel-admin/curso-arbitros/AlumnosRegularesCursoAdmin.vue')) },
     { clave: 'inscripciones', etiqueta: 'Inscripciones y legajos', icono: 'bi-person-lines-fill', modulo: 'legajos_curso', pendiente: 'inscripcionesCurso', componente: defineAsyncComponent(() => import('@/components/panel-admin/curso-arbitros/LegajosCursoAdmin.vue')) },
   ],
   clases: [
-    { clave: 'clases', etiqueta: 'Clases y asistencia', icono: 'bi-calendar3-week', modulo: 'clases_asistencia', pendiente: 'clasesSinAsistencia', componente: defineAsyncComponent(() => import('@/components/panel-admin/curso-arbitros/CronogramaCursoAdmin.vue')) },
+    // Clases y Planilla son la misma pantalla (una sola instancia), con la pestaña elegida desde acá
+    { clave: 'clases', etiqueta: 'Clases', icono: 'bi-calendar3-week', modulo: 'clases_asistencia', pendiente: 'clasesSinAsistencia', componente: Cronograma, instancia: 'cronograma', props: { pestanaGrupo: 'clases' } },
+    { clave: 'planilla', etiqueta: 'Planilla de asistencia', icono: 'bi-table', modulo: 'clases_asistencia', componente: Cronograma, instancia: 'cronograma', props: { pestanaGrupo: 'planilla' } },
     { clave: 'mini', etiqueta: 'Encuentros de mini', icono: 'bi-people-fill', modulo: 'encuentros_mini', componente: defineAsyncComponent(() => import('@/components/panel-admin/curso-arbitros/EncuentrosMiniCursoAdmin.vue')) },
   ],
 }
@@ -49,4 +50,6 @@ const activa = computed({
   set: (clave) => router.replace({ query: { ...route.query, pestana: clave } }),
 })
 const actual = computed(() => visibles.value.find(p => p.clave === activa.value) || null)
+
+provide('pestanasGrupoCurso', { visibles, activa })
 </script>

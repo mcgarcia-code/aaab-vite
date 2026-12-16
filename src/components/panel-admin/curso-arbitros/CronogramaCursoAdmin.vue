@@ -18,8 +18,11 @@
           </div>
         </div>
 
+        <!-- Pestañas del grupo (Alumnos / Clases y mini) -->
+        <PestanasGrupoCurso />
+
         <!-- PESTAÑAS -->
-        <div class="px-3 pt-3 bg-white">
+        <div v-if="!pestanaGrupo" class="px-3 pt-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-2" />
         </div>
 
@@ -292,6 +295,7 @@
 </template>
 
 <script setup>
+import PestanasGrupoCurso from '@/components/panel-admin/curso-arbitros/PestanasGrupoCurso.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import SelectorReglas from '@/components/comunes/SelectorReglas.vue'
@@ -347,7 +351,15 @@ const PESTANAS = [
   { clave: 'clases', etiqueta: 'Clases', icono: 'bi-calendar3-week' },
   { clave: 'planilla', etiqueta: 'Planilla de asistencia', icono: 'bi-table' },
 ]
-const pestana = ref('clases')
+// Dentro de "Clases y mini" las pestañas Clases / Planilla van en la fila del grupo (pestanaGrupo)
+const props = defineProps({
+  pestanaGrupo: { type: String, default: null },
+})
+const pestanaPropia = ref('clases')
+const pestana = computed({
+  get: () => props.pestanaGrupo || pestanaPropia.value,
+  set: (valor) => { pestanaPropia.value = valor },
+})
 const planillaRef = ref(null)
 
 // ─── Nueva / Editar ──────────────────────────────────────────────
