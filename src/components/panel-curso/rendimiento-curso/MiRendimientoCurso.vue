@@ -29,6 +29,7 @@
           <RouterLink v-if="resultado.estado === 'aprobado'" to="/panel-curso" class="btn btn-success btn-sm fw-bold mt-3">
             <i class="bi bi-patch-check-fill me-1"></i> Ir al inicio para registrarme como árbitro
           </RouterLink>
+          <BotonCertificadoCurso v-if="resultado.estado === 'aprobado'" clase="btn-outline-success bg-white ms-sm-2 mt-3" />
         </div>
 
         <!-- RESUMEN -->
@@ -108,6 +109,7 @@
 <script setup>
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonCertificadoCurso from '@/components/panel-curso/BotonCertificadoCurso.vue'
 import { ref, computed, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'

@@ -22,6 +22,14 @@
 
       <!-- ── RESUMEN ── -->
       <div v-if="pestana === 'resumen'">
+        <!-- Acciones -->
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button type="button" class="btn btn-sm btn-outline-danger fw-bold" @click="editarEstado = true"><i class="bi bi-award me-1"></i>Estado y nota final</button>
+          <button v-if="legajo.estado === 'aprobado'" type="button" class="btn btn-sm btn-outline-secondary fw-bold" :disabled="descargandoCertificado" @click="descargarCertificado">
+            <span v-if="descargandoCertificado" class="spinner-border spinner-border-sm me-1"></span><i v-else class="bi bi-file-earmark-pdf me-1"></i>Certificado
+          </button>
+        </div>
+
         <div class="caja-estado rounded-3 p-3 mb-3" :class="NOTA_FINAL[notaFinal].clase">
           <div class="etiqueta-caja">Nota final del curso</div>
           <div class="fw-bold fs-6">{{ NOTA_FINAL[notaFinal].etiqueta }}</div>
@@ -126,6 +134,24 @@
               <span v-if="e.ausente" class="estado-pill estado-naranja flex-shrink-0">Ausente</span>
               <span v-else-if="e.aprobado === true" class="estado-pill estado-aprobado flex-shrink-0">Aprobado</span>
               <span v-else-if="e.aprobado === false" class="estado-pill estado-rojo flex-shrink-0">Desaprobado</span>
+            </div>
+          </div>
+        </template>
+        <template v-if="datos.anulados?.length">
+          <div class="etiqueta-seccion mt-3">Intentos anulados (rindió de nuevo)</div>
+          <div class="d-flex flex-column gap-2">
+            <div v-for="a in datos.anulados" :key="'an-' + a.id" class="fila-detalle d-flex justify-content-between align-items-start gap-2">
+              <div class="min-w-0 small">
+                <div class="fw-bold text-dark text-break">{{ a.titulo }}</div>
+                <div class="text-muted">Anulado {{ a.anuladoEn ? 'el ' + fechaHoraDMA(a.anuladoEn) : '' }}<template v-if="a.anuladoPor"> por {{ a.anuladoPor }}</template></div>
+              </div>
+              <div class="text-end flex-shrink-0 small">
+                <div v-if="a.estado === 'en_curso'" class="text-muted fw-bold">Sin terminar</div>
+                <template v-else>
+                  <div class="fw-bold">{{ a.calificacion !== null ? a.calificacion + '%' : '—' }}</div>
+                  <span class="estado-pill" :class="a.aprobado ? 'estado-aprobado' : 'estado-rojo'">{{ a.aprobado ? 'Aprobado' : 'Desaprobado' }}</span>
+                </template>
+              </div>
             </div>
           </div>
         </template>
@@ -239,15 +265,19 @@
     </template>
   </ModalBase>
 
+  <!-- ESTADO Y NOTA FINAL (por encima de la ficha) -->
+  <ModalEstadoCurso :legajo="editarEstado ? legajo : null" :z-index="1080" @close="editarEstado = false" @guardado="alGuardarAjuste" />
+
   <!-- AJUSTE MANUAL (por encima de la ficha) -->
   <ModalAjusteSeguimiento :ajuste="ajuste" :z-index="1080" @close="ajuste = null" @guardado="alGuardarAjuste" />
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/ModalAjusteSeguimiento.vue'
+import ModalEstadoCurso from '@/components/panel-admin/curso-arbitros/ModalEstadoCurso.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO, GENEROS_CURSO, textoDtClubes } from '@/composables/useCursoArbitro'
@@ -269,6 +299,21 @@ const emit = defineEmits(['close', 'cambio'])
 
 // Ajuste manual de una columna: { fila, campo }
 const ajuste = ref(null)
+const editarEstado = ref(false)
+const notificar = inject('notificar')
+
+// Certificado de aprobación (PDF)
+const descargandoCertificado = ref(false)
+const descargarCertificado = async () => {
+  descargandoCertificado.value = true
+  try {
+    await api.getFile({ entity: 'certificado_curso_arbitro', action: 'descargarCertificadoCurso', payload: { idAlumno: legajo.value.id } }, `certificado_curso_${legajo.value.apellido}.pdf`)
+  } catch (e) {
+    notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } finally {
+    descargandoCertificado.value = false
+  }
+}
 const alGuardarAjuste = async () => {
   await cargar()
   emit('cambio')

@@ -71,7 +71,10 @@
                     <span class="fw-bold text-dark text-uppercase small text-break">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</span>
                     <i class="bi bi-chevron-right text-muted"></i>
                   </button>
-                  <RouterLink to="/panel-admin/curso-arbitros/alumnos?pestana=regulares" class="small fw-bold text-decoration-none mt-1">Cargar la nota final en Alumnos regulares <i class="bi bi-arrow-right"></i></RouterLink>
+                  <button type="button" class="btn btn-success btn-sm fw-bold mt-2" @click="abrirLote">
+                    <i class="bi bi-check2-all me-1"></i>Aprobar {{ listos.length === 1 ? 'al listo' : `a los ${listos.length} listos` }}
+                  </button>
+                  <RouterLink to="/panel-admin/curso-arbitros/alumnos?pestana=regulares" class="small fw-bold text-decoration-none mt-1">O cargar la nota de a uno en Alumnos regulares <i class="bi bi-arrow-right"></i></RouterLink>
                 </div>
               </div>
             </div>
@@ -117,19 +120,50 @@
       </div>
     </div>
 
+    <!-- APROBAR EN LOTE -->
+    <ModalBase :show="mostrarLote" :hay-cambios="!!observacionLote" @close="mostrarLote = false" icono="workspace_premium" colorIcono="bg-success-subtle text-success" maxWidth="560px">
+      <template #header>
+        <div class="text-center w-100">
+          <span class="fw-bold fs-5">Aprobar el curso</span>
+          <div class="text-muted small mt-1">{{ seleccionLote.length }} de {{ listos.length }} alumnos elegidos</div>
+        </div>
+      </template>
+      <div class="text-start">
+        <p class="small text-muted">Tienen todo cumplido. Destildá a quien no quieras aprobar todavía.</p>
+        <div class="d-flex flex-column gap-1 mb-3 lista-lote">
+          <label v-for="f in listos" :key="'l' + f.alumno.id" class="fila-alumno d-flex align-items-center gap-2 small">
+            <input v-model="seleccionLote" class="form-check-input m-0" type="checkbox" :value="f.alumno.id">
+            <span class="fw-bold text-dark text-uppercase text-break flex-grow-1">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</span>
+            <span class="badge flex-shrink-0" :class="MODALIDADES_CURSO[f.alumno.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[f.alumno.modalidadCurso]?.corta }}</span>
+          </label>
+        </div>
+        <label for="obs-lote" class="form-label small fw-bold text-dark">Observación para todos (opcional, la ven los alumnos)</label>
+        <textarea id="obs-lote" v-model.trim="observacionLote" rows="2" maxlength="500" class="form-control"></textarea>
+        <div class="form-text">Cada alumno pasa a Aprobado, recibe el aviso por notificación y email, ve el acceso para registrarse como árbitro y puede descargar su certificado. Queda en el historial de cada uno.</div>
+      </div>
+      <template #footer="{ cerrar }">
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="aprobandoLote || !seleccionLote.length" @click="aprobarLote">
+          <span v-if="aprobandoLote" class="spinner-border spinner-border-sm me-1"></span>
+          APROBAR {{ seleccionLote.length }}
+        </button>
+      </template>
+    </ModalBase>
+
     <!-- FICHA DEL ALUMNO -->
     <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" @cambio="cargar" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
+import ModalBase from '@/components/ModalBase.vue'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { armarSeguimiento, queDebe, ETIQUETAS_TIPO_EXAMEN } from '@/composables/useSeguimientoCurso'
@@ -215,6 +249,32 @@ const enRiesgoVisibles = computed(() => (verTodosRiesgo.value ? enRiesgo.value :
 
 const listos = computed(() => filas.value.filter(f => f.notaFinal === 'pendiente' && !queDebe(f).length))
 
+// Aprobar a los listos en lote (se puede destildar a alguno)
+const notificar = inject('notificar')
+const toast = inject('toast', (m) => notificar(m))
+const mostrarLote = ref(false)
+const seleccionLote = ref([])
+const observacionLote = ref('')
+const aprobandoLote = ref(false)
+const abrirLote = () => {
+  seleccionLote.value = listos.value.map(f => f.alumno.id)
+  observacionLote.value = ''
+  mostrarLote.value = true
+}
+const aprobarLote = async () => {
+  aprobandoLote.value = true
+  const res = await api.post({ entity: 'legajos_curso_arbitro', action: 'cambiarEstadoCursoLote', payload: { ids: seleccionLote.value, estado: 'aprobado', motivo: observacionLote.value } })
+  aprobandoLote.value = false
+  if (!res?.ok) {
+    notificar({ titulo: 'Error', mensaje: res?.message || 'No se pudo aprobar', tipo: 'danger' })
+    return
+  }
+  toast({ titulo: 'Listo', mensaje: `${res.payload.cambiados} ${res.payload.cambiados === 1 ? 'alumno aprobó' : 'alumnos aprobaron'} el curso.`, tipo: 'success' })
+  mostrarLote.value = false
+  observacionLote.value = ''
+  cargar()
+}
+
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb']
 const fechaCorta = (f) => {
   if (!f) return ''
@@ -241,6 +301,8 @@ const fechaCorta = (f) => {
 .dato-resumen .etiqueta { font-size: 0.7rem; color: var(--o-texto-suave, #64748b); font-weight: 700; text-transform: uppercase; }
 .fila-alumno { width: 100%; background: var(--o-tarjeta, #fff); border: 1px solid var(--o-borde, #e2e8f0); border-radius: 10px; padding: 8px 12px; }
 .fila-alumno:hover { border-color: #dc2626; }
+.lista-lote { max-height: 45vh; overflow-y: auto; }
+label.fila-alumno { cursor: pointer; }
 .caja-proximo { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; padding: 12px; height: 100%; }
 .etiqueta-caja { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; color: var(--o-texto-suave, #64748b); margin-bottom: 8px; }
 .item-proximo + .item-proximo { border-top: 1px dashed var(--o-borde, #e2e8f0); margin-top: 8px; padding-top: 8px; }

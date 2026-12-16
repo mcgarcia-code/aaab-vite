@@ -232,7 +232,8 @@ import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/Moda
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { formatoNota } from '@/composables/useExamenesCurso'
-import { RESULTADOS, NOTA_FINAL, DEBE_CURSO, queDebe, armarSeguimiento } from '@/composables/useSeguimientoCurso'
+import { RESULTADOS, NOTA_FINAL, DEBE_CURSO, CAMPOS_MANUALES, queDebe, armarSeguimiento } from '@/composables/useSeguimientoCurso'
+import { fechaHoraDMA } from '@/utils/fechas'
 import { conAnioActual, anioActual } from '@/utils/anios'
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
 import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
@@ -374,6 +375,13 @@ const guardarNotaFinal = async () => {
 // ─── Excel (mismo formato que la planilla de Exámenes) ───────────
 const generandoExcel = ref(false)
 
+// Excel: los valores ajustados a mano llevan la aclaración
+const textoExcelResultado = (f, campo) => TEXTO_RESULTADO[f[campo]] + (f.manual[campo] ? ' (A MANO)' : '')
+const textoValorManual = (campo, v) => {
+  if (v === null || v === undefined || v === '') return 'sin datos'
+  return CAMPOS_MANUALES[campo]?.tipo === 'porcentaje' ? `${Number(v)}%` : (RESULTADOS[v]?.etiqueta || v)
+}
+
 const exportarExcel = async () => {
   generandoExcel.value = true
   try {
@@ -386,13 +394,13 @@ const exportarExcel = async () => {
       hoja.addRow([
         `${f.alumno.apellido}, ${f.alumno.nombre}`.toUpperCase(),
         MODALIDADES_CURSO[f.alumno.modalidadCurso]?.corta || '',
-        `${c.presentes}/${c.total}${c.porcentaje !== null ? ` · ${c.porcentaje}%` : ''}`,
-        esAnual ? `${m.presentes}/${m.total}${m.porcentaje !== null ? ` · ${m.porcentaje}%` : ''}` : '',
+        f.manual.clases ? `${c.porcentaje}% (a mano)` : `${c.presentes}/${c.total}${c.porcentaje !== null ? ` · ${c.porcentaje}%` : ''}`,
+        !esAnual ? '' : f.manual.mini ? `${m.porcentaje}% (a mano)` : `${m.presentes}/${m.total}${m.porcentaje !== null ? ` · ${m.porcentaje}%` : ''}`,
         textoParcialitos(f),
         f.recuperatorios.map(r => `${r.orden}°: ${notaRecuperatorio(r)}`).join(' · '),
-        TEXTO_RESULTADO[f.final],
-        TEXTO_RESULTADO[f.practico],
-        TEXTO_RESULTADO[f.fisico],
+        textoExcelResultado(f, 'final'),
+        textoExcelResultado(f, 'practico'),
+        textoExcelResultado(f, 'fisico'),
         NOTA_FINAL[f.notaFinal].etiqueta.toUpperCase(),
       ])
       colores.push([
@@ -409,7 +417,25 @@ const exportarExcel = async () => {
     colores.forEach((fila, i) => {
       fila.forEach((color, j) => pintarCeldaExcel(hoja.getRow(i + 2).getCell(j + 1), color, { izquierda: j === 0, negrita: j !== 1 }))
     })
-    anchosColumnasExcel(hoja, [32, 10, 16, 16, 44, 22, 16, 16, 16, 22])
+    anchosColumnasExcel(hoja, [32, 10, 18, 18, 44, 22, 18, 18, 18, 22])
+
+    // Segunda hoja: los ajustes a mano con su motivo
+    const ajustes = filas.value.flatMap(f => Object.entries(f.manual).map(([campo, m]) => [
+      `${f.alumno.apellido}, ${f.alumno.nombre}`.toUpperCase(),
+      CAMPOS_MANUALES[campo]?.etiqueta || campo,
+      textoValorManual(campo, m.valor),
+      textoValorManual(campo, m.calculado),
+      m.motivo || '',
+      m.responsable || '',
+      m.fecha ? fechaHoraDMA(m.fecha) : '',
+    ]))
+    if (ajustes.length) {
+      const hojaAjustes = libro.addWorksheet('Ajustes a mano')
+      hojaAjustes.addRow(['ALUMNO', 'COLUMNA', 'VALOR A MANO', 'CALCULADO', 'MOTIVO', 'POR', 'FECHA'])
+      ajustes.forEach(a => hojaAjustes.addRow(a))
+      pintarCabeceraExcel(hojaAjustes, 24)
+      anchosColumnasExcel(hojaAjustes, [32, 20, 16, 16, 50, 20, 18])
+    }
 
     await descargarLibroExcel(libro, `Alumnos_Regulares_${anio.value}.xlsx`)
   } catch (err) {

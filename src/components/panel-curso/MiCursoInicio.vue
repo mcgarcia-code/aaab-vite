@@ -33,6 +33,7 @@
       <template v-else-if="fila.notaFinal === 'pendiente'">Tenés todo cumplido. La coordinación va a cargar tu nota final.</template>
       <template v-else>Curso terminado.</template>
     </div>
+    <BotonCertificadoCurso v-if="fila.notaFinal === 'aprobado'" clase="btn-success w-100 mb-3" />
 
     <!-- Apto médico y lo próximo -->
     <div class="d-flex flex-column gap-2">
@@ -58,6 +59,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { api } from '@/api/api'
+import BotonCertificadoCurso from '@/components/panel-curso/BotonCertificadoCurso.vue'
 import { armarSeguimiento, queDebe, NOTA_FINAL, RESULTADOS } from '@/composables/useSeguimientoCurso'
 import { ASISTENCIA_MINIMA } from '@/composables/useAsistenciaCurso'
 import { MESES_CORTOS } from '@/utils/fechas'
