@@ -24,6 +24,7 @@
       <EstadoError v-else-if="errorCarga" @reintentar="cargarDatos" />
 
       <div v-else class="card-body p-3 p-md-4">
+        <ResultadoCursoArbitro />
         <!-- RESUMEN -->
         <div class="row g-2 g-md-3 mb-4">
           <div class="col-6 col-md-3">
@@ -139,6 +140,7 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
+import ResultadoCursoArbitro from '@/components/panel-arbitro/rendimiento/ResultadoCursoArbitro.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, reactive, onMounted, computed } from 'vue'
 import { api } from '@/api/api'
