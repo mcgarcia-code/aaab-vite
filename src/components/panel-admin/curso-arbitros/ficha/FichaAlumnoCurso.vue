@@ -1,10 +1,10 @@
 <template>
   <!-- Ficha del alumno: todo lo de un aspirante en un solo lugar (sin la cuota, que es de Tesorería) -->
-  <ModalBase :show="!!idAlumno" @close="emit('close')" icono="badge" colorIcono="bg-danger-subtle text-danger" maxWidth="860px" :z-index="zIndex">
+  <ModalBase :show="!!idAlumno" @close="emit('close')" icono="badge" colorIcono="bg-danger-subtle text-danger" maxWidth="960px" :z-index="zIndex">
     <template #header>
       <div class="text-center w-100">
         <span class="fw-bold fs-5 text-uppercase">{{ legajo ? `${legajo.apellido}, ${legajo.nombre}` : 'Ficha del alumno' }}</span>
-        <div v-if="legajo" class="d-flex flex-wrap justify-content-center align-items-center gap-1 mt-1 small">
+        <div v-if="legajo" class="d-flex flex-wrap justify-content-center align-items-center gap-1 mt-1 subtitulo-ficha">
           <span class="estado-pill" :class="ESTADOS_CURSO[legajo.estado]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[legajo.estado]?.etiqueta || legajo.estado }}</span>
           <span class="text-muted">{{ MODALIDADES_CURSO[legajo.modalidad_curso]?.etiqueta || 'Curso' }} {{ legajo.anio_curso }} · DNI {{ legajo.dni }}</span>
         </div>
@@ -396,6 +396,7 @@ const whatsapp = (cel) => {
 <style scoped src="@/assets/css/acordeon-curso.css"></style>
 <style scoped>
 .min-w-0 { min-width: 0; }
+.subtitulo-ficha, .subtitulo-ficha span:not(.estado-pill) { font-size: 0.8rem; font-weight: 500; }
 .etiqueta-seccion { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--o-texto-suave, #64748b); margin-bottom: 6px; }
 .etiqueta-caja { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; opacity: 0.8; }
 .caja-estado { border: 1px solid var(--o-borde, #e2e8f0); background: var(--o-superficie, #f8fafc); }
