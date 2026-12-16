@@ -261,8 +261,8 @@ const filas = computed(() => {
 })
 
 // ─── Planilla (mismos colores que la planilla de Exámenes) ───────
-const CELDA_RESULTADO = { aprobado: 'celda-verde', desaprobado: 'celda-roja', pendiente: '' }
-const TEXTO_RESULTADO = { aprobado: 'APROBADO', desaprobado: 'DESAPROBADO', pendiente: 'PENDIENTE' }
+const CELDA_RESULTADO = { aprobado: 'celda-verde', desaprobado: 'celda-roja', recuperando: 'celda-roja', pendiente: '' }
+const TEXTO_RESULTADO = { aprobado: 'APROBADO', desaprobado: 'DESAPROBADO', recuperando: 'DESAPROBADO · RECUPERA', pendiente: 'PENDIENTE' }
 // Asistencia (clases y mini): verde si llega al mínimo común, rojo si no
 const celdaPorcentaje = (p) => (colorAsistencia(p) ? `celda-${colorAsistencia(p)}` : '')
 const clasePorcentaje = (p) => ({ verde: 'text-success', roja: 'text-danger' }[colorAsistencia(p)] || 'text-muted')

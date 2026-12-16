@@ -201,9 +201,9 @@ const motivosRiesgo = (f) => {
   const m = []
   if (colorAsistencia(f.asistencia.porcentaje) === 'roja') m.push(`Asistencia ${f.asistencia.porcentaje}%`)
   if (f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja') m.push(`Mini ${f.mini.porcentaje}%`)
-  if (f.final === 'desaprobado') m.push('Teórico final desaprobado')
-  if (f.practico === 'desaprobado') m.push('Práctico desaprobado')
-  if (f.fisico === 'desaprobado') m.push('Físico desaprobado')
+  if (f.final === 'desaprobado' || f.final === 'recuperando') m.push(f.final === 'recuperando' ? 'Teórico final desaprobado (recupera)' : 'Teórico final desaprobado')
+  if (f.practico === 'desaprobado' || f.practico === 'recuperando') m.push('Práctico desaprobado')
+  if (f.fisico === 'desaprobado' || f.fisico === 'recuperando') m.push(f.fisico === 'recuperando' ? 'Físico desaprobado (recupera)' : 'Físico desaprobado')
   return m
 }
 const enRiesgo = computed(() => filas.value

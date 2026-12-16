@@ -8,6 +8,8 @@ export const ETIQUETAS_TIPO_EXAMEN = { teorico: 'Teórico', practico: 'Práctico
 export const RESULTADOS = {
   aprobado: { etiqueta: 'Aprobado', clase: 'estado-verde' },
   desaprobado: { etiqueta: 'Desaprobado', clase: 'estado-rojo' },
+  // Desaprobado, con un recuperatorio programado que todavía no tiene nota
+  recuperando: { etiqueta: 'Desaprobado · recupera', clase: 'estado-ambar' },
   pendiente: { etiqueta: 'Pendiente', clase: 'estado-gris' },
 }
 
@@ -59,11 +61,13 @@ const resultadoExamen = (examen, recuperatorios, notaDe) => {
 
 const aprobo = (r) => r === 'aprobado' || r === 'recuperado'
 
-// Resultado de un grupo de exámenes: con uno desaprobado (sin recuperar) queda desaprobado
+// Resultado de un grupo de exámenes: con uno desaprobado (sin recuperar) queda desaprobado; si lo desaprobó
+// pero tiene un recuperatorio programado sin nota todavía, 'recuperando' (antes se veía como Pendiente)
 const resultadoGrupo = (resultados, soloRendidos) => {
   const lista = soloRendidos ? resultados.filter(r => r !== null) : resultados
   if (!lista.length) return 'pendiente'
   if (lista.includes('desaprobado')) return 'desaprobado'
+  if (lista.includes('recuperando')) return 'recuperando'
   return lista.every(aprobo) ? 'aprobado' : 'pendiente'
 }
 
