@@ -139,12 +139,20 @@ export function useModulosAdmin() {
     }
   }
 
+  // Pendientes del curso para el Tablero del curso (todos, aunque sean 0; los cuenta el mismo contarPendientes)
+  const pendientesCurso = computed(() =>
+    TIPOS_PENDIENTE
+      .filter(tipo => PENDIENTES_POR_CARGO.curso.includes(tipo.clave))
+      .map(tipo => ({ ...tipo, cantidad: Number(contadoresPhp.value[tipo.clave]) || 0 }))
+  )
+
   return {
     cargarPermisos,
     tienePermiso,
     gruposModulos,
     subseccionesDe,
     pendientes,
+    pendientesCurso,
     totalPendientes,
     cargarPendientes,
     cargandoPendientes

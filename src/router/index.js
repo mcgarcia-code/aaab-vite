@@ -241,6 +241,7 @@ const routes = [
 
       // --- CURSOS ---
 
+      { path: 'curso-arbitros/tablero', name: 'TableroCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/TableroCursoAdmin.vue'), meta: { modulo: 'curso' }},
       { path: 'curso-arbitros/legajos-curso', name: 'LegajosCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/LegajosCursoAdmin.vue'), meta: { modulo: 'legajos_curso' }},
       { path: 'curso-arbitros/observaciones-curso', name: 'ObservacionesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ObservacionesCursoAdmin.vue'), meta: { modulo: 'observaciones_curso' }},
       { path: 'curso-arbitros/alumnos-regulares', name: 'AlumnosRegularesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/AlumnosRegularesCursoAdmin.vue'), meta: { modulo: 'alumnos_regulares' }},

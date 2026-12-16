@@ -136,6 +136,7 @@ export const CATEGORIAS_ADMIN = [
     categoria: 'Curso de Árbitros',
     icono: 'bi bi-file-person-fill',
     items: [
+      { modulo: 'curso', to: '/panel-admin/curso-arbitros/tablero', title: 'Tablero del curso', icon: 'bi bi-speedometer2', desc: 'Pendientes, alumnos en riesgo y lo que viene' },
       { modulo: 'legajos_curso', to: '/panel-admin/curso-arbitros/legajos-curso', title: 'Legajos del curso', icon: 'bi bi-person-lines-fill', desc: 'Inscriptos del curso', pendiente: 'inscripcionesCurso' },
       { modulo: 'alumnos_regulares', to: '/panel-admin/curso-arbitros/alumnos-regulares', title: 'Alumnos regulares', icon: 'bi bi-person-check-fill', desc: 'Asistencia, mini y exámenes' },
       { modulo: 'encuentros_mini', to: '/panel-admin/curso-arbitros/encuentros-mini', title: 'Encuentros de Mini', icon: 'bi bi-people-fill', desc: 'Convocatoria y asistencia' },

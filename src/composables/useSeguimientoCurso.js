@@ -30,7 +30,7 @@ export const DEBE_CURSO = {
 }
 export const queDebe = (f) => Object.entries(DEBE_CURSO).filter(([, d]) => d.debe(f)).map(([clave, d]) => ({ clave, etiqueta: d.etiqueta }))
 
-export const notaFinalDeEstado =(estado) => (estado === 'aprobado' || estado === 'desaprobado' ? estado : 'pendiente')
+export const notaFinalDeEstado = (estado) => (estado === 'aprobado' || estado === 'desaprobado' ? estado : 'pendiente')
 
 const corresponde = (curso, alumno) => curso === 'ambos' || curso === alumno.modalidadCurso
 
