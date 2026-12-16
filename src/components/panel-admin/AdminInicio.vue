@@ -191,7 +191,7 @@ const proximosEventos = computed(() => {
 // "Ver todos": Gestión de eventos (Secretaría) o el cronograma del curso
 const linkVerTodos = computed(() => {
   if (tienePermiso('eventos')) return '/panel-admin/secretaria/eventos-notificaciones'
-  if (tienePermiso('clases_asistencia')) return '/panel-admin/curso-arbitros/cronograma'
+  if (tienePermiso('clases_asistencia')) return '/panel-admin/curso-arbitros/clases-mini?pestana=clases'
   return null
 })
 

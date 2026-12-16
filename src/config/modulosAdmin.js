@@ -137,10 +137,9 @@ export const CATEGORIAS_ADMIN = [
     icono: 'bi bi-file-person-fill',
     items: [
       { modulo: 'curso', to: '/panel-admin/curso-arbitros/tablero', title: 'Tablero del curso', icon: 'bi bi-speedometer2', desc: 'Pendientes, alumnos en riesgo y lo que viene' },
-      { modulo: 'legajos_curso', to: '/panel-admin/curso-arbitros/legajos-curso', title: 'Legajos del curso', icon: 'bi bi-person-lines-fill', desc: 'Inscriptos del curso', pendiente: 'inscripcionesCurso' },
-      { modulo: 'alumnos_regulares', to: '/panel-admin/curso-arbitros/alumnos-regulares', title: 'Alumnos regulares', icon: 'bi bi-person-check-fill', desc: 'Asistencia, mini y exámenes' },
-      { modulo: 'encuentros_mini', to: '/panel-admin/curso-arbitros/encuentros-mini', title: 'Encuentros de Mini', icon: 'bi bi-people-fill', desc: 'Convocatoria y asistencia' },
-      { modulo: 'clases_asistencia', to: '/panel-admin/curso-arbitros/cronograma', title: 'Clases y asistencia', icon: 'bi bi-calendar3-week', desc: 'Cronograma y exámenes por clase', pendiente: 'clasesSinAsistencia' },
+      // Alumnos y Clases y mini agrupan dos pantallas en pestañas (se ve con el permiso de cualquiera de las dos)
+      { modulo: ['alumnos_regulares', 'legajos_curso'], to: '/panel-admin/curso-arbitros/alumnos', title: 'Alumnos', icon: 'bi bi-person-check-fill', desc: 'Regulares, inscripciones y legajos', pendiente: 'inscripcionesCurso' },
+      { modulo: ['clases_asistencia', 'encuentros_mini'], to: '/panel-admin/curso-arbitros/clases-mini', title: 'Clases y mini', icon: 'bi bi-calendar3-week', desc: 'Cronograma, asistencia y encuentros de mini', pendiente: 'clasesSinAsistencia' },
       { modulo: 'observaciones_curso', to: '/panel-admin/curso-arbitros/observaciones-curso', title: 'Observaciones del curso', icon: 'bi bi-clipboard-data-fill', desc: 'Observaciones de los aspirantes', pendiente: 'observacionesCurso' },
       { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/examenes-curso', title: 'Exámenes del curso', icon: 'bi bi-journal-check', desc: 'Exámenes y resultados' },
       { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },

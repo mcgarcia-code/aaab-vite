@@ -71,7 +71,7 @@
                     <span class="fw-bold text-dark text-uppercase small text-break">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</span>
                     <i class="bi bi-chevron-right text-muted"></i>
                   </button>
-                  <RouterLink to="/panel-admin/curso-arbitros/alumnos-regulares" class="small fw-bold text-decoration-none mt-1">Cargar la nota final en Alumnos regulares <i class="bi bi-arrow-right"></i></RouterLink>
+                  <RouterLink to="/panel-admin/curso-arbitros/alumnos?pestana=regulares" class="small fw-bold text-decoration-none mt-1">Cargar la nota final en Alumnos regulares <i class="bi bi-arrow-right"></i></RouterLink>
                 </div>
               </div>
             </div>

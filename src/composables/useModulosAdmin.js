@@ -19,10 +19,10 @@ const TIPOS_PENDIENTE = [
   { clave: 'informes', icono: 'bi-file-earmark-text', to: '/panel-admin/informes?pendientes=1', detalle: 'Informes', singular: 'informe sin revisar', plural: 'informes sin revisar' },
   { clave: 'descargos', icono: 'bi-chat-text', to: '/panel-admin/tribunal/sanciones?pendientes=1', detalle: 'Listado de sanciones', singular: 'sanción con descargos nuevos', plural: 'sanciones con descargos nuevos' },
   { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos?pendientes=1', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
-  { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/legajos-curso', detalle: 'Curso · Legajos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
+  { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/alumnos?pestana=inscripciones', detalle: 'Curso · Alumnos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
   { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso?pendientes=1', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
   { clave: 'aptosMedicosCurso', icono: 'bi-heart-pulse', to: '/panel-admin/curso-arbitros/aptos-medicos', detalle: 'Curso · Aptos médicos', singular: 'apto médico del curso para revisar', plural: 'aptos médicos del curso para revisar' },
-  { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/cronograma', detalle: 'Curso · Clases y asistencia', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
+  { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
 ]
 
 // Estado compartido entre componentes

@@ -242,11 +242,14 @@ const routes = [
       // --- CURSOS ---
 
       { path: 'curso-arbitros/tablero', name: 'TableroCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/TableroCursoAdmin.vue'), meta: { modulo: 'curso' }},
-      { path: 'curso-arbitros/legajos-curso', name: 'LegajosCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/LegajosCursoAdmin.vue'), meta: { modulo: 'legajos_curso' }},
+      // Alumnos y Clases y mini: pantallas en pestañas; las direcciones viejas abren la pestaña que corresponde
+      { path: 'curso-arbitros/alumnos', name: 'AlumnosCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/SeccionPestanasCurso.vue'), props: { grupo: 'alumnos' }, meta: { modulo: ['legajos_curso', 'alumnos_regulares'] }},
+      { path: 'curso-arbitros/clases-mini', name: 'ClasesMiniCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/SeccionPestanasCurso.vue'), props: { grupo: 'clases' }, meta: { modulo: ['clases_asistencia', 'encuentros_mini'] }},
+      { path: 'curso-arbitros/legajos-curso', redirect: to => ({ path: '/panel-admin/curso-arbitros/alumnos', query: { ...to.query, pestana: 'inscripciones' } }) },
       { path: 'curso-arbitros/observaciones-curso', name: 'ObservacionesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ObservacionesCursoAdmin.vue'), meta: { modulo: 'observaciones_curso' }},
-      { path: 'curso-arbitros/alumnos-regulares', name: 'AlumnosRegularesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/AlumnosRegularesCursoAdmin.vue'), meta: { modulo: 'alumnos_regulares' }},
-      { path: 'curso-arbitros/encuentros-mini', name: 'EncuentrosMiniCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/EncuentrosMiniCursoAdmin.vue'), meta: { modulo: 'encuentros_mini' }},
-      { path: 'curso-arbitros/cronograma', name: 'CronogramaCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/CronogramaCursoAdmin.vue'), meta: { modulo: 'clases_asistencia' }},
+      { path: 'curso-arbitros/alumnos-regulares', redirect: to => ({ path: '/panel-admin/curso-arbitros/alumnos', query: { ...to.query, pestana: 'regulares' } }) },
+      { path: 'curso-arbitros/encuentros-mini', redirect: to => ({ path: '/panel-admin/curso-arbitros/clases-mini', query: { ...to.query, pestana: 'mini' } }) },
+      { path: 'curso-arbitros/cronograma', redirect: to => ({ path: '/panel-admin/curso-arbitros/clases-mini', query: { ...to.query, pestana: 'clases' } }) },
       { path: 'curso-arbitros/examenes-curso', name: 'ExamenesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ExamenesCursoAdmin.vue'), meta: { modulo: 'examenes_curso' }},
       { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'practicas_catalogo' }},
       { path: 'curso-arbitros/notificaciones-push', name: 'NotificacionesPushCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/NotificacionesPushCursoAdmin.vue'), meta: { modulo: 'notificaciones_curso' }},
