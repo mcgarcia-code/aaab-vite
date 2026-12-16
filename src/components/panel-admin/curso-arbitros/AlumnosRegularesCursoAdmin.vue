@@ -49,6 +49,7 @@
                 <span><span class="cuadrito cuadrito-roja"></span> Desaprobado / menos de {{ ASISTENCIA_MINIMA }}%</span>
                 <span><span class="cuadrito"></span> Pendiente</span>
                 <span><span class="cuadrito cuadrito-na"></span> No le corresponde</span>
+                <span><i class="bi bi-pencil-fill marca-manual ms-0"></i> Ajustado a mano (tocá una celda para ajustarla)</span>
               </span>
             </div>
 
@@ -76,12 +77,16 @@
                   <tr v-for="f in filas" :key="f.alumno.id">
                     <td class="col-alumno celda-nombre text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = f.alumno.id">{{ f.alumno.apellido }}, {{ f.alumno.nombre }}</button></td>
                     <td class="celda"><span class="badge" :class="MODALIDADES_CURSO[f.alumno.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[f.alumno.modalidadCurso]?.corta }}</span></td>
-                    <td class="celda" :class="celdaPorcentaje(f.asistencia.porcentaje)" :title="`${f.asistencia.presentes} de ${f.asistencia.total} clases`">
-                      {{ f.asistencia.presentes }}/{{ f.asistencia.total }}<template v-if="f.asistencia.porcentaje !== null"> · {{ f.asistencia.porcentaje }}%</template>
+                    <td class="celda celda-ajustable" :class="celdaPorcentaje(f.asistencia.porcentaje)" :title="f.manual.clases ? tituloManual(f, 'clases') : `${f.asistencia.presentes} de ${f.asistencia.total} clases · tocá para ajustar a mano`" @click="abrirAjuste(f, 'clases')">
+                      <template v-if="f.manual.clases">{{ f.asistencia.porcentaje }}%</template>
+                      <template v-else>{{ f.asistencia.presentes }}/{{ f.asistencia.total }}<template v-if="f.asistencia.porcentaje !== null"> · {{ f.asistencia.porcentaje }}%</template></template>
+                      <i v-if="f.manual['clases']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'clases')"></i>
                     </td>
                     <td v-if="f.alumno.modalidadCurso !== 'anual'" class="celda celda-na" title="No le corresponde"></td>
-                    <td v-else class="celda" :class="celdaPorcentaje(f.mini.porcentaje)" :title="`${f.mini.presentes} de ${f.mini.total} encuentros con asistencia (${f.mini.convocados} convocados)`">
-                      {{ f.mini.presentes }}/{{ f.mini.total }}<template v-if="f.mini.porcentaje !== null"> · {{ f.mini.porcentaje }}%</template>
+                    <td v-else class="celda celda-ajustable" :class="celdaPorcentaje(f.mini.porcentaje)" :title="f.manual.mini ? tituloManual(f, 'mini') : `${f.mini.presentes} de ${f.mini.total} encuentros con asistencia (${f.mini.convocados} convocados) · tocá para ajustar a mano`" @click="abrirAjuste(f, 'mini')">
+                      <template v-if="f.manual.mini">{{ f.mini.porcentaje }}%</template>
+                      <template v-else>{{ f.mini.presentes }}/{{ f.mini.total }}<template v-if="f.mini.porcentaje !== null"> · {{ f.mini.porcentaje }}%</template></template>
+                      <i v-if="f.manual['mini']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'mini')"></i>
                     </td>
                     <td class="celda" :class="celdaParcialitos(f)" :title="textoParcialitos(f)">
                       <template v-if="f.parcialitos.total">
@@ -96,9 +101,9 @@
                         <span v-for="(r, i) in f.recuperatorios" :key="r.examen.id" :class="r.aprobado ? 'text-success' : 'text-danger'"><template v-if="i"> · </template>{{ r.orden }}°: {{ notaRecuperatorio(r) }}</span>
                       </template>
                     </td>
-                    <td class="celda" :class="CELDA_RESULTADO[f.final]">{{ TEXTO_RESULTADO[f.final] }}</td>
-                    <td class="celda" :class="CELDA_RESULTADO[f.practico]">{{ TEXTO_RESULTADO[f.practico] }}</td>
-                    <td class="celda" :class="CELDA_RESULTADO[f.fisico]">{{ TEXTO_RESULTADO[f.fisico] }}</td>
+                    <td class="celda celda-ajustable" :class="CELDA_RESULTADO[f.final]" :title="f.manual.final ? tituloManual(f, 'final') : 'Tocá para ajustar a mano'" @click="abrirAjuste(f, 'final')">{{ TEXTO_RESULTADO[f.final] }} <i v-if="f.manual['final']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'final')"></i></td>
+                    <td class="celda celda-ajustable" :class="CELDA_RESULTADO[f.practico]" :title="f.manual.practico ? tituloManual(f, 'practico') : 'Tocá para ajustar a mano'" @click="abrirAjuste(f, 'practico')">{{ TEXTO_RESULTADO[f.practico] }} <i v-if="f.manual['practico']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'practico')"></i></td>
+                    <td class="celda celda-ajustable" :class="CELDA_RESULTADO[f.fisico]" :title="f.manual.fisico ? tituloManual(f, 'fisico') : 'Tocá para ajustar a mano'" @click="abrirAjuste(f, 'fisico')">{{ TEXTO_RESULTADO[f.fisico] }} <i v-if="f.manual['fisico']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'fisico')"></i></td>
                     <td class="celda celda-total" :class="CELDA_RESULTADO[f.notaFinal]">{{ NOTA_FINAL[f.notaFinal].etiqueta.toUpperCase() }}</td>
                     <td class="celda">
                       <div class="d-flex justify-content-center gap-1">
@@ -128,11 +133,11 @@
                   <div class="row g-2 mt-2">
                     <div class="col-6">
                       <div class="dato-etiqueta">Clases</div>
-                      <span class="fw-bold" :class="clasePorcentaje(f.asistencia.porcentaje)">{{ f.asistencia.presentes }}/{{ f.asistencia.total }}</span>
+                      <button type="button" class="boton-ajuste fw-bold" :class="clasePorcentaje(f.asistencia.porcentaje)" @click="abrirAjuste(f, 'clases')">{{ f.manual.clases ? `${f.asistencia.porcentaje}%` : `${f.asistencia.presentes}/${f.asistencia.total}` }} <i v-if="f.manual['clases']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'clases')"></i></button>
                     </div>
                     <div v-if="f.alumno.modalidadCurso === 'anual'" class="col-6">
                       <div class="dato-etiqueta">Mini</div>
-                      <span class="fw-bold" :class="clasePorcentaje(f.mini.porcentaje)">{{ f.mini.presentes }}/{{ f.mini.total }}</span>
+                      <button type="button" class="boton-ajuste fw-bold" :class="clasePorcentaje(f.mini.porcentaje)" @click="abrirAjuste(f, 'mini')">{{ f.manual.mini ? `${f.mini.porcentaje}%` : `${f.mini.presentes}/${f.mini.total}` }} <i v-if="f.manual['mini']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'mini')"></i></button>
                     </div>
                     <div class="col-12">
                       <div class="dato-etiqueta">Parcialitos</div>
@@ -144,15 +149,15 @@
                     </div>
                     <div class="col-6">
                       <div class="dato-etiqueta">Teórico final</div>
-                      <span class="estado-pill" :class="RESULTADOS[f.final].clase">{{ RESULTADOS[f.final].etiqueta }}</span>
+                      <button type="button" class="boton-ajuste" @click="abrirAjuste(f, 'final')"><span class="estado-pill" :class="RESULTADOS[f.final].clase">{{ RESULTADOS[f.final].etiqueta }}</span> <i v-if="f.manual['final']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'final')"></i></button>
                     </div>
                     <div class="col-6">
                       <div class="dato-etiqueta">Práctico</div>
-                      <span class="estado-pill" :class="RESULTADOS[f.practico].clase">{{ RESULTADOS[f.practico].etiqueta }}</span>
+                      <button type="button" class="boton-ajuste" @click="abrirAjuste(f, 'practico')"><span class="estado-pill" :class="RESULTADOS[f.practico].clase">{{ RESULTADOS[f.practico].etiqueta }}</span> <i v-if="f.manual['practico']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'practico')"></i></button>
                     </div>
                     <div class="col-6">
                       <div class="dato-etiqueta">Físico</div>
-                      <span class="estado-pill" :class="RESULTADOS[f.fisico].clase">{{ RESULTADOS[f.fisico].etiqueta }}</span>
+                      <button type="button" class="boton-ajuste" @click="abrirAjuste(f, 'fisico')"><span class="estado-pill" :class="RESULTADOS[f.fisico].clase">{{ RESULTADOS[f.fisico].etiqueta }}</span> <i v-if="f.manual['fisico']" class="bi bi-pencil-fill marca-manual" :title="tituloManual(f, 'fisico')"></i></button>
                     </div>
                     <div class="col-12">
                       <div class="dato-etiqueta">Nota final</div>
@@ -207,7 +212,10 @@
     </ModalBase>
 
     <!-- FICHA DEL ALUMNO -->
-    <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" />
+    <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" @cambio="cargar" />
+
+    <!-- AJUSTE MANUAL DE UNA COLUMNA -->
+    <ModalAjusteSeguimiento :ajuste="ajuste" @close="ajuste = null" @guardado="cargar" />
   </div>
 </template>
 
@@ -220,6 +228,7 @@ import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
+import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/ModalAjusteSeguimiento.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { formatoNota } from '@/composables/useExamenesCurso'
@@ -247,6 +256,16 @@ const DEBE = {
 }
 // Ficha del alumno abierta (id del legajo)
 const fichaId = ref(null)
+
+// Ajuste manual de una columna: { fila, campo }
+const ajuste = ref(null)
+const abrirAjuste = (fila, campo) => { ajuste.value = { fila, campo } }
+const tituloManual = (f, campo) => {
+  const m = f.manual[campo]
+  if (!m) return ''
+  const calc = m.calculado === null || m.calculado === undefined ? 'sin datos' : (campo === 'clases' || campo === 'mini' ? `${m.calculado}%` : RESULTADOS[m.calculado]?.etiqueta || m.calculado)
+  return `Ajustado a mano${m.responsable ? ' por ' + m.responsable : ''}: ${m.motivo || 'sin motivo'} (calculado: ${calc}). Tocá para cambiarlo.`
+}
 
 const seguimiento = computed(() => armarSeguimiento(datos.value))
 
@@ -409,6 +428,11 @@ onMounted(cargar)
 <style scoped src="@/assets/css/acordeon-curso.css"></style>
 <style scoped>
 .dato-etiqueta { font-size: 0.65rem; font-weight: 800; color: var(--o-texto-suave, #64748b); text-transform: uppercase; }
+/* Celdas ajustables a mano: el lápiz marca las que tienen un ajuste */
+.celda-ajustable { cursor: pointer; }
+.celda-ajustable:hover { outline: 2px solid rgba(220, 38, 38, 0.35); outline-offset: -2px; }
+.marca-manual { font-size: 0.65rem; margin-left: 3px; opacity: 0.8; }
+.boton-ajuste { background: none; border: none; padding: 0; color: inherit; font: inherit; text-align: left; }
 /* Nombre del alumno: abre su ficha */
 .boton-nombre { background: none; border: none; padding: 0; color: inherit; font: inherit; text-transform: inherit; text-align: left; cursor: pointer; }
 .boton-nombre:hover { text-decoration: underline; }

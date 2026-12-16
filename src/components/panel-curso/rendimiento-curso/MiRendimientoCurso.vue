@@ -49,7 +49,7 @@
               <i class="bi bi-people-fill"></i>
               <div class="valor">{{ textoPorcentaje(asistenciaClases.porcentaje) }}</div>
               <div class="etiqueta">Asistencia a clases</div>
-              <div class="detalle">{{ asistenciaClases.presentes }} de {{ asistenciaClases.total }} · mínimo {{ ASISTENCIA_MINIMA }}%</div>
+              <div class="detalle">{{ asistenciaClases.manual ? 'ajustado por la coordinación' : `${asistenciaClases.presentes} de ${asistenciaClases.total}` }} · mínimo {{ ASISTENCIA_MINIMA }}%</div>
             </div>
           </div>
           <div v-if="esAnual" class="col-6 col-md">
@@ -57,7 +57,7 @@
               <i class="bi bi-people-fill"></i>
               <div class="valor">{{ textoPorcentaje(asistenciaMini.porcentaje) }}</div>
               <div class="etiqueta">Asistencia a mini</div>
-              <div class="detalle">{{ asistenciaMini.presentes }} de {{ asistenciaMini.total }} · ver encuentros <i class="bi bi-chevron-right"></i></div>
+              <div class="detalle">{{ asistenciaMini.manual ? 'ajustado por la coordinación' : `${asistenciaMini.presentes} de ${asistenciaMini.total}` }} · ver encuentros <i class="bi bi-chevron-right"></i></div>
             </RouterLink>
           </div>
           <div :class="esAnual ? 'col-12 col-md' : 'col-6 col-md-3'">
@@ -148,8 +148,10 @@ const resultado = computed(() => {
 })
 
 // Regla común de asistencia: clases sobre las dictadas, mini sobre los encuentros con presente o ausente cargado
-const asistenciaClases = computed(() => porcentajeAsistencia(datos.value.clases, 'clases'))
-const asistenciaMini = computed(() => porcentajeAsistencia(datos.value.mini || [], 'mini'))
+// Si la coordinación ajustó el porcentaje a mano (asistenciaManual), ese valor reemplaza al calculado
+const conManual = (calc, manual) => (manual === undefined || manual === null ? calc : { ...calc, porcentaje: Number(manual), manual: true })
+const asistenciaClases = computed(() => conManual(porcentajeAsistencia(datos.value.clases, 'clases'), datos.value.asistenciaManual?.clases))
+const asistenciaMini = computed(() => conManual(porcentajeAsistencia(datos.value.mini || [], 'mini'), datos.value.asistenciaManual?.mini))
 const ausentesClases = computed(() => datos.value.clases.filter(c => c.asistencia === 'ausente').length)
 const textoPorcentaje = (p) => (p === null ? '-' : `${p}%`)
 

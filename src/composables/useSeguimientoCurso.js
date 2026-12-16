@@ -1,6 +1,6 @@
 // Seguimiento de los alumnos regulares del curso: asistencia, mini, parcialitos, teórico final, práctico y físico.
 // Lo usa AlumnosRegularesCursoAdmin.vue con los datos de seguimiento_curso_arbitro/obtenerSeguimientoCurso.
-import { porcentajeAsistencia, colorAsistencia } from '@/composables/useAsistenciaCurso'
+import { porcentajeAsistencia, colorAsistencia, ASISTENCIA_MINIMA } from '@/composables/useAsistenciaCurso'
 import { PORCENTAJE_APROBACION_DEFECTO } from '@/composables/useExamenesCurso'
 
 export const ETIQUETAS_TIPO_EXAMEN = { teorico: 'Teórico', practico: 'Práctico', fisico: 'Físico' }
@@ -71,7 +71,35 @@ const resultadoGrupo = (resultados, soloRendidos) => {
   return lista.every(aprobo) ? 'aprobado' : 'pendiente'
 }
 
-export const armarSeguimiento = ({ alumnos, clases, asistencias, examenes, notas, mini, recuperados = [] }) => {
+// Columnas que se pueden ajustar a mano (Alumnos regulares / ficha): porcentaje o resultado
+export const CAMPOS_MANUALES = {
+  clases: { etiqueta: 'Asistencia a clases', tipo: 'porcentaje' },
+  mini: { etiqueta: 'Asistencia a mini', tipo: 'porcentaje' },
+  final: { etiqueta: 'Teórico final', tipo: 'resultado' },
+  practico: { etiqueta: 'Práctico', tipo: 'resultado' },
+  fisico: { etiqueta: 'Físico', tipo: 'resultado' },
+}
+
+// Pone los ajustes manuales sobre la fila calculada. En fila.manual[campo] queda { valor, calculado, motivo, responsable, fecha }
+const aplicarManuales = (fila, ajustes) => {
+  fila.manual = {}
+  for (const m of ajustes) {
+    const def = CAMPOS_MANUALES[m.campo]
+    if (!def) continue
+    if (def.tipo === 'porcentaje') {
+      const clave = m.campo === 'clases' ? 'asistencia' : 'mini'
+      const porcentaje = Number(m.valor)
+      fila.manual[m.campo] = { ...m, calculado: fila[clave].porcentaje }
+      fila[clave] = { ...fila[clave], porcentaje, cumple: porcentaje >= ASISTENCIA_MINIMA }
+    } else if (RESULTADOS[m.valor]) {
+      fila.manual[m.campo] = { ...m, calculado: fila[m.campo] }
+      fila[m.campo] = m.valor
+    }
+  }
+  return fila
+}
+
+export const armarSeguimiento = ({ alumnos, clases, asistencias, examenes, notas, mini, recuperados = [], manuales = [] }) => {
   const asis = {}
   asistencias.forEach(a => { asis[`${a.idClase}-${a.idAlumno}`] = a })
   const nts = {}
@@ -124,7 +152,7 @@ export const armarSeguimiento = ({ alumnos, clases, asistencias, examenes, notas
       .reverse()
 
     const detalleMini = mini.filter(m => m.idAlumno === alumno.id)
-    return {
+    return aplicarManuales({
       alumno,
       notaFinal: notaFinalDeEstado(alumno.estado),
       // Regla común de asistencia (useAsistenciaCurso): clases sobre las dictadas, mini sobre los encuentros con presente o ausente
@@ -151,6 +179,6 @@ export const armarSeguimiento = ({ alumnos, clases, asistencias, examenes, notas
       detalleClases: [...detalleClases].reverse(),
       detalleExamenes,
       detalleMini: [...detalleMini].reverse(),
-    }
+    }, manuales.filter(m => m.idAlumno === alumno.id))
   })
 }

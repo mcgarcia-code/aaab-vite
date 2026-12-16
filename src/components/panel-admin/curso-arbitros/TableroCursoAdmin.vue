@@ -118,7 +118,7 @@
     </div>
 
     <!-- FICHA DEL ALUMNO -->
-    <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" />
+    <FichaAlumnoCurso :id-alumno="fichaId" @close="fichaId = null" @cambio="cargar" />
   </div>
 </template>
 

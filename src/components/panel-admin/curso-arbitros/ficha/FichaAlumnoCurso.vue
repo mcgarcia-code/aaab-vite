@@ -41,18 +41,20 @@
 
         <div v-if="fila" class="row g-2 mb-3">
           <div class="col-6 col-md-4">
-            <div class="dato-resumen">
+            <button type="button" class="dato-resumen ajustable w-100" title="Tocá para ajustar a mano" @click="ajuste = { fila, campo: 'clases' }">
               <div class="valor" :class="clasePorcentaje(fila.asistencia.porcentaje)">{{ textoPorcentaje(fila.asistencia.porcentaje) }}</div>
               <div class="etiqueta">Asistencia a clases</div>
               <div class="detalle">{{ fila.asistencia.presentes }} de {{ fila.asistencia.total }} · mínimo {{ ASISTENCIA_MINIMA }}%</div>
-            </div>
+              <div v-if="fila.manual.clases" class="detalle text-danger-emphasis"><i class="bi bi-pencil-fill me-1"></i>A mano · calculado {{ textoCalculado('clases') }}</div>
+            </button>
           </div>
           <div v-if="esAnual" class="col-6 col-md-4">
-            <div class="dato-resumen">
+            <button type="button" class="dato-resumen ajustable w-100" title="Tocá para ajustar a mano" @click="ajuste = { fila, campo: 'mini' }">
               <div class="valor" :class="clasePorcentaje(fila.mini.porcentaje)">{{ textoPorcentaje(fila.mini.porcentaje) }}</div>
               <div class="etiqueta">Asistencia a mini</div>
-              <div class="detalle">{{ fila.mini.presentes }} de {{ fila.mini.total }} · {{ fila.mini.convocados }} convocatorias</div>
-            </div>
+              <div class="detalle">{{ fila.mini.presentes }} de {{ fila.mini.total }} · mínimo {{ ASISTENCIA_MINIMA }}%</div>
+              <div v-if="fila.manual.mini" class="detalle text-danger-emphasis"><i class="bi bi-pencil-fill me-1"></i>A mano · calculado {{ textoCalculado('mini') }}</div>
+            </button>
           </div>
           <div class="col-6 col-md-4">
             <div class="dato-resumen">
@@ -65,10 +67,11 @@
             </div>
           </div>
           <div v-for="r in resultadosFinales" :key="r.clave" class="col-6 col-md-4">
-            <div class="dato-resumen">
+            <button type="button" class="dato-resumen ajustable w-100" title="Tocá para ajustar a mano" @click="ajuste = { fila, campo: r.clave }">
               <span class="estado-pill" :class="RESULTADOS[r.valor].clase">{{ RESULTADOS[r.valor].etiqueta }}</span>
               <div class="etiqueta mt-1">{{ r.etiqueta }}</div>
-            </div>
+              <div v-if="fila.manual[r.clave]" class="detalle text-danger-emphasis"><i class="bi bi-pencil-fill me-1"></i>A mano · calculado {{ textoCalculado(r.clave) }}</div>
+            </button>
           </div>
         </div>
         <div v-else class="small text-muted fst-italic mb-3">No es alumno regular del curso {{ legajo.anio_curso }}: no tiene seguimiento de ese año.</div>
@@ -235,12 +238,16 @@
       <button type="button" @click="emit('close')" class="btn btn-danger rounded-pill px-4 fw-bold w-100">CERRAR</button>
     </template>
   </ModalBase>
+
+  <!-- AJUSTE MANUAL (por encima de la ficha) -->
+  <ModalAjusteSeguimiento :ajuste="ajuste" :z-index="1080" @close="ajuste = null" @guardado="alGuardarAjuste" />
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
+import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/ModalAjusteSeguimiento.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO, GENEROS_CURSO, textoDtClubes } from '@/composables/useCursoArbitro'
@@ -257,7 +264,20 @@ const props = defineProps({
   pestanaInicial: { type: String, default: 'resumen' },
   zIndex: { type: [Number, String], default: undefined },
 })
-const emit = defineEmits(['close'])
+// cambio: se ajustó algo a mano (la pantalla que la abrió recarga)
+const emit = defineEmits(['close', 'cambio'])
+
+// Ajuste manual de una columna: { fila, campo }
+const ajuste = ref(null)
+const alGuardarAjuste = async () => {
+  await cargar()
+  emit('cambio')
+}
+const textoCalculado = (campo) => {
+  const v = fila.value?.manual?.[campo]?.calculado
+  if (v === null || v === undefined) return 'sin datos'
+  return campo === 'clases' || campo === 'mini' ? `${v}%` : RESULTADOS[v]?.etiqueta || v
+}
 
 const datos = ref(null)
 const cargando = ref(false)
@@ -325,6 +345,7 @@ const EVENTOS_HISTORIAL = {
   inscripcion: 'Inscripción',
   reinscripcion: 'Reinscripción por formulario',
   cambio_estado: 'Cambio de estado',
+  ajuste_manual: 'Ajuste a mano',
 }
 
 const datosLegajo = computed(() => {
@@ -372,6 +393,9 @@ const whatsapp = (cel) => {
 .dato-resumen { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; padding: 8px; text-align: center; height: 100%; }
 .dato-resumen .valor { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
 .dato-resumen .etiqueta { font-size: 0.7rem; color: var(--o-texto-suave, #64748b); font-weight: 700; text-transform: uppercase; }
+button.dato-resumen { background: var(--o-tarjeta, #fff); font: inherit; color: inherit; }
+.dato-resumen.ajustable { cursor: pointer; }
+.dato-resumen.ajustable:hover { border-color: #dc2626; }
 .dato-resumen .detalle { font-size: 0.7rem; color: var(--o-texto-suave, #64748b); }
 .fila-detalle { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 8px; padding: 6px 10px; }
 .linea-tiempo li { border-left: 3px solid var(--o-ambar-borde, #fde68a); padding-left: 12px; }
