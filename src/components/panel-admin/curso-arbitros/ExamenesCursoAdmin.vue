@@ -223,6 +223,11 @@
                     <span v-if="descargandoPdf === n.id" class="spinner-border spinner-border-sm"></span>
                     <i v-else class="bi bi-file-earmark-pdf"></i>
                   </button>
+                  <!-- Rendir de nuevo: anula el intento online (terminado o a medias) y se le arma un examen nuevo -->
+                  <button v-if="examenNotas.online && n.intentoOnline" type="button" class="btn btn-sm btn-outline-primary p-0 px-1" :disabled="rehabilitando === n.id" :title="n.intentoOnline === 'en_curso' ? 'Lo empezó y no lo terminó: armarle uno nuevo' : 'Que lo rinda de nuevo'" :aria-label="'Rendir de nuevo: ' + n.apellido" @click="confirmarRendirDeNuevo(n)">
+                    <span v-if="rehabilitando === n.id" class="spinner-border spinner-border-sm"></span>
+                    <i v-else class="bi bi-arrow-counterclockwise"></i>
+                  </button>
                   <button v-if="esPorAspirante" type="button" class="btn btn-sm btn-outline-secondary p-0 px-1" title="Quitar" :aria-label="'Quitar a ' + n.apellido" @click="quitarAspirante(n)">
                     <i class="bi bi-x-lg"></i>
                   </button>
@@ -517,6 +522,40 @@ const descargarPdf = async (n) => {
   } finally {
     descargandoPdf.value = null
   }
+}
+
+// Rendir de nuevo (examen online): el intento y la nota se guardan aparte y se borran; al entrar se le arma uno nuevo
+const rehabilitando = ref(null)
+const confirmarRendirDeNuevo = (n) => {
+  if (hayCambiosNotas.value) {
+    notificar({ titulo: 'Cambios sin guardar', mensaje: 'Guardá o cancelá los cambios de las notas antes de habilitar a alguien para rendir de nuevo.', tipo: 'danger' })
+    return
+  }
+  const estado = n.intentoOnline === 'en_curso' ? 'lo empezó y no lo terminó' : 'ya lo rindió'
+  notificar({
+    titulo: '¿Que lo rinda de nuevo?',
+    mensaje: `${n.apellido}, ${n.nombre} ${estado}. Se borra su nota de este examen y, cuando vuelva a entrar, se le arma un examen nuevo con otras preguntas. El intento anterior queda guardado como registro y se le avisa por notificación.`,
+    tipo: 'danger',
+    alConfirmar: async () => {
+      rehabilitando.value = n.id
+      try {
+        const res = await api.post({ entity: 'examenes_curso_arbitro', action: 'rendirDeNuevoExamenCurso', payload: { idExamen: examenNotas.value.id, idAlumno: n.id } })
+        if (!res?.ok) throw new Error(res?.message || 'No se pudo habilitar el examen de nuevo')
+        toast({
+          titulo: 'Habilitado',
+          mensaje: res.payload?.habilitado
+            ? `${n.apellido} ya puede rendirlo de nuevo.`
+            : `${n.apellido} queda listo, pero el examen no está "Habilitado para rendir": activalo en Clases y asistencia → Examen para que pueda entrar.`,
+          tipo: res.payload?.habilitado ? 'success' : 'warning',
+        })
+        await abrirNotas(examenNotas.value)
+      } catch (err) {
+        notificar({ titulo: 'Error', mensaje: err.message, tipo: 'danger' })
+      } finally {
+        rehabilitando.value = null
+      }
+    },
+  })
 }
 
 const abrirNotas = async (e) => {

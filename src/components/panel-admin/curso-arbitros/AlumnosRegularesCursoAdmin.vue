@@ -34,6 +34,11 @@
                 <option value="aprobado">APROBÓ</option>
                 <option value="desaprobado">DESAPROBÓ</option>
               </select>
+              <!-- Qué le falta aprobar o cumplir (desaprobado o todavía sin rendir) -->
+              <select v-model="filtros.debe" class="form-select form-select-sm shadow-none text-uppercase text-dark w-auto" aria-label="Qué debe">
+                <option value="">DEBE…</option>
+                <option v-for="(d, clave) in DEBE" :key="clave" :value="clave">{{ d.etiqueta.toUpperCase() }}</option>
+              </select>
               <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!filas.length || generandoExcel" @click="exportarExcel" />
               <span class="text-muted text-nowrap">{{ filas.length }} alumnos</span>
               <span class="ms-auto d-flex flex-wrap gap-3">
@@ -310,7 +315,18 @@ const anio = ref(Number(anioActual()))
 const anios = computed(() => conAnioActual().map(Number))
 const datos = ref({ alumnos: [], clases: [], asistencias: [], examenes: [], notas: [], mini: [] })
 const cargando = ref(false)
-const filtros = reactive({ texto: '', modalidad: '', notaFinal: '' })
+const filtros = reactive({ texto: '', modalidad: '', notaFinal: '', debe: '' })
+
+// Filtro "Debe": desaprobado o todavía sin rendir (pendiente); asistencia por debajo del mínimo
+const DEBE = {
+  algo: { etiqueta: 'Algo', debe: (f) => Object.entries(DEBE).some(([c, d]) => c !== 'algo' && d.debe(f)) },
+  teorico: { etiqueta: 'Teórico final', debe: (f) => f.final !== 'aprobado' },
+  practico: { etiqueta: 'Práctico', debe: (f) => f.practico !== 'aprobado' },
+  fisico: { etiqueta: 'Físico', debe: (f) => f.fisico !== 'aprobado' },
+  parcialitos: { etiqueta: 'Parcialitos', debe: (f) => f.parcialitos.aprobados < f.parcialitos.total },
+  clases: { etiqueta: 'Asistencia a clases', debe: (f) => colorAsistencia(f.asistencia.porcentaje) === 'roja' },
+  mini: { etiqueta: 'Asistencia a mini', debe: (f) => f.alumno.modalidadCurso === 'anual' && colorAsistencia(f.mini.porcentaje) === 'roja' },
+}
 const seleccionado = ref(null)
 
 // Secciones abiertas del acordeón del detalle (Exámenes abierto por defecto)
@@ -326,6 +342,7 @@ const filas = computed(() => {
   return seguimiento.value.filter(f =>
     (!filtros.modalidad || f.alumno.modalidadCurso === filtros.modalidad) &&
     (!filtros.notaFinal || f.notaFinal === filtros.notaFinal) &&
+    (!filtros.debe || DEBE[filtros.debe].debe(f)) &&
     (!texto || normalizarTexto(`${f.alumno.apellido} ${f.alumno.nombre}`).includes(texto))
   )
 })
