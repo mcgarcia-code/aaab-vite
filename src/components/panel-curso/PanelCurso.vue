@@ -241,10 +241,10 @@ const abrirSelectorFoto = () => editorFoto.value?.abrirSelector()
 // Otras vistas (credencial, menú) escuchan este evento para refrescar la foto
 const avisarFotoActualizada = () => window.dispatchEvent(new Event('foto-curso-actualizada'))
 
-// Barra inferior (celular): Inicio · Cronograma · Avisos (notificaciones sin leer) · Menú
+// Barra inferior (celular): Inicio · Agenda · Avisos (notificaciones sin leer) · Menú
 const itemsBarraInferior = computed(() => [
   { to: '/panel-curso', label: 'Inicio', icono: 'bi-house-door', iconoActivo: 'bi-house-door-fill', exacta: true },
-  { to: '/panel-curso/cronograma-curso', label: 'Cronograma', icono: 'bi-calendar3-week' },
+  { to: '/panel-curso/agenda', label: 'Agenda', icono: 'bi-calendar3-week' },
   { to: '/panel-curso/historial-notificaciones', label: 'Avisos', icono: 'bi-bell', badge: noLeidas.value.length || null },
   { to: '/panel-curso/menu', label: 'Menú', icono: 'bi-list' }
 ])

@@ -19,7 +19,7 @@
         </div>
 
         <!-- Pestañas del grupo (Alumnos / Clases y mini) -->
-        <PestanasGrupoCurso />
+        <PestanasGrupo />
 
         <!-- PESTAÑAS -->
         <div v-if="!pestanaGrupo" class="px-3 pt-3 bg-white">
@@ -295,7 +295,7 @@
 </template>
 
 <script setup>
-import PestanasGrupoCurso from '@/components/panel-admin/curso-arbitros/PestanasGrupoCurso.vue'
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import SelectorReglas from '@/components/comunes/SelectorReglas.vue'

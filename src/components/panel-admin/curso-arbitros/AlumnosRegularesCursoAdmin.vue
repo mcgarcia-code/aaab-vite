@@ -18,7 +18,7 @@
         </div>
 
         <!-- Pestañas del grupo (Alumnos / Clases y mini) -->
-        <PestanasGrupoCurso />
+        <PestanasGrupo />
 
         <div class="card-body bg-white" :class="cargando ? 'p-3' : 'p-0 border-top'">
           <EstadoCargando v-if="cargando" texto="Cargando alumnos regulares" />
@@ -220,7 +220,7 @@
 </template>
 
 <script setup>
-import PestanasGrupoCurso from '@/components/panel-admin/curso-arbitros/PestanasGrupoCurso.vue'
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'

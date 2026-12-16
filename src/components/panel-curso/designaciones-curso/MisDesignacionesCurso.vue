@@ -8,6 +8,9 @@
         <p class="seccion-descripcion mx-3 my-3">Encuentros de mini convocados</p>
       </div>
 
+      <!-- Pestañas del grupo (Agenda / Mi progreso) -->
+      <PestanasGrupo />
+
       <!-- ================= BODY ================= -->
       <div class="card-body p-2 p-sm-3 p-md-4">
 
@@ -19,6 +22,7 @@
 
           <!-- TABS: cada botón ocupa 50% en móvil, auto en desktop -->
           <PestanasSeccion
+            v-if="!vistaGrupo"
             v-model="vistaActiva"
             llenar
             class="mb-4"
@@ -152,6 +156,7 @@
 </template>
 
 <script setup>
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, watch, onMounted } from 'vue'
@@ -167,7 +172,15 @@ useHead({ title: 'Mis Designaciones | Curso AAAB' })
 const encuentros = ref([])
 const modalidad = ref('')
 const cargando = ref(true)
-const vistaActiva = ref('proximas')
+// Dentro de Agenda, Próximas / Anteriores van en la fila de pestañas del grupo (vistaGrupo)
+const props = defineProps({
+  vistaGrupo: { type: String, default: null },
+})
+const vistaPropia = ref('proximas')
+const vistaActiva = computed({
+  get: () => props.vistaGrupo || vistaPropia.value,
+  set: (valor) => { vistaPropia.value = valor },
+})
 const mesesAbiertos = ref([])
 const diasAbiertos = ref([])
 

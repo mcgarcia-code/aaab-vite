@@ -18,10 +18,8 @@ const GRUPOS = [
     categoria: 'Actividad',
     icono: 'bi bi-person-raised-hand',
     items: [
-      { to: '/panel-curso/cronograma-curso', title: 'Cronograma', icon: 'bi bi-calendar3-week', desc: 'Clases de tu curso' },
-      { to: '/panel-curso/designaciones-curso', title: 'Designaciones', icon: 'bi bi-calendar2-check', desc: 'Encuentros de mini convocados' },
-      { to: '/panel-curso/rendimiento-curso', title: 'Rendimiento', icon: 'bi bi-graph-up-arrow', desc: 'Asistencia, mini y promedio' },
-      { to: '/panel-curso/observaciones-curso', title: 'Observaciones recibidas', icon: 'bi bi-eye', desc: 'De encuentros de mini y amistosos' }
+      { to: '/panel-curso/agenda', title: 'Agenda', icon: 'bi bi-calendar3-week', desc: 'Clases y encuentros de mini' },
+      { to: '/panel-curso/mi-progreso', title: 'Mi progreso', icon: 'bi bi-graph-up-arrow', desc: 'Asistencia, promedio y observaciones' }
     ]
   },
   {
@@ -50,9 +48,9 @@ const GRUPOS = [
 // Accesos de uso más frecuente (etiquetas cortas para que no se corten en el celular)
 const ACCESOS_RAPIDOS = [
   { to: '/panel-curso/practica-catalogo', title: 'Catálogo', icon: 'bi bi-ui-checks-grid' },
-  { to: '/panel-curso/designaciones-curso', title: 'Designaciones', icon: 'bi bi-calendar2-check' },
+  { to: '/panel-curso/agenda', title: 'Agenda', icon: 'bi bi-calendar3-week' },
   { to: '/panel-curso/examenes-curso', title: 'Exámenes', icon: 'bi bi-journal-text' },
-  { to: '/panel-curso/rendimiento-curso', title: 'Rendimiento', icon: 'bi bi-graph-up-arrow' }
+  { to: '/panel-curso/mi-progreso', title: 'Mi progreso', icon: 'bi bi-graph-up-arrow' }
 ]
 
 // Título de cada sección para el header (por nombre de ruta)
@@ -60,12 +58,10 @@ export const TITULOS_SECCION_CURSO = {
   PanelDatosCurso: 'Datos personales',
   PanelCredencialCurso: 'Credencial digital',
   HistorialNotificacionesCurso: 'Notificaciones',
-  MisObservacionesCurso: 'Observaciones recibidas',
+  AgendaCurso: 'Agenda',
+  MiProgresoCurso: 'Mi progreso',
   MisExamenesCurso: 'Exámenes',
-  MisDesignacionesCurso: 'Designaciones',
-  PanelRendimientoCurso: 'Rendimiento',
   CuotaCurso: 'Cuota del curso',
-  CronogramaCurso: 'Cronograma',
   PracticaCatalogoCurso: 'Practicar catálogo',
   PanelMenuCurso: 'Menú'
 }

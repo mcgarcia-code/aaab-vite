@@ -1,5 +1,5 @@
 <template>
-  <!-- Pestañas del grupo (Alumnos / Clases y mini), dentro de la tarjeta de cada pantalla, debajo del encabezado.
+  <!-- Pestañas de un grupo de pantallas, dentro de la tarjeta de cada pantalla, debajo del encabezado.
        Las provee SeccionPestanasCurso; fuera del grupo no se muestra nada. -->
   <div v-if="grupo && grupo.visibles.value.length > 1" class="px-3 pt-3 bg-white">
     <PestanasSeccion v-model="grupo.activa.value" :pestanas="grupo.visibles.value" class="mb-2" />

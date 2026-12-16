@@ -5,6 +5,9 @@
         <p class="seccion-descripcion">Clases de tu curso · {{ anio }}</p>
       </div>
 
+      <!-- Pestañas del grupo (Agenda / Mi progreso) -->
+      <PestanasGrupo />
+
       <div class="card-body p-3 p-md-4">
         <EstadoCargando v-if="cargando" texto="Cargando cronograma" />
         <EstadoError v-else-if="error" @reintentar="cargar(anio)" />
@@ -86,6 +89,7 @@
 </template>
 
 <script setup>
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'

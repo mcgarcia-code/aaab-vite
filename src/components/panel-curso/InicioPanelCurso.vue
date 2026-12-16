@@ -39,8 +39,8 @@
           </div>
         </div>
 
-        <RouterLink to="/panel-curso/cronograma-curso" class="btn btn-danger w-100 rounded-3 fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
-          Ver cronograma <i class="bi bi-chevron-right"></i>
+        <RouterLink to="/panel-curso/agenda" class="btn btn-danger w-100 rounded-3 fw-bold py-2 d-flex align-items-center justify-content-center gap-2">
+          Ver agenda <i class="bi bi-chevron-right"></i>
         </RouterLink>
       </div>
 
@@ -51,7 +51,7 @@
         <div class="flex-grow-1">
           <span class="hero-label d-block mb-1">Próxima clase</span>
           <span class="hero-dato d-block">No hay clases próximas cargadas.</span>
-          <RouterLink to="/panel-curso/cronograma-curso" class="link-hero">Ver cronograma</RouterLink>
+          <RouterLink to="/panel-curso/agenda" class="link-hero">Ver agenda</RouterLink>
         </div>
       </div>
 
@@ -64,6 +64,11 @@
         </span>
         <i class="bi bi-chevron-right"></i>
       </RouterLink>
+    </section>
+
+    <!-- ============ MI CURSO (cómo voy y qué me falta) ============ -->
+    <section v-if="situacion" class="area-curso">
+      <MiCursoInicio :situacion="situacion" />
     </section>
 
     <!-- ============ ACCESOS RÁPIDOS ============ -->
@@ -98,7 +103,7 @@
           <template v-else>
             <!-- CLASES -->
             <div v-show="tabActiva === 'clases'" :class="{ 'lista-recortada': !expandidos.includes('clases') }">
-              <RouterLink v-for="c in otrasClases" :key="c.id" to="/panel-curso/cronograma-curso" class="evento text-decoration-none">
+              <RouterLink v-for="c in otrasClases" :key="c.id" to="/panel-curso/agenda" class="evento text-decoration-none">
                 <div class="cal-box">
                   <span class="day">{{ c.fecha.substring(8, 10) }}</span>
                   <span class="month">{{ MESES_CORTOS[Number(c.fecha.substring(5, 7)) - 1] }}</span>
@@ -147,6 +152,7 @@ import { horarioClase } from '@/composables/useCronogramaCurso'
 import { useModulosCurso, ITEM_REGISTRO_ARBITRO } from '@/composables/useModulosCurso'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonVerTodos from '@/components/comunes/BotonVerTodos.vue'
+import MiCursoInicio from '@/components/panel-curso/MiCursoInicio.vue'
 
 useHead({ title: 'Inicio Curso | AAAB' })
 
@@ -156,6 +162,8 @@ const cargando = ref(true)
 const estado = ref('')
 const proximasClases = ref([])
 const cumpleanos = ref([])
+// Mi curso: seguimiento propio y lo próximo (null si no es regular o si falló)
+const situacion = ref(null)
 
 const { gruposModulos, accesosRapidos, aprobado } = useModulosCurso(estado)
 
@@ -230,6 +238,7 @@ const cargarInicio = async () => {
     estado.value = res.payload.estado
     proximasClases.value = res.payload.proximasClases || []
     cumpleanos.value = res.payload.cumpleanos || []
+    situacion.value = res.payload.situacion || null
     // Si alguien cumple hoy, se abre directamente esa pestaña
     if (cumpleanos.value.some(c => c.esHoy)) tabActiva.value = 'cumpleanos'
     // Alumno aprobado: deja listos sus datos para precargar el registro de árbitros
@@ -248,30 +257,34 @@ onMounted(cargarInicio)
 
 <style scoped>
 /* ============ LAYOUT (mobile first) ============ */
-/* Celular: próxima clase → accesos → avisos */
+/* Celular: próxima clase → mi curso → accesos → avisos */
 .inicio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     "hero"
+    "curso"
     "rapidos"
     "avisos";
   gap: 24px;
 }
 .area-hero { grid-area: hero; }
+.area-curso { grid-area: curso; }
 .area-rapidos { grid-area: rapidos; }
 .area-avisos { grid-area: avisos; }
 
-/* Escritorio: próxima clase y avisos lado a lado (los avisos no flotan),
+/* Escritorio: próxima clase y Mi curso a la izquierda, avisos a la derecha (los avisos no flotan),
    los accesos rápidos debajo a todo el ancho */
 @media (min-width: 992px) {
   .inicio-grid {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     grid-template-areas:
       "hero avisos"
+      "curso avisos"
       "rapidos rapidos";
+    align-items: start;
   }
-  .area-avisos { position: relative; min-height: 320px; }
+  .area-avisos { position: relative; min-height: 320px; align-self: stretch; }
   .area-avisos .tarjeta-avisos {
     position: absolute;
     inset: 0;

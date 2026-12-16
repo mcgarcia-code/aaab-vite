@@ -158,14 +158,17 @@ const routes = [
       { path: 'datos-curso', name: 'PanelDatosCurso', component: () => import('@/components/panel-curso/datos-personales-curso/MisDatosCurso.vue') },
       { path: 'credencial-curso', name: 'PanelCredencialCurso', component: () => import('@/components/panel-curso/credencial-curso/CredencialDigitalCurso.vue') },
       { path: 'historial-notificaciones', name: 'HistorialNotificacionesCurso', component: () => import('@/components/panel-curso/notificaciones-curso/HistorialNotificacionesCurso.vue') },
-      { path: 'observaciones-curso', name: 'MisObservacionesCurso', component: () => import('@/components/panel-curso/observaciones-curso/MisObservacionesCurso.vue') },
+      // Agenda (clases + mini) y Mi progreso (rendimiento + observaciones): pantallas en pestañas; las direcciones viejas abren la pestaña
+      { path: 'agenda', name: 'AgendaCurso', component: () => import('@/components/panel-curso/SeccionPestanasAlumno.vue'), props: { grupo: 'agenda' } },
+      { path: 'mi-progreso', name: 'MiProgresoCurso', component: () => import('@/components/panel-curso/SeccionPestanasAlumno.vue'), props: { grupo: 'progreso' } },
+      { path: 'observaciones-curso', redirect: to => ({ path: '/panel-curso/mi-progreso', query: { ...to.query, pestana: 'observaciones' } }) },
       { path: 'examenes-curso', name: 'MisExamenesCurso', component: () => import('@/components/panel-curso/examenes-curso/MisExamenesCurso.vue') },
-      { path: 'designaciones-curso', name: 'MisDesignacionesCurso', component: () => import('@/components/panel-curso/designaciones-curso/MisDesignacionesCurso.vue') },
-      { path: 'rendimiento-curso', name: 'PanelRendimientoCurso', component: () => import('@/components/panel-curso/rendimiento-curso/MiRendimientoCurso.vue') },
+      { path: 'designaciones-curso', redirect: to => ({ path: '/panel-curso/agenda', query: { ...to.query, pestana: 'mini' } }) },
+      { path: 'rendimiento-curso', redirect: to => ({ path: '/panel-curso/mi-progreso', query: { ...to.query, pestana: 'rendimiento' } }) },
       { path: 'cuota-curso', name: 'CuotaCurso', component: () => import('@/components/panel-curso/tesoreria/CuotaCurso.vue') },
       // --- MENÚ (pestaña de la barra inferior en celular) ---
       { path: 'menu', name: 'PanelMenuCurso', component: () => import('@/components/panel-curso/MenuPanelCurso.vue') },
-      { path: 'cronograma-curso', name: 'CronogramaCurso', component: () => import('@/components/panel-curso/cronograma-curso/CronogramaCurso.vue') },
+      { path: 'cronograma-curso', redirect: to => ({ path: '/panel-curso/agenda', query: { ...to.query, pestana: 'clases' } }) },
       // --- PRÁCTICA DEL CATÁLOGO (la misma pantalla que el panel árbitro; se guarda por alumno) ---
       { path: 'practica-catalogo', name: 'PracticaCatalogoCurso', component: () => import('@/components/comunes/practica-catalogo/PracticaCatalogo.vue') },
 

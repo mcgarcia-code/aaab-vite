@@ -19,6 +19,9 @@
         </div>
       </div>
 
+      <!-- Pestañas del grupo (Agenda / Mi progreso) -->
+      <PestanasGrupo />
+
       <div class="card-body bg-white p-0">
 
         <!-- SPINNER -->
@@ -114,6 +117,7 @@
 </template>
 
 <script setup>
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'

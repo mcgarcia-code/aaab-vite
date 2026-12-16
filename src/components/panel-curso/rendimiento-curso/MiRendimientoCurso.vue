@@ -5,6 +5,9 @@
         <p class="seccion-descripcion">Asistencia, mini y promedio</p>
       </div>
 
+      <!-- Pestañas del grupo (Agenda / Mi progreso) -->
+      <PestanasGrupo />
+
       <EstadoCargando v-if="cargando" texto="Cargando tu rendimiento" />
 
       <div v-else class="card-body p-3 p-md-4">
@@ -53,7 +56,7 @@
             </div>
           </div>
           <div v-if="esAnual" class="col-6 col-md">
-            <RouterLink to="/panel-curso/designaciones-curso" class="resumen-card bg-secondary text-white d-block text-decoration-none">
+            <RouterLink to="/panel-curso/agenda?pestana=mini" class="resumen-card bg-secondary text-white d-block text-decoration-none">
               <i class="bi bi-people-fill"></i>
               <div class="valor">{{ textoPorcentaje(asistenciaMini.porcentaje) }}</div>
               <div class="etiqueta">Asistencia a mini</div>
@@ -103,6 +106,7 @@
 </template>
 
 <script setup>
+import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, computed, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
