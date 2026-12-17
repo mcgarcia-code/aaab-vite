@@ -21,7 +21,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'pedidos', icono: 'bi-bag-check', to: '/panel-admin/tesoreria/indumentaria/pedidos?pendientes=1', detalle: 'Indumentaria · Pedidos', singular: 'pedido de indumentaria nuevo', plural: 'pedidos de indumentaria nuevos' },
   { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/alumnos?pestana=inscripciones', detalle: 'Curso · Alumnos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
   { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso?pendientes=1', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
-  { clave: 'aptosMedicosCurso', icono: 'bi-heart-pulse', to: '/panel-admin/curso-arbitros/aptos-medicos', detalle: 'Curso · Aptos médicos', singular: 'apto médico del curso para revisar', plural: 'aptos médicos del curso para revisar', soloTablero: true },
+  { clave: 'aptosMedicosCurso', icono: 'bi-heart-pulse', to: '/panel-admin/curso-arbitros/aptos-medicos', detalle: 'Curso · Aptos médicos', singular: 'apto médico del curso para revisar', plural: 'aptos médicos del curso para revisar' },
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
 ]
 
@@ -45,7 +45,8 @@ const clipsAaabTvPendientes = computed(() => {
 })
 
 // Qué pendientes ve cada cargo (va solo por cargo, no por los permisos sueltos).
-// El admin ve todos; un cargo que no está en la lista (ej. facturación) no ve ninguno
+// El admin ve todos menos los del curso (esos son solo del usuario del curso, en su Inicio y en el Tablero);
+// un cargo que no está en la lista (ej. facturación) no ve ninguno
 const PENDIENTES_POR_CARGO = {
   'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'informes'],
   'designador': ['rechazos', 'informes'],
@@ -59,7 +60,8 @@ const PENDIENTES_POR_CARGO = {
 
 const permisos = usePermisos()
 const cargo = computed(() => String(permisos.rol.value || '').trim().toLowerCase())
-const vePendiente = (clave) => cargo.value === 'admin' || (PENDIENTES_POR_CARGO[cargo.value] || []).includes(clave)
+const esDelCurso = (clave) => PENDIENTES_POR_CARGO.curso.includes(clave)
+const vePendiente = (clave) => (cargo.value === 'admin' && !esDelCurso(clave)) || (PENDIENTES_POR_CARGO[cargo.value] || []).includes(clave)
 
 const contadores = computed(() => {
   const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value }
@@ -94,10 +96,8 @@ export function useModulosAdmin() {
       .map(item => ({ ...item, badge: contadorDe(item) || null }))
   })
 
-  // soloTablero: se ve en el Tablero del curso (y en el ítem del menú), no en el Inicio
   const pendientes = computed(() =>
     TIPOS_PENDIENTE
-      .filter(tipo => !tipo.soloTablero)
       .map(tipo => ({ ...tipo, cantidad: Number(contadores.value[tipo.clave]) || 0 }))
       .filter(tipo => tipo.cantidad > 0)
       .map(tipo => ({
@@ -110,7 +110,7 @@ export function useModulosAdmin() {
 
   // Total de pendientes (se muestra en la pestaña Inicio de la barra inferior)
   const totalPendientes = computed(() =>
-    TIPOS_PENDIENTE.reduce((total, tipo) => total + (tipo.soloTablero ? 0 : Number(contadores.value[tipo.clave]) || 0), 0)
+    TIPOS_PENDIENTE.reduce((total, tipo) => total + (Number(contadores.value[tipo.clave]) || 0), 0)
   )
 
   const contarPendientesPhp = async () => {
