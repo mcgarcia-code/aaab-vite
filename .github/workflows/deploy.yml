@@ -47,8 +47,8 @@ jobs:
       # Si no, Cloudflare puede guardar la página de inicio como si fuera un CSS o JS nuevo.
       - name: Deploy archivos (cPanel)
         run: |
-          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
-          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          # Hasta 3 intentos (espera 20 y 40 s). Si igual falla, reintentar-deploy.yml lo vuelve a correr en otra máquina (otra IP)
+          reintentar() { for i in 1 2 3; do "$@" && return 0; [ $i -lt 3 ] && echo "::warning::Intento $i falló, reintento en $((i*20)) s" && sleep $((i*20)); done; return 1; }
           reintentar rsync -avz \
             --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
             -e "ssh -p 46464 -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
@@ -57,8 +57,8 @@ jobs:
 
       - name: Deploy archivos (VPS)
         run: |
-          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
-          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          # Hasta 3 intentos (espera 20 y 40 s). Si igual falla, reintentar-deploy.yml lo vuelve a correr en otra máquina (otra IP)
+          reintentar() { for i in 1 2 3; do "$@" && return 0; [ $i -lt 3 ] && echo "::warning::Intento $i falló, reintento en $((i*20)) s" && sleep $((i*20)); done; return 1; }
           reintentar rsync -avz \
             --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
             -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
@@ -67,8 +67,8 @@ jobs:
 
       - name: Deploy index.html y sw.js (cPanel)
         run: |
-          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
-          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          # Hasta 3 intentos (espera 20 y 40 s). Si igual falla, reintentar-deploy.yml lo vuelve a correr en otra máquina (otra IP)
+          reintentar() { for i in 1 2 3; do "$@" && return 0; [ $i -lt 3 ] && echo "::warning::Intento $i falló, reintento en $((i*20)) s" && sleep $((i*20)); done; return 1; }
           reintentar rsync -avz \
             -e "ssh -p 46464 -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/index.html dist/sw.js \
@@ -76,8 +76,8 @@ jobs:
 
       - name: Deploy index.html y sw.js (VPS)
         run: |
-          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
-          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          # Hasta 3 intentos (espera 20 y 40 s). Si igual falla, reintentar-deploy.yml lo vuelve a correr en otra máquina (otra IP)
+          reintentar() { for i in 1 2 3; do "$@" && return 0; [ $i -lt 3 ] && echo "::warning::Intento $i falló, reintento en $((i*20)) s" && sleep $((i*20)); done; return 1; }
           reintentar rsync -avz \
             -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/index.html dist/sw.js \
