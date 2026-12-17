@@ -8,14 +8,7 @@
       </div>
     </template>
     <div v-if="partido" class="text-start">
-      <p class="small text-muted mb-3">Tildá a quien <strong>no se presentó</strong>. Queda en el reparto y en su historial, y se le avisa por notificación.
-        Si conseguiste un reemplazo: primero marcá al que faltó y después cambialo por el reemplazo en la planilla.</p>
-      <div v-if="partido.ausenciasReemplazados?.length" class="caja-reemplazados mb-3 small">
-        <div class="fw-bold text-danger mb-1"><i class="bi bi-person-x-fill me-1"></i>No se presentaron y fueron reemplazados</div>
-        <div v-for="r in partido.ausenciasReemplazados" :key="r.columna + r.idPersona" class="text-dark">
-          {{ r.nombre || 'Persona borrada' }} <span class="text-muted">· {{ r.lugar }}<template v-if="r.motivo"> · {{ r.motivo }}</template></span>
-        </div>
-      </div>
+      <p class="small text-muted mb-3">Tildá a quien <strong>no se presentó</strong>. Queda en el reparto y en su historial, y se le avisa por notificación.</p>
       <div class="d-flex flex-column gap-2">
         <div v-for="l in lugares" :key="l.columna" class="fila-asistencia" :class="{ ausente: filas[l.columna].ausente }">
           <label class="d-flex align-items-center gap-2 m-0">
@@ -61,7 +54,7 @@ const props = defineProps({
   // Partido (de la lista de Partidos) o null
   partido: { type: Object, default: null },
 })
-// guardado: devuelve { ausencias, ausenciasReemplazados } del partido para actualizar la fila sin recargar
+// guardado: devuelve las ausencias nuevas del partido para actualizar la fila sin recargar
 const emit = defineEmits(['close', 'guardado'])
 const notificar = inject('notificar')
 const toast = inject('toast', (m) => notificar(m))
@@ -102,7 +95,7 @@ const guardar = async () => {
   }
   const cantidad = Object.keys(res.payload?.ausencias || {}).length
   toast({ titulo: 'Guardado', mensaje: cantidad ? `${cantidad} no se ${cantidad === 1 ? 'presentó' : 'presentaron'}.` : 'Todos se presentaron.', tipo: 'success' })
-  emit('guardado', { ausencias: res.payload?.ausencias || {}, ausenciasReemplazados: res.payload?.ausenciasReemplazados || [] })
+  emit('guardado', res.payload?.ausencias || {})
   emit('close')
 }
 </script>
@@ -112,6 +105,5 @@ const guardar = async () => {
 .texto-chico { font-size: 0.75rem; }
 .fila-asistencia { border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; padding: 10px 12px; }
 .fila-asistencia label { cursor: pointer; }
-.caja-reemplazados { border: 1px dashed var(--o-rojo-borde, #fecaca); border-radius: 10px; padding: 8px 12px; background: var(--o-rojo-fondo, #fef2f2); }
 .fila-asistencia.ausente { border-color: #dc2626; background: var(--o-rojo-fondo, #fef2f2); }
 </style>

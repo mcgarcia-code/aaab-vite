@@ -302,7 +302,7 @@
       @elegir="abrirSelectorMesa"
     />
     <!-- Asistencia al partido: quién no se presentó (partidos jugados) -->
-    <ModalAsistenciaPartido :partido="partidoAsistencia" @close="partidoAsistencia = null" @guardado="(a) => Object.assign(partidoAsistencia, a)" />
+    <ModalAsistenciaPartido :partido="partidoAsistencia" @close="partidoAsistencia = null" @guardado="(a) => { partidoAsistencia.ausencias = a }" />
     <!-- Lápiz de cada fila: cancha, fecha, horario, categoría y equipos -->
     <ModalEditarPartido
       :show="mostrarModalEditar"
