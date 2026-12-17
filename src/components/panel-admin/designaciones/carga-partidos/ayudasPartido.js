@@ -209,20 +209,15 @@ export const tituloMesa = (p) => {
 export const ESTADOS_CONFIRMACION = {
   confirmado: { icono: 'bi-check-circle-fill', clase: 'text-success', texto: 'Confirmó' },
   visto: { icono: 'bi-eye-fill', clase: 'text-info', texto: 'La vio, sin confirmar' },
-  pendiente: { icono: 'bi-hourglass-split', clase: 'text-warning', texto: 'No la vio' },
-  // Marcado después del partido en "Asistencia al partido": reemplaza a los otros íconos
-  ausente: { icono: 'bi-person-x-fill', clase: 'text-danger', texto: 'No se presentó' }
+  pendiente: { icono: 'bi-hourglass-split', clase: 'text-warning', texto: 'No la vio' }
 }
 const COLUMNA_LUGAR = { 1: 'id_arb1', 2: 'id_arb2', observador: 'id_observador', delegado: 'id_delegado', delegado_2: 'id_delegado_2', planillero: 'id_planillero', cronometrista: 'id_cronometrista' }
-const ORDEN_CONFIRMACION = { ausente: -1, pendiente: 0, visto: 1, confirmado: 2 }
+const ORDEN_CONFIRMACION = { pendiente: 0, visto: 1, confirmado: 2 }
 
 // Confirmación de la persona de ese lugar (null si no está publicado o todavía no se le avisó)
 export const confirmacionDe = (p, lugar) => {
   const id = p[COLUMNA_LUGAR[lugar]]
-  if (!id) return null
-  const ausencia = p.ausencias?.[COLUMNA_LUGAR[lugar]]
-  if (ausencia) return { estado: 'ausente', cuando: ausencia.motivo || '' }
-  return p.confirmaciones?.[id] || null
+  return id ? p.confirmaciones?.[id] || null : null
 }
 
 // La peor de las dos de la mesa (planillero y cronometrista)
@@ -232,25 +227,7 @@ export const confirmacionMesa = (p) => [confirmacionDe(p, 'planillero'), confirm
 
 export const faltaConfirmar = (p) => Object.keys(COLUMNA_LUGAR).some(lugar => {
   const c = confirmacionDe(p, lugar)
-  return c && c.estado !== 'confirmado' && c.estado !== 'ausente'
+  return c && c.estado !== 'confirmado'
 })
-
-// Asistencia al partido ("No se presentó"): lugares con su nombre, en partidos publicados que ya se jugaron
-export const LUGARES_ASISTENCIA = [
-  { columna: 'id_arb1', etiqueta: 'Árbitro 1', nombre: (p) => p.arbitro_1 },
-  { columna: 'id_arb2', etiqueta: 'Árbitro 2', nombre: (p) => p.arbitro_2 },
-  { columna: 'id_observador', etiqueta: 'Observador', nombre: (p) => p.observador },
-  { columna: 'id_delegado', etiqueta: 'Delegado técnico', nombre: (p) => p.delegado },
-  { columna: 'id_delegado_2', etiqueta: 'Delegado técnico 2', nombre: (p) => p.delegado_2 },
-  { columna: 'id_planillero', etiqueta: 'Planillero', nombre: (p) => p.planillero },
-  { columna: 'id_cronometrista', etiqueta: 'Cronometrista', nombre: (p) => p.cronometrista },
-]
-const hoyLocal = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-export const puedeMarcarAsistencia = (p) => !!p.id && estadoDesignacion(p) === 'publicado' && !p.suspendido
-  && String(p.fecha || '').slice(0, 10) <= hoyLocal() && LUGARES_ASISTENCIA.some(l => p[l.columna])
-export const cantidadAusencias = (p) => Object.keys(p.ausencias || {}).length
 
 export const tituloConfirmacion = (c) => (c ? ESTADOS_CONFIRMACION[c.estado].texto + (c.cuando ? ` (${c.cuando})` : '') : '')

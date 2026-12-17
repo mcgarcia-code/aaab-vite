@@ -166,18 +166,6 @@
 }
 
 /* Lápiz para editar cancha, fecha, horario, categoría y equipos */
-/* Asistencia al partido ("No se presentó"): mismo botón chico que el de editar */
-:is(.carga-partidos, .modal-carga-partidos) .btn-asistencia {
-  border: 1px solid var(--o-borde, #ced4da);
-  border-radius: 4px;
-  background: var(--o-tarjeta, #fff);
-  padding: 2px 6px;
-  display: inline-flex;
-  align-items: center;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
 :is(.carga-partidos, .modal-carga-partidos) .btn-editar-partido {
   border: 1px solid var(--o-borde, #ced4da);
   border-radius: 4px;

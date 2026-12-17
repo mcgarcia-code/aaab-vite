@@ -195,7 +195,6 @@
               @mesa="abrirModalMesa"
               @avisos="mostrarAvisosPartido"
               @borrar="borrarPartido"
-              @asistencia="partidoAsistencia = $event"
             />
 
 
@@ -213,7 +212,6 @@
               @mesa="abrirModalMesa"
               @avisos="mostrarAvisosPartido"
               @borrar="borrarPartido"
-              @asistencia="partidoAsistencia = $event"
             />
 
           </template>
@@ -301,8 +299,6 @@
       @close="cerrarModalMesa"
       @elegir="abrirSelectorMesa"
     />
-    <!-- Asistencia al partido: quién no se presentó (partidos jugados) -->
-    <ModalAsistenciaPartido :partido="partidoAsistencia" @close="partidoAsistencia = null" @guardado="(a) => { partidoAsistencia.ausencias = a }" />
     <!-- Lápiz de cada fila: cancha, fecha, horario, categoría y equipos -->
     <ModalEditarPartido
       :show="mostrarModalEditar"
@@ -362,12 +358,11 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { ref, onMounted, inject } from 'vue'
+import { onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import ModalAvisos from '@/components/panel-admin/designaciones/carga-partidos/ModalAvisos.vue'
 import ModalCargaExcel from '@/components/panel-admin/designaciones/carga-partidos/ModalCargaExcel.vue'
 import ModalEditarPartido from '@/components/panel-admin/designaciones/carga-partidos/ModalEditarPartido.vue'
-import ModalAsistenciaPartido from '@/components/panel-admin/designaciones/carga-partidos/ModalAsistenciaPartido.vue'
 import ModalPublicar from '@/components/panel-admin/designaciones/carga-partidos/ModalPublicar.vue'
 import ModalDescarga from '@/components/panel-admin/designaciones/carga-partidos/ModalDescarga.vue'
 import ModalSelectorColor from '@/components/panel-admin/designaciones/carga-partidos/ModalSelectorColor.vue'
@@ -426,9 +421,6 @@ const {
   abrirModalEditar, cerrarModalEditar, confirmarEdicion,
   toggleSuspendido, borrarPartido
 } = useDesignacionPartido({ carga, toast, notificar })
-
-// Asistencia al partido abierta (partido de la lista; al guardar se le actualizan las ausencias)
-const partidoAsistencia = ref(null)
 
 const {
   mostrarModalPublicar, publicando, fechasSeleccionadas, toggleFechaSeleccionada,
