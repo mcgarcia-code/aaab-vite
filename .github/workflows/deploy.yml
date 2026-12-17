@@ -47,30 +47,38 @@ jobs:
       # Si no, Cloudflare puede guardar la página de inicio como si fuera un CSS o JS nuevo.
       - name: Deploy archivos (cPanel)
         run: |
-          rsync -avz \
+          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
+          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          reintentar rsync -avz \
             --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
-            -e "ssh -p 46464 -o StrictHostKeyChecking=no" \
+            -e "ssh -p 46464 -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/ \
             ${{ secrets.SFTP_USERNAME }}@${{ secrets.SFTP_HOST }}:/home/${{ secrets.SFTP_USERNAME }}/public_html/
 
       - name: Deploy archivos (VPS)
         run: |
-          rsync -avz \
+          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
+          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          reintentar rsync -avz \
             --exclude='.htaccess' --exclude='/index.html' --exclude='/sw.js' \
-            -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no" \
+            -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/ \
             ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/html/
 
       - name: Deploy index.html y sw.js (cPanel)
         run: |
-          rsync -avz \
-            -e "ssh -p 46464 -o StrictHostKeyChecking=no" \
+          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
+          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          reintentar rsync -avz \
+            -e "ssh -p 46464 -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/index.html dist/sw.js \
             ${{ secrets.SFTP_USERNAME }}@${{ secrets.SFTP_HOST }}:/home/${{ secrets.SFTP_USERNAME }}/public_html/
 
       - name: Deploy index.html y sw.js (VPS)
         run: |
-          rsync -avz \
-            -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no" \
+          # Hasta 4 intentos (espera 30, 60 y 90 s): la conexión al servidor a veces da timeout
+          reintentar() { for i in 1 2 3 4; do "$@" && return 0; [ $i -lt 4 ] && echo "::warning::Intento $i falló, reintento en $((i*30)) s" && sleep $((i*30)); done; return 1; }
+          reintentar rsync -avz \
+            -e "ssh -p 22 -i ~/.ssh/vps_deploy -o StrictHostKeyChecking=no -o ConnectTimeout=30 -o ServerAliveInterval=15" \
             dist/index.html dist/sw.js \
             ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:/var/www/html/
