@@ -65,6 +65,7 @@
                     <th class="text-center" title="Ya publicados, de hoy en adelante">Próximos</th>
                     <th>Último jugado</th>
                     <th v-if="hayRechazos" class="text-center">Rechazos</th>
+                    <th v-if="hayAusencias" class="text-center" title="Marcados en Partidos → Asistencia al partido">No se presentó</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -84,6 +85,7 @@
                     <td class="text-center">{{ f.proximos || '—' }}</td>
                     <td class="text-muted">{{ f.ultimo ? fechaCorta(f.ultimo) : '—' }}</td>
                     <td v-if="hayRechazos" class="text-center"><span v-if="f.rechazos" class="estado-pill estado-rojo">{{ f.rechazos }}</span><span v-else>—</span></td>
+                    <td v-if="hayAusencias" class="text-center"><span v-if="f.noSePresento" class="estado-pill estado-rojo"><i class="bi bi-person-x-fill me-1"></i>{{ f.noSePresento }}</span><span v-else>—</span></td>
                   </tr>
                 </tbody>
               </table>
@@ -104,9 +106,10 @@
                   <div class="barra-promedio" :style="{ left: anchoPromedio }"></div>
                 </div>
                 <CategoriasPersona v-if="f.categorias.length" :categorias="f.categorias" class="mt-2" />
-                <div v-if="f.proximos || f.rechazos" class="d-flex flex-wrap gap-1 mt-2">
+                <div v-if="f.proximos || f.rechazos || f.noSePresento" class="d-flex flex-wrap gap-1 mt-2">
                   <span v-if="f.proximos" class="badge rounded-pill text-bg-light border">{{ f.proximos }} {{ f.proximos === 1 ? 'próximo' : 'próximos' }}</span>
                   <span v-if="f.rechazos" class="estado-pill estado-rojo">{{ f.rechazos }} {{ f.rechazos === 1 ? 'rechazo' : 'rechazos' }}</span>
+                  <span v-if="f.noSePresento" class="estado-pill estado-rojo"><i class="bi bi-person-x-fill me-1"></i>No se presentó {{ f.noSePresento }}</span>
                 </div>
               </li>
             </ul>
@@ -167,6 +170,20 @@
         </template>
         <p v-else class="text-center text-muted small mb-0">No tuvo partidos publicados en este período.</p>
 
+        <template v-if="ausenciasFiltradas.length">
+          <h6 class="small fw-bold text-uppercase text-danger mt-3 mb-2"><i class="bi bi-person-x-fill me-1"></i>No se presentó ({{ ausenciasFiltradas.length }})</h6>
+          <ul class="list-group list-group-flush border rounded-3 small mb-2">
+            <li v-for="a in ausenciasFiltradas" :key="'aus' + a.id" class="list-group-item">
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="fw-bold text-nowrap">{{ a.fecha }}</span>
+                <span class="text-break flex-grow-1">{{ a.local }} vs. {{ a.visitante }} <span class="text-muted">({{ a.categoria || 'Sin categoría' }})</span></span>
+              </div>
+              <div v-if="a.motivo" class="text-muted text-break">Motivo: {{ a.motivo }}</div>
+              <div class="text-muted">Marcado por {{ a.marcado_por }}</div>
+            </li>
+          </ul>
+        </template>
+
         <template v-if="rechazosFiltrados.length">
           <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Rechazos ({{ rechazosFiltrados.length }})</h6>
           <ul class="list-group list-group-flush border rounded-3 small">
@@ -211,6 +228,8 @@ const PESTANAS = [
 const ETIQUETA_PERSONA = { arbitro: 'Árbitro', delegado: 'Delegado', observador: 'Observador', mesa: 'Planillero / cronometrista' }
 const ETIQUETA_FUNCION = { arbitro: 'árbitro', delegado: 'delegado técnico', observador: 'observador', mesa: 'mesa de control' }
 
+// Columna «No se presentó»: solo si alguien de esta pestaña tiene alguna en el período
+const hayAusencias = computed(() => filas.value.some(f => f.noSePresento))
 const anioActual = new Date().getFullYear()
 const anio = ref(anioActual)
 const funcion = ref('arbitro')
@@ -287,6 +306,8 @@ const coincideHistorial = (texto) => {
 }
 const partidosFiltrados = computed(() => (detalle.value?.partidos || [])
   .filter(x => coincideHistorial(`${x.local} ${x.visitante} ${x.categoria} ${x.cancha}`)))
+const ausenciasFiltradas = computed(() => (detalle.value?.ausencias || [])
+  .filter(a => coincideHistorial(`${a.local} ${a.visitante} ${a.categoria}`)))
 const rechazosFiltrados = computed(() => (detalle.value?.rechazos || [])
   .filter(r => coincideHistorial(`${r.local} ${r.visitante} ${r.categoria}`)))
 // Equipos que más dirigió (local o visitante), para filtrar con un toque
@@ -311,7 +332,7 @@ const abrirDetalle = async (f) => {
   cargandoDetalle.value = true
   const res = await api.get({ entity: 'designaciones', action: 'obtenerDetalleReparto', payload: { anio: anio.value, funcion: funcion.value, id: f.id } })
   cargandoDetalle.value = false
-  detalle.value = res?.ok ? res.payload : { categorias: [], partidos: [], rechazos: [] }
+  detalle.value = res?.ok ? res.payload : { categorias: [], partidos: [], rechazos: [], ausencias: [] }
 }
 
 // Excel con lo que se ve (período, pestaña, grupo y búsqueda): Reparto, Partidos (historial) y Rechazos
@@ -334,7 +355,7 @@ const exportarExcel = async () => {
       ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } }
     }
     hoja('Reparto', [['Apellido', 'apellido', 20], ['Nombre', 'nombre', 20], ['Grupo', 'grupo', 14], ['Partidos', 'partidos', 10],
-      ['Próximos', 'proximos', 10], ['Último jugado', 'ultimo', 14], ['Rechazos', 'rechazos', 10], ['Categorías', 'categorias', 50]],
+      ['Próximos', 'proximos', 10], ['Último jugado', 'ultimo', 14], ['Rechazos', 'rechazos', 10], ['No se presentó', 'noSePresento', 14], ['Categorías', 'categorias', 50]],
     filas.value.map(p => ({ ...p, ultimo: fechaCorta(p.ultimo), categorias: p.categorias.map(c => `${c.categoria} (${c.cantidad})`).join(', ') })))
     hoja('Partidos', [['Apellido', 'apellido', 20], ['Nombre', 'nombre', 20], ['Fecha', 'fecha', 12], ['Hora', 'horario', 8],
       ['Categoría', 'categoria', 24], ['Local', 'local', 22], ['Visitante', 'visitante', 22], ['Cancha', 'cancha', 30]],
@@ -344,6 +365,11 @@ const exportarExcel = async () => {
         ['Local', 'local', 22], ['Visitante', 'visitante', 22], ['Motivo', 'motivo', 40], ['Estado', 'estado', 14]],
       res.payload.rechazos.filter(x => ids.has(Number(x.id_persona)))
         .map(x => ({ ...x, motivo: etiquetaMotivoRechazo(x.motivo), estado: estadoRechazo(x.estado).texto })))
+    }
+    const ausencias = (res.payload.ausencias || []).filter(x => ids.has(Number(x.id_persona)))
+    if (ausencias.length) {
+      hoja('No se presentó', [['Apellido', 'apellido', 20], ['Nombre', 'nombre', 20], ['Fecha', 'fecha', 12], ['Categoría', 'categoria', 24],
+        ['Local', 'local', 22], ['Visitante', 'visitante', 22], ['Motivo', 'motivo', 40], ['Marcado por', 'marcado_por', 20]], ausencias)
     }
     const blob = new Blob([await libro.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = URL.createObjectURL(blob)

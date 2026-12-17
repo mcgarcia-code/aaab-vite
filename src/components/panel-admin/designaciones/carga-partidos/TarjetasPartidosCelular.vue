@@ -50,6 +50,15 @@
             >
               <i class="bi bi-pencil texto-14px"></i>
             </button>
+            <button
+                  v-if="puedeEditar && puedeMarcarAsistencia(p)"
+                  type="button"
+                  class="btn-asistencia flex-shrink-0"
+                  :class="cantidadAusencias(p) ? 'text-danger' : 'text-secondary'"
+                  :title="cantidadAusencias(p) ? `Asistencia: ${cantidadAusencias(p)} no se ${cantidadAusencias(p) === 1 ? 'presentó' : 'presentaron'}` : 'Asistencia al partido: marcar quién no se presentó'"
+                  aria-label="Asistencia al partido"
+                  @click="emit('asistencia', p)"
+                ><i class="bi" :class="cantidadAusencias(p) ? 'bi-person-x-fill' : 'bi-person-check'"></i></button>
             <i
               v-if="estadoDesignacion(p) === 'a_designar'"
               class="bi bi-x-circle text-danger borrar-partido flex-shrink-0"
@@ -212,7 +221,8 @@
 import {
   estadoDesignacion, etiquetaEstado, cantidadAvisos, etiquetaAvisos, textoAvisos,
   colorClase, colorClaseDelegado, esSinArbitro, esExterno, esSinMatch,
-  esExternoRol, tieneMesa, confirmacionDe, confirmacionMesa, tituloConfirmacion
+  esExternoRol, tieneMesa, confirmacionDe, confirmacionMesa, tituloConfirmacion,
+  puedeMarcarAsistencia, cantidadAusencias
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 import MarcaConfirmacion from '@/components/panel-admin/designaciones/carga-partidos/MarcaConfirmacion.vue'
 
@@ -226,7 +236,7 @@ defineProps({
 })
 
 // Acciones sobre un partido: las resuelve CargaPartidos (abren modales o guardan)
-const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar'])
+const emit = defineEmits(['editar', 'suspender', 'arbitro', 'color', 'mesa', 'avisos', 'borrar', 'asistencia'])
 </script>
 
 <style scoped>
