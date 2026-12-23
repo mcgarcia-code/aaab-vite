@@ -20,7 +20,7 @@
         </div>
       </div>
       <p class="small text-muted mb-3">
-        Los partidos que marcaste en vivo y guardaste. Abrí uno, cargá el video y sincronizalo para ver, ajustar y publicar los clips.
+        Los partidos que marcaste en vivo y guardaste. Abrí uno, cargá el video y sincronizalo para ver, ajustar y {{ puedePublicar ? 'publicar' : 'descargar' }} los clips.
         <template v-if="AAAB_TV_CON_SERVIDOR">Los ves desde cualquier dispositivo en el que entres con tu usuario.</template>
         <template v-else>Por ahora quedan guardados en este dispositivo.</template>
         Si marcaste cada tiempo por separado, unificalos para tener las estadísticas del partido completo.
@@ -334,7 +334,7 @@
         </section>
 
         <!-- Paso 3: lo que se hace con los clips -->
-        <section v-if="paso === 3 && sesion.tags.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 d-flex flex-column gap-3" aria-label="Descargar y publicar">
+        <section v-if="paso === 3 && sesion.tags.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 d-flex flex-column gap-3" :aria-label="PASOS[2].nombre">
           <!-- Publicar: coordinadores y observadores -->
           <div v-if="puedePublicar" class="d-flex flex-column gap-2">
             <h6 class="fw-bold m-0 small text-uppercase text-muted">Publicar en AAAB TV</h6>
@@ -833,11 +833,12 @@ const idClipActivo = computed(() => {
 })
 
 // ─── Pasos: 1 preparar (video, sincronización y árbitros), 2 revisar y valorar, 3 descargar y publicar ───
-const PASOS = [
+// El paso 3 dice "publicar" solo a quien puede publicar (coordinadores y observadores)
+const PASOS = computed(() => [
   { numero: 1, nombre: 'Preparar' },
   { numero: 2, nombre: 'Revisar y valorar' },
-  { numero: 3, nombre: 'Descargar y publicar' }
-]
+  { numero: 3, nombre: puedePublicar.value ? 'Descargar y publicar' : 'Descargar' }
+])
 // Preparado: hay video y todos los clips están ubicados en él
 const preparado = computed(() => !!video.url && !tagsSinSincronizar.value.length)
 // Al abrir un evento arranca en Preparar, salvo que ya esté todo listo
