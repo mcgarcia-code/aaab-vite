@@ -75,7 +75,7 @@
           <i class="bi bi-check2-circle" aria-hidden="true"></i> {{ aviso }}
         </div>
 
-        <ReproductorClip :key="seleccionado.id" v-bind="tramoDe(seleccionado)" :error-proceso="!!seleccionado.errorProceso" />
+        <ReproductorClip :key="seleccionado.id" v-bind="tramoDe(seleccionado)" :error-proceso="!!seleccionado.errorProceso" :autoplay="false" />
 
         <div class="d-flex flex-wrap align-items-center gap-1 mt-3">
           <span class="estado-pill text-white" :style="{ background: colorTag(seleccionado.color).solido }">{{ seleccionado.etiqueta }}</span>

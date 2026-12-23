@@ -153,7 +153,9 @@ const props = defineProps({
   puedeAnotar: { type: Boolean, default: false },
   guardando: { type: Boolean, default: false },
   // Comentarios del clip: los que tienen momento (segundo) se marcan en la barra
-  comentarios: { type: Array, default: () => [] }
+  comentarios: { type: Array, default: () => [] },
+  // Arranca solo al cargar; la bandeja de autorización lo apaga (se reproduce con play)
+  autoplay: { type: Boolean, default: true }
 })
 // posicion: segundo actual dentro del clip (para comentar sobre ese momento)
 // visto: el clip se reprodujo lo suficiente para contarlo como visto (una vez por clip)
@@ -275,7 +277,7 @@ const alCargar = () => {
   videoRef.value.playbackRate = velocidad.value
   observarCuadros(videoRef.value)
   moverA(posicionPendiente)
-  if (posicionPendiente === 0) videoRef.value.play().catch(() => {})
+  if (posicionPendiente === 0 && props.autoplay) videoRef.value.play().catch(() => {})
   posicionPendiente = 0
 }
 
