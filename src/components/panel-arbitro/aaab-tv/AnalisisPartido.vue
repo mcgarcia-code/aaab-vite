@@ -403,7 +403,7 @@ import {
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
-import { estadisticasDeTags, DECISIONES, MODO_UNIFICADO, PARTES_PARTIDO, ordenDeParte } from '@/utils/aaabTv'
+import { estadisticasDeTags, DECISIONES, MODO_UNIFICADO, PARTES_PARTIDO, ordenDeParte, numerosDeClips } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
@@ -769,9 +769,7 @@ const verClip = (t) => {
 const idClipElegido = ref(null)
 // Número de cada clip ubicado en el video (el mismo que en la línea de tiempo y en el nombre del archivo).
 // En el partido completo, del 1 al último en orden de partido (todas las partes)
-const numerosClip = computed(() => Object.fromEntries(
-  (esUnificado.value ? tagsOrdenados.value.filter(t => t.segundo !== null) : clipsDescargables.value).map((t, i) => [t.id, i + 1])
-))
+const numerosClip = computed(() => numerosDeClips(sesion.tags))
 const idClipActivo = computed(() => {
   if (!video.url || !video.duracion) return null
   const ahora = tiempoActual.value

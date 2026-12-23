@@ -7,7 +7,7 @@ import {
   resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada,
   VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag,
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
-  unificarTags, errorUnificacion, PARTES_PARTIDO
+  unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -416,5 +416,23 @@ describe('unificar eventos de un partido', () => {
     expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'primer_tiempo' }], 'X')).toMatch(/una sola vez/)
     expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'segundo_tiempo' }], ' ')).toMatch(/nombre del partido/)
     expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'segundo_tiempo' }], 'X')).toBe('')
+  })
+})
+
+describe('numerosDeClips', () => {
+  it('numera los tags ubicados en el video, en orden, y deja sin número a los que no están', () => {
+    const tags = [
+      { id: 'b', segundo: 300 },
+      { id: 'x', segundo: null, segundoReloj: 100 },
+      { id: 'a', segundo: 120 }
+    ]
+    expect(numerosDeClips(tags)).toEqual({ a: 1, b: 2 })
+  })
+  it('en el partido completo, por parte y minuto acumulado', () => {
+    const tags = [
+      { id: '2t', parte: 'segundo_tiempo', segundo: 50, segundoReloj: 1850 },
+      { id: '1t', parte: 'primer_tiempo', segundo: 900, segundoReloj: 900 }
+    ]
+    expect(numerosDeClips(tags)).toEqual({ '1t': 1, '2t': 2 })
   })
 })

@@ -6,7 +6,7 @@ import {
   VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
-  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte
+  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags
 } from '@/utils/aaabTv'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
@@ -366,11 +366,7 @@ export function useAaabTv() {
   }
 
   // En un partido unificado: por parte y por minuto del partido (cada parte tiene su propio video)
-  const tagsOrdenados = computed(() =>
-    [...sesion.tags].sort((a, b) => (a.parte && b.parte
-      ? ordenDeParte(a.parte) - ordenDeParte(b.parte) || (a.segundoReloj ?? 0) - (b.segundoReloj ?? 0)
-      : (a.segundo ?? a.segundoReloj ?? 0) - (b.segundo ?? b.segundoReloj ?? 0)))
-  )
+  const tagsOrdenados = computed(() => [...sesion.tags].sort(compararTags))
   const tagsSinSincronizar = computed(() => sesion.tags.filter(t => t.segundo === null))
 
   // ─── En vivo ───────────────────────────────────

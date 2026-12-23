@@ -39,8 +39,9 @@
             <i class="bi bi-chat-left-text text-danger" aria-hidden="true"></i> Comentarios de las situaciones
           </h2>
           <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
-            <li v-for="(c, i) in comentadas" :key="i" class="border-start border-3 ps-2" :style="{ borderColor: colorTag(c.color).solido + ' !important' }">
+            <li v-for="(c, i) in comentadas" :key="c.id ?? i" class="border-start border-3 ps-2" :style="{ borderColor: colorTag(c.color).solido + ' !important' }">
               <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span v-if="numeros[c.id]" class="estado-pill estado-gris fw-bold">Clip {{ numeros[c.id] }}</span>
                 <span class="fw-bold minuto">{{ c.momento === null ? '—' : formatearTiempo(c.momento) }}<template v-if="PARTES_PARTIDO[c.parte]"> · {{ PARTES_PARTIDO[c.parte].corto }}</template></span>
                 <span class="estado-pill" :style="{ background: colorTag(c.color).fondo, color: colorTag(c.color).texto }">{{ c.etiqueta }}</span>
                 <span v-if="c.decision" class="estado-pill" :class="DECISIONES[c.decision].clase">{{ DECISIONES[c.decision].etiqueta }}</span>
@@ -102,7 +103,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
 import { obtenerEstadisticas, vincularAnalisis, quitarAnalisis, listarMisAnalisis } from '@/api/observacionesEstadisticas'
-import { estadisticasDeTags, colorTag, formatearTiempo, DECISIONES, PARTES_PARTIDO, MODO_UNIFICADO } from '@/utils/aaabTv'
+import { estadisticasDeTags, numerosDeClips, colorTag, formatearTiempo, DECISIONES, PARTES_PARTIDO, MODO_UNIFICADO } from '@/utils/aaabTv'
 import { fechaArg } from '@/utils/fechas'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
 
@@ -130,6 +131,8 @@ const analisis = computed(() => datos.value?.analisis || null)
 const gestiona = computed(() => ['coordinacion', 'observador'].includes(datos.value?.papel))
 const estadisticas = computed(() => estadisticasDeTags(analisis.value?.tags || [], analisis.value?.sincronizacion ?? null))
 const comentadas = computed(() => estadisticas.value.situaciones.filter(c => c.comentario))
+// El N° de cada clip, el mismo del Análisis y del PDF
+const numeros = computed(() => numerosDeClips(analisis.value?.tags))
 
 const { generando, descargarPdfEstadisticas } = usePdfEstadisticas()
 
@@ -200,7 +203,8 @@ const descargarPdf = async () => {
     partido: analisis.value.partido,
     fecha: analisis.value.fecha,
     observador: props.observador,
-    estadisticas: estadisticas.value
+    estadisticas: estadisticas.value,
+    numeros: numeros.value
   })
   if (!res?.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res?.message || 'Intentá de nuevo.' })
 }

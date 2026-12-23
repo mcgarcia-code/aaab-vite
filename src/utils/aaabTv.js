@@ -215,6 +215,16 @@ export const nombreArchivoClip = (numero, titulo, inicio) => {
   return `${String(numero).padStart(2, '0')}-${slug(titulo) || 'clip'}-${mm}m${ss}s`
 }
 
+// Orden de los tags en el Análisis: en el partido completo, por parte y minuto acumulado; si no, por el video
+export const compararTags = (a, b) => (a.parte && b.parte
+  ? ordenDeParte(a.parte) - ordenDeParte(b.parte) || (a.segundoReloj ?? 0) - (b.segundoReloj ?? 0)
+  : (a.segundo ?? a.segundoReloj ?? 0) - (b.segundo ?? b.segundoReloj ?? 0))
+
+// N° de cada clip, { idTag: número }: los tags ubicados en el video, en el orden del Análisis. Es la numeración
+// de la lista de clips, los archivos descargados, el PDF y la observación (los que no están en el video no tienen)
+export const numerosDeClips = (tags) => Object.fromEntries(
+  (tags || []).filter(t => t.segundo !== null && t.segundo !== undefined).sort(compararTags).map((t, i) => [t.id, i + 1]))
+
 // Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
 // La selección de clips (para descargar o publicar) no cuenta: es del momento, no un dato del análisis
 export const huellaDe = (s) => JSON.stringify({
