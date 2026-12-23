@@ -80,16 +80,24 @@
             </div>
 
             <!-- Mis estadísticas (en Mis clips) y Resumen del partido: tocar un dato filtra los clips de abajo -->
-            <ResumenClips v-if="vistaConResumen && clipsDeVista.length" :key="vistaActiva" :clips="clipsDeVista"
+            <ResumenClips v-if="vistaConResumen && clipsResumen.length" :key="vistaActiva" :clips="clipsResumen" :nota="notaResumen"
                           :titulo="partidoActivo ? 'Resumen del partido' : 'Mis estadísticas'"
                           :icono="partidoActivo ? 'bi-clipboard-data' : 'bi-graph-up'" :con-tramos="!!partidoActivo"
                           :etiqueta-activa="etiquetaActiva" :decision-activa="decisionActiva"
-                          @filtrar-etiqueta="e => etiquetaActiva = e" @filtrar-decision="d => decisionActiva = d" />
+                          @filtrar-etiqueta="filtrarDesdeResumen('etiqueta', $event)" @filtrar-decision="filtrarDesdeResumen('decision', $event)" />
+            <div v-else-if="esMisClips && clipsDeVista.length" class="alert alert-light border small py-2 mb-3">
+              <i class="bi bi-graph-up text-danger me-1" aria-hidden="true"></i>
+              <strong>Mis estadísticas</strong> cuenta solo las jugadas donde vos tomaste la decisión. En estos clips todavía no figura que hayas decidido vos.
+            </div>
 
             <PestanasSeccion v-if="etiquetas.length > 1" v-model="etiquetaActiva" :pestanas="pestanasEtiquetas" class="mb-3" aria-label="Filtrar por situación" />
 
             <!-- Más filtros: árbitro involucrado y valoración de la decisión (solo si hay de qué elegir) -->
-            <div v-if="arbitrosDeVista.length || decisionesDeVista.length" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <div v-if="arbitrosDeVista.length || decisionesDeVista.length || esMisClips" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+              <select v-if="esMisClips" v-model="quienDecidio" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por quién decidió">
+                <option value="">Todas las jugadas</option>
+                <option value="yo">Decidí yo</option>
+              </select>
               <select v-if="arbitrosDeVista.length" v-model="arbitroActivo" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por árbitro">
                 <option value="">Todos los árbitros</option>
                 <option v-for="a in arbitrosDeVista" :key="a.id" :value="String(a.id)">{{ a.nombre }}</option>
@@ -98,7 +106,7 @@
                 <option value="">Todas las decisiones</option>
                 <option v-for="d in decisionesDeVista" :key="d" :value="d">Decisión {{ DECISIONES[d].etiqueta.toLowerCase() }}</option>
               </select>
-              <button v-if="arbitroActivo || decisionActiva" type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="limpiarFiltros">
+              <button v-if="arbitroActivo || decisionActiva || quienDecidio" type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="limpiarFiltros">
                 <i class="bi bi-x-circle" aria-hidden="true"></i> Quitar filtros
               </button>
             </div>
@@ -267,7 +275,7 @@ import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado, canalesDeColeccion } from '@/api/aaabTvClips'
+import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado, decidioYo, canalesDeColeccion } from '@/api/aaabTvClips'
 import { AAAB_TV_CON_SERVIDOR, AAAB_TV_BORRAR_ADMIN, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
@@ -529,6 +537,15 @@ const clipsDeVista = computed(() => {
 
 // Vistas con resumen arriba: Mis clips (Mis estadísticas del árbitro) y un partido (Resumen del partido)
 const vistaConResumen = computed(() => !!partidoActivo.value || vistaActiva.value === 'mis-clips')
+const esMisClips = computed(() => !partidoActivo.value && !listaActiva.value && !coleccionActiva.value && vistaActiva.value === 'mis-clips')
+// Mis estadísticas: solo las jugadas donde el árbitro tomó la decisión (no las de su compañero)
+const clipsResumen = computed(() => (esMisClips.value ? clipsDeVista.value.filter(decidioYo) : clipsDeVista.value))
+const notaResumen = computed(() => {
+  if (!esMisClips.value) return ''
+  const otros = clipsDeVista.value.length - clipsResumen.value.length
+  return 'Cuenta solo las jugadas donde vos tomaste la decisión' +
+    (otros ? ` (${otros} ${otros === 1 ? 'clip donde aparecés quedó' : 'clips donde aparecés quedaron'} afuera).` : '.')
+})
 
 const etiquetas = computed(() => [...new Set(clipsDeVista.value.map(c => c.etiqueta))])
 // Filtro por situación: "Todas" más una pestaña por etiqueta
@@ -545,9 +562,18 @@ const decisionesDeVista = computed(() =>
   Object.keys(DECISIONES).filter(d => clipsDeVista.value.some(c => c.decision === d)))
 const arbitroActivo = ref('')
 const decisionActiva = ref('')
+// En Mis clips: '' todas las jugadas, 'yo' solo las que decidió el árbitro
+const quienDecidio = ref('')
 const limpiarFiltros = () => {
   arbitroActivo.value = ''
   decisionActiva.value = ''
+  quienDecidio.value = ''
+}
+// Tocar un dato del resumen filtra la lista; en Mis clips además deja solo mis decisiones, para que coincida
+const filtrarDesdeResumen = (tipo, valor) => {
+  if (tipo === 'etiqueta') etiquetaActiva.value = valor
+  else decisionActiva.value = valor
+  if (esMisClips.value && valor) quienDecidio.value = 'yo'
 }
 
 const clipsFiltrados = computed(() => {
@@ -556,6 +582,7 @@ const clipsFiltrados = computed(() => {
     (!etiquetaActiva.value || c.etiqueta === etiquetaActiva.value) &&
     (!arbitroActivo.value || (c.arbitros || []).some(a => String(a.id) === arbitroActivo.value)) &&
     (!decisionActiva.value || c.decision === decisionActiva.value) &&
+    (quienDecidio.value !== 'yo' || decidioYo(c)) &&
     (!q || normalizarTexto(`${c.titulo} ${c.descripcion} ${c.partido} ${c.etiqueta}`).includes(q))
   )
 })
@@ -580,7 +607,7 @@ watch(clipAbierto, (clip) => {
 
 // Paginación de la grilla (vuelve a la primera página al cambiar de vista o de filtro)
 const { paginaActual, totalPaginas, paginados } = usePaginacion(clipsFiltrados, CLIPS_POR_PAGINA)
-watch([vistaActiva, busqueda, etiquetaActiva, arbitroActivo, decisionActiva], () => { paginaActual.value = 1 })
+watch([vistaActiva, busqueda, etiquetaActiva, arbitroActivo, decisionActiva, quienDecidio], () => { paginaActual.value = 1 })
 
 watch(vistaActiva, () => {
   etiquetaActiva.value = ''

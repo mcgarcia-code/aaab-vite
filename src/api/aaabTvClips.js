@@ -147,6 +147,12 @@ export const estaInvolucrado = (clip) => {
   const usuario = auth.getUser() || {}
   return !usuario.esAutoridad && (clip.arbitros || []).some(a => String(a.id) === String(usuario.id))
 }
+// ¿El árbitro logueado es el que tomó la decisión de la jugada ("Quién tomó la decisión")?
+export const decidioYo = (clip) => {
+  const usuario = auth.getUser() || {}
+  const quien = clip?.jugada?.arbitro
+  return !usuario.esAutoridad && quien !== null && quien !== undefined && String(quien) === String(usuario.id)
+}
 
 // ─── Quién participa en los comentarios de un clip (VITE_AAAB_TV_COMENTARIOS_DECISION) ───
 // El Go lo manda resuelto en el clip (puedeComentar); la maqueta lo calcula con esto (regla en utils/aaabTv.js).

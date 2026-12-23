@@ -1,6 +1,6 @@
 <template>
   <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" :aria-label="titulo">
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2" :class="nota ? 'mb-1' : 'mb-3'">
       <i :class="['bi', icono, 'text-danger']" aria-hidden="true"></i>
       <h2 class="h6 fw-bold mb-0">{{ titulo }}</h2>
       <span class="small text-muted">· {{ resumen.total }} {{ resumen.total === 1 ? unidad : unidades }}</span>
@@ -8,6 +8,7 @@
         {{ abierto ? 'Ocultar' : 'Ver resumen' }}
       </button>
     </div>
+    <p v-if="nota" class="small text-muted mb-3">{{ nota }}</p>
 
     <template v-if="abierto">
       <!-- Decisiones: tocar una filtra los clips de abajo -->
@@ -83,7 +84,9 @@ const props = defineProps({
   unidad: { type: String, default: 'clip' },
   unidades: { type: String, default: 'clips' },
   // Sin filtros: tocar una decisión o una situación no hace nada
-  soloLectura: { type: Boolean, default: false }
+  soloLectura: { type: Boolean, default: false },
+  // Aclaración debajo del título (por ejemplo, qué clips cuentan)
+  nota: { type: String, default: '' }
 })
 const emit = defineEmits(['filtrar-etiqueta', 'filtrar-decision'])
 
