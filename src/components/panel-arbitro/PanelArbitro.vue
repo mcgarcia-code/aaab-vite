@@ -230,6 +230,7 @@ const TITULOS_SECCION = {
   CoordinadoresResumen: 'Planilla general de árbitros',
   CoordinadoresReuniones: 'Reuniones mensuales',
   CoordinadoresDisponibilidad: 'Disponibilidad horaria',
+  CoordinadoresOrdenMerito: 'Orden de mérito',
   CoordinadoresPlanillaGeneralObservaciones: 'Planilla general de observaciones',
   InformesCoordinadores: 'Informes',
   PanelIndumentaria: 'Indumentaria',

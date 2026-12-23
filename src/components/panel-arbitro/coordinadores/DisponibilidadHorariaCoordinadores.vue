@@ -227,13 +227,13 @@
                     <span class="text-break text-wrap" style="line-height: 1.3;">{{ obtenerTextoLicencia(a) }}</span>
                   </div>
 
-                  <div class="bg-white p-2 rounded border small mb-3 border-light-subtle d-flex justify-content-between align-items-center">
-                    <span class="text-dark d-flex align-items-center gap-1">
-                      <strong>Apto Físico: </strong>
+                  <div class="bg-white p-2 rounded border small mb-3 border-light-subtle d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <span class="text-dark d-flex align-items-center gap-1 flex-shrink-0 text-nowrap">
+                      <strong>Apto Físico:</strong>
                       <i v-if="a.apto_medico" class="bi bi-check-circle-fill text-success align-middle texto-16px"></i>
                       <i v-else class="bi bi-x-circle-fill text-danger align-middle texto-16px"></i>
                     </span>
-                    <span class="text-dark"><strong>Juega:</strong> {{ a.juega_handball }} <span v-if="a.juega_handball === 'SI'">({{ a.donde_juega }})</span></span>
+                    <span class="text-dark text-end min-w-0"><strong>Juega:</strong> {{ a.juega_handball }} <span v-if="a.juega_handball === 'SI'">({{ a.donde_juega }})</span></span>
                   </div>
 
                   <div class="mb-3 text-dark small bg-white p-2 rounded border border-light-subtle">
@@ -549,4 +549,5 @@ td:hover .observacion-tooltip { display: block; }
 .fila-amarilla td, .fila-amarilla .col-fija { background-color: var(--o-ambar-fondo, #fef08a) !important; color: var(--o-texto, #000) !important; }
 .card.fila-roja, .card.fila-roja .card-header, .card.fila-roja .card-body, .card.fila-roja .bg-white { background-color: #fca5a5 !important; color: var(--o-texto, #000) !important; }
 .card.fila-amarilla, .card.fila-amarilla .card-header, .card.fila-amarilla .card-body, .card.fila-amarilla .bg-white { background-color: var(--o-ambar-fondo, #fef08a) !important; color: var(--o-texto, #000) !important; }
+.min-w-0 { min-width: 0; }
 </style>
