@@ -29,3 +29,7 @@ export const listarMisAnalisis = async () => {
   const res = await api.get({ entity: 'aaab_tv', action: 'listarEventos' }, DESTINO_AAAB_TV)
   return res?.ok ? { ok: true, payload: listaDe(res).filter(e => e.cantidadTags > 0) } : res
 }
+
+// Un análisis (evento) completo del usuario, con sus tags
+export const obtenerMiAnalisis = (id) =>
+  api.get({ entity: 'aaab_tv', action: 'obtenerEvento', payload: { id } }, DESTINO_AAAB_TV)

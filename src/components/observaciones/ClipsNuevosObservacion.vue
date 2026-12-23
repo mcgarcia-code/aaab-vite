@@ -7,6 +7,12 @@
       <span class="fw-bold text-dark">Arrastrá los clips o hacé clic para elegirlos</span>
       <span class="small text-muted">Clips ya recortados (de AAAB TV o de los recortes del análisis), hasta {{ MAX_CLIP_MB }} MB cada uno.</span>
     </label>
+    <!-- O directo desde un análisis de AAAB TV: se recortan acá, con el comentario de cada clip -->
+    <button v-if="conAnalisis" type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill mt-2" :disabled="subiendo || !lugar" @click="eligiendoAnalisis = true">
+      <i class="bi bi-camera-reels" aria-hidden="true"></i> Agregar clips de mi análisis de AAAB TV
+    </button>
+    <ClipsDelAnalisis v-if="conAnalisis" :mostrar="eligiendoAnalisis" :lugar="lugar" :id-analisis="idAnalisis"
+                      @cerrar="eligiendoAnalisis = false" @agregar="agregarDelAnalisis" />
 
     <ol v-if="modelValue.length" class="list-unstyled mt-3 mb-0 d-flex flex-column gap-2">
       <li v-for="(c, i) in modelValue" :key="c.clave" class="card card-body p-2 p-md-3 border-light-subtle shadow-sm">
@@ -35,7 +41,9 @@
 </template>
 
 <script setup>
-import { ref, inject } from 'vue'
+import { ref, computed, inject } from 'vue'
+import ClipsDelAnalisis from '@/components/observaciones/ClipsDelAnalisis.vue'
+import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { MAX_CLIP_MB, MAX_CLIPS, MAX_COMENTARIO, problemaDeArchivo, subirClipsObservacion } from '@/api/observacionesClips'
 
 // Clips nuevos para una observación: se eligen los archivos y se escribe un comentario para cada uno.
@@ -44,7 +52,9 @@ import { MAX_CLIP_MB, MAX_CLIPS, MAX_COMENTARIO, problemaDeArchivo, subirClipsOb
 const props = defineProps({
   modelValue: { type: Array, required: true },
   // Clips que ya tiene la observación (para no pasar el máximo)
-  existentes: { type: Number, default: 0 }
+  existentes: { type: Number, default: 0 },
+  // Análisis de AAAB TV propuesto al agregar clips desde un análisis (el elegido para las estadísticas)
+  idAnalisis: { type: String, default: '' }
 })
 const emit = defineEmits(['update:modelValue'])
 const toast = inject('toast')
@@ -54,6 +64,11 @@ const arrastrando = ref(false)
 const subiendo = ref(false)
 const progreso = ref(0)
 let siguienteClave = 1
+
+// Agregar clips desde un análisis propio (lee los eventos del servicio Go)
+const conAnalisis = AAAB_TV_CON_SERVIDOR
+const eligiendoAnalisis = ref(false)
+const lugar = computed(() => Math.max(0, MAX_CLIPS - props.existentes - props.modelValue.length))
 
 const megas = (bytes) => Math.max(0.1, Math.round(bytes / 104857.6) / 10)
 
@@ -70,6 +85,16 @@ const agregar = (archivos) => {
   if (rechazados.length) toast({ tipo: 'warning', titulo: 'Algunos archivos no se agregaron', mensaje: rechazados.join(' ') })
   if (nuevos.length && lugar) emit('update:modelValue', [...props.modelValue, ...nuevos.slice(0, lugar)])
 }
+// Clips recortados de un análisis, cada uno con el comentario que tenía ([{ archivo, comentario }])
+const agregarDelAnalisis = (items) => {
+  const nuevos = items.slice(0, lugar.value).map(({ archivo, comentario }) => ({
+    clave: siguienteClave++, archivo, comentario: String(comentario || '').slice(0, MAX_COMENTARIO), error: ''
+  }))
+  emit('update:modelValue', [...props.modelValue, ...nuevos])
+  eligiendoAnalisis.value = false
+  toast({ tipo: 'success', titulo: 'Clips agregados', mensaje: `${nuevos.length === 1 ? 'Se sumó 1 clip' : `Se sumaron ${nuevos.length} clips`} del análisis. Revisá el comentario de cada uno.` })
+}
+
 const elegir = (e) => {
   agregar([...(e.target.files || [])])
   e.target.value = ''

@@ -477,3 +477,64 @@ export const unificarTags = (partes = []) =>
         }
       })
     })
+
+// ─── Partido completo: sugerencias al unificar y cambios en los tiempos ───────────────
+// Qué parte del partido es un evento según su título ("… - 2 tiempo", "Alargue 1", "PT"…). '' si no se sabe
+export const parteDesdeTitulo = (titulo = '') => {
+  const t = ` ${String(titulo).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')} `
+  if (/7\s*m\b|penal|lanzamiento/.test(t)) return 'lanzamientos'
+  const segundo = /(\b2\b|\b2\s*(o|do|°|º)|segundo|\b2t\b|\bst\b)/
+  if (/alargue|suplementario|prorroga/.test(t)) return segundo.test(t) ? 'segundo_alargue' : 'primer_alargue'
+  if (/tiempo|\b[12]t\b|\b(pt|st)\b/.test(t)) return segundo.test(t) ? 'segundo_tiempo' : 'primer_tiempo'
+  return ''
+}
+
+// El nombre del partido sin la parte ("Ferro vs SAG - 2 tiempo" → "ferro vs sag"), para agrupar los eventos
+export const basePartido = (titulo = '') => {
+  const partes = String(titulo).split(/\s+[-–·|]\s+/)
+  if (partes.length > 1 && parteDesdeTitulo(partes[partes.length - 1])) partes.pop()
+  return partes.join(' - ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim()
+}
+
+// Eventos que van con uno elegido: misma fecha y mismo partido (sin la parte), con la parte sugerida por el
+// título. eventos: los resúmenes de Mis eventos. Devuelve [{ id, parte }] sin el elegido
+export const eventosDelMismoPartido = (elegido, eventos = []) => {
+  const base = basePartido(elegido?.partido)
+  if (!base) return []
+  return eventos
+    .filter(e => e.id !== elegido.id && e.fecha === elegido.fecha && basePartido(e.partido) === base)
+    .map(e => ({ id: e.id, parte: parteDesdeTitulo(e.partido) }))
+}
+
+// Huella corta de los tags de un evento (y su sincronización): el partido completo guarda la de cada tiempo
+// al unificar, y si después cambia, avisa que quedó desactualizado
+export const huellaTiempo = (evento) => {
+  const texto = JSON.stringify({ tags: (evento?.tags || []).map(t => ({ ...t, seleccionado: undefined })), sincronizacion: evento?.sincronizacion ?? null })
+  let h = 5381
+  for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0
+  return `${texto.length.toString(36)}-${h.toString(36)}`
+}
+
+// Lo que sale del tiempo original al actualizar el partido completo: dónde está el clip y cuánto dura
+const DATOS_DEL_TIEMPO = ['id', 'parte', 'segundo', 'segundoReloj', 'segundoReal', 'antes', 'despues']
+
+// Actualiza los tags del partido completo con los tiempos como están ahora. partes = [{ parte, evento }].
+// - Situaciones nuevas en un tiempo: se suman. Las que se borraron: se quitan.
+// - Las que siguen: toman del tiempo el momento y el recorte, y conservan la valoración hecha en el partido
+//   completo (si ahí todavía no estaba valorada y en el tiempo sí, toman la del tiempo)
+// Devuelve { tags, agregados, quitados }
+export const actualizarTagsUnificado = (actuales = [], partes = []) => {
+  const nuevos = unificarTags(partes)
+  const porId = new Map(actuales.map(t => [t.id, t]))
+  const tags = nuevos.map(n => {
+    const actual = porId.get(n.id)
+    if (!actual) return n
+    if (!actual.decision && n.decision) return n
+    return { ...actual, ...Object.fromEntries(DATOS_DEL_TIEMPO.map(k => [k, n[k]])), seleccionado: false }
+  })
+  const ids = new Set(nuevos.map(n => n.id))
+  return { tags, agregados: nuevos.filter(n => !porId.has(n.id)).length, quitados: actuales.filter(t => !ids.has(t.id)).length }
+}
+
+// Situaciones sin valorar (sin decisión) de un análisis
+export const sinValorar = (tags = []) => tags.filter(t => !t.decision).length

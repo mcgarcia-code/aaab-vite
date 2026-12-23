@@ -6,7 +6,8 @@ import {
   VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
-  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags
+  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
+  huellaTiempo, actualizarTagsUnificado
 } from '@/utils/aaabTv'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
@@ -513,7 +514,8 @@ export function useAaabTv() {
       reloj: {
         acumulado: 0,
         inicioReal: null,
-        partes: partes.map(p => ({ parte: p.parte, nombre: PARTES_PARTIDO[p.parte].nombre, idEvento: p.evento.id, partido: p.evento.partido || '' }))
+        // huella: cómo estaba cada tiempo al unificar (si después cambia, el partido completo avisa)
+        partes: partes.map(p => ({ parte: p.parte, nombre: PARTES_PARTIDO[p.parte].nombre, idEvento: p.evento.id, partido: p.evento.partido || '', huella: huellaTiempo(p.evento) }))
       },
       sincronizacion: null,
       camaras: [],
@@ -524,6 +526,39 @@ export function useAaabTv() {
     const guardado = res.payload?.id ? res.payload : evento
     eventos.value = [resumirEvento(guardado), ...eventos.value.filter(e => e.id !== guardado.id)]
     return { ok: true, payload: guardado }
+  }
+
+  // Trae los tiempos del partido completo abierto como están ahora: [{ parte, nombre, idEvento, evento }]
+  // (evento null si ya no existe)
+  const leerTiemposUnificado = async () => {
+    const partes = sesion.modo === MODO_UNIFICADO && Array.isArray(sesion.reloj.partes) ? sesion.reloj.partes : []
+    const respuestas = await Promise.all(partes.map(p => repoEventos.obtener(p.idEvento)))
+    return partes.map((p, i) => ({ ...p, evento: respuestas[i]?.ok && respuestas[i].payload ? respuestas[i].payload : null }))
+  }
+
+  // Tiempos que cambiaron desde que se armó el partido completo abierto ([{ parte, nombre }]). Los partidos
+  // completos armados antes de guardar la huella de cada tiempo no avisan
+  const tiemposDesactualizados = async () => {
+    if (sesion.modo !== MODO_UNIFICADO || !(sesion.reloj.partes || []).some(p => p.huella)) return []
+    const idEvento = sesion.idEvento
+    const tiempos = await leerTiemposUnificado()
+    if (sesion.idEvento !== idEvento) return []
+    return tiempos.filter(t => t.huella && t.evento && huellaTiempo(t.evento) !== t.huella).map(t => ({ parte: t.parte, nombre: t.nombre }))
+  }
+
+  // Vuelve a armar el partido completo abierto con los tiempos como están ahora, sin perder lo valorado en él,
+  // y lo guarda. Devuelve { ok, payload: { agregados, quitados }, message }
+  const actualizarPartidoCompleto = async () => {
+    if (sesion.modo !== MODO_UNIFICADO) return { ok: false, message: 'El evento abierto no es un partido completo.' }
+    const tiempos = await leerTiemposUnificado()
+    const faltante = tiempos.find(t => !t.evento)
+    if (faltante) return { ok: false, message: `El evento del ${faltante.nombre} ya no está en Mis eventos: no se puede actualizar.` }
+    const { tags, agregados, quitados } = actualizarTagsUnificado(sesion.tags, tiempos.map(t => ({ parte: t.parte, evento: t.evento })))
+    sesion.tags = tags
+    sesion.reloj.partes = tiempos.map(({ evento, ...t }) => ({ ...t, huella: huellaTiempo(evento) }))
+    const res = await guardarEvento()
+    if (!res?.ok) return res
+    return { ok: true, payload: { agregados, quitados } }
   }
 
   // ─── Publicación ──────────────────────────────────────────
@@ -840,6 +875,7 @@ export function useAaabTv() {
     marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
     eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, unificarEventos,
+    tiemposDesactualizados, actualizarPartidoCompleto,
     gruposPublicacion, cargarGruposPublicacion, publicarClips, publicarVideoExterno, progresoSubida, cancelarSubida, borrarClipPublicado,
     puedePublicar, publicaAutorizado, clipsVisibles, cargandoClips, cargarClips, canales, cargarCanales, tramoDe,
     clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, guardarAnotaciones,

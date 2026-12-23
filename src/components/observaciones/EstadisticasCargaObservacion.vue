@@ -16,6 +16,7 @@
           {{ a.partido || 'Sin nombre' }}{{ a.modo === MODO_UNIFICADO ? ' (partido completo)' : '' }}{{ a.fecha ? ' · ' + fechaArg(a.fecha) : '' }} · {{ a.cantidadTags }} {{ a.cantidadTags === 1 ? 'situación' : 'situaciones' }}
         </option>
       </select>
+      <AvisoSinValorar :id-evento="idEvento" />
     </template>
   </div>
 </template>
@@ -23,6 +24,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import AvisoSinValorar from '@/components/observaciones/AvisoSinValorar.vue'
 import { listarMisAnalisis } from '@/api/observacionesEstadisticas'
 import { MODO_UNIFICADO } from '@/utils/aaabTv'
 import { fechaArg } from '@/utils/fechas'

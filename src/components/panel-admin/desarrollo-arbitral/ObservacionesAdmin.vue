@@ -427,7 +427,7 @@
             <h6 class="fw-bold m-0 text-dark text-uppercase">Clips de video (opcional)</h6>
           </div>
           <p class="small text-muted">Los árbitros los ven en la solapa "Recortes" cuando la observación está aprobada.</p>
-          <ClipsNuevosObservacion ref="clipsCarga" v-model="clipsNuevos" />
+          <ClipsNuevosObservacion ref="clipsCarga" v-model="clipsNuevos" :id-analisis="analisisCarga" />
         </div>
 
         <!-- SECCIÓN 6: ESTADÍSTICAS DEL PARTIDO (opcional): se vinculan con un análisis de AAAB TV después de guardar -->

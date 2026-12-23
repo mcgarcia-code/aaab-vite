@@ -7,7 +7,8 @@ import {
   resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada,
   VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag,
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
-  unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips
+  unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
+  parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -434,5 +435,55 @@ describe('numerosDeClips', () => {
       { id: '1t', parte: 'primer_tiempo', segundo: 900, segundoReloj: 900 }
     ]
     expect(numerosDeClips(tags)).toEqual({ '1t': 1, '2t': 2 })
+  })
+})
+
+describe('partido completo: sugerencias y actualización', () => {
+  it('reconoce la parte por el título', () => {
+    expect(parteDesdeTitulo('Estudiantes vs Mun. 3 de Febrero - 1 tiempo')).toBe('primer_tiempo')
+    expect(parteDesdeTitulo('Estudiantes vs Mun. 3 de Febrero - 2 tiempo')).toBe('segundo_tiempo')
+    expect(parteDesdeTitulo('Ferro vs SAG - 2do tiempo')).toBe('segundo_tiempo')
+    expect(parteDesdeTitulo('Ferro vs SAG - Segundo tiempo')).toBe('segundo_tiempo')
+    expect(parteDesdeTitulo('Ferro vs SAG - PT')).toBe('primer_tiempo')
+    expect(parteDesdeTitulo('Estudiantes vs Mun. 3 de Febrero - Alargue 1 tiempo')).toBe('primer_alargue')
+    expect(parteDesdeTitulo('Estudiantes vs Mun. 3 de Febrero - Alargue 2 tiempo')).toBe('segundo_alargue')
+    expect(parteDesdeTitulo('Ferro vs SAG - 7 m')).toBe('lanzamientos')
+    expect(parteDesdeTitulo('Ferro vs SAG')).toBe('')
+  })
+
+  it('agrupa los eventos del mismo partido y fecha', () => {
+    const eventos = [
+      { id: '1', partido: 'Ferro vs SAG - 1 tiempo', fecha: '2026-12-10' },
+      { id: '2', partido: 'Ferro vs SAG - 2 tiempo', fecha: '2026-12-10' },
+      { id: '3', partido: 'Ferro vs SAG - Alargue 1', fecha: '2026-12-10' },
+      { id: '4', partido: 'Ferro vs SAG - 2 tiempo', fecha: '2026-11-01' },
+      { id: '5', partido: 'River vs Boca - 2 tiempo', fecha: '2026-12-10' }
+    ]
+    expect(basePartido('Ferro vs SAG - 1 tiempo')).toBe('ferro vs sag')
+    expect(eventosDelMismoPartido(eventos[0], eventos)).toEqual([{ id: '2', parte: 'segundo_tiempo' }, { id: '3', parte: 'primer_alargue' }])
+  })
+
+  it('la huella cambia si cambian los tags o la sincronización, no por la selección', () => {
+    const ev = { tags: [{ id: 'a', segundo: 10, decision: null }], sincronizacion: 5 }
+    const h = huellaTiempo(ev)
+    expect(huellaTiempo({ ...ev, tags: [{ ...ev.tags[0], seleccionado: true }] })).toBe(h)
+    expect(huellaTiempo({ ...ev, sincronizacion: 6 })).not.toBe(h)
+    expect(huellaTiempo({ ...ev, tags: [{ ...ev.tags[0], segundo: 11 }] })).not.toBe(h)
+  })
+
+  it('actualiza el partido completo conservando la valoración hecha ahí', () => {
+    const primero = { sincronizacion: 0, tags: [{ id: 'a', segundo: 100, antes: 10, despues: 10, decision: null }, { id: 'b', segundo: 200, decision: 'correcta' }] }
+    const actuales = unificarTags([{ parte: 'primer_tiempo', evento: primero }])
+    actuales[0].decision = 'incorrecta'
+    actuales[0].comentario = 'Ojo'
+    // En el tiempo: se corrió 'a', se borró 'b' y se sumó 'c' (valorada)
+    const cambiado = { sincronizacion: 0, tags: [{ id: 'a', segundo: 104, antes: 12, despues: 10, decision: null }, { id: 'c', segundo: 300, decision: 'correcta' }] }
+    const { tags, agregados, quitados } = actualizarTagsUnificado(actuales, [{ parte: 'primer_tiempo', evento: cambiado }])
+    expect(agregados).toBe(1)
+    expect(quitados).toBe(1)
+    expect(tags.map(t => t.id)).toEqual(['primer_tiempo-a', 'primer_tiempo-c'])
+    expect(tags[0]).toMatchObject({ segundo: 104, antes: 12, decision: 'incorrecta', comentario: 'Ojo' })
+    expect(tags[1].decision).toBe('correcta')
+    expect(sinValorar([{ decision: null }, { decision: 'correcta' }, {}])).toBe(2)
   })
 })

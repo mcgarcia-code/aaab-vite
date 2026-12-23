@@ -7,6 +7,11 @@
         y los minutos acumulados (el 2.º tiempo arranca en el 30'). Tus eventos originales no cambian.
       </p>
 
+      <p v-if="sugeridos" class="small text-primary-emphasis bg-primary-subtle rounded-3 px-2 py-1 mb-3" role="status">
+        <i class="bi bi-magic" aria-hidden="true"></i>
+        Sumamos {{ sugeridos === 1 ? 'otro evento' : `${sugeridos} eventos` }} del mismo partido y fecha, con la parte según su título. Revisalo antes de unificar.
+      </p>
+
       <p v-if="!disponibles.length" class="small text-muted mb-0">No tenés eventos con situaciones marcadas para unificar.</p>
 
       <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-3">
@@ -60,7 +65,7 @@
 <script setup>
 import { ref, reactive, computed, watch, inject } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
-import { useAaabTv, PARTES_PARTIDO, MODO_UNIFICADO, errorUnificacion } from '@/composables/useAaabTv'
+import { useAaabTv, PARTES_PARTIDO, MODO_UNIFICADO, errorUnificacion, parteDesdeTitulo, eventosDelMismoPartido } from '@/composables/useAaabTv'
 import { fechaDMA } from '@/utils/fechas'
 
 // Une los eventos de un mismo partido (cada tiempo se marca aparte) en un evento nuevo para las estadísticas
@@ -84,6 +89,8 @@ const partido = ref('')
 const fecha = ref('')
 const intento = ref(false)
 const guardando = ref(false)
+// Cuántos eventos se tildaron solos por ser del mismo partido que el primero elegido
+const sugeridos = ref(0)
 
 watch(() => props.mostrar, (abierto) => {
   if (!abierto) return
@@ -92,11 +99,18 @@ watch(() => props.mostrar, (abierto) => {
   partido.value = ''
   fecha.value = ''
   intento.value = false
+  sugeridos.value = 0
 })
 
 const SUFIJO = 'Partido completo'
+// El nombre sin la parte del final ("Ferro vs SAG - 2 tiempo" → "Ferro vs SAG")
+const sinParte = (nombre = '') => {
+  const trozos = String(nombre).trim().split(/\s+[-–·|]\s+/)
+  if (trozos.length > 1 && parteDesdeTitulo(trozos[trozos.length - 1])) trozos.pop()
+  return trozos.join(' - ')
+}
 const nombrePartidoCompleto = (nombre = '') => {
-  const base = String(nombre).trim()
+  const base = sinParte(nombre)
   if (!base) return SUFIJO
   return base.toLowerCase().includes(SUFIJO.toLowerCase()) ? base : `${base} · ${SUFIJO}`
 }
@@ -110,17 +124,26 @@ const alternar = (ev) => {
   if (elegido(ev.id)) {
     orden.value = orden.value.filter(id => id !== ev.id)
     delete partes[ev.id]
+    if (!orden.value.length) sugeridos.value = 0
     return
   }
-  // Se propone la primera parte que todavía no se usó
-  const usadas = orden.value.map(id => partes[id])
-  partes[ev.id] = Object.keys(PARTES_PARTIDO).find(p => !usadas.includes(p)) || ''
-  orden.value = [...orden.value, ev.id]
-  // El nombre propuesto: el del primer evento elegido, como partido completo (se puede cambiar)
+  sumar(ev.id, parteDesdeTitulo(ev.partido))
+  // El nombre propuesto: el del primer evento elegido, como partido completo (se puede cambiar).
+  // Además se tildan solos los otros eventos del mismo partido y fecha
   if (orden.value.length === 1) {
     partido.value = partido.value || nombrePartidoCompleto(ev.partido)
     fecha.value = fecha.value || ev.fecha || ''
+    const relacionados = eventosDelMismoPartido(ev, disponibles.value)
+    relacionados.forEach(r => sumar(r.id, r.parte))
+    sugeridos.value = relacionados.length
   }
+}
+
+// Tilda un evento con la parte sugerida (si está libre) o la primera que todavía no se usó
+const sumar = (id, sugerida = '') => {
+  const usadas = orden.value.map(otro => partes[otro])
+  partes[id] = sugerida && !usadas.includes(sugerida) ? sugerida : Object.keys(PARTES_PARTIDO).find(p => !usadas.includes(p)) || ''
+  orden.value = [...orden.value, id]
 }
 
 const cerrar = () => {

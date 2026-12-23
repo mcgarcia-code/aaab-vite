@@ -60,6 +60,8 @@
           </ul>
         </section>
 
+        <AvisoSinValorar v-if="datos.editable" :tags="analisis.tags || []" despues />
+
         <div v-if="datos.editable" class="d-flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="ocupado" @click="vincular(analisis.idEvento)">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar con el análisis
@@ -101,6 +103,7 @@
           </button>
           <button v-if="analisis" type="button" class="btn btn-sm btn-light border fw-bold" @click="eligiendo = false">Cancelar</button>
         </div>
+        <AvisoSinValorar v-if="eleccion" :id-evento="eleccion" />
       </div>
     </template>
   </div>
@@ -112,6 +115,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
 import { obtenerEstadisticas, vincularAnalisis, quitarAnalisis, listarMisAnalisis } from '@/api/observacionesEstadisticas'
+import AvisoSinValorar from '@/components/observaciones/AvisoSinValorar.vue'
 import { estadisticasDeTags, numerosDeClips, colorTag, formatearTiempo, DECISIONES, PARTES_PARTIDO, MODO_UNIFICADO } from '@/utils/aaabTv'
 import { fechaArg } from '@/utils/fechas'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'

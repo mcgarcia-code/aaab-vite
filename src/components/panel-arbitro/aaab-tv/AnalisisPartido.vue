@@ -112,6 +112,19 @@
       </nav>
     </section>
 
+    <!-- Partido completo: algún tiempo cambió después de unificar -->
+    <div v-if="esUnificado && desactualizados.length" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 py-2 mb-3" role="alert">
+      <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+      <span class="small flex-grow-1">
+        <strong>{{ desactualizados.length === 1 ? `Cambió el ${desactualizados[0].nombre}` : `Cambiaron ${desactualizados.map(d => d.nombre).join(', ')}` }}</strong>
+        después de armar el partido completo. Actualizalo para sumar esos cambios: lo que valoraste acá no se pierde.
+      </span>
+      <button type="button" class="btn btn-sm btn-warning fw-bold rounded-pill" :disabled="actualizandoCompleto || hayCambiosSinGuardar" :title="hayCambiosSinGuardar ? 'Guardá primero los cambios del partido completo' : ''" @click="actualizarCompleto">
+        <span v-if="actualizandoCompleto" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+        Actualizar partido completo
+      </button>
+    </div>
+
     <div class="area-revisar" :class="{ 'sin-video': paso === 3 }">
       <!-- ============ VIDEO / EN VIVO ============ -->
       <div v-show="paso !== 3" class="min-w-0">
@@ -351,6 +364,13 @@
                 <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas (PDF)
               </button>
             </div>
+            <div v-if="primeroSinValorar" class="alert alert-warning small py-2 mb-0 d-flex flex-wrap align-items-center gap-2" role="status">
+              <span class="flex-grow-1">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                {{ cantidadSinValorar === 1 ? 'Queda 1 clip sin valorar' : `Quedan ${cantidadSinValorar} clips sin valorar` }}: no cuentan en el porcentaje de correctas del PDF ni de la observación.
+              </span>
+              <button type="button" class="btn btn-sm btn-outline-dark fw-bold" @click="irAClip(primeroSinValorar)">Valorar</button>
+            </div>
             <span class="small text-muted">
               {{ !video.url && !esUnificado ? 'Cargá el video del partido para descargar los clips.' : !elegidosDescarga.length ? 'Tildá en la lista los clips a descargar, o “Elegir todos”.' : 'Los clips se recortan en tu dispositivo, sin subir el video.' }}
               <template v-if="esUnificado"> Cada parte se recorta de su video (el que usaste en su evento).</template>
@@ -403,7 +423,7 @@ import {
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
-import { estadisticasDeTags, DECISIONES, MODO_UNIFICADO, PARTES_PARTIDO, ordenDeParte, numerosDeClips } from '@/utils/aaabTv'
+import { estadisticasDeTags, DECISIONES, MODO_UNIFICADO, PARTES_PARTIDO, ordenDeParte, numerosDeClips, sinValorar } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
@@ -427,7 +447,8 @@ const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
   cargarVideo, soltarVideo, archivoDelVideo, borrarTag, cambiarSituacionTag, puedePublicar,
   sincronizar, publicaAutorizado, fijarArbitrosPartido,
-  eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento
+  eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,
+  tiemposDesactualizados, actualizarPartidoCompleto
 } = useAaabTv()
 
 const { recortando, progreso, recortar } = useRecorteClips()
@@ -448,6 +469,35 @@ const descargarEstadisticas = async () => {
     numeros: numerosClip.value
   })
   if (!res.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res.message })
+}
+
+// Clips sin decisión: avisan antes del PDF (no cuentan en el porcentaje de correctas)
+const cantidadSinValorar = computed(() => sinValorar(sesion.tags))
+const primeroSinValorar = computed(() => tagsOrdenados.value.find(t => !t.decision) || null)
+
+// ─── Partido completo desactualizado ──────────────────────────
+// Al abrir un partido completo se mira si algún tiempo cambió desde que se unificó
+const desactualizados = ref([])
+const actualizandoCompleto = ref(false)
+watch(() => sesion.idEvento, async () => {
+  desactualizados.value = []
+  if (sesion.modo === MODO_UNIFICADO) desactualizados.value = await tiemposDesactualizados()
+}, { immediate: true })
+const actualizarCompleto = async () => {
+  actualizandoCompleto.value = true
+  try {
+    const res = await actualizarPartidoCompleto()
+    if (!res?.ok) {
+      toast({ tipo: 'danger', titulo: 'No se pudo actualizar', mensaje: res?.message || 'Intentá de nuevo.' })
+      return
+    }
+    desactualizados.value = []
+    const { agregados, quitados } = res.payload
+    const cambios = [agregados && `${agregados} ${agregados === 1 ? 'clip nuevo' : 'clips nuevos'}`, quitados && `${quitados} ${quitados === 1 ? 'clip quitado' : 'clips quitados'}`].filter(Boolean)
+    toast({ tipo: 'success', titulo: 'Partido completo actualizado', mensaje: cambios.length ? `${cambios.join(' y ')}. Lo valorado se mantuvo.` : 'Se actualizaron los momentos y recortes de los clips.' })
+  } finally {
+    actualizandoCompleto.value = false
+  }
 }
 
 // ─── Árbitros del partido ─────────────────────────────────────
