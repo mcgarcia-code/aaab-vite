@@ -8,10 +8,10 @@
             {{ DESCRIPCION_VISTA[vista] }}
             <template v-if="vista === 'autorizar'"> · {{ pendientes }} {{ pendientes === 1 ? 'pendiente' : 'pendientes' }} de revisión</template>
           </p>
-          <PestanasSeccion :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
-        </div>
-        <div class="px-3 px-md-4 pt-2 d-flex justify-content-end">
-          <BotonAyudaAaabTv />
+          <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 min-w-0">
+            <PestanasSeccion class="min-w-0" :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
+            <BotonAyudaAaabTv class="align-self-end align-self-sm-auto" />
+          </div>
         </div>
 
         <div class="card-body p-3 p-md-4">
@@ -350,5 +350,6 @@ const confirmarBorrar = () => {
 </script>
 
 <style scoped>
+.min-w-0 { min-width: 0; }
 .nombre-canal { min-width: 120px; }
 </style>
