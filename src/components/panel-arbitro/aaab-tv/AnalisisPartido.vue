@@ -286,8 +286,8 @@
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
             <h6 class="fw-bold m-0 small text-uppercase text-muted">Todos los clips · {{ sesion.tags.length }}</h6>
-            <button v-if="paso === 3 && puedePublicar && clipsPublicables.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
-              {{ todosSeleccionados ? 'Quitar todos' : 'Elegir todos para publicar' }}
+            <button v-if="paso === 3 && clipsDescargables.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
+              {{ todosSeleccionados ? 'Quitar todos' : 'Elegir todos' }}
             </button>
             <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
           </div>
@@ -301,8 +301,8 @@
           <!-- Índice compacto: una fila por clip; tocarla lleva el panel (y el video) a ese clip -->
           <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-1 clips">
             <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id" class="d-flex align-items-center gap-2">
-              <input v-if="paso === 3 && puedePublicar" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
-                     :disabled="t.publicado || !enVideo(t)" :aria-label="`Seleccionar ${t.titulo} para publicar`">
+              <input v-if="paso === 3" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
+                     :disabled="!enVideo(t)" :aria-label="`Elegir ${t.titulo}`">
               <button type="button" class="fila-clip" :class="{ activa: paso === 2 && t.id === clipPanel?.id, publicado: t.publicado }"
                       :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="paso === 2 && t.id === clipPanel?.id ? 'true' : undefined" @click="irAClip(t)">
                 <span v-if="numerosClip[t.id]" class="numero-clip">{{ numerosClip[t.id] }}</span>
@@ -341,8 +341,9 @@
               <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ progreso }}
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!clipsDescargables.length || !video.url || recortando" @click="descargarClips(clipsDescargables)">
-                <i class="bi bi-file-earmark-zip" aria-hidden="true"></i> {{ clipsDescargables.length === 1 ? 'El clip' : `Los ${clipsDescargables.length} clips` }} (ZIP)
+              <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!elegidosDescarga.length || !video.url || recortando" @click="descargarClips(elegidosDescarga)">
+                <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
+                {{ !elegidosDescarga.length ? 'Clips (ZIP)' : elegidosDescarga.length === 1 ? 'El clip elegido' : `Los ${elegidosDescarga.length} clips elegidos (ZIP)` }}
               </button>
               <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :disabled="generandoPdf" @click="descargarEstadisticas">
                 <span v-if="generandoPdf" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -350,7 +351,7 @@
               </button>
             </div>
             <span class="small text-muted">
-              {{ video.url ? 'Los clips se recortan en tu dispositivo, sin subir el video.' : 'Cargá el video del partido para descargar los clips.' }}
+              {{ !video.url ? 'Cargá el video del partido para descargar los clips.' : !elegidosDescarga.length ? 'Tildá en la lista los clips a descargar, o “Elegir todos”.' : 'Los clips se recortan en tu dispositivo, sin subir el video.' }}
               <template v-if="esUnificado && video.url"> Se descargan los del video cargado.</template>
             </span>
           </div>
@@ -1051,12 +1052,13 @@ const descargarClips = async (lista) => {
 // Los seleccionados que se pueden publicar: ubicados en el video y todavía sin publicar
 const seleccionados = computed(() => tagsOrdenados.value.filter(t => t.seleccionado && !t.publicado && enVideo(t)))
 const mostrarPublicar = ref(false)
-// Elegir o quitar de una vez todos los que se pueden publicar
-const clipsPublicables = computed(() => tagsOrdenados.value.filter(t => !t.publicado && enVideo(t)))
-const todosSeleccionados = computed(() => clipsPublicables.value.length > 0 && clipsPublicables.value.every(t => t.seleccionado))
+// Elegir o quitar todos de una vez. La misma selección sirve para descargar (todos los del video, también
+// los publicados) y para publicar (los que todavía no se publicaron)
+const elegidosDescarga = computed(() => clipsDescargables.value.filter(t => t.seleccionado))
+const todosSeleccionados = computed(() => clipsDescargables.value.length > 0 && clipsDescargables.value.every(t => t.seleccionado))
 const alternarTodos = () => {
   const elegir = !todosSeleccionados.value
-  clipsPublicables.value.forEach(t => { t.seleccionado = elegir })
+  clipsDescargables.value.forEach(t => { t.seleccionado = elegir })
 }
 
 const abrirPublicar = () => {
