@@ -17,14 +17,14 @@
     <ol v-if="modelValue.length" class="list-unstyled mt-3 mb-0 d-flex flex-column gap-2">
       <li v-for="(c, i) in modelValue" :key="c.clave" class="card card-body p-2 p-md-3 border-light-subtle shadow-sm">
         <div class="d-flex align-items-center gap-2 mb-2">
-          <span class="estado-pill estado-gris flex-shrink-0">Clip {{ i + 1 }}</span>
+          <span class="estado-pill estado-gris flex-shrink-0">Clip {{ existentes + i + 1 }}</span>
           <span class="small fw-semibold text-truncate">{{ c.archivo.name }}</span>
           <span class="small text-muted flex-shrink-0">{{ megas(c.archivo.size) }} MB</span>
-          <button v-if="!subiendo" type="button" class="btn btn-link btn-sm text-danger p-0 ms-auto fw-bold" :aria-label="`Quitar el clip ${i + 1}`" @click="quitar(i)">
+          <button v-if="!subiendo" type="button" class="btn btn-link btn-sm text-danger p-0 ms-auto fw-bold" :aria-label="`Quitar el clip ${existentes + i + 1}`" @click="quitar(i)">
             <i class="bi bi-x-lg" aria-hidden="true"></i> Quitar
           </button>
         </div>
-        <label :for="`${idInput}-com-${c.clave}`" class="visually-hidden">Comentario del clip {{ i + 1 }}</label>
+        <label :for="`${idInput}-com-${c.clave}`" class="visually-hidden">Comentario del clip {{ existentes + i + 1 }}</label>
         <textarea :id="`${idInput}-com-${c.clave}`" v-model="c.comentario" rows="2" :maxlength="MAX_COMENTARIO" class="form-control form-control-sm"
                   :disabled="subiendo" placeholder="Comentario para los árbitros (qué mirar en este clip)"></textarea>
         <div v-if="c.error" class="small text-danger mt-1"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> {{ c.error }}</div>
@@ -72,6 +72,10 @@ const lugar = computed(() => Math.max(0, MAX_CLIPS - props.existentes - props.mo
 
 const megas = (bytes) => Math.max(0.1, Math.round(bytes / 104857.6) / 10)
 
+// Orden por nombre de archivo, con los números como números ("02-…" antes de "10-…"): las descargas del
+// análisis empiezan con el número del clip, y Windows no entrega los archivos elegidos en orden
+const compararPorNombre = (x, y) => x.archivo.name.localeCompare(y.archivo.name, 'es', { numeric: true, sensitivity: 'base' })
+
 const agregar = (archivos) => {
   const nuevos = []
   const rechazados = []
@@ -83,14 +87,14 @@ const agregar = (archivos) => {
   const lugar = Math.max(0, MAX_CLIPS - props.existentes - props.modelValue.length)
   if (nuevos.length > lugar) rechazados.push(`Una observación puede tener hasta ${MAX_CLIPS} clips.`)
   if (rechazados.length) toast({ tipo: 'warning', titulo: 'Algunos archivos no se agregaron', mensaje: rechazados.join(' ') })
-  if (nuevos.length && lugar) emit('update:modelValue', [...props.modelValue, ...nuevos.slice(0, lugar)])
+  if (nuevos.length && lugar) emit('update:modelValue', [...props.modelValue, ...nuevos.slice(0, lugar)].sort(compararPorNombre))
 }
 // Clips recortados de un análisis, cada uno con el comentario que tenía ([{ archivo, comentario }])
 const agregarDelAnalisis = (items) => {
   const nuevos = items.slice(0, lugar.value).map(({ archivo, comentario }) => ({
     clave: siguienteClave++, archivo, comentario: String(comentario || '').slice(0, MAX_COMENTARIO), error: ''
   }))
-  emit('update:modelValue', [...props.modelValue, ...nuevos])
+  emit('update:modelValue', [...props.modelValue, ...nuevos].sort(compararPorNombre))
   eligiendoAnalisis.value = false
   toast({ tipo: 'success', titulo: 'Clips agregados', mensaje: `${nuevos.length === 1 ? 'Se sumó 1 clip' : `Se sumaron ${nuevos.length} clips`} del análisis. Revisá el comentario de cada uno.` })
 }

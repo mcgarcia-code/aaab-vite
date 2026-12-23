@@ -87,8 +87,10 @@ const emit = defineEmits(['update:modelValue'])
 
 .nav-link.active .pestana-cantidad { background: rgba(255, 255, 255, 0.25); }
 
-/* En celular, las pestañas reparten el ancho */
+/* En celular, las pestañas bajan de renglón en vez de quedar escondidas a la derecha (y las de "llenar" reparten el ancho) */
 @media (max-width: 575.98px) {
-  .llenar .nav-item { flex: 1 1 0; }
+  .pestanas-seccion { flex-wrap: wrap; overflow-x: visible; }
+  .nav-link { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
+  .llenar .nav-item { flex: 1 1 auto; }
 }
 </style>

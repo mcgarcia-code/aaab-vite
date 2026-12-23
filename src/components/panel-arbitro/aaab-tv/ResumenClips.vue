@@ -13,13 +13,13 @@
     <template v-if="abierto">
       <!-- Decisiones: tocar una filtra los clips de abajo -->
       <div class="row g-2 mb-3">
-        <div v-for="(d, clave) in DECISIONES" :key="clave" class="col-4">
-          <button type="button" class="btn w-100 border rounded-3 py-2 dato" :class="{ activo: decisionActiva === clave, 'sin-accion': soloLectura }"
+        <div v-for="(d, clave) in DECISIONES" :key="clave" class="col-12 col-sm-4">
+          <button type="button" class="btn w-100 border rounded-3 py-2 dato d-flex flex-sm-column align-items-center justify-content-center gap-2 gap-sm-0" :class="{ activo: decisionActiva === clave, 'sin-accion': soloLectura }"
                   :aria-pressed="decisionActiva === clave" :disabled="!resumen.porDecision[clave]"
                   :tabindex="soloLectura ? -1 : undefined"
                   @click="emit('filtrar-decision', decisionActiva === clave ? '' : clave)">
             <span class="d-block fs-4 fw-bold lh-1">{{ resumen.porDecision[clave] }}</span>
-            <span class="estado-pill mt-1" :class="d.clase"><i :class="['bi', d.icono]" aria-hidden="true"></i> {{ d.etiqueta }}</span>
+            <span class="estado-pill mt-sm-1" :class="d.clase"><i :class="['bi', d.icono]" aria-hidden="true"></i> {{ d.etiqueta }}</span>
           </button>
         </div>
       </div>
@@ -42,7 +42,7 @@
                   :class="{ activo: etiquetaActiva === e.etiqueta, 'sin-accion': soloLectura }" :aria-pressed="etiquetaActiva === e.etiqueta"
                   :tabindex="soloLectura ? -1 : undefined"
                   @click="emit('filtrar-etiqueta', etiquetaActiva === e.etiqueta ? '' : e.etiqueta)">
-            <span class="nombre-barra small text-truncate">{{ e.etiqueta }}</span>
+            <span class="nombre-barra small" :title="e.etiqueta">{{ e.etiqueta }}</span>
             <span class="flex-grow-1 fondo-barra">
               <span class="barra" :style="{ width: porcentaje(e.cantidad) + '%', background: colorTag(e.color).solido }"></span>
             </span>
@@ -109,7 +109,11 @@ const alturaTramo = (cantidad) => (cantidad ? Math.max(4, Math.round((cantidad /
 .fila-barra { border: 0; }
 .sin-accion { pointer-events: none; }
 .fila-barra:hover { background: var(--bs-tertiary-bg); }
-.nombre-barra { width: 9rem; flex-shrink: 0; }
+/* El nombre de la situación ocupa hasta dos renglones (los nombres largos no se cortan en el primero) */
+.nombre-barra {
+  width: 9rem; flex-shrink: 0; line-height: 1.2; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
 .fondo-barra { height: 0.6rem; background: var(--bs-tertiary-bg); border-radius: 1rem; overflow: hidden; }
 .barra { display: block; height: 100%; border-radius: 1rem; }
 .cantidad { width: 2rem; text-align: right; }

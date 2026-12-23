@@ -52,7 +52,7 @@
               <div class="d-flex flex-wrap align-items-center gap-2 small">
                 <span v-if="numeros[c.id]" class="estado-pill estado-gris fw-bold">Clip {{ numeros[c.id] }}</span>
                 <span class="fw-bold minuto">{{ c.momento === null ? '—' : formatearTiempo(c.momento) }}<template v-if="PARTES_PARTIDO[c.parte]"> · {{ PARTES_PARTIDO[c.parte].corto }}</template></span>
-                <span class="estado-pill" :style="{ background: colorTag(c.color).fondo, color: colorTag(c.color).texto }">{{ c.etiqueta }}</span>
+                <span class="estado-pill pill-larga" :style="{ background: colorTag(c.color).fondo, color: colorTag(c.color).texto }">{{ c.etiqueta }}</span>
                 <span v-if="c.decision" class="estado-pill" :class="DECISIONES[c.decision].clase">{{ DECISIONES[c.decision].etiqueta }}</span>
               </div>
               <p class="small mb-0 mt-1 texto-comentario">{{ c.comentario }}</p>
@@ -226,4 +226,6 @@ const descargarPdf = async () => {
 <style scoped>
 .minuto { font-variant-numeric: tabular-nums; }
 .texto-comentario { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Nombres de situación largos: bajan de renglón dentro de la píldora en vez de salirse de la pantalla */
+.pill-larga { max-width: 100%; white-space: normal; text-align: left; }
 </style>
