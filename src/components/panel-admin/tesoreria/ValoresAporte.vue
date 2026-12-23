@@ -221,7 +221,8 @@
                       <strong>Valor vigente:</strong> {{ textoValor(f) }}
                     </span>
                   </div>
-                  <div class="d-flex gap-2">
+                  <!-- En el celular los botones de ícono bajan de renglón si no entran -->
+                  <div class="d-flex flex-wrap gap-2">
                     <button @click="abrirModalEditar(f.clave, f.idCategoria, f.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
                       <i class="bi bi-pencil texto-16px"></i> Editar
                     </button>
@@ -274,7 +275,7 @@
                       </div>
                       <span class="badge" :class="claseEstado(h.estado)">{{ etiquetaEstado(h.estado) }}</span>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
                       <button @click="abrirModalEditar(h.clave, h.idCategoria, h.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
                         <i class="bi bi-pencil texto-16px"></i> Editar
                       </button>

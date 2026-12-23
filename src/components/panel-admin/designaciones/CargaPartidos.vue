@@ -58,8 +58,11 @@
               <span class="fw-bold small">Semana anterior</span>
             </button>
 
-            <span class="text-muted small fw-bold">
-              {{labelSemana}}
+            <!-- Cada fecha entera en su renglón (en el celular no se corta "27-12-26" a la mitad) -->
+            <span class="text-muted small fw-bold text-center">
+              <template v-for="(parte, i) in String(labelSemana || '').split(' al ')" :key="i">
+                <span class="text-nowrap">{{ i ? 'al ' + parte : parte }}</span>{{ ' ' }}
+              </template>
             </span>
 
             <button

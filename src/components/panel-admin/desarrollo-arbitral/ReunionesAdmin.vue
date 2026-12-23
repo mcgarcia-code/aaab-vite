@@ -43,7 +43,7 @@
                 <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between justify-content-md-end flex-shrink-0">
                   <div class="form-check form-switch d-flex align-items-center gap-2 m-0 border rounded px-3 py-2 shadow-sm bg-white flex-shrink-0 control-encabezado">
                     <input
-                      class="form-check-input"
+                      class="form-check-input ms-0 flex-shrink-0"
                       type="checkbox"
                       id="toggleSoloActivos"
                       v-model="soloActivos"

@@ -15,7 +15,7 @@
 
           <h2 class="fw-bold text-dark mb-3">¡Próximamente!</h2>
           <p class="text-muted mx-auto mb-4" style="max-width: 500px;">
-            Este módulo se encuentra actualmente en **desarrollo técnico**. Muy pronto podrás acceder a nuevas funcionalidades diseñadas para mejorar tu experiencia en la plataforma.
+            Este módulo se encuentra actualmente en <strong>desarrollo técnico</strong>. Muy pronto podrás acceder a nuevas funcionalidades diseñadas para mejorar tu experiencia en la plataforma.
           </p>
 
           <div class="d-flex justify-content-center gap-2 align-items-center">
