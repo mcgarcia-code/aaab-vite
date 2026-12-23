@@ -326,12 +326,12 @@
                 <span v-else-if="esUnificado && PARTES_PARTIDO[t.parte]" class="numero-clip sin-numero" :title="`Del ${PARTES_PARTIDO[t.parte].nombre}`">{{ PARTES_PARTIDO[t.parte].corto }}</span>
                 <span v-else class="numero-clip sin-numero" title="Sin sincronizar">–</span>
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
-                <!-- En computadora va en la misma fila; en el celular, en un segundo renglón debajo del título -->
+                <!-- Segundo renglón, debajo del título: la lista es angosta también en computadora -->
                 <span class="datos-fila">
                   <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
-                  <!-- En el celular solo el ícono, para que el nombre del clip tenga lugar -->
+                  <!-- Solo el ícono, para que los datos entren en un renglón -->
                   <span v-if="t.publicado" class="estado-pill estado-verde estado-fila pill-publicado" title="Publicado">
-                    <i class="bi bi-broadcast d-sm-none" aria-hidden="true"></i><span class="visually-hidden-xs">Publicado</span>
+                    <i class="bi bi-broadcast" aria-hidden="true"></i><span class="visually-hidden">Publicado</span>
                   </span>
                   <span class="tiempo-fila"><template v-if="esUnificado && PARTES_PARTIDO[t.parte]">{{ PARTES_PARTIDO[t.parte].corto }} </template>{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
                   <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
@@ -1427,18 +1427,12 @@ onBeforeUnmount(() => {
 .tiempo-fila { font-variant-numeric: tabular-nums; color: var(--o-texto-medio, #475569); flex-shrink: 0; }
 /* Gana sobre el ancho mínimo de .estado-fila (que va más abajo) */
 .estado-fila.pill-publicado { min-width: 0; }
-.datos-fila { display: contents; }
+/* Fila de clip en dos renglones: el título entero arriba, los datos abajo */
+.fila-clip { flex-wrap: wrap; row-gap: 4px; }
+.nombre-fila { flex: 1 1 calc(100% - 2.4rem); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.datos-fila { flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+.estado-fila.pill-publicado { padding-left: 0.5em; padding-right: 0.5em; }
 @media (max-width: 575.98px) {
-  .datos-fila { display: flex; align-items: center; gap: 0.5rem; }
-}
-@media (max-width: 575.98px) {
-  /* Fila de clip: "Publicado" queda como ícono */
-  .visually-hidden-xs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .estado-fila.pill-publicado { padding-left: 0.5em; padding-right: 0.5em; position: relative; }
-  /* Fila de clip en dos renglones: el título entero arriba, los datos abajo */
-  .fila-clip { flex-wrap: wrap; row-gap: 4px; }
-  .nombre-fila { flex: 1 1 calc(100% - 2.4rem); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-  .datos-fila { flex: 1 1 100%; justify-content: flex-end; }
   /* Pasos: los tres a la vista, repartidos, con el nombre en dos renglones si hace falta */
   .pasos { overflow-x: visible; padding: 6px; }
   .paso { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.75rem; white-space: normal; text-align: center; line-height: 1.15; border-radius: 12px; }
