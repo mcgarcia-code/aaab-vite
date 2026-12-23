@@ -123,20 +123,24 @@ const porTramo = (e) => {
   </tr></table>`
 }
 
-const detalle = (e) => {
+// numeros: { idTag: número } con la numeración del Análisis (los clips sin ubicar no tienen); sin él, 1, 2, 3…
+const detalle = (e, numeros = null) => {
+  const numero = (s, i) => (numeros ? numeros[s.id] ?? '—' : i + 1)
   const celda = 'padding:5px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;'
   // Con comentario, la fila de la situación no lleva borde: el comentario va pegado abajo
   const fila = (s) => (s.comentario ? celda.replace('border-bottom:1px solid #f1f5f9;', '') : celda)
   return `
   <table style="width:100%;border-collapse:collapse;font-size:11px;">
     <thead><tr style="background:#f8fafc;color:${GRIS};font-size:10px;text-transform:uppercase;text-align:left;">
-      <th style="padding:6px 8px;width:10%;">Minuto</th><th style="padding:6px 8px;width:24%;">Situación</th>
+      <th style="padding:6px 8px;width:6%;">N°</th>
+      <th style="padding:6px 8px;width:10%;">Minuto</th><th style="padding:6px 8px;width:22%;">Situación</th>
       <th style="padding:6px 8px;width:14%;">Decisión</th><th style="padding:6px 8px;width:22%;">Árbitros</th>
       <th style="padding:6px 8px;">Jugada</th>
     </tr></thead>
     <tbody>
-      ${e.situaciones.map(s => `
+      ${e.situaciones.map((s, i) => `
       <tr style="page-break-inside:avoid;">
+        <td style="${fila(s)}font-weight:bold;color:${ROJO};">${numero(s, i)}</td>
         <td style="${fila(s)}font-weight:bold;">${minuto(s.momento)}${PARTES_PARTIDO[s.parte] ? `<div style="font-size:9px;font-weight:normal;color:${GRIS};">${PARTES_PARTIDO[s.parte].corto}</div>` : ''}</td>
         <td style="${fila(s)}">
           <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colorTag(s.color).solido};margin-right:5px;"></span>${escapar(s.etiqueta)}
@@ -146,7 +150,7 @@ const detalle = (e) => {
         <td style="${fila(s)}color:#334155;">${escapar(resumenJugada(s.jugada, s.arbitros)) || '—'}</td>
       </tr>${s.comentario ? `
       <tr style="page-break-inside:avoid;">
-        <td style="${celda}"></td>
+        <td colspan="2" style="${celda}"></td>
         <td colspan="4" style="${celda}padding-top:0;color:#334155;font-style:italic;white-space:pre-wrap;">${escapar(s.comentario)}</td>
       </tr>` : ''}`).join('')}
     </tbody>
@@ -154,7 +158,7 @@ const detalle = (e) => {
 }
 
 // HTML del PDF (separado para poder revisarlo sin generar el archivo)
-export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }) => `
+export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e, numeros = null }) => `
   <div style="display:flex;align-items:center;gap:14px;border-bottom:3px solid ${ROJO};padding-bottom:14px;margin-bottom:16px;">
     <img src="https://arbitroshandball.com.ar/logo.png" alt="AAAB" style="height:56px;" crossorigin="anonymous"
          onerror="this.style.display='none'">
@@ -170,7 +174,7 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
   ${e.porArbitro.length ? `${titulo('Por árbitro')}${porArbitro(e)}` : ''}
   ${titulo('Situaciones cada 10 minutos')}
   ${porTramo(e)}
-  ${e.situaciones.length ? `${titulo('Detalle de las situaciones')}${detalle(e)}` : ''}
+  ${e.situaciones.length ? `${titulo('Detalle de las situaciones')}${detalle(e, numeros)}` : ''}
   <div style="margin-top:20px;font-size:10px;color:#94a3b8;border-top:1px solid ${BORDE};padding-top:8px;">
     Generado con AAAB TV el ${escapar(new Date().toLocaleDateString('es-AR'))}.
     Los minutos son del reloj del partido (en vivo) o del video sincronizado con el pitazo. En el partido completo se
@@ -180,15 +184,16 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
 export function usePdfEstadisticas() {
   const generando = ref(false)
 
-  // datos: { partido, fecha, observador, estadisticas } (estadisticas = estadisticasDeTags(...))
-  const descargarPdfEstadisticas = async ({ partido, fecha, observador, estadisticas: e }) => {
+  // datos: { partido, fecha, observador, estadisticas, numeros? } (estadisticas = estadisticasDeTags(...);
+  // numeros: la numeración de los clips del Análisis, { idTag: número })
+  const descargarPdfEstadisticas = async ({ partido, fecha, observador, estadisticas: e, numeros = null }) => {
     generando.value = true
     try {
       const contenedor = document.createElement('div')
       contenedor.style.padding = '24px'
       contenedor.style.fontFamily = 'Arial, Helvetica, sans-serif'
       contenedor.style.color = '#111'
-      contenedor.innerHTML = htmlEstadisticas({ partido, fecha, observador, estadisticas: e })
+      contenedor.innerHTML = htmlEstadisticas({ partido, fecha, observador, estadisticas: e, numeros })
 
       const opciones = {
         margin: 10,

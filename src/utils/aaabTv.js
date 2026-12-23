@@ -372,6 +372,7 @@ export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
     .map(t => {
       const momento = momentoDeTag(t, sincronizacion)
       return {
+        id: t.id,
         momento,
         etiqueta: t.nombre || t.titulo || 'Sin nombre',
         color: t.color,

@@ -443,7 +443,9 @@ const descargarEstadisticas = async () => {
     partido: sesion.partido.trim(),
     fecha: sesion.fecha,
     observador: nombreDelUsuario(),
-    estadisticas: estadisticasDeTags(sesion.tags, sesion.sincronizacion)
+    estadisticas: estadisticasDeTags(sesion.tags, sesion.sincronizacion),
+    // La misma numeración que la lista de clips y los archivos descargados
+    numeros: numerosClip.value
   })
   if (!res.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res.message })
 }
