@@ -11,7 +11,7 @@
           <PestanasSeccion :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
         </div>
         <div class="px-3 px-md-4 pt-2 d-flex justify-content-end">
-          <BotonAyudaAaabTv ambos />
+          <BotonAyudaAaabTv />
         </div>
 
         <div class="card-body p-3 p-md-4">
