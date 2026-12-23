@@ -82,7 +82,7 @@
           <select id="analisis-observacion" v-model="eleccion" class="form-select form-select-sm">
             <option value="" disabled>Elegí un análisis…</option>
             <option v-for="a in misAnalisis" :key="a.id" :value="a.id">
-              {{ a.partido || 'Sin nombre' }}{{ a.modo === MODO_UNIFICADO ? ' (partido unificado)' : '' }}{{ a.fecha ? ' · ' + fechaArg(a.fecha) : '' }} · {{ a.cantidadTags }} {{ a.cantidadTags === 1 ? 'situación' : 'situaciones' }}
+              {{ a.partido || 'Sin nombre' }}{{ a.modo === MODO_UNIFICADO ? ' (partido completo)' : '' }}{{ a.fecha ? ' · ' + fechaArg(a.fecha) : '' }} · {{ a.cantidadTags }} {{ a.cantidadTags === 1 ? 'situación' : 'situaciones' }}
             </option>
           </select>
           <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3 text-nowrap" :disabled="!eleccion || ocupado" @click="vincular(eleccion)">

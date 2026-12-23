@@ -195,6 +195,10 @@ describe('huella del evento (cambios sin guardar)', () => {
   })
   it('cambia si cambia la sincronización o una cámara', () => {
     expect(huellaDe({ ...base, sincronizacion: 12 })).not.toBe(huellaDe(base))
+    // Tildar clips para descargar o publicar no es un cambio del análisis
+    const conTag = { ...base, tags: [{ id: 1, decision: null, seleccionado: true }] }
+    expect(huellaDe({ ...conTag, tags: [{ id: 1, decision: null, seleccionado: false }] })).toBe(huellaDe(conTag))
+    expect(huellaDe({ ...conTag, tags: [{ id: 1, decision: 'correcta', seleccionado: true }] })).not.toBe(huellaDe(conTag))
     expect(huellaDe({ ...base, camaras: [{ nombre: 'Cámara 2', desfase: 1.5 }] })).not.toBe(huellaDe(base))
   })
 })
@@ -391,6 +395,9 @@ describe('unificar eventos de un partido', () => {
     expect(e.situaciones.map(s => s.parte)).toEqual(['primer_tiempo', 'segundo_tiempo'])
     expect(e.situaciones[1].comentario).toBe('Bien')
     expect(e.situaciones[1].momento).toBe(2100)
+    expect(e.partes).toEqual(['primer_tiempo', 'segundo_tiempo'])
+    // Un evento común no tiene partes
+    expect(estadisticasDeTags(primero.tags, null).partes).toEqual([])
   })
 
   it('pide al menos dos eventos, una parte distinta para cada uno y el partido', () => {

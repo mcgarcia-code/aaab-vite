@@ -28,10 +28,11 @@ const tarjeta = (valor, etiqueta, color = '#0f172a') => `
     </div>
   </td>`
 
-const datosPartido = ({ partido, fecha, arbitros, observador }) => `
+const datosPartido = ({ partido, fecha, arbitros, observador, partes = [] }) => `
   <table style="width:100%;border-collapse:collapse;font-size:12px;">
     ${[
       ['Partido', partido || 'Sin nombre'],
+      ...(partes.length ? [['Incluye', partes.map(p => PARTES_PARTIDO[p].nombre).join(', ')]] : []),
       ['Fecha', fecha ? fechaArg(fecha) : 'Sin fecha'],
       ['Árbitros', arbitros.length ? arbitros.join(', ') : 'Sin árbitros marcados'],
       ['Análisis de', observador || '—']
@@ -158,11 +159,11 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
     <img src="https://arbitroshandball.com.ar/logo.png" alt="AAAB" style="height:56px;" crossorigin="anonymous"
          onerror="this.style.display='none'">
     <div>
-      <h1 style="margin:0;font-size:20px;color:${ROJO};">Estadísticas del partido</h1>
+      <h1 style="margin:0;font-size:20px;color:${ROJO};">Estadísticas del partido${e.partes?.length ? ' completo' : ''}</h1>
       <p style="margin:2px 0 0;font-size:12px;color:${GRIS};">Asociación Argentina de Árbitros de Balonmano · AAAB TV</p>
     </div>
   </div>
-  ${datosPartido({ partido, fecha, arbitros: e.arbitros, observador })}
+  ${datosPartido({ partido, fecha, arbitros: e.arbitros, observador, partes: e.partes || [] })}
   ${titulo('Resumen')}
   ${resumen(e)}
   ${e.porEtiqueta.length ? `${titulo('Por situación')}${porSituacion(e)}` : ''}
@@ -172,7 +173,7 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
   ${e.situaciones.length ? `${titulo('Detalle de las situaciones')}${detalle(e)}` : ''}
   <div style="margin-top:20px;font-size:10px;color:#94a3b8;border-top:1px solid ${BORDE};padding-top:8px;">
     Generado con AAAB TV el ${escapar(new Date().toLocaleDateString('es-AR'))}.
-    Los minutos son del reloj del partido (en vivo) o del video sincronizado con el pitazo. En un partido unificado se
+    Los minutos son del reloj del partido (en vivo) o del video sincronizado con el pitazo. En el partido completo se
     acumulan: el 2.º tiempo arranca en el 30' y los alargues en el 60' y el 65'.
   </div>`
 
@@ -191,7 +192,8 @@ export function usePdfEstadisticas() {
 
       const opciones = {
         margin: 10,
-        filename: `estadisticas-${slug(partido || '') || 'partido'}-${fecha || 'sin-fecha'}.pdf`,
+        // Partido unificado: estadisticas-partido-completo-…
+        filename: `estadisticas-${e.partes?.length ? 'partido-completo-' : ''}${slug(partido || '') || 'partido'}-${fecha || 'sin-fecha'}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },

@@ -76,6 +76,7 @@
                  placeholder="Nombre del partido" aria-label="Partido">
           <div class="d-flex align-items-center gap-1 small text-muted">
             <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control form-control-sm input-plano input-fecha" aria-label="Fecha">
+            <span v-if="esUnificado" class="estado-pill estado-azul text-nowrap"><i class="bi bi-intersect" aria-hidden="true"></i> Partido completo</span>
             <span class="text-nowrap">· {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados</span>
           </div>
         </div>
@@ -891,7 +892,7 @@ const ETAPAS = {
   listo: { texto: 'Listo para revisar y publicar', clase: 'estado-verde', icono: 'bi-check2-circle' }
 }
 // En Mis eventos no hay video cargado: se mira solo si falta sincronizar. El unificado es para las estadísticas
-const UNIFICADO = { texto: 'Partido unificado', clase: 'estado-azul', icono: 'bi-intersect' }
+const UNIFICADO = { texto: 'Partido completo', clase: 'estado-azul', icono: 'bi-intersect' }
 const estadoEvento = (ev) => {
   if (ev.modo === MODO_UNIFICADO) return UNIFICADO
   return ev.tagsSinSincronizar ? ETAPAS.sincronizar : { ...ETAPAS.listo, texto: 'Listo para revisar' }
@@ -984,7 +985,7 @@ const abrirEventoElegido = async (ev) => {
       tipo: 'success',
       titulo: 'Evento abierto',
       mensaje: evento.modo === MODO_UNIFICADO
-        ? `${evento.partido}: partido unificado con ${evento.tags.length} ${evento.tags.length === 1 ? 'situación' : 'situaciones'}. Valoralas, comentalas y descargá las estadísticas.`
+        ? `${evento.partido}: partido completo con ${evento.tags.length} ${evento.tags.length === 1 ? 'situación' : 'situaciones'}. Valoralas, comentalas y descargá las estadísticas.`
         : sinSincronizar
         ? `Cargá el video del partido y sincronizalo para ubicar ${sinSincronizar === 1 ? 'el tag marcado' : `los ${sinSincronizar} tags marcados`} en vivo.`
         : `${evento.partido}: ${evento.tags.length} ${evento.tags.length === 1 ? 'tag' : 'tags'}. Cargá el video para ver y descargar los clips.`

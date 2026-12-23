@@ -216,8 +216,9 @@ export const nombreArchivoClip = (numero, titulo, inicio) => {
 }
 
 // Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
+// La selección de clips (para descargar o publicar) no cuenta: es del momento, no un dato del análisis
 export const huellaDe = (s) => JSON.stringify({
-  partido: s.partido.trim(), fecha: s.fecha, tags: s.tags, sincronizacion: s.sincronizacion,
+  partido: s.partido.trim(), fecha: s.fecha, tags: (s.tags || []).map(t => ({ ...t, seleccionado: undefined })), sincronizacion: s.sincronizacion,
   camaras: (s.camaras || []).map(c => ({ nombre: c.nombre, desfase: c.desfase })),
   arbitros: (s.arbitros || []).map(a => a.id)
 })
@@ -362,7 +363,8 @@ export const momentoDeTag = (tag, sincronizacion = null) => {
 // Estadísticas de un partido a partir de los tags de su análisis: las mismas cuentas que el resumen del
 // Portal, más cada situación en orden y la cantidad por situación y decisión.
 // Devuelve { total, porDecision, valoradas, porcentajeCorrectas, porEtiqueta, conSancion, sancionAcertada,
-//            tramos, situaciones: [{ momento, etiqueta, color, decision, jugada, arbitros, comentario, parte }], arbitros: [nombre] }
+//            tramos, situaciones: [{ momento, etiqueta, color, decision, jugada, arbitros, comentario, parte }], arbitros: [nombre],
+//            partes: [clave de PARTES_PARTIDO] (vacío si no es un partido unificado) }
 // (porEtiqueta suma decisiones: { etiqueta, color, cantidad, correcta, incorrecta, a_revisar })
 export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
   const situaciones = tags
@@ -406,6 +408,8 @@ export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
     porEtiqueta,
     tramos: clipsPorTramo(situaciones.filter(s => s.momento !== null)),
     situaciones,
+    // Partes del partido (solo en un partido unificado): [clave], en orden
+    partes: [...new Set(situaciones.map(s => s.parte).filter(p => PARTES_PARTIDO[p]))],
     arbitros,
     porArbitro
   }

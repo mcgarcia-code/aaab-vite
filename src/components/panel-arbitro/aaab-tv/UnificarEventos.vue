@@ -94,6 +94,13 @@ watch(() => props.mostrar, (abierto) => {
   intento.value = false
 })
 
+const SUFIJO = 'Partido completo'
+const nombrePartidoCompleto = (nombre = '') => {
+  const base = String(nombre).trim()
+  if (!base) return SUFIJO
+  return base.toLowerCase().includes(SUFIJO.toLowerCase()) ? base : `${base} · ${SUFIJO}`
+}
+
 const elegido = (id) => orden.value.includes(id)
 const elegidos = computed(() => orden.value.map(id => ({ idEvento: id, parte: partes[id] || '' })))
 const error = computed(() => errorUnificacion(elegidos.value, partido.value))
@@ -109,8 +116,9 @@ const alternar = (ev) => {
   const usadas = orden.value.map(id => partes[id])
   partes[ev.id] = Object.keys(PARTES_PARTIDO).find(p => !usadas.includes(p)) || ''
   orden.value = [...orden.value, ev.id]
+  // El nombre propuesto: el del primer evento elegido, como partido completo (se puede cambiar)
   if (orden.value.length === 1) {
-    partido.value = partido.value || ev.partido || ''
+    partido.value = partido.value || nombrePartidoCompleto(ev.partido)
     fecha.value = fecha.value || ev.fecha || ''
   }
 }
@@ -130,7 +138,7 @@ const unificar = async () => {
       return
     }
     const n = res.payload.tags.length
-    toast({ tipo: 'success', titulo: 'Partido unificado', mensaje: `“${res.payload.partido}” quedó en Mis eventos con ${n} ${n === 1 ? 'situación' : 'situaciones'}.` })
+    toast({ tipo: 'success', titulo: 'Partido completo', mensaje: `“${res.payload.partido}” quedó en Mis eventos con ${n} ${n === 1 ? 'situación' : 'situaciones'}.` })
     emit('unificado', res.payload)
   } finally {
     guardando.value = false
