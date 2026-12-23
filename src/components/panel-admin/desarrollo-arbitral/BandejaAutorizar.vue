@@ -33,7 +33,7 @@
                  :titulo="filtro === 'pendiente' ? 'No hay clips pendientes' : 'No hay clips'"
                  :mensaje="hayFiltros ? 'Probá con otros filtros.' : 'Los clips que publiquen coordinadores y observadores aparecen acá.'" />
 
-    <div v-else class="bandeja border rounded-3 overflow-hidden d-flex">
+    <div v-else ref="bandeja" class="bandeja border rounded-3 overflow-hidden d-flex" :class="{ 'con-detalle': abiertoEnCelular && seleccionado }">
       <!-- ============ LISTA ============ -->
       <div class="lista border-end" aria-label="Clips">
         <p v-if="filtro === 'pendiente'" class="small text-muted px-3 py-2 m-0 border-bottom bg-light">Del más viejo al más nuevo</p>
@@ -193,6 +193,7 @@ const autor = ref('')
 const limite = ref(PASO_LISTA)
 const selId = ref(null)
 const abiertoEnCelular = ref(false)
+const bandeja = ref(null)
 const aviso = ref('')
 const ocupado = ref(false)
 const pidiendoMotivo = ref(null)
@@ -241,6 +242,8 @@ const elegir = (clip) => {
   aviso.value = ''
   pidiendoMotivo.value = null
   abiertoEnCelular.value = true
+  // En el celular el clip reemplaza a la lista: se sube hasta el principio de la bandeja
+  if (window.matchMedia('(max-width: 767.98px)').matches) nextTick(() => bandeja.value?.scrollIntoView({ block: 'start' }))
 }
 
 const diasDesde = (c) => (c.publicadoEl ? Math.max(0, Math.floor((Date.now() - new Date(c.publicadoEl).getTime()) / MS_DIA)) : null)
@@ -352,9 +355,12 @@ onUnmounted(() => window.removeEventListener('keydown', alTeclear))
 .nombre-canal { min-width: 130px; }
 kbd { background: var(--bs-light); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); font-size: .75rem; }
 @media (max-width: 767.98px) {
+  /* En el celular: la lista o el clip, uno por vez (el clip en el lugar de la lista, sin tapar el encabezado ni la barra de abajo) */
+  .bandeja { min-height: 0; scroll-margin-top: 90px; }
   .lista { flex: 1 1 100%; max-width: none; max-height: none; border-right: 0 !important; }
   .detalle { display: none; }
-  .detalle.abierto { display: block; position: fixed; inset: 0; z-index: 1035; background: #fff; overflow-y: auto; }
+  .con-detalle .lista { display: none; }
+  .detalle.abierto { display: block; background: #fff; }
   .acciones-destino { width: 100%; }
   .acciones-destino .btn { flex: 1; }
 }
