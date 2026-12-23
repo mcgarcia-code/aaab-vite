@@ -10,9 +10,10 @@
                 <optgroup label="Canales">
                   <option v-for="c in canalesConPublico" :key="claveCanal(c.idGrupo)" :value="claveCanal(c.idGrupo)">{{ c.nombre }}</option>
                 </optgroup>
-                <optgroup v-if="!modoAdmin || puedePublicar" label="Para mí">
+                <optgroup v-if="!modoAdmin || puedePublicar || paraRevisar.length" label="Para mí">
                   <option v-if="!modoAdmin" value="mis-clips">Mis clips (donde aparezco)</option>
                   <option v-if="puedePublicar" value="publicados">Publicados por mí</option>
+                  <option v-if="paraRevisar.length || vistaActiva === 'para-revisar'" value="para-revisar">Para revisar ({{ paraRevisar.length }})</option>
                 </optgroup>
                 <!-- Al partido se entra desde un clip ("Ver todos los clips del partido"): acá solo figura el abierto -->
                 <optgroup v-if="partidoActivo" label="Partido">
@@ -55,7 +56,7 @@
             </section>
 
             <!-- Qué es lo que se está mirando -->
-            <div v-if="listaActiva || coleccionActiva || vistaActiva === 'mis-clips' || vistaActiva === 'publicados'"
+            <div v-if="listaActiva || coleccionActiva || vistaActiva === 'mis-clips' || vistaActiva === 'publicados' || vistaActiva === 'para-revisar'"
                  class="d-flex flex-wrap align-items-center gap-2 mb-3 small text-muted">
               <template v-if="listaActiva">
                 <i class="bi bi-collection-play" aria-hidden="true"></i> Lista de reproducción: solo la ves vos.
@@ -69,6 +70,9 @@
               </template>
               <template v-else-if="vistaActiva === 'mis-clips'">
                 <i class="bi bi-person-video" aria-hidden="true"></i> Clips autorizados donde te marcaron como árbitro involucrado.
+              </template>
+              <template v-else-if="vistaActiva === 'para-revisar'">
+                <i class="bi bi-chat-square-dots" aria-hidden="true"></i> Clips pendientes de autorizar en los que podés comentar. Los demás árbitros todavía no los ven.
               </template>
               <template v-else>
                 <i class="bi bi-person-check" aria-hidden="true"></i> Todo lo que publicaste, con el estado de cada canal.
@@ -178,7 +182,10 @@
         <p class="mt-2 mb-0 texto-pre-line">{{ clipAbierto.descripcion || 'Sin descripción.' }}</p>
         <p v-if="clipAbierto.autor" class="small text-muted mt-2 mb-0">Publicado por {{ clipAbierto.autor }}</p>
         <p v-if="esPropio(clipAbierto) && clipAbierto.destinos.some(d => d.estado === 'pendiente')" class="small text-muted mt-1 mb-0">
-          <i class="bi bi-info-circle" aria-hidden="true"></i> Los canales pendientes los revisa el coordinador general: hasta entonces ahí solo lo ves vos.
+          <i class="bi bi-info-circle" aria-hidden="true"></i> Los canales pendientes los revisa el coordinador general: hasta entonces lo ven solo los que participan de los comentarios.
+        </p>
+        <p v-else-if="esParaRevisar(clipAbierto)" class="small text-muted mt-1 mb-0">
+          <i class="bi bi-info-circle" aria-hidden="true"></i> Pendiente de autorizar: lo ven quien lo publicó, la coordinación general, las personas autorizadas a comentar y los coordinadores de sus grupos.
         </p>
 
         <!-- Compartir, ver el partido completo y (coordinador general) quién lo vio -->
@@ -261,7 +268,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { NOMBRE_CANAL_PUBLICO, esUsuarioActual, estaInvolucrado, canalesDeColeccion } from '@/api/aaabTvClips'
-import { AAAB_TV_CON_SERVIDOR, AAAB_TV_BORRAR_ADMIN } from '@/api/aaabTvEventos'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_BORRAR_ADMIN, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTvEventos'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
@@ -382,16 +389,24 @@ const compartirClip = async (clip) => {
 
 // Autor = mismo id y mismo tipo de usuario (un árbitro y una autoridad pueden compartir id)
 const esPropio = (clip) => !!clip && esUsuarioActual(clip.idAutor, clip.tipoAutor)
+// Para revisar: clips de otros, pendientes en algún canal, de cuyos comentarios participo (autorizados a
+// comentar y coordinadores de sus grupos). El Go los manda con puedeComentar (o con la conversación cerrada)
+const esParaRevisar = (clip) => !!clip && !props.modoAdmin && AAAB_TV_COMENTARIOS_DECISION && !esPropio(clip) &&
+  clip.destinos.some(d => d.estado === 'pendiente') && (clip.puedeComentar || clip.comentariosCerrados)
+const paraRevisar = computed(() => clipsBase.value.filter(esParaRevisar))
 // El autor puede borrar su clip mientras ningún canal lo revisó; después lo maneja el coordinador general
 const esPropioPendiente = (clip) => esPropio(clip) && clip.destinos.every(d => d.estado === 'pendiente')
 // Borrar: el autor mientras todo está pendiente; la coordinación general, en cualquier estado
 const puedeBorrar = (clip) => esPropioPendiente(clip) || (props.modoAdmin && AAAB_TV_BORRAR_ADMIN)
 // El autor y el coordinador general ven todos los canales del clip con su estado; los demás, solo los
 // canales donde está autorizado y a los que pueden entrar (el público y el de su grupo)
-const destinosVisibles = (clip) => ((props.modoAdmin || esPropio(clip))
-  ? clip.destinos
-  : clip.destinos.filter(d => d.estado === 'autorizado' &&
-      canalesConPublico.value.some(c => claveCanal(c.idGrupo) === claveCanal(d.idGrupo))))
+// Quien comenta un clip pendiente ve también sus canales pendientes (no los no autorizados)
+const destinosVisibles = (clip) => {
+  if (props.modoAdmin || esPropio(clip)) return clip.destinos
+  if (esParaRevisar(clip)) return clip.destinos.filter(d => d.estado !== 'no_autorizado')
+  return clip.destinos.filter(d => d.estado === 'autorizado' &&
+    canalesConPublico.value.some(c => claveCanal(c.idGrupo) === claveCanal(d.idGrupo)))
+}
 
 const motivosRechazo = (clip) => destinosVisibles(clip).filter(d => d.estado === 'no_autorizado' && d.motivo)
 
@@ -475,7 +490,10 @@ const hayVariosVideos = computed(() => new Set(clipsFiltrados.value.map(c => c.i
 const estaEnLista = (lista, clip) => lista.idsClips.some(id => String(id) === String(clip.id))
 const destinoEnVista = (clip) => clip.destinos.find(d => claveCanal(d.idGrupo) === vistaActiva.value)
 // Estado del clip en el canal que se mira (fuera de un canal no se muestra)
-const estadoEnVista = (clip) => (esVistaDeCanal.value ? destinoEnVista(clip)?.estado ?? null : null)
+const estadoEnVista = (clip) => {
+  if (vistaActiva.value === 'para-revisar') return 'pendiente'
+  return esVistaDeCanal.value ? destinoEnVista(clip)?.estado ?? null : null
+}
 const autorizadoEnAlguno = (clip) => clip.destinos.some(d => d.estado === 'autorizado')
 // Los clips de una lista o colección, en su orden
 const enOrden = (ids) => ids.map(id => clipsBase.value.find(c => String(c.id) === String(id))).filter(Boolean)
@@ -498,6 +516,9 @@ const clipsDeVista = computed(() => {
   }
   if (vistaActiva.value === 'mis-clips') return clipsBase.value.filter(c => estaInvolucrado(c) && autorizadoEnAlguno(c))
   if (vistaActiva.value === 'publicados') return clipsBase.value.filter(esPropio)
+  if (vistaActiva.value === 'para-revisar') {
+    return [...paraRevisar.value].sort((a, b) => String(b.publicadoEl || '').localeCompare(String(a.publicadoEl || '')))
+  }
   return clipsBase.value
     .filter(c => {
       const destino = destinoEnVista(c)
@@ -545,6 +566,7 @@ const mensajeVacio = computed(() => {
   if (coleccionActiva.value) return 'Esta colección todavía no tiene clips.'
   if (vistaActiva.value === 'mis-clips') return 'Todavía no hay clips autorizados donde te hayan marcado como árbitro involucrado.'
   if (vistaActiva.value === 'publicados') return 'Todavía no publicaste clips.'
+  if (vistaActiva.value === 'para-revisar') return 'No hay clips pendientes para comentar.'
   if (partidoActivo.value) return 'No hay clips de este partido para ver.'
   return 'Todavía no hay clips en este canal.'
 })
