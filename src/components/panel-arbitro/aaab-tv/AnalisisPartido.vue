@@ -287,7 +287,7 @@
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
             <h6 class="fw-bold m-0 small text-uppercase text-muted">Todos los clips · {{ sesion.tags.length }}</h6>
-            <button v-if="paso === 3 && clipsDescargables.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
+            <button v-if="paso === 3 && clipsElegibles.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
               {{ todosSeleccionados ? 'Quitar todos' : 'Elegir todos' }}
             </button>
             <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
@@ -303,7 +303,7 @@
           <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-1 clips">
             <li v-for="t in tagsOrdenados" :key="t.id" :data-clip="t.id" class="d-flex align-items-center gap-2">
               <input v-if="paso === 3" :id="'sel-' + t.id" v-model="t.seleccionado" type="checkbox" class="form-check-input m-0 flex-shrink-0"
-                     :disabled="!enVideo(t)" :aria-label="`Elegir ${t.titulo}`">
+                     :disabled="!clipsElegibles.includes(t)" :aria-label="`Elegir ${t.titulo}`">
               <button type="button" class="fila-clip" :class="{ activa: paso === 2 && t.id === clipPanel?.id, publicado: t.publicado }"
                       :style="{ '--color-tag': colorTag(t.color).solido }" :aria-current="paso === 2 && t.id === clipPanel?.id ? 'true' : undefined" @click="irAClip(t)">
                 <span v-if="numerosClip[t.id]" class="numero-clip">{{ numerosClip[t.id] }}</span>
@@ -342,7 +342,7 @@
               <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ progreso }}
             </div>
             <div class="d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!elegidosDescarga.length || !video.url || recortando" @click="descargarClips(elegidosDescarga)">
+              <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!elegidosDescarga.length || (!video.url && !esUnificado) || recortando" @click="descargarClips(elegidosDescarga)">
                 <i class="bi bi-file-earmark-zip" aria-hidden="true"></i>
                 {{ !elegidosDescarga.length ? 'Clips (ZIP)' : elegidosDescarga.length === 1 ? 'El clip elegido' : `Los ${elegidosDescarga.length} clips elegidos (ZIP)` }}
               </button>
@@ -352,8 +352,8 @@
               </button>
             </div>
             <span class="small text-muted">
-              {{ !video.url ? 'Cargá el video del partido para descargar los clips.' : !elegidosDescarga.length ? 'Tildá en la lista los clips a descargar, o “Elegir todos”.' : 'Los clips se recortan en tu dispositivo, sin subir el video.' }}
-              <template v-if="esUnificado && video.url"> Se descargan los del video cargado.</template>
+              {{ !video.url && !esUnificado ? 'Cargá el video del partido para descargar los clips.' : !elegidosDescarga.length ? 'Tildá en la lista los clips a descargar, o “Elegir todos”.' : 'Los clips se recortan en tu dispositivo, sin subir el video.' }}
+              <template v-if="esUnificado"> Cada parte se recorta de su video (el que usaste en su evento).</template>
             </span>
           </div>
 
@@ -515,6 +515,9 @@ watch(() => sesion.idEvento, () => {
 }, { immediate: true })
 // El clip está en el video cargado (en un unificado, solo los de la parte que se está viendo)
 const enVideo = (t) => !!t && t.segundo !== null && t.segundo !== undefined && (!esUnificado.value || t.parte === parteVideo.value)
+// Archivos de video de cada parte abiertos en esta sesión (para descargar clips de varias partes juntos)
+let archivosPartes = {}
+watch(() => sesion.idEvento, () => { archivosPartes = {} })
 // Clip que se pidió ver mientras se cambiaba al video de su parte: se reproduce cuando el video carga
 const clipPendiente = ref(null)
 const elegirParteVideo = (parte) => {
@@ -552,6 +555,7 @@ const usarArchivoVideo = (archivo) => {
   }
   formatoNoCompatible.value = false
   cargarVideo(archivo, esUnificado.value ? parteVideo.value : null)
+  if (esUnificado.value && parteVideo.value) archivosPartes[parteVideo.value] = archivo
   tiempoActual.value = 0
   videoRecordado.value = null
   return true
@@ -1025,7 +1029,53 @@ const pedirBorrarEvento = (ev) => {
 
 const nombreClip = (t, numero) => nombreArchivoClip(numero, t.titulo || t.nombre, limitesDeTag(t, video.duracion).inicio)
 
+// Partido completo: los clips de cada parte se recortan del video de esa parte (el abierto en esta sesión o
+// el recordado de su evento original) y van todos juntos. Las partes sin video se avisan
+const videoDeParte = async (parte) => {
+  if (archivosPartes[parte]) return archivosPartes[parte]
+  if (video.parte === parte && archivoDelVideo()) return archivoDelVideo()
+  const origen = partesUnificado.value.find(pt => pt.parte === parte)
+  const archivo = origen?.idEvento ? await abrirRecordado(claveVideo(origen.idEvento)) : null
+  if (archivo) archivosPartes[parte] = archivo
+  return archivo
+}
+
+const descargarClipsPartes = async (lista) => {
+  const partes = [...new Set(lista.map(t => t.parte))].sort((a, b) => ordenDeParte(a) - ordenDeParte(b))
+  const recortes = []
+  const sinVideo = []
+  let tipo = 'video/mp4'
+  try {
+    for (const parte of partes) {
+      const archivo = await videoDeParte(parte)
+      if (!archivo) { sinVideo.push(PARTES_PARTIDO[parte]?.nombre || parte); continue }
+      tipo = archivo.type || tipo
+      const deParte = tagsOrdenados.value.filter(t => t.parte === parte && t.segundo !== null)
+      const prefijo = slug(PARTES_PARTIDO[parte]?.corto || parte)
+      const clips = lista.filter(t => t.parte === parte).map(t => {
+        const { inicio, duracion } = limitesDeTag(t, video.parte === parte ? video.duracion : 0)
+        return { nombre: `${prefijo}-${nombreClip(t, deParte.findIndex(c => c.id === t.id) + 1)}`, inicio, duracion }
+      })
+      recortes.push(...await recortar(archivo, clips))
+    }
+  } catch (e) {
+    console.error('Recorte de clips:', e)
+    toast({ tipo: 'danger', titulo: 'No se pudieron descargar los clips', mensaje: 'Revisá tu conexión (la primera vez se descarga la herramienta de recorte) e intentá de nuevo.' })
+    return
+  }
+  if (recortes.length === 1) descargarBlob(new Blob([recortes[0].datos], { type: tipo }), recortes[0].nombre)
+  else if (recortes.length) descargarBlob(crearZip(recortes), `aaab-tv-${slug(sesion.partido) || 'clips'}-${sesion.fecha || 'sin-fecha'}.zip`)
+  if (sinVideo.length) {
+    toast({
+      tipo: 'warning',
+      titulo: recortes.length ? 'Faltaron algunos clips' : 'Falta el video',
+      mensaje: `No se encontró el video de: ${sinVideo.join(', ')}. Elegí esa parte arriba del video, cargalo y volvé a descargar.`
+    })
+  }
+}
+
 const descargarClips = async (lista) => {
+  if (esUnificado.value) return descargarClipsPartes(lista)
   const archivo = archivoDelVideo()
   if (!archivo || !video.url) {
     toast({ tipo: 'warning', titulo: 'Falta el video', mensaje: 'Cargá el video del partido para descargar los clips.' })
@@ -1041,7 +1091,7 @@ const descargarClips = async (lista) => {
     if (recortes.length === 1) {
       descargarBlob(new Blob([recortes[0].datos], { type: archivo.type || 'video/mp4' }), recortes[0].nombre)
     } else {
-      descargarBlob(crearZip(recortes), `aaab-tv-${slug(sesion.partido) || 'clips'}${esUnificado.value && parteVideo.value ? '-' + slug(PARTES_PARTIDO[parteVideo.value].nombre) : ''}-${sesion.fecha || 'sin-fecha'}.zip`)
+      descargarBlob(crearZip(recortes), `aaab-tv-${slug(sesion.partido) || 'clips'}-${sesion.fecha || 'sin-fecha'}.zip`)
     }
   } catch (e) {
     console.error('Recorte de clips:', e)
@@ -1055,11 +1105,13 @@ const seleccionados = computed(() => tagsOrdenados.value.filter(t => t.seleccion
 const mostrarPublicar = ref(false)
 // Elegir o quitar todos de una vez. La misma selección sirve para descargar (todos los del video, también
 // los publicados) y para publicar (los que todavía no se publicaron)
-const elegidosDescarga = computed(() => clipsDescargables.value.filter(t => t.seleccionado))
-const todosSeleccionados = computed(() => clipsDescargables.value.length > 0 && clipsDescargables.value.every(t => t.seleccionado))
+// En el partido completo se eligen los de todas las partes (cada una se recorta de su video)
+const clipsElegibles = computed(() => (esUnificado.value ? tagsOrdenados.value.filter(t => t.segundo !== null) : clipsDescargables.value))
+const elegidosDescarga = computed(() => clipsElegibles.value.filter(t => t.seleccionado))
+const todosSeleccionados = computed(() => clipsElegibles.value.length > 0 && clipsElegibles.value.every(t => t.seleccionado))
 const alternarTodos = () => {
   const elegir = !todosSeleccionados.value
-  clipsDescargables.value.forEach(t => { t.seleccionado = elegir })
+  clipsElegibles.value.forEach(t => { t.seleccionado = elegir })
 }
 
 const abrirPublicar = () => {

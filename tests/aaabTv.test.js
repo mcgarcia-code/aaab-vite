@@ -246,6 +246,16 @@ describe('resúmenes de clips', () => {
       { etiqueta: '2 minutos', color: 'naranja', cantidad: 2 },
       { etiqueta: 'Pasivo', color: 'azul', cantidad: 1 }
     ])
+    // Pasivo no tiene "Correspondía": es la misma, acertada
+    expect(r.conSancion).toBe(3)
+    expect(r.sancionAcertada).toBe(2)
+  })
+  it('"Correspondía" vacía es "la misma": la sanción cuenta como acertada', () => {
+    const r = resumenClips([
+      { etiqueta: 'X', jugada: { sancion: 'exclusion', sancionCorrecta: null } },
+      { etiqueta: 'X', jugada: { sancion: 'exclusion', sancionCorrecta: 'descalificacion' } },
+      { etiqueta: 'X', jugada: { sancion: null, sancionCorrecta: null } }
+    ])
     expect(r.conSancion).toBe(2)
     expect(r.sancionAcertada).toBe(1)
   })

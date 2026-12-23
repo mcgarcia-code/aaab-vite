@@ -315,10 +315,11 @@ export const resumenClips = (clips = []) => {
     if (c.decision in porDecision) porDecision[c.decision]++
     const previo = etiquetas.get(c.etiqueta)
     etiquetas.set(c.etiqueta, { etiqueta: c.etiqueta, color: previo?.color || c.color, cantidad: (previo?.cantidad || 0) + 1 })
+    // Con sanción aplicada: acertada si "Correspondía" quedó vacía ("— (la misma)") o es la misma sanción
     const j = c.jugada
-    if (j?.sancion && j?.sancionCorrecta) {
+    if (j?.sancion) {
       conSancion++
-      if (mismaSancion(j)) sancionAcertada++
+      if (!j.sancionCorrecta || mismaSancion(j)) sancionAcertada++
     }
   })
   const valoradas = Object.values(porDecision).reduce((a, b) => a + b, 0)
