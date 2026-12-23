@@ -87,6 +87,12 @@
     </DatosJugada>
     <p v-if="faltaSancionEscrita(tag.jugada)" class="small text-danger fw-semibold mt-2 mb-0" role="alert">Elegiste "Otra" en la sanción: escribí cuál fue.</p>
 
+    <!-- Comentario para las estadísticas: sale en el PDF y en la observación (no en el clip publicado) -->
+    <label :for="`clip-actual-comentario-${tag.id}`" class="form-label small fw-bold mt-3 mb-1">Comentario</label>
+    <textarea :id="`clip-actual-comentario-${tag.id}`" v-model="tag.comentario" rows="2" :maxlength="MAX_COMENTARIO_CLIP"
+              class="form-control form-control-sm" placeholder="Qué pasó en la jugada, qué correspondía…"></textarea>
+    <div class="form-text texto-075">Sale en las estadísticas (PDF y observación). {{ (tag.comentario || '').length }}/{{ MAX_COMENTARIO_CLIP }}</div>
+
     <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 mt-3 boton-siguiente" :disabled="guardando" @click="emit('siguiente', { guardar: true })">
       <span v-if="guardando" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
       {{ posicion >= total ? 'Guardar' : 'Guardar y siguiente' }}
@@ -103,7 +109,7 @@ import { ref, computed, watch } from 'vue'
 import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import {
-  useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita
+  useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita, MAX_COMENTARIO_CLIP
 } from '@/composables/useAaabTv'
 
 // Panel del clip que se está revisando: se valora acá mismo (sin modal) y se pasa al siguiente.

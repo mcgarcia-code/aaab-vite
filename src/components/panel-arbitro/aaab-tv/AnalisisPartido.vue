@@ -10,14 +10,20 @@
         <h6 class="fw-bold m-0 text-dark text-uppercase d-flex align-items-center gap-2">
           <i class="bi bi-folder2-open text-danger fs-5" aria-hidden="true"></i> Elegí un evento
         </h6>
-        <button v-if="haySesion" type="button" class="btn btn-sm btn-light border fw-bold" @click="eligiendoEvento = false">
-          <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al evento abierto
-        </button>
+        <div class="d-flex flex-wrap gap-2">
+          <button v-if="eventos.length > 1" type="button" class="btn btn-sm btn-light border fw-bold" @click="unificando = true">
+            <i class="bi bi-intersect" aria-hidden="true"></i> Unificar eventos
+          </button>
+          <button v-if="haySesion" type="button" class="btn btn-sm btn-light border fw-bold" @click="eligiendoEvento = false">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver al evento abierto
+          </button>
+        </div>
       </div>
       <p class="small text-muted mb-3">
         Los partidos que marcaste en vivo y guardaste. Abrí uno, cargá el video y sincronizalo para ver, ajustar y publicar los clips.
         <template v-if="AAAB_TV_CON_SERVIDOR">Los ves desde cualquier dispositivo en el que entres con tu usuario.</template>
         <template v-else>Por ahora quedan guardados en este dispositivo.</template>
+        Si marcaste cada tiempo por separado, unificalos para tener las estadísticas del partido completo.
       </p>
 
       <EstadoCargando v-if="cargandoEventos && !eventos.length" texto="Cargando tus eventos" />
@@ -274,7 +280,7 @@
             <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
           </div>
 
-          <div v-if="paso !== 2 && tagsSinSincronizar.length" class="alert alert-warning small py-2 mb-2">
+          <div v-if="paso !== 2 && tagsSinSincronizar.length && !esUnificado" class="alert alert-warning small py-2 mb-2">
             {{ tagsSinSincronizar.length }} {{ tagsSinSincronizar.length === 1 ? 'tag marcado en vivo' : 'tags marcados en vivo' }} sin sincronizar con el video.
           </div>
 
@@ -290,6 +296,7 @@
                 <span v-if="numerosClip[t.id]" class="numero-clip">{{ numerosClip[t.id] }}</span>
                 <span v-else class="numero-clip sin-numero" title="Sin sincronizar">–</span>
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
+                <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                 <span v-if="t.publicado" class="estado-pill estado-verde estado-fila">Publicado</span>
                 <span class="tiempo-fila">{{ t.segundo !== null ? formatearTiempo(limitesDeTag(t, video.duracion).inicio) : formatearTiempo(t.segundoReloj) }}</span>
                 <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
@@ -351,6 +358,8 @@
     </template>
 
     <!-- ============ CAMBIAR LA SITUACIÓN DE UN TAG ============ -->
+    <UnificarEventos :mostrar="unificando" :eventos="eventos" @cerrar="unificando = false" @unificado="unificando = false" />
+
     <CambiarSituacion :mostrar="!!cambiandoSituacion" :actual="cambiandoSituacion || undefined" :botones="botones"
                       :aviso="cambiandoSituacion?.publicado ? avisoTagPublicado : ''"
                       @cerrar="cambiandoSituacion = null" @elegir="elegirSituacion" />
@@ -374,7 +383,7 @@ import {
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
-import { estadisticasDeTags, DECISIONES } from '@/utils/aaabTv'
+import { estadisticasDeTags, DECISIONES, MODO_UNIFICADO } from '@/utils/aaabTv'
 import { auth } from '@/api/auth'
 import { recordarDisponible, claveVideo, elegirConSelector, recordar, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import { useCuadrosPorSegundo } from '@/composables/useCuadrosPorSegundo'
@@ -385,6 +394,7 @@ import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPis
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
 import ClipActual from '@/components/panel-arbitro/aaab-tv/ClipActual.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
+import UnificarEventos from '@/components/panel-arbitro/aaab-tv/UnificarEventos.vue'
 import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
 
 // Revisar evento: abrir un evento guardado, cargar el video, sincronizar, revisar y publicar los clips.
@@ -711,7 +721,9 @@ const PASOS = [
 const preparado = computed(() => !!video.url && !tagsSinSincronizar.value.length)
 // Al abrir un evento arranca en Preparar, salvo que ya esté todo listo
 const paso = ref(1)
-watch(() => sesion.idEvento, () => { paso.value = preparado.value ? 2 : 1 }, { immediate: true })
+// Un partido unificado no se sincroniza (sus partes vienen de varios videos): se abre en Revisar
+const esUnificado = computed(() => sesion.modo === MODO_UNIFICADO)
+watch(() => sesion.idEvento, () => { paso.value = preparado.value || esUnificado.value ? 2 : 1 }, { immediate: true })
 // Evento ya sincronizado: cuando se abre su video (el recordado se abre solo) pasa directo a revisar
 watch(() => video.url, (url, antes) => {
   if (url && !antes && paso.value === 1 && preparado.value && sesion.huellaGuardada && !hayCambiosSinGuardar.value) paso.value = 2
@@ -811,10 +823,12 @@ const ETAPAS = {
   sinVideo: { texto: 'Cargá el video para ver los clips', clase: 'estado-gris', icono: 'bi-camera-video' },
   listo: { texto: 'Listo para revisar y publicar', clase: 'estado-verde', icono: 'bi-check2-circle' }
 }
-// En Mis eventos no hay video cargado: se mira solo si falta sincronizar
-const estadoEvento = (ev) => (ev.tagsSinSincronizar
-  ? ETAPAS.sincronizar
-  : { ...ETAPAS.listo, texto: 'Listo para revisar' })
+// En Mis eventos no hay video cargado: se mira solo si falta sincronizar. El unificado es para las estadísticas
+const UNIFICADO = { texto: 'Partido unificado', clase: 'estado-azul', icono: 'bi-intersect' }
+const estadoEvento = (ev) => {
+  if (ev.modo === MODO_UNIFICADO) return UNIFICADO
+  return ev.tagsSinSincronizar ? ETAPAS.sincronizar : { ...ETAPAS.listo, texto: 'Listo para revisar' }
+}
 
 // ─── Sincronización con el video ──────────────────────────
 const syncManual = ref('')
@@ -852,6 +866,7 @@ const tagsEnVivo = computed(() => sesion.tags.filter(t => t.origen === 'vivo'))
 const guardandoEvento = ref(false)
 const errorEventos = ref('')
 const eventoOcupado = ref(null)   // id del evento que se está abriendo o borrando
+const unificando = ref(false)      // modal Unificar eventos
 
 
 const fechaGuardado = (iso) => {
@@ -901,7 +916,9 @@ const abrirEventoElegido = async (ev) => {
     toast({
       tipo: 'success',
       titulo: 'Evento abierto',
-      mensaje: sinSincronizar
+      mensaje: evento.modo === MODO_UNIFICADO
+        ? `${evento.partido}: partido unificado con ${evento.tags.length} ${evento.tags.length === 1 ? 'situación' : 'situaciones'}. Valoralas, comentalas y descargá las estadísticas.`
+        : sinSincronizar
         ? `Cargá el video del partido y sincronizalo para ubicar ${sinSincronizar === 1 ? 'el tag marcado' : `los ${sinSincronizar} tags marcados`} en vivo.`
         : `${evento.partido}: ${evento.tags.length} ${evento.tags.length === 1 ? 'tag' : 'tags'}. Cargá el video para ver y descargar los clips.`
     })

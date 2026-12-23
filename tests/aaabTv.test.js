@@ -6,7 +6,8 @@ import {
   slug, nombreArchivoClip, huellaDe, claveCanal, idGrupoDeClave, estadoGeneral, resumenJugada,
   resumenClips, clipsPorTramo, nombreDescargaClip, momentoDeTag, estadisticasDeTags, arbitroDeJugada,
   VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag,
-  nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros
+  nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
+  unificarTags, errorUnificacion, PARTES_PARTIDO
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -362,5 +363,40 @@ describe('árbitros del partido', () => {
     expect(arbitrosDeTags([{ arbitros: [a, b] }, { arbitros: [b, a] }, { arbitros: [c] }, {}])).toEqual([a, b])
     expect(arbitrosDeTags([])).toEqual([])
     expect(mismosArbitros([a, b], [b, a])).toBe(true)
+  })
+})
+
+describe('unificar eventos de un partido', () => {
+  const primero = { id: 'ev1', sincronizacion: null, tags: [{ id: 'a', nombre: 'Pasos', segundoReloj: 600, segundo: 700, seleccionado: true }] }
+  // El 2.º tiempo marcado sobre el video: el momento sale del video menos la sincronización
+  const segundo = { id: 'ev2', sincronizacion: 100, tags: [{ id: 'a', nombre: '7 m', segundoReloj: null, segundo: 400, comentario: 'Bien' }] }
+
+  it('acumula los minutos por parte y ordena por parte', () => {
+    const tags = unificarTags([{ parte: 'segundo_tiempo', evento: segundo }, { parte: 'primer_tiempo', evento: primero }])
+    expect(tags.map(t => [t.id, t.parte, t.segundoReloj])).toEqual([
+      ['primer_tiempo-a', 'primer_tiempo', 600],
+      ['segundo_tiempo-a', 'segundo_tiempo', PARTES_PARTIDO.segundo_tiempo.desde + 300]
+    ])
+    // Sin ubicar en un video, sin elegir para publicar y con el comentario
+    expect(tags.every(t => t.segundo === null && t.seleccionado === false)).toBe(true)
+    expect(tags[1].comentario).toBe('Bien')
+    // Los eventos originales no cambian
+    expect(primero.tags[0].segundo).toBe(700)
+  })
+
+  it('las estadísticas traen el comentario y la parte, en orden de partido', () => {
+    const tags = unificarTags([{ parte: 'segundo_tiempo', evento: segundo }, { parte: 'primer_tiempo', evento: primero }])
+    const e = estadisticasDeTags(tags, null)
+    expect(e.situaciones.map(s => s.parte)).toEqual(['primer_tiempo', 'segundo_tiempo'])
+    expect(e.situaciones[1].comentario).toBe('Bien')
+    expect(e.situaciones[1].momento).toBe(2100)
+  })
+
+  it('pide al menos dos eventos, una parte distinta para cada uno y el partido', () => {
+    expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }], 'X')).toMatch(/dos eventos/)
+    expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: '' }], 'X')).toMatch(/qué parte/)
+    expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'primer_tiempo' }], 'X')).toMatch(/una sola vez/)
+    expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'segundo_tiempo' }], ' ')).toMatch(/nombre del partido/)
+    expect(errorUnificacion([{ idEvento: '1', parte: 'primer_tiempo' }, { idEvento: '2', parte: 'segundo_tiempo' }], 'X')).toBe('')
   })
 })

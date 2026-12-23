@@ -362,7 +362,7 @@ export const momentoDeTag = (tag, sincronizacion = null) => {
 // Estadísticas de un partido a partir de los tags de su análisis: las mismas cuentas que el resumen del
 // Portal, más cada situación en orden y la cantidad por situación y decisión.
 // Devuelve { total, porDecision, valoradas, porcentajeCorrectas, porEtiqueta, conSancion, sancionAcertada,
-//            tramos, situaciones: [{ momento, etiqueta, color, decision, jugada, arbitros }], arbitros: [nombre] }
+//            tramos, situaciones: [{ momento, etiqueta, color, decision, jugada, arbitros, comentario, parte }], arbitros: [nombre] }
 // (porEtiqueta suma decisiones: { etiqueta, color, cantidad, correcta, incorrecta, a_revisar })
 export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
   const situaciones = tags
@@ -375,11 +375,14 @@ export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
         decision: t.decision || null,
         jugada: t.jugada || null,
         arbitros: t.arbitros || [],
+        comentario: String(t.comentario || '').trim(),
+        parte: t.parte || null,
         inicio: momento ?? 0,
         fin: momento ?? 0
       }
     })
-    .sort((a, b) => (a.momento ?? Infinity) - (b.momento ?? Infinity))
+    // En un evento unificado, primero por parte del partido (un tiempo puede pasar del minuto 30 en tiempo real)
+    .sort((a, b) => ordenDeParte(a.parte) - ordenDeParte(b.parte) || (a.momento ?? Infinity) - (b.momento ?? Infinity))
   const resumen = resumenClips(situaciones)
   const porEtiqueta = resumen.porEtiqueta.map(e => {
     const delTipo = situaciones.filter(s => s.etiqueta === e.etiqueta)
@@ -407,3 +410,53 @@ export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
     porArbitro
   }
 }
+
+// ─── Comentario de un clip del análisis ───────────────────────
+// Lo escribe quien analiza al valorar el clip; sale en el PDF y en la solapa Estadísticas de la observación
+export const MAX_COMENTARIO_CLIP = 500
+
+// ─── Unificar eventos de un mismo partido ─────────────────────
+// Cada tiempo se suele marcar en un evento aparte. Al unificar se crea un evento nuevo (modo 'unificado')
+// con las situaciones de todas las partes y los minutos acumulados: el 2.º tiempo arranca en el 30', etc.
+// Los eventos originales no cambian (si se corrige uno, hay que volver a unificar)
+export const MODO_UNIFICADO = 'unificado'
+export const PARTES_PARTIDO = {
+  primer_tiempo: { nombre: '1.er tiempo', corto: '1T', desde: 0 },
+  segundo_tiempo: { nombre: '2.º tiempo', corto: '2T', desde: 30 * 60 },
+  primer_alargue: { nombre: '1.er alargue', corto: '1A', desde: 60 * 60 },
+  segundo_alargue: { nombre: '2.º alargue', corto: '2A', desde: 65 * 60 },
+  lanzamientos: { nombre: 'Lanzamientos de 7 m', corto: '7 m', desde: 70 * 60 }
+}
+const ORDEN_PARTES = Object.keys(PARTES_PARTIDO)
+export const ordenDeParte = (clave) => (ORDEN_PARTES.includes(clave) ? ORDEN_PARTES.indexOf(clave) : -1)
+
+// Qué falta para unificar: elegidos = [{ idEvento, parte }]. Devuelve el mensaje o '' si está bien
+export const errorUnificacion = (elegidos = [], partido = '') => {
+  if (elegidos.length < 2) return 'Elegí al menos dos eventos.'
+  if (elegidos.some(e => !PARTES_PARTIDO[e.parte])) return 'Indicá qué parte del partido es cada evento.'
+  if (new Set(elegidos.map(e => e.parte)).size !== elegidos.length) return 'Cada parte del partido puede estar una sola vez.'
+  if (!String(partido).trim()) return 'Escribí el nombre del partido.'
+  return ''
+}
+
+// Tags del evento unificado. partes = [{ parte, evento }] (evento completo, con sus tags y su sincronización).
+// Cada tag queda con el minuto acumulado en segundoReloj, sin ubicar en un video (segundo: null) y con su parte
+export const unificarTags = (partes = []) =>
+  [...partes]
+    .sort((a, b) => ordenDeParte(a.parte) - ordenDeParte(b.parte))
+    .flatMap(({ parte, evento }) => {
+      const desde = PARTES_PARTIDO[parte]?.desde ?? 0
+      return (Array.isArray(evento?.tags) ? evento.tags : []).map(t => {
+        const momento = momentoDeTag(t, Number.isFinite(evento.sincronizacion) ? evento.sincronizacion : null)
+        const acumulado = momento === null ? null : momento + desde
+        return {
+          ...JSON.parse(JSON.stringify(t)),
+          id: `${parte}-${t.id}`,
+          parte,
+          segundoReloj: acumulado,
+          segundoReal: acumulado,
+          segundo: null,
+          seleccionado: false
+        }
+      })
+    })

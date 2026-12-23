@@ -33,6 +33,23 @@
                       icono="bi-clipboard-data" con-tramos solo-lectura unidad="situación" unidades="situaciones" />
         <EstadoVacio v-else icono="bi-clipboard" titulo="Sin situaciones" mensaje="El análisis vinculado no tiene situaciones marcadas." />
 
+        <!-- Comentarios que dejó el observador en cada situación -->
+        <section v-if="comentadas.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3" aria-label="Comentarios de las situaciones">
+          <h2 class="h6 fw-bold mb-3 d-flex align-items-center gap-2">
+            <i class="bi bi-chat-left-text text-danger" aria-hidden="true"></i> Comentarios de las situaciones
+          </h2>
+          <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+            <li v-for="(c, i) in comentadas" :key="i" class="border-start border-3 ps-2" :style="{ borderColor: colorTag(c.color).solido + ' !important' }">
+              <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span class="fw-bold minuto">{{ c.momento === null ? '—' : formatearTiempo(c.momento) }}<template v-if="PARTES_PARTIDO[c.parte]"> · {{ PARTES_PARTIDO[c.parte].corto }}</template></span>
+                <span class="estado-pill" :style="{ background: colorTag(c.color).fondo, color: colorTag(c.color).texto }">{{ c.etiqueta }}</span>
+                <span v-if="c.decision" class="estado-pill" :class="DECISIONES[c.decision].clase">{{ DECISIONES[c.decision].etiqueta }}</span>
+              </div>
+              <p class="small mb-0 mt-1 texto-comentario">{{ c.comentario }}</p>
+            </li>
+          </ul>
+        </section>
+
         <div v-if="datos.editable" class="d-flex flex-wrap gap-2 mt-3">
           <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="ocupado" @click="vincular(analisis.idEvento)">
             <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Actualizar con el análisis
@@ -65,7 +82,7 @@
           <select id="analisis-observacion" v-model="eleccion" class="form-select form-select-sm">
             <option value="" disabled>Elegí un análisis…</option>
             <option v-for="a in misAnalisis" :key="a.id" :value="a.id">
-              {{ a.partido || 'Sin nombre' }}{{ a.fecha ? ' · ' + fechaArg(a.fecha) : '' }} · {{ a.cantidadTags }} {{ a.cantidadTags === 1 ? 'situación' : 'situaciones' }}
+              {{ a.partido || 'Sin nombre' }}{{ a.modo === MODO_UNIFICADO ? ' (partido unificado)' : '' }}{{ a.fecha ? ' · ' + fechaArg(a.fecha) : '' }} · {{ a.cantidadTags }} {{ a.cantidadTags === 1 ? 'situación' : 'situaciones' }}
             </option>
           </select>
           <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3 text-nowrap" :disabled="!eleccion || ocupado" @click="vincular(eleccion)">
@@ -85,7 +102,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
 import { obtenerEstadisticas, vincularAnalisis, quitarAnalisis, listarMisAnalisis } from '@/api/observacionesEstadisticas'
-import { estadisticasDeTags } from '@/utils/aaabTv'
+import { estadisticasDeTags, colorTag, formatearTiempo, DECISIONES, PARTES_PARTIDO, MODO_UNIFICADO } from '@/utils/aaabTv'
 import { fechaArg } from '@/utils/fechas'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
 
@@ -112,6 +129,7 @@ const errorAnalisis = ref('')
 const analisis = computed(() => datos.value?.analisis || null)
 const gestiona = computed(() => ['coordinacion', 'observador'].includes(datos.value?.papel))
 const estadisticas = computed(() => estadisticasDeTags(analisis.value?.tags || [], analisis.value?.sincronizacion ?? null))
+const comentadas = computed(() => estadisticas.value.situaciones.filter(c => c.comentario))
 
 const { generando, descargarPdfEstadisticas } = usePdfEstadisticas()
 
@@ -187,3 +205,8 @@ const descargarPdf = async () => {
   if (!res?.ok) toast({ tipo: 'danger', titulo: 'No se pudo generar el PDF', mensaje: res?.message || 'Intentá de nuevo.' })
 }
 </script>
+
+<style scoped>
+.minuto { font-variant-numeric: tabular-nums; }
+.texto-comentario { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>

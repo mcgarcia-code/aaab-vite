@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { cargarHtml2pdf } from '@/utils/librerias'
 import { fechaArg } from '@/utils/fechas'
-import { DECISIONES, colorTag, formatearTiempo, resumenJugada, slug } from '@/utils/aaabTv'
+import { DECISIONES, PARTES_PARTIDO, colorTag, formatearTiempo, resumenJugada, slug } from '@/utils/aaabTv'
 
 // PDF "Estadísticas del partido": se genera en el navegador (no se guarda en ningún servidor), con el
 // mismo estilo que el Informe de Partido. Recibe las estadísticas de estadisticasDeTags (utils/aaabTv.js).
@@ -124,6 +124,8 @@ const porTramo = (e) => {
 
 const detalle = (e) => {
   const celda = 'padding:5px 8px;border-bottom:1px solid #f1f5f9;vertical-align:top;'
+  // Con comentario, la fila de la situación no lleva borde: el comentario va pegado abajo
+  const fila = (s) => (s.comentario ? celda.replace('border-bottom:1px solid #f1f5f9;', '') : celda)
   return `
   <table style="width:100%;border-collapse:collapse;font-size:11px;">
     <thead><tr style="background:#f8fafc;color:${GRIS};font-size:10px;text-transform:uppercase;text-align:left;">
@@ -134,14 +136,18 @@ const detalle = (e) => {
     <tbody>
       ${e.situaciones.map(s => `
       <tr style="page-break-inside:avoid;">
-        <td style="${celda}font-weight:bold;">${minuto(s.momento)}</td>
-        <td style="${celda}">
+        <td style="${fila(s)}font-weight:bold;">${minuto(s.momento)}${PARTES_PARTIDO[s.parte] ? `<div style="font-size:9px;font-weight:normal;color:${GRIS};">${PARTES_PARTIDO[s.parte].corto}</div>` : ''}</td>
+        <td style="${fila(s)}">
           <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colorTag(s.color).solido};margin-right:5px;"></span>${escapar(s.etiqueta)}
         </td>
-        <td style="${celda}font-weight:bold;color:${COLOR_DECISION[s.decision] || GRIS};">${s.decision ? DECISIONES[s.decision].etiqueta : '—'}</td>
-        <td style="${celda}">${escapar(s.arbitros.map(a => a.nombre).join(', ')) || '—'}</td>
-        <td style="${celda}color:#334155;">${escapar(resumenJugada(s.jugada, s.arbitros)) || '—'}</td>
-      </tr>`).join('')}
+        <td style="${fila(s)}font-weight:bold;color:${COLOR_DECISION[s.decision] || GRIS};">${s.decision ? DECISIONES[s.decision].etiqueta : '—'}</td>
+        <td style="${fila(s)}">${escapar(s.arbitros.map(a => a.nombre).join(', ')) || '—'}</td>
+        <td style="${fila(s)}color:#334155;">${escapar(resumenJugada(s.jugada, s.arbitros)) || '—'}</td>
+      </tr>${s.comentario ? `
+      <tr style="page-break-inside:avoid;">
+        <td style="${celda}"></td>
+        <td colspan="4" style="${celda}padding-top:0;color:#334155;font-style:italic;white-space:pre-wrap;">${escapar(s.comentario)}</td>
+      </tr>` : ''}`).join('')}
     </tbody>
   </table>`
 }
@@ -166,7 +172,8 @@ export const htmlEstadisticas = ({ partido, fecha, observador, estadisticas: e }
   ${e.situaciones.length ? `${titulo('Detalle de las situaciones')}${detalle(e)}` : ''}
   <div style="margin-top:20px;font-size:10px;color:#94a3b8;border-top:1px solid ${BORDE};padding-top:8px;">
     Generado con AAAB TV el ${escapar(new Date().toLocaleDateString('es-AR'))}.
-    Los minutos son del reloj del partido (en vivo) o del video sincronizado con el pitazo.
+    Los minutos son del reloj del partido (en vivo) o del video sincronizado con el pitazo. En un partido unificado se
+    acumulan: el 2.º tiempo arranca en el 30' y los alargues en el 60' y el 65'.
   </div>`
 
 export function usePdfEstadisticas() {

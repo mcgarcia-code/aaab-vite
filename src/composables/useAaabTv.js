@@ -5,7 +5,8 @@ import { crearRepositorioClips, esRolPublicador, publicaAutorizado as publicaYaA
 import {
   VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
-  segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara
+  segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
+  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags
 } from '@/utils/aaabTv'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
@@ -431,7 +432,8 @@ export function useAaabTv() {
       fecha: sesion.fecha,
       modo: sesion.modo,
       tags: copiar(sesion.tags),
-      reloj: { acumulado: segundosReloj.value, inicioReal: sesion.reloj.inicioReal },
+      // partes: de qué eventos salió un evento unificado
+      reloj: { acumulado: segundosReloj.value, inicioReal: sesion.reloj.inicioReal, ...(sesion.reloj.partes ? { partes: copiar(sesion.reloj.partes) } : {}) },
       sincronizacion: sesion.sincronizacion,
       camaras: copiar(sesion.camaras),
       arbitros: copiar(sesion.arbitros)
@@ -460,10 +462,14 @@ export function useAaabTv() {
       arbitros: Array.isArray(ev.arbitros) && ev.arbitros.length ? ev.arbitros.map(a => ({ id: a.id, nombre: a.nombre })) : arbitrosDeTags(ev.tags),
       partido: ev.partido || '',
       fecha: ev.fecha || '',
-      // Siempre en vivo. Los eventos viejos marcados sobre el video ya traen sus tags ubicados
-      modo: 'vivo',
+      // Siempre en vivo (los eventos viejos marcados sobre el video ya traen sus tags ubicados), salvo el
+      // unificado, que lo sigue siendo al guardarlo de nuevo
+      modo: ev.modo === MODO_UNIFICADO ? MODO_UNIFICADO : 'vivo',
       tags: Array.isArray(ev.tags) ? ev.tags : [],
-      reloj: { corriendo: false, acumulado: Number(ev.reloj?.acumulado) || 0, desde: null, inicioReal: Number(ev.reloj?.inicioReal) || null },
+      reloj: {
+        corriendo: false, acumulado: Number(ev.reloj?.acumulado) || 0, desde: null, inicioReal: Number(ev.reloj?.inicioReal) || null,
+        ...(Array.isArray(ev.reloj?.partes) ? { partes: ev.reloj.partes } : {})
+      },
       sincronizacion: Number.isFinite(ev.sincronizacion) ? ev.sincronizacion : null,
       idEvento: ev.id
     })
@@ -478,6 +484,45 @@ export function useAaabTv() {
     eventos.value = eventos.value.filter(e => e.id !== id)
     if (sesion.idEvento === id) Object.assign(sesion, { idEvento: null, huellaGuardada: null })
     return res
+  }
+
+  // Une los eventos de un mismo partido (1.er tiempo, 2.º tiempo, alargues) en un evento nuevo para las
+  // estadísticas, con los minutos acumulados. Los originales no cambian.
+  // datos: { partido, fecha, elegidos: [{ idEvento, parte }] }. Devuelve { ok, payload: evento guardado, message }
+  const unificarEventos = async ({ partido, fecha, elegidos }) => {
+    const error = errorUnificacion(elegidos, partido)
+    if (error) return { ok: false, message: error }
+    const respuestas = await Promise.all(elegidos.map(e => repoEventos.obtener(e.idEvento)))
+    const fallida = respuestas.find(r => !r?.ok || !r.payload)
+    if (fallida) return { ok: false, message: fallida?.message || 'No se pudo leer uno de los eventos.' }
+    const partes = elegidos.map((e, i) => ({ parte: e.parte, evento: respuestas[i].payload }))
+    // Los árbitros del partido: los de cada evento (o los de sus clips), sin repetir
+    const arbitros = []
+    for (const { evento } of partes) {
+      const delEvento = Array.isArray(evento.arbitros) && evento.arbitros.length ? evento.arbitros : arbitrosDeTags(evento.tags || [])
+      delEvento.forEach(a => { if (!arbitros.some(x => Number(x.id) === Number(a.id))) arbitros.push({ id: a.id, nombre: a.nombre }) })
+    }
+    const evento = {
+      id: nuevoIdEvento(),
+      partido: partido.trim(),
+      fecha: fecha || partes[0].evento.fecha || '',
+      modo: MODO_UNIFICADO,
+      tags: unificarTags(partes),
+      // De qué eventos salió (el Go guarda reloj tal cual)
+      reloj: {
+        acumulado: 0,
+        inicioReal: null,
+        partes: partes.map(p => ({ parte: p.parte, nombre: PARTES_PARTIDO[p.parte].nombre, idEvento: p.evento.id, partido: p.evento.partido || '' }))
+      },
+      sincronizacion: null,
+      camaras: [],
+      arbitros
+    }
+    const res = await repoEventos.guardar(evento)
+    if (!res?.ok) return res
+    const guardado = res.payload?.id ? res.payload : evento
+    eventos.value = [resumirEvento(guardado), ...eventos.value.filter(e => e.id !== guardado.id)]
+    return { ok: true, payload: guardado }
   }
 
   // ─── Publicación ──────────────────────────────────────────
@@ -741,7 +786,7 @@ export function useAaabTv() {
     fijarArbitrosPartido,
     marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
-    eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,
+    eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, unificarEventos,
     gruposPublicacion, cargarGruposPublicacion, publicarClips, publicarVideoExterno, progresoSubida, cancelarSubida, borrarClipPublicado,
     puedePublicar, publicaAutorizado, clipsVisibles, cargandoClips, cargarClips, canales, cargarCanales, tramoDe,
     clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, guardarAnotaciones,
