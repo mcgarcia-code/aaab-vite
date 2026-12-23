@@ -10,6 +10,9 @@
           </p>
           <PestanasSeccion :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
         </div>
+        <div class="px-3 px-md-4 pt-2 d-flex justify-content-end">
+          <BotonAyudaAaabTv ambos />
+        </div>
 
         <div class="card-body p-3 p-md-4">
           <!-- ======================= ESTUDIO ======================= -->
@@ -31,80 +34,8 @@
           <AutorizadosComentarAaabTv v-else-if="vista === 'autorizados'" />
 
           <!-- ======================= AUTORIZAR ======================= -->
-          <template v-else>
-          <div class="input-group shadow-sm buscador mb-3">
-            <span class="input-group-text bg-white control-barra"><i class="bi bi-search" aria-hidden="true"></i></span>
-            <input v-model="busqueda" type="search" class="form-control border-start-0 control-barra" aria-label="Buscar clips" placeholder="Título, partido, autor o canal">
-          </div>
-
-          <!-- Filtro por estado -->
-          <PestanasSeccion v-model="filtro" :pestanas="pestanasFiltro" class="mb-3" aria-label="Filtrar por estado" />
-
-          <p class="small text-muted mb-3">
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
-            Cada canal se autoriza por separado. <strong>Autorizado:</strong> se ve en ese canal (el público lo ven todos; el de un grupo, sus integrantes).
-            <strong>No autorizado:</strong> no se ve en ese canal.
-          </p>
-
-          <EstadoCargando v-if="cargandoModeracion && !clipsModeracion.length" texto="Cargando clips" />
-
-          <EstadoVacio v-else-if="errorCarga && !clipsModeracion.length" icono="bi-exclamation-circle" titulo="No se pudieron cargar los clips"
-                       :mensaje="errorCarga" />
-
-          <EstadoVacio v-else-if="!clipsFiltrados.length" icono="bi-camera-reels"
-                       :titulo="filtro === 'pendiente' ? 'No hay clips pendientes' : 'No hay clips'"
-                       mensaje="Los clips que publiquen coordinadores y observadores aparecen acá." />
-
-          <ul v-else class="list-unstyled m-0">
-            <li v-for="c in paginados" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row flex-wrap align-items-start gap-2 fila" :style="{ '--color-tag': colorTag(c.color).solido }">
-              <div class="flex-grow-1 min-w-0">
-                <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
-                  <span class="estado-pill text-white" :style="{ background: colorTag(c.color).solido }">{{ c.etiqueta }}</span>
-                  <span v-if="DECISIONES[c.decision]" class="estado-pill" :class="DECISIONES[c.decision].clase">
-                    <i :class="['bi', DECISIONES[c.decision].icono]" aria-hidden="true"></i> {{ DECISIONES[c.decision].etiqueta }}
-                  </span>
-                </div>
-                <h6 class="fw-bold text-dark mb-1 text-truncate">{{ c.titulo }}</h6>
-                <p class="small text-muted mb-0">
-                  <template v-if="c.origen === 'externo'">Video externo<template v-if="c.partido"> · {{ c.partido }}</template> · {{ fechaArg(c.fecha) }}</template>
-                  <template v-else>{{ c.partido }} · {{ fechaArg(c.fecha) }} · min. {{ formatearTiempo(c.inicio + (c.fin - c.inicio) / 2) }}</template>
-                  <template v-if="c.autor"> · Publicó {{ c.autor }}</template>
-                </p>
-
-                <!-- Un renglón por canal: su estado y los botones para autorizar o no -->
-                <ul class="list-unstyled m-0 mt-2 d-flex flex-column gap-2">
-                  <li v-for="d in c.destinos" :key="claveCanal(d.idGrupo)" class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
-                    <span class="small fw-bold text-secondary nombre-canal">
-                      <i :class="['bi', d.idGrupo === null ? 'bi-globe2' : 'bi-people-fill']" aria-hidden="true"></i> {{ d.nombre }}
-                    </span>
-                    <span class="estado-pill" :class="ESTADOS_DESTINO[d.estado].clase">
-                      <i :class="['bi', ESTADOS_DESTINO[d.estado].icono]" aria-hidden="true"></i> {{ ESTADOS_DESTINO[d.estado].etiqueta }}
-                    </span>
-                    <span class="d-flex flex-wrap gap-2 ms-md-auto acciones-destino">
-                      <button v-if="d.estado !== 'autorizado'" type="button" class="btn btn-sm btn-success fw-bold"
-                              :disabled="ocupado === claveOcupado(c, d)" @click="cambiar(c, d, 'autorizado')">
-                        <i class="bi bi-check-lg" aria-hidden="true"></i> Autorizar
-                      </button>
-                      <button v-if="d.estado !== 'no_autorizado'" type="button" class="btn btn-sm btn-dark fw-bold"
-                              :disabled="ocupado === claveOcupado(c, d)" @click="pedirNoAutorizar(c, d)">
-                        <i class="bi bi-x-lg" aria-hidden="true"></i> No autorizar
-                      </button>
-                    </span>
-                    <span v-if="d.estado === 'no_autorizado' && d.motivo" class="small text-muted w-100">
-                      <i class="bi bi-chat-left-text" aria-hidden="true"></i> Motivo: {{ d.motivo }}
-                    </span>
-                  </li>
-                </ul>
-              </div>
-              <div class="d-flex flex-wrap gap-2 acciones">
-                <button type="button" class="btn btn-sm btn-light border fw-bold" @click="abrir(c)">
-                  <i class="bi bi-pencil-square" aria-hidden="true"></i> Revisar y comentar
-                </button>
-              </div>
-            </li>
-          </ul>
-          <BarraPaginacion v-if="totalPaginas > 1" v-model="paginaActual" :total="totalPaginas" class="mt-3" />
-          </template>
+          <BandejaAutorizar v-else v-model:filtro="filtro" :clips="clipsModeracion" :cargando="cargandoModeracion" :error="errorCarga"
+                            :bloquear-atajos="!!editando" @abrir="abrir" />
         </div>
       </div>
     </div>
@@ -204,21 +135,6 @@
       </template>
     </ModalBase>
 
-    <!-- ============ NO AUTORIZAR: motivo para el autor ============ -->
-    <ModalBase :show="!!rechazo" titulo="No autorizar" icono="bi-x-circle" color-icono="bg-secondary-subtle text-secondary"
-               max-width="460px" :z-index="1050" @close="rechazo = null">
-      <form v-if="rechazo" id="form-rechazo" novalidate @submit.prevent="confirmarNoAutorizar">
-        <p class="small text-muted">"{{ rechazo.clip.titulo }}" no se va a ver en <strong>{{ rechazo.destino.nombre }}</strong>.</p>
-        <label for="motivo-rechazo" class="form-label small fw-bold">Motivo (opcional)</label>
-        <textarea id="motivo-rechazo" v-model="rechazo.motivo" rows="3" maxlength="500" class="form-control"
-                  placeholder="Ej: la jugada no se ve bien; elegí otro ángulo"></textarea>
-        <div class="form-text">Le llega a quien lo publicó.</div>
-      </form>
-      <template #footer>
-        <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="rechazo = null">Cancelar</button>
-        <button type="submit" form="form-rechazo" class="btn btn-dark rounded-pill px-4 fw-bold">No autorizar</button>
-      </template>
-    </ModalBase>
   </div>
 </template>
 
@@ -226,7 +142,6 @@
 import { ref, reactive, computed, inject, onMounted, watch } from 'vue'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.vue'
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
@@ -236,19 +151,18 @@ import PortalAaabTv from '@/components/panel-arbitro/aaab-tv/PortalAaabTv.vue'
 import ColeccionesAaabTv from '@/components/panel-admin/desarrollo-arbitral/ColeccionesAaabTv.vue'
 import EstadisticasAaabTv from '@/components/panel-admin/desarrollo-arbitral/EstadisticasAaabTv.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonAyudaAaabTv from '@/components/panel-arbitro/aaab-tv/BotonAyudaAaabTv.vue'
+import BandejaAutorizar from '@/components/panel-admin/desarrollo-arbitral/BandejaAutorizar.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import SituacionClip from '@/components/panel-arbitro/aaab-tv/SituacionClip.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral, colorTag, formatearTiempo
+  useAaabTv, ESTADOS_DESTINO, DECISIONES, claveCanal, estadoGeneral
 } from '@/composables/useAaabTv'
-import { usePaginacion } from '@/composables/usePaginacion'
 import { AAAB_TV_MOTIVO_RECHAZO, AAAB_TV_EDITAR_CANALES, AAAB_TV_BORRAR_ADMIN, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTvEventos'
 import { NOMBRE_CANAL_PUBLICO, publicaAutorizado } from '@/api/aaabTvClips'
 import AutorizadosComentarAaabTv from '@/components/panel-admin/desarrollo-arbitral/AutorizadosComentarAaabTv.vue'
-import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'AAAB TV · Desarrollo Arbitral | AAAB' })
@@ -256,11 +170,10 @@ useHead({ title: 'AAAB TV · Desarrollo Arbitral | AAAB' })
 const toast = inject('toast')
 const notificar = inject('notificar')
 const {
-  clipsModeracion, cargandoModeracion, cargarClipsModeracion, cambiarEstadoDestino, editarClip, tramoDe, guardarAnotaciones, borrarClipPublicado,
+  clipsModeracion, cargandoModeracion, cargarClipsModeracion, editarClip, tramoDe, guardarAnotaciones, borrarClipPublicado,
   gruposPublicacion, cargarGruposPublicacion
 } = useAaabTv()
 
-const CLIPS_POR_PAGINA = 15
 const DESCRIPCION_VISTA = {
   autorizar: 'Clips por autorizar',
   tv: 'AAAB TV: todos los canales, todos los clips y tus listas',
@@ -302,68 +215,12 @@ const alPublicar = () => {
   recargar()
 }
 
-// Estado de conjunto: pendiente si algún canal espera revisión; si no, autorizado si se ve en algún canal
-const FILTROS = [
-  { clave: 'pendiente', etiqueta: 'Pendientes' },
-  { clave: 'autorizado', etiqueta: 'Autorizados' },
-  { clave: 'no_autorizado', etiqueta: 'No autorizados' },
-  { clave: 'todos', etiqueta: 'Todos' }
-]
-// Color del botón elegido en la autorización por canal
+// Color del botón elegido en la autorización por canal (ventana Revisar y comentar)
 const CLASE_BOTON = { pendiente: 'btn-warning', autorizado: 'btn-success', no_autorizado: 'btn-dark' }
 
+// Filtro de estado de la bandeja (queda acá: al publicar se pasa a "Autorizados")
 const filtro = ref('pendiente')
-// Pestañas de estado con la cantidad de clips de cada una
-const pestanasFiltro = computed(() => FILTROS.map(f => ({ ...f, cantidad: cantidadPor(f.clave) })))
-const busqueda = ref('')
-
-const cantidadPor = (clave) => (clave === 'todos'
-  ? clipsModeracion.value.length
-  : clipsModeracion.value.filter(c => estadoGeneral(c) === clave).length)
-const pendientes = computed(() => cantidadPor('pendiente'))
-
-// Los más recientes primero
-const clipsFiltrados = computed(() => {
-  const q = normalizarTexto(busqueda.value)
-  return clipsModeracion.value
-    .filter(c => (filtro.value === 'todos' || estadoGeneral(c) === filtro.value) &&
-      (!q || normalizarTexto(`${c.titulo} ${c.partido} ${c.autor} ${c.etiqueta} ${c.destinos.map(d => d.nombre).join(' ')}`).includes(q)))
-    .sort((a, b) => String(b.publicadoEl || '').localeCompare(String(a.publicadoEl || '')))
-})
-
-// Paginación (vuelve a la primera página al cambiar de filtro o de búsqueda)
-const { paginaActual, totalPaginas, paginados } = usePaginacion(clipsFiltrados, CLIPS_POR_PAGINA)
-watch([filtro, busqueda], () => { paginaActual.value = 1 })
-
-// Canal que se está cambiando (para no mandar dos pedidos seguidos del mismo)
-const ocupado = ref(null)
-const claveOcupado = (clip, destino) => `${clip.id}|${claveCanal(destino.idGrupo)}`
-
-// "No autorizar" pide primero el motivo (opcional), si el servidor ya lo guarda
-const rechazo = ref(null)   // { clip, destino, motivo }
-const pedirNoAutorizar = (clip, destino) => {
-  if (!AAAB_TV_MOTIVO_RECHAZO) return cambiar(clip, destino, 'no_autorizado')
-  rechazo.value = { clip, destino, motivo: '' }
-}
-const confirmarNoAutorizar = () => {
-  const { clip, destino, motivo } = rechazo.value
-  rechazo.value = null
-  cambiar(clip, destino, 'no_autorizado', motivo)
-}
-
-const cambiar = async (clip, destino, estado, motivo = null) => {
-  ocupado.value = claveOcupado(clip, destino)
-  try {
-    const res = await cambiarEstadoDestino(clip.id, destino.idGrupo, estado, motivo)
-    if (!res?.ok) {
-      toast({ tipo: 'danger', titulo: 'No se pudo cambiar', mensaje: res?.message || 'Intentá de nuevo.' })
-      return
-    }
-    toast({ tipo: 'success', titulo: ESTADOS_DESTINO[estado].etiqueta, mensaje: `"${clip.titulo}" en ${destino.nombre}.` })
-  } finally {
-    ocupado.value = null
-  }
-}
+const pendientes = computed(() => clipsModeracion.value.filter(c => estadoGeneral(c) === 'pendiente').length)
 
 // ─── Revisar / editar ──────────────────────────────────────
 const editando = ref(null)
@@ -493,15 +350,5 @@ const confirmarBorrar = () => {
 </script>
 
 <style scoped>
-.buscador { max-width: 340px; }
-/* Borde izquierdo con el color del tag (variable: border-light-subtle y el atajo border-left pisaban el color en línea) */
-.fila { border-left: 4px solid var(--color-tag) !important; }
 .nombre-canal { min-width: 120px; }
-@media (max-width: 767px) {
-  .acciones { width: 100%; }
-  .acciones .btn { flex: 1; }
-  .acciones-destino { width: 100%; margin-left: 0; }
-  .acciones-destino .btn { flex: 1; }
-}
-.min-w-0 { min-width: 0; }
 </style>
