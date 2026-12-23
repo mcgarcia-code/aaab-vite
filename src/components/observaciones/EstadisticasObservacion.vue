@@ -29,6 +29,15 @@
           </button>
         </div>
 
+        <!-- Acá se ven el resumen y las situaciones comentadas; el detalle completo está en el PDF -->
+        <div v-if="estadisticas.situaciones.length" class="alert alert-info d-flex align-items-start gap-2 small py-2 px-3 mb-3" role="note">
+          <i class="bi bi-file-earmark-pdf fs-6" aria-hidden="true"></i>
+          <span>
+            <strong>Descargá el PDF</strong> para ver cada situación numerada con su decisión (correcta o incorrecta),
+            la sanción aplicada y la que correspondía. Acá se muestran el resumen y solo las situaciones con comentario.
+          </span>
+        </div>
+
         <ResumenClips v-if="estadisticas.situaciones.length" :clips="estadisticas.situaciones" titulo="Estadísticas del partido"
                       icono="bi-clipboard-data" con-tramos solo-lectura unidad="situación" unidades="situaciones" />
         <EstadoVacio v-else icono="bi-clipboard" titulo="Sin situaciones" mensaje="El análisis vinculado no tiene situaciones marcadas." />
