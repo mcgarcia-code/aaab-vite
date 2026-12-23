@@ -312,7 +312,7 @@
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
                 <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                 <span v-if="t.publicado" class="estado-pill estado-verde estado-fila">Publicado</span>
-                <span class="tiempo-fila">{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
+                <span class="tiempo-fila"><template v-if="esUnificado && PARTES_PARTIDO[t.parte]">{{ PARTES_PARTIDO[t.parte].corto }} </template>{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
                 <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
                 <span v-else class="estado-fila text-muted">Sin valorar</span>
               </button>
@@ -328,7 +328,7 @@
             <span class="small text-muted">
               {{ seleccionados.length ? `${seleccionados.length} ${seleccionados.length === 1 ? 'clip elegido' : 'clips elegidos'}` : 'Tildá en la lista los clips a publicar' }} ·
               {{ publicaAutorizado ? 'salen autorizados' : 'quedan pendientes hasta que los autorice el coordinador general' }}
-              <template v-if="esUnificado"><br>Se publican los del video cargado{{ parteVideo ? ` (${PARTES_PARTIDO[parteVideo].nombre})` : '' }}.</template>
+              <template v-if="esUnificado"><br>Cada parte se sube con su video (el que usaste en su evento).</template>
             </span>
             <button type="button" class="btn btn-danger rounded-pill fw-bold w-100" :disabled="!seleccionados.length" @click="abrirPublicar">
               <i class="bi bi-broadcast" aria-hidden="true"></i> Publicar {{ seleccionados.length ? `${seleccionados.length} ${seleccionados.length === 1 ? 'clip' : 'clips'}` : '' }}
@@ -385,7 +385,8 @@
 
     <!-- ============ PUBLICAR ============ -->
     <!-- Publicar en AAAB TV: datos del partido, canales y cada clip -->
-    <PublicarClips :mostrar="mostrarPublicar" :clips="seleccionados" :camaras="camarasSincronizadas"
+    <PublicarClips :mostrar="mostrarPublicar" :clips="seleccionados" :camaras="esUnificado ? [] : camarasSincronizadas"
+                   :videos-por-parte="esUnificado ? videosPorParte : null"
                    @cerrar="mostrarPublicar = false" @publicado="emit('publicado')" />
   </div>
 </template>
@@ -764,8 +765,11 @@ const verClip = (t) => {
 // Es el clip en el que está el cabezal (si se superponen, el último que se tocó o el de momento más cercano).
 // Se resalta en las dos líneas de tiempo y en la lista, que se desplaza hasta él
 const idClipElegido = ref(null)
-// Número de cada clip ubicado en el video (el mismo que en la línea de tiempo y en el nombre del archivo)
-const numerosClip = computed(() => Object.fromEntries(clipsDescargables.value.map((t, i) => [t.id, i + 1])))
+// Número de cada clip ubicado en el video (el mismo que en la línea de tiempo y en el nombre del archivo).
+// En el partido completo, del 1 al último en orden de partido (todas las partes)
+const numerosClip = computed(() => Object.fromEntries(
+  (esUnificado.value ? tagsOrdenados.value.filter(t => t.segundo !== null) : clipsDescargables.value).map((t, i) => [t.id, i + 1])
+))
 const idClipActivo = computed(() => {
   if (!video.url || !video.duracion) return null
   const ahora = tiempoActual.value
@@ -1040,6 +1044,16 @@ const videoDeParte = async (parte) => {
   return archivo
 }
 
+// Para publicar: el video de cada parte pedida ({ parte: File }; las que no se encuentran no vienen)
+const videosPorParte = async (partes) => {
+  const archivos = {}
+  for (const parte of partes) {
+    const archivo = await videoDeParte(parte)
+    if (archivo) archivos[parte] = archivo
+  }
+  return archivos
+}
+
 const descargarClipsPartes = async (lista) => {
   const partes = [...new Set(lista.map(t => t.parte))].sort((a, b) => ordenDeParte(a) - ordenDeParte(b))
   const recortes = []
@@ -1050,11 +1064,9 @@ const descargarClipsPartes = async (lista) => {
       const archivo = await videoDeParte(parte)
       if (!archivo) { sinVideo.push(PARTES_PARTIDO[parte]?.nombre || parte); continue }
       tipo = archivo.type || tipo
-      const deParte = tagsOrdenados.value.filter(t => t.parte === parte && t.segundo !== null)
-      const prefijo = slug(PARTES_PARTIDO[parte]?.corto || parte)
       const clips = lista.filter(t => t.parte === parte).map(t => {
         const { inicio, duracion } = limitesDeTag(t, video.parte === parte ? video.duracion : 0)
-        return { nombre: `${prefijo}-${nombreClip(t, deParte.findIndex(c => c.id === t.id) + 1)}`, inicio, duracion }
+        return { nombre: nombreClip(t, numerosClip.value[t.id]), inicio, duracion }
       })
       recortes.push(...await recortar(archivo, clips))
     }
@@ -1101,7 +1113,9 @@ const descargarClips = async (lista) => {
 
 // ─── Publicar ───────────────────────────────────────────────
 // Los seleccionados que se pueden publicar: ubicados en el video y todavía sin publicar
-const seleccionados = computed(() => tagsOrdenados.value.filter(t => t.seleccionado && !t.publicado && enVideo(t)))
+// En el partido completo, de todas las partes (cada una se publica con su video)
+const seleccionados = computed(() => tagsOrdenados.value.filter(t => t.seleccionado && !t.publicado &&
+  (esUnificado.value ? t.segundo !== null : enVideo(t))))
 const mostrarPublicar = ref(false)
 // Elegir o quitar todos de una vez. La misma selección sirve para descargar (todos los del video, también
 // los publicados) y para publicar (los que todavía no se publicaron)
@@ -1115,7 +1129,8 @@ const alternarTodos = () => {
 }
 
 const abrirPublicar = () => {
-  if (!video.url) {
+  // En el partido completo cada parte usa su video (se busca al publicar)
+  if (!video.url && !esUnificado.value) {
     toast({ tipo: 'warning', titulo: 'Falta el video', mensaje: 'Cargá el video del partido para poder publicar los clips.' })
     return
   }

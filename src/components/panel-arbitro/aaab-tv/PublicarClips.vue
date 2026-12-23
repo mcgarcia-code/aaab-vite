@@ -86,7 +86,9 @@ import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, idGrupoDeClave, DEC
 const props = defineProps({
   mostrar: { type: Boolean, default: false },
   clips: { type: Array, default: () => [] },
-  camaras: { type: Array, default: () => [] }
+  camaras: { type: Array, default: () => [] },
+  // Partido completo: async (partes) => { parte: File } con el video de cada parte (las que falten no vienen)
+  videosPorParte: { type: Function, default: null }
 })
 const emit = defineEmits(['cerrar', 'publicado'])
 const toast = inject('toast')
@@ -129,11 +131,15 @@ const publicar = async () => {
   if (!valido) return
   publicando.value = true
   try {
+    const archivosPorParte = props.videosPorParte
+      ? await props.videosPorParte([...new Set(formPublicar.clips.map(c => c.parte))])
+      : null
     const res = await publicarClips({
       partido: formPublicar.partido.trim(),
       fecha: formPublicar.fecha,
       destinos: formPublicar.canales.map(idGrupoDeClave),
-      clips: formPublicar.clips
+      clips: formPublicar.clips,
+      archivosPorParte
     })
     if (res?.cancelado) {
       toast({ tipo: 'warning', titulo: 'Subida cancelada', mensaje: res.message })

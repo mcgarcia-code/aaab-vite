@@ -535,8 +535,11 @@ export function useAaabTv() {
   // o, con VITE_AAAB_TV_CLIPS_EN_NAVEGADOR, solo los clips cortados acá; la VPS registra y corta los clips.
   // Devuelve { ok, payload: cantidad de clips, message }
   // destinos: canales elegidos, [idGrupo | null] (null = canal público)
-  const publicarClips = async ({ partido, fecha, destinos, clips }) => {
+  // archivosPorParte (partido completo): { parte: File }. Los clips de cada parte se publican con el video de
+  // su parte, una parte por vez (sin cámaras extra). Sin él, todos con el video cargado
+  const publicarClips = async ({ partido, fecha, destinos, clips, archivosPorParte = null }) => {
     if (!puedePublicar.value) return { ok: false, message: 'Solo coordinadores y observadores pueden publicar.' }
+    if (archivosPorParte) return publicarClipsPorParte({ partido, fecha, destinos, clips, archivosPorParte })
     if (!archivoVideo) return { ok: false, message: 'Cargá el video para poder publicar los clips.' }
     if (!destinos?.length) return { ok: false, message: 'Elegí al menos un canal.' }
     progresoSubida.value = 0
@@ -584,6 +587,55 @@ export function useAaabTv() {
         })
       })
       return { ok: true, payload: res.payload?.cantidad ?? nuevos.length }
+    } finally {
+      progresoSubida.value = null
+      controlSubida = null
+    }
+  }
+
+  const publicarClipsPorParte = async ({ partido, fecha, destinos, clips, archivosPorParte }) => {
+    if (!destinos?.length) return { ok: false, message: 'Elegí al menos un canal.' }
+    const partes = [...new Set(clips.map(c => c.parte))].sort((a, b) => ordenDeParte(a) - ordenDeParte(b))
+    const faltan = partes.filter(p => !archivosPorParte[p])
+    if (faltan.length) return { ok: false, message: `Falta el video de: ${faltan.map(p => PARTES_PARTIDO[p]?.nombre || p).join(', ')}. Elegí esa parte arriba del video y cargalo.` }
+    progresoSubida.value = 0
+    controlSubida = { cancelado: false }
+    let cantidad = 0
+    try {
+      for (const [i, parte] of partes.entries()) {
+        const deParte = clips.filter(c => c.parte === parte)
+        const res = await repoClips.publicarClips({
+          archivo: archivosPorParte[parte],
+          camaras: [],
+          partido,
+          fecha,
+          destinos,
+          idEvento: sesion.idEvento,
+          clips: deParte.map(c => ({
+            ...c,
+            titulo: c.titulo.trim(),
+            descripcion: (c.descripcion || '').trim(),
+            ...limitesDeTag(c, video.parte === parte ? video.duracion : 0)
+          })),
+          alProgresar: (fraccion) => { progresoSubida.value = (i + fraccion) / partes.length },
+          control: controlSubida
+        })
+        if (!res?.ok) {
+          // Las partes anteriores ya quedaron publicadas
+          return cantidad ? { ...res, message: `${res?.message || 'No se pudo publicar.'} Ya se publicaron ${cantidad} clips de las partes anteriores.` } : res
+        }
+        const nuevos = Array.isArray(res.payload?.clips) ? res.payload.clips : []
+        clipsVisibles.value = [...nuevos, ...clipsVisibles.value.filter(c => !nuevos.some(n => n.id === c.id))]
+        deParte.forEach(c => {
+          const tag = sesion.tags.find(t => t.id === c.id)
+          if (tag) Object.assign(tag, {
+            publicado: true, seleccionado: false, titulo: c.titulo, descripcion: c.descripcion,
+            decision: c.decision ?? null, arbitros: [...(c.arbitros || [])], jugada: c.jugada ? { ...c.jugada } : null
+          })
+        })
+        cantidad += res.payload?.cantidad ?? nuevos.length
+      }
+      return { ok: true, payload: cantidad }
     } finally {
       progresoSubida.value = null
       controlSubida = null

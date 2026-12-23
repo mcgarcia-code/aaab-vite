@@ -430,6 +430,16 @@
           <ClipsNuevosObservacion ref="clipsCarga" v-model="clipsNuevos" />
         </div>
 
+        <!-- SECCIÓN 6: ESTADÍSTICAS DEL PARTIDO (opcional): se vinculan con un análisis de AAAB TV después de guardar -->
+        <div v-if="OBSERVACIONES_CON_ESTADISTICAS" class="p-3 p-md-4 border-top">
+          <div class="d-flex align-items-center mb-3 pb-2 border-bottom border-2 border-danger">
+            <i class="bi bi-clipboard-data text-danger me-2 fs-5"></i>
+            <h6 class="fw-bold m-0 text-dark text-uppercase">Estadísticas del partido (opcional)</h6>
+          </div>
+          <p class="small text-muted">Elegí uno de tus análisis de AAAB TV. Los árbitros ven las estadísticas en la solapa "Estadísticas" cuando la observación está aprobada.</p>
+          <EstadisticasCargaObservacion v-model="analisisCarga" />
+        </div>
+
         <!-- Botones de Acción Formulario -->
         <div class="d-flex gap-3 mt-2 px-3 px-md-4 pb-2">
           <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1 border">CANCELAR</button>
@@ -670,7 +680,8 @@ import EstadisticasObservacion from '@/components/observaciones/EstadisticasObse
 import ConversacionObservacion from '@/components/comunes/ConversacionObservacion.vue'
 import { usePermisos } from '@/composables/usePermisos'
 import { useRoute } from 'vue-router'
-import { OBSERVACIONES_CON_ESTADISTICAS } from '@/api/observacionesEstadisticas'
+import { OBSERVACIONES_CON_ESTADISTICAS, vincularAnalisis } from '@/api/observacionesEstadisticas'
+import EstadisticasCargaObservacion from '@/components/observaciones/EstadisticasCargaObservacion.vue'
 
 useHead({
   title: 'Observaciones | AAAB',
@@ -1057,6 +1068,18 @@ const subirClipsDeLaCarga = async (idEvaluacion) => {
   clipsNuevos.value = []
 }
 
+// Análisis de AAAB TV elegido para las estadísticas ('' = ninguno): se vincula una vez guardada la observación.
+// Si falla, se vincula desde el detalle (solapa Estadísticas) mientras esté pendiente
+const analisisCarga = ref('')
+const vincularAnalisisDeLaCarga = async (idEvaluacion) => {
+  if (!OBSERVACIONES_CON_ESTADISTICAS || !analisisCarga.value) return
+  const res = idEvaluacion ? await vincularAnalisis(Number(idEvaluacion), analisisCarga.value) : null
+  if (!res?.ok) {
+    toast({ titulo: 'Estadísticas sin vincular', mensaje: `${res?.message || 'No se pudo vincular el análisis.'} Vinculalo desde el detalle, solapa Estadísticas.`, tipo: 'warning' })
+  }
+  analisisCarga.value = ''
+}
+
 const cargarObservacionExcel = async () => {
   if (!archivoObservacion.value) {
     toast({ titulo: 'Dato Faltante', mensaje: 'Seleccioná el archivo de Excel para continuar.', tipo: 'warning' })
@@ -1087,6 +1110,7 @@ const cargarObservacionExcel = async () => {
     if (res?.ok && res.payload?.success !== false) {
       toast({ titulo: 'Guardado', mensaje: 'La observación se ha registrado.', tipo: 'success' })
       await subirClipsDeLaCarga(res.payload?.id)
+      await vincularAnalisisDeLaCarga(res.payload?.id)
       await obtenerObservaciones()
       cerrarModalCarga()
     } else {
