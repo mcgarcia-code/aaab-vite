@@ -6,7 +6,7 @@
         :aria-label="equipo === 'local' ? 'Club local' : 'Club visitante'"
         class="form-select form-select-sm fw-bold text-center border-0 bg-light shadow-sm text-uppercase selector-club"
       >
-        <option value="" disabled>{{ equipo === 'local' ? 'SELECCIONAR LOCAL' : 'SELECCIONAR VISITA' }}</option>
+        <option value="" disabled>{{ equipo === 'local' ? 'ELEGIR LOCAL' : 'ELEGIR VISITA' }}</option>
         <option v-for="c in clubes" :key="c.club_id" :value="c.club_id">
           {{ c.club_nombre }}
         </option>
@@ -95,7 +95,11 @@ const SANCIONES = [
 </script>
 
 <style scoped>
-.selector-club { font-size: 1rem; color: var(--o-texto, #212529); }
+.selector-club { font-size: 1rem; color: var(--o-texto, #212529); text-overflow: ellipsis; }
+/* En el celular cada tablero ocupa media pantalla: el club entra con letra más chica */
+@media (max-width: 575.98px) {
+  .selector-club { font-size: 0.75rem; padding-left: 0.5rem; padding-right: 1.6rem; background-position: right 0.4rem center; }
+}
 
 .score-display {
   font-size: clamp(3rem, 10vw, 4rem);

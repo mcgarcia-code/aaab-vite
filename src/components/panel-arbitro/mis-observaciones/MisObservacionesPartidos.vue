@@ -44,14 +44,15 @@
               <div v-for="obs in observacionesFiltradas" :key="obs.id" class="col-12 col-md-6 col-xl-4">
                 <div class="card h-100 shadow-sm border-light-subtle">
                   <div class="card-body p-3 d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-start mb-2 border-bottom pb-2">
-                      <div>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2 border-bottom pb-2">
+                      <div class="min-w-0">
                         <div class="text-dark fw-bold small mb-1">
                           <i class="bi bi-calendar3 me-1 text-muted"></i>{{ formatearFecha(obs.fecha_partido) }}
                         </div>
                         <div class="text-muted small text-truncate" style="max-width: 220px;">{{ nombreTorneo(obs) || 'Observación' }}</div>
                       </div>
-                      <span class="badge bg-secondary">{{ categoriaObs(obs) }}</span>
+                      <!-- Categorías largas bajan de renglón dentro de la etiqueta -->
+                      <span class="badge bg-secondary text-wrap text-end categoria-obs">{{ categoriaObs(obs) }}</span>
                     </div>
 
                     <div class="text-dark small mb-2 flex-grow-1">
@@ -313,4 +314,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.min-w-0 { min-width: 0; }
+.categoria-obs { max-width: 60%; line-height: 1.25; }
 </style>
