@@ -42,7 +42,8 @@ export const AAAB_TV_COLECCION_VARIOS_GRUPOS = !AAAB_TV_CON_SERVIDOR || import.m
 // Quién tomó la decisión en la jugada de un clip publicado (el Go lo guarda en lugar del equipo).
 // Apagado, el dato queda en el análisis pero no viaja al publicar
 export const AAAB_TV_ARBITRO_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_ARBITRO_DECISION === 'true'
-// Sanciones "Pérdida de posesión" y "Otra" (escrita a mano) en la jugada de un clip publicado (migración 004 del Go).
+// Sanciones "Pérdida de posesión" y "Otra" (escrita a mano) en la jugada de un clip publicado. El Go todavía no las acepta
+// (falta una migración nueva y los campos sancionOtra / sancionCorrectaOtra; la 004 es la de situación y comentarios).
 // Apagado, esas sanciones quedan en el análisis pero no viajan al publicar
 export const AAAB_TV_SANCION_OTRA = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_SANCION_OTRA === 'true'
 // La coordinación general borra cualquier clip, en cualquier estado (el autor, solo mientras todo está pendiente)

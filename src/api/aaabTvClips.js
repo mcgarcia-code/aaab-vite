@@ -7,7 +7,7 @@ import {
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { participaEnComentariosDe, idGrupoDe, SANCION_OTRA, MAX_SANCION_ESCRITA } from '@/utils/aaabTv'
 
-// Sanciones que el Go conoce desde la migración 004 (ver AAAB_TV_SANCION_OTRA)
+// Sanciones que el Go todavía no conoce (ver AAAB_TV_SANCION_OTRA): necesitan una migración nueva en el Go
 const SANCIONES_NUEVAS = ['perdida_posesion', SANCION_OTRA]
 
 // =====================================================================
