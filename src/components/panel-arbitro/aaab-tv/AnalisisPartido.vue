@@ -37,10 +37,12 @@
 
       <ul v-else class="list-unstyled row g-2 m-0">
         <li v-for="ev in eventos" :key="ev.id" class="col-12 col-md-6 col-xxl-4">
-          <div class="card card-body shadow-sm border-light-subtle rounded-3 py-2 px-3 h-100 d-flex flex-row align-items-center gap-2" :class="{ 'border-danger border-2': ev.id === sesion.idEvento }">
+          <div class="card card-body shadow-sm border-light-subtle rounded-3 py-2 px-3 h-100" :class="{ 'border-danger border-2': ev.id === sesion.idEvento }">
+            <!-- El nombre ocupa todo el ancho (hasta dos renglones); abajo, el estado y los datos a la izquierda y los botones a la derecha -->
+            <div class="fw-bold nombre-evento" :title="ev.partido || undefined">{{ ev.partido || 'Partido sin nombre' }}</div>
+            <div class="d-flex align-items-end gap-2 flex-grow-1">
             <div class="flex-grow-1 min-w-0">
-              <div class="fw-bold text-truncate">{{ ev.partido || 'Partido sin nombre' }}</div>
-              <span class="estado-pill mt-1" :class="estadoEvento(ev).clase">
+              <span class="estado-pill estado-evento mt-1" :class="estadoEvento(ev).clase">
                 <i :class="['bi', estadoEvento(ev).icono]" aria-hidden="true"></i> {{ estadoEvento(ev).texto }}
               </span>
               <div class="small text-muted mt-1">
@@ -56,6 +58,7 @@
               <button type="button" class="btn btn-sm btn-light border text-danger" :disabled="!!eventoOcupado" :aria-label="`Borrar evento ${ev.partido}`" title="Borrar" @click="pedirBorrarEvento(ev)">
                 <i class="bi bi-trash3" aria-hidden="true"></i>
               </button>
+            </div>
             </div>
           </div>
         </li>
@@ -74,7 +77,7 @@
         <div class="min-w-0 me-auto me-lg-0 datos-evento">
           <input id="tv-partido" v-model="sesion.partido" type="text" maxlength="80" class="form-control form-control-sm fw-bold input-plano titulo-evento"
                  placeholder="Nombre del partido" aria-label="Partido">
-          <div class="d-flex align-items-center gap-1 small text-muted">
+          <div class="d-flex flex-wrap align-items-center gap-1 small text-muted">
             <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control form-control-sm input-plano input-fecha" aria-label="Fecha">
             <span v-if="esUnificado" class="estado-pill estado-azul text-nowrap"><i class="bi bi-intersect" aria-hidden="true"></i> Partido completo</span>
             <span class="text-nowrap">· {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados</span>
@@ -324,7 +327,10 @@
                 <span v-else class="numero-clip sin-numero" title="Sin sincronizar">–</span>
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
                 <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
-                <span v-if="t.publicado" class="estado-pill estado-verde estado-fila">Publicado</span>
+                <!-- En el celular solo el ícono, para que el nombre del clip tenga lugar -->
+                <span v-if="t.publicado" class="estado-pill estado-verde estado-fila pill-publicado" title="Publicado">
+                  <i class="bi bi-broadcast d-sm-none" aria-hidden="true"></i><span class="visually-hidden-xs">Publicado</span>
+                </span>
                 <span class="tiempo-fila"><template v-if="esUnificado && PARTES_PARTIDO[t.parte]">{{ PARTES_PARTIDO[t.parte].corto }} </template>{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
                 <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
                 <span v-else class="estado-fila text-muted">Sin valorar</span>
@@ -1416,6 +1422,15 @@ onBeforeUnmount(() => {
 .numero-clip.sin-numero { background: var(--o-texto-suave, #64748b); }
 .nombre-fila { flex: 1; min-width: 0; font-weight: 600; }
 .tiempo-fila { font-variant-numeric: tabular-nums; color: var(--o-texto-medio, #475569); flex-shrink: 0; }
+.pill-publicado { min-width: 0; }
+@media (max-width: 575.98px) {
+  /* Fila de clip: "Publicado" queda como ícono */
+  .visually-hidden-xs { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pill-publicado { padding-left: 0.5em; padding-right: 0.5em; }
+  /* Pasos: los tres a la vista, repartidos, con el nombre en dos renglones si hace falta */
+  .pasos { overflow-x: visible; padding: 6px; }
+  .paso { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.75rem; white-space: normal; text-align: center; line-height: 1.15; border-radius: 12px; }
+}
 .estado-fila { flex-shrink: 0; font-size: 0.72rem; min-width: 4.8rem; text-align: right; }
 .resumen-evento { display: flex; flex-direction: column; gap: 4px; }
 .fila-resumen { display: grid; grid-template-columns: minmax(0, 7rem) 1fr 2rem; align-items: center; gap: 8px; font-size: 0.75rem; }
@@ -1425,4 +1440,7 @@ onBeforeUnmount(() => {
 .cantidad-resumen { text-align: right; font-weight: 800; color: var(--o-texto, #0f172a); font-variant-numeric: tabular-nums; }
 
 .min-w-0 { min-width: 0; }
+/* Mis eventos: nombres largos en dos renglones y el estado sin pisar los botones */
+.nombre-evento { line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.estado-evento { max-width: 100%; white-space: normal; text-align: left; }
 </style>

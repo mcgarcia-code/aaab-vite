@@ -112,7 +112,7 @@
     </div>
 
     <!-- COPYRIGHT BAR -->
-    <div class="py-3 text-center" style="background-color: #0a0a0a; border-top: 1px solid #1a1a1a;">
+    <div class="py-3 px-3 text-center" style="background-color: #0a0a0a; border-top: 1px solid #1a1a1a;">
       <span class="small espaciado-1" style="color: #444;">
        © 2026 Asociación de Árbitros de Handball | Todos los derechos reservados.
       </span>

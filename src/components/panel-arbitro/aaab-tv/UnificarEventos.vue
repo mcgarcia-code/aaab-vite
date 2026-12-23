@@ -20,7 +20,7 @@
           <div class="form-check m-0 flex-grow-1 min-w-0">
             <input :id="`unificar-${ev.id}`" class="form-check-input" type="checkbox" :checked="elegido(ev.id)" @change="alternar(ev)">
             <label :for="`unificar-${ev.id}`" class="form-check-label d-block">
-              <span class="fw-bold d-block text-truncate">{{ ev.partido || 'Partido sin nombre' }}</span>
+              <span class="fw-bold d-block nombre-evento">{{ ev.partido || 'Partido sin nombre' }}</span>
               <span class="small text-muted">{{ fechaDMA(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'situación' : 'situaciones' }}</span>
             </label>
           </div>
@@ -172,4 +172,9 @@ const unificar = async () => {
 <style scoped>
 .min-w-0 { min-width: 0; }
 .selector-parte { width: auto; min-width: 11rem; }
+/* El nombre completo: lo que distingue a cada evento suele estar al final ("… - 2 tiempo") */
+.nombre-evento { overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 575.98px) {
+  .selector-parte { width: 100%; margin-left: 1.5rem; max-width: calc(100% - 1.5rem); }
+}
 </style>
