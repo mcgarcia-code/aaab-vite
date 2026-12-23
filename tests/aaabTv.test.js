@@ -377,8 +377,9 @@ describe('unificar eventos de un partido', () => {
       ['primer_tiempo-a', 'primer_tiempo', 600],
       ['segundo_tiempo-a', 'segundo_tiempo', PARTES_PARTIDO.segundo_tiempo.desde + 300]
     ])
-    // Sin ubicar en un video, sin elegir para publicar y con el comentario
-    expect(tags.every(t => t.segundo === null && t.seleccionado === false)).toBe(true)
+    // Conservan su lugar en el video de su parte (no hay que volver a sincronizar), sin elegir para publicar
+    expect(tags.map(t => t.segundo)).toEqual([700, 400])
+    expect(tags.every(t => t.seleccionado === false)).toBe(true)
     expect(tags[1].comentario).toBe('Bien')
     // Los eventos originales no cambian
     expect(primero.tags[0].segundo).toBe(700)

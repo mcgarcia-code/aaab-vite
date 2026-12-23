@@ -6,7 +6,7 @@ import {
   VENTANA_SEGUNDOS, BOTONES_DEFECTO, ESTADOS_DESTINO, panelDe, huellaDe, limitesDeTag,
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
-  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags
+  MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte
 } from '@/utils/aaabTv'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
@@ -86,7 +86,8 @@ const sesion = reactive({ ...SESION_VACIA(), ...leer(claveStorage('sesion'), {})
 // El video no se guarda: es un archivo local que se vuelve a elegir al recargar.
 // El File queda fuera del estado reactivo: lo usa el recorte de clips para descargarlos
 // idEvento: evento para el que se eligió (al abrir otro evento, ese video no le corresponde)
-const video = reactive({ url: '', nombre: '', duracion: 0, idEvento: null })
+// parte: en un partido unificado, la parte del partido de la que es el video (cada parte tiene el suyo)
+const video = reactive({ url: '', nombre: '', duracion: 0, idEvento: null, parte: null })
 let archivoVideo = null
 
 // Archivos de las cámaras extra de esta sesión (no se guardan): id de la cámara → { url, archivo }
@@ -250,17 +251,18 @@ export function useAaabTv() {
   const restablecerBotones = () => { botones.value = BOTONES_DEFECTO.map(b => ({ ...b })) }
 
   // ─── Video del partido ───────────────────────────────────
-  const cargarVideo = (archivo) => {
+  const cargarVideo = (archivo, parte = null) => {
     if (video.url) URL.revokeObjectURL(video.url)
     video.url = URL.createObjectURL(archivo)
     video.nombre = archivo.name
     video.duracion = 0
     video.idEvento = sesion.idEvento
+    video.parte = parte
     archivoVideo = archivo
   }
   const soltarVideo = () => {
     if (video.url) URL.revokeObjectURL(video.url)
-    Object.assign(video, { url: '', nombre: '', duracion: 0, idEvento: null })
+    Object.assign(video, { url: '', nombre: '', duracion: 0, idEvento: null, parte: null })
     archivoVideo = null
   }
   const archivoDelVideo = () => archivoVideo
@@ -363,8 +365,11 @@ export function useAaabTv() {
     return cambiados
   }
 
+  // En un partido unificado: por parte y por minuto del partido (cada parte tiene su propio video)
   const tagsOrdenados = computed(() =>
-    [...sesion.tags].sort((a, b) => (a.segundo ?? a.segundoReloj ?? 0) - (b.segundo ?? b.segundoReloj ?? 0))
+    [...sesion.tags].sort((a, b) => (a.parte && b.parte
+      ? ordenDeParte(a.parte) - ordenDeParte(b.parte) || (a.segundoReloj ?? 0) - (b.segundoReloj ?? 0)
+      : (a.segundo ?? a.segundoReloj ?? 0) - (b.segundo ?? b.segundoReloj ?? 0)))
   )
   const tagsSinSincronizar = computed(() => sesion.tags.filter(t => t.segundo === null))
 

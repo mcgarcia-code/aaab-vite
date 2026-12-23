@@ -440,7 +440,8 @@ export const errorUnificacion = (elegidos = [], partido = '') => {
 }
 
 // Tags del evento unificado. partes = [{ parte, evento }] (evento completo, con sus tags y su sincronización).
-// Cada tag queda con el minuto acumulado en segundoReloj, sin ubicar en un video (segundo: null) y con su parte
+// Cada tag queda con su parte, el minuto acumulado en segundoReloj (para las estadísticas) y en segundo su lugar
+// en el video de esa parte, como estaba en el evento original: así se ve sin volver a sincronizar
 export const unificarTags = (partes = []) =>
   [...partes]
     .sort((a, b) => ordenDeParte(a.parte) - ordenDeParte(b.parte))
@@ -455,7 +456,7 @@ export const unificarTags = (partes = []) =>
           parte,
           segundoReloj: acumulado,
           segundoReal: acumulado,
-          segundo: null,
+          segundo: Number.isFinite(t.segundo) ? t.segundo : null,
           seleccionado: false
         }
       })
