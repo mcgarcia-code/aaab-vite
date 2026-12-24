@@ -143,7 +143,7 @@
                   <!-- ESTADO Y ACCIÓN (Ambos, en celular se parten mitad y mitad) -->
                   <div class="col-6 col-md-2 text-start text-md-center pe-2 pe-md-0">
                     <span class="estado-pill w-90 py-2 py-md-1 texto-07 espaciado-05" :class="'estado-' + lic.estado">
-                      {{ lic.estado.toUpperCase() }}
+                      {{ esIndeterminada(lic) && lic.estado === 'pendiente' ? 'PEDISTE VOLVER' : lic.estado.toUpperCase() }}
                     </span>
                   </div>
                   <div class="col-6 col-md-2 text-start text-md-center pe-2 pe-md-0">
@@ -374,7 +374,7 @@ const anularLicencia = (lic) => {
   if (esIndeterminada(lic)) {
     notificar({
       titulo: '¿Solicitar anulación?',
-      mensaje: 'Tu solicitud de anulación de licencia indeterminada será evaluada por la Comisión Directiva.',
+      mensaje: 'Tu pedido para volver a dirigir será evaluado por la Comisión Directiva. Hasta que te respondan, seguís de licencia.',
       tipo: 'warning',
       alConfirmar: async () => {
         cargando.value = true
@@ -391,7 +391,7 @@ const anularLicencia = (lic) => {
           if (res.ok && res.payload.success) {
             toast({
               titulo: 'Solicitud enviada',
-              mensaje: 'Tu solicitud de anulación de licencia indeterminada será evaluada por la Comisión Directiva.',
+              mensaje: 'Tu pedido para volver a dirigir será evaluado por la Comisión Directiva. Hasta que te respondan, seguís de licencia.',
               tipo: 'success'
             })
             await obtenerLicencias()

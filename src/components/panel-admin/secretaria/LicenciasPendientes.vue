@@ -13,12 +13,17 @@
       <li v-for="l in visibles" :key="l.id" class="list-group-item d-flex flex-column flex-md-row align-items-md-center gap-2">
         <div class="flex-grow-1 text-break">
           <span class="fw-bold">{{ l.apellido }}, {{ l.nombre }}</span>
-          <template v-if="esPedidoAnular(l)"> · Pide anular su licencia por tiempo indeterminado</template>
+          <template v-if="esPedidoAnular(l)"> · Pide volver a dirigir (anular su licencia por tiempo indeterminado)</template>
           <template v-else> · {{ textoFechas(l) }}</template>
           <span class="d-block text-muted">{{ textoMotivo(l.motivo) }} · Solicitada el {{ fechaArg(l.fecha_solicitud, '-') }}</span>
         </div>
         <div class="d-flex gap-2 flex-shrink-0">
-          <button v-if="esPedidoAnular(l)" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3 flex-fill" @click="emit('revisar', l)">Revisar</button>
+          <template v-if="esPedidoAnular(l)">
+            <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3 flex-fill" :disabled="!!procesando" @click="emit('mantener', l)">Mantener la licencia</button>
+            <button type="button" class="btn btn-sm btn-success rounded-pill fw-bold px-3 flex-fill" :disabled="!!procesando" @click="emit('volver', l)">
+              <span v-if="procesando === l.id" class="spinner-border spinner-border-sm me-1"></span>Aceptar: vuelve a dirigir
+            </button>
+          </template>
           <template v-else>
             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3 flex-fill" :disabled="!!procesando" @click="emit('rechazar', l)">Rechazar</button>
             <button type="button" class="btn btn-sm btn-success rounded-pill fw-bold px-3 flex-fill" :disabled="!!procesando" @click="emit('aprobar', l)">
@@ -36,14 +41,14 @@ import { ref, computed } from 'vue'
 import { fechaArg } from '@/utils/fechas'
 
 // Licencias que esperan respuesta, arriba de la lista. Una indeterminada en pendiente es un pedido para
-// anularla: aprobar o rechazar significaría lo contrario, así que se abre para revisarla.
+// anularla: se responde si vuelve a dirigir o si sigue de licencia (mientras tanto, sigue).
 const props = defineProps({
   licencias: { type: Array, required: true },
   textoFechas: { type: Function, required: true },
   textoMotivo: { type: Function, required: true },
   procesando: { type: Number, default: 0 } // id de la que se está guardando
 })
-const emit = defineEmits(['aprobar', 'rechazar', 'revisar'])
+const emit = defineEmits(['aprobar', 'rechazar', 'volver', 'mantener'])
 
 const VISIBLES = 3
 const abierto = ref(false)

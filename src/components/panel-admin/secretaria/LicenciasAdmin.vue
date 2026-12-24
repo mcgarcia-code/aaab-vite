@@ -71,7 +71,7 @@
           <EstadoCargando v-if="cargando" texto="Cargando licencias" />
 
           <template v-else>
-            <LicenciasPendientes :licencias="licenciasPendientes" :texto-fechas="formatearFechaAusencia" :texto-motivo="etiquetaMotivo" :procesando="procesando" @aprobar="aprobarPendiente" @rechazar="rechazarPendiente" @revisar="editarLicencia" />
+            <LicenciasPendientes :licencias="licenciasPendientes" :texto-fechas="formatearFechaAusencia" :texto-motivo="etiquetaMotivo" :procesando="procesando" @aprobar="aprobarPendiente" @rechazar="rechazarPendiente" @volver="responderAnulacion($event, true)" @mantener="responderAnulacion($event, false)" />
 
             <!-- TABLA (Solo Escritorio) -->
             <div class="d-none d-md-block table-responsive border rounded shadow-sm">
@@ -105,7 +105,7 @@
                     </td>
                     <td class="fw-bold text-uppercase text-dark">{{ lic.apellido }}, {{ lic.nombre }}</td>
                     <td class="text-center">
-                      <span :class="['estado-pill', 'estado-' + lic.estado]">{{ lic.estado.toUpperCase() }}</span>
+                      <span :class="['estado-pill', 'estado-' + lic.estado]">{{ textoEstado(lic) }}</span>
                     </td>
                     <td class="text-muted small">{{ etiquetaMotivo(lic.motivo, true) }}</td>
                     <td class="text-center text-muted fw-bold">{{ formatearFechaVista(lic.fecha_solicitud) }}</td>
@@ -129,7 +129,7 @@
                 <div class="card-body pt-0 px-3 pb-3">
                   <div class="d-flex justify-content-between align-items-center mb-3">
                     <span class="fw-bold text-danger fs-5">{{ formatearFechaAusencia(lic) }}</span>
-                    <span class="texto-07" :class="['estado-pill', 'estado-' + lic.estado]">{{ lic.estado.toUpperCase() }}</span>
+                    <span class="texto-07" :class="['estado-pill', 'estado-' + lic.estado]">{{ textoEstado(lic) }}</span>
                   </div>
 
                   <div class="bg-light p-2 rounded border small mb-3">
@@ -218,10 +218,11 @@
             <label class="small fw-bold text-dark mb-1">Estado</label>
             <select aria-label="Estado" v-model="formModal.estado" class="form-select shadow-none border-secondary-subtle">
               <option value="pendiente">Pendiente</option>
-              <option value="aprobada">Aprobada</option>
-              <option value="rechazada">Rechazada</option>
-              <option v-if="modoModal === 'editar'" value="anulada">Anulada</option>
+              <option value="aprobada">{{ editandoAnulacion ? 'Aprobada (sigue de licencia)' : 'Aprobada' }}</option>
+              <option v-if="!editandoAnulacion" value="rechazada">Rechazada</option>
+              <option v-if="modoModal === 'editar'" value="anulada">{{ editandoAnulacion ? 'Anulada (vuelve a dirigir)' : 'Anulada' }}</option>
             </select>
+            <div v-if="editandoAnulacion" class="form-text small">Pidió volver a dirigir. Hasta que respondas, sigue de licencia.</div>
           </div>
 
           <div class="col-12 col-md-6">
@@ -400,6 +401,12 @@ const formatearFechaAusencia = (lic) => {
   return hasta && hasta !== desde ? `${desde} al ${hasta}` : desde
 }
 
+// Una indeterminada en pendiente es un pedido para anularla (al crearse queda aprobada)
+const esPedidoAnular = (lic) => lic.tiempo_indeterminado == 1 && lic.estado === 'pendiente'
+const textoEstado = (lic) => (esPedidoAnular(lic) ? 'PIDE VOLVER' : lic.estado.toUpperCase())
+const editandoAnulacion = computed(() => modoModal.value === 'editar' && formModal.value.tiempo_indeterminado
+  && licencias.value.some(l => l.id === formModal.value.id && esPedidoAnular(l)))
+
 // Extrae el año (AAAA) de una fecha en formato 'AAAA-MM-DD ...'. Devuelve '' si no hay fecha.
 const anioDeFecha = (f) => (f ? String(f).split(' ')[0].split('-')[0] : '')
 
@@ -465,7 +472,7 @@ const licenciasPendientes = computed(() => licencias.value
   .filter(l => l.estado === 'pendiente')
   .sort((a, b) => (a.fecha_licencia || '').localeCompare(b.fecha_licencia || '')))
 
-const responderPendiente = async (lic, estado) => {
+const responderPendiente = async (lic, estado, titulo = estado === 'aprobada' ? 'Licencia aprobada' : 'Licencia rechazada') => {
   procesando.value = lic.id
   const res = await api.post({ entity: 'licencias', action: 'actualizarLicencia', payload: { id: lic.id, estado } })
   procesando.value = 0
@@ -473,7 +480,7 @@ const responderPendiente = async (lic, estado) => {
     toast({ titulo: 'Error', mensaje: res?.message || res?.payload?.message || 'No se pudo guardar.', tipo: 'danger' })
     return
   }
-  toast({ titulo: estado === 'aprobada' ? 'Licencia aprobada' : 'Licencia rechazada', mensaje: `Se le avisó a ${lic.nombre} ${lic.apellido}.`, tipo: 'success' })
+  toast({ titulo, mensaje: `Se le avisó a ${lic.nombre} ${lic.apellido}.`, tipo: 'success' })
   lic.estado = estado
   cargarPendientes()
 }
@@ -501,6 +508,20 @@ const rechazarPendiente = (lic) => {
     tipo: 'danger',
     textoConfirmar: 'RECHAZAR',
     alConfirmar: () => responderPendiente(lic, 'rechazada')
+  })
+}
+
+// Pidió anular su licencia por tiempo indeterminado
+const responderAnulacion = (lic, vuelve) => {
+  if (procesando.value) return
+  notificar({
+    titulo: vuelve ? '¿Vuelve a dirigir?' : '¿Mantener la licencia?',
+    mensaje: `${lic.apellido}, ${lic.nombre} · ${vuelve
+      ? 'La licencia por tiempo indeterminado queda anulada y ya se puede designar.'
+      : 'No se acepta el pedido y sigue de licencia por tiempo indeterminado.'} Le llega un aviso en el panel y por email.`,
+    tipo: vuelve ? 'success' : 'warning',
+    textoConfirmar: vuelve ? 'VUELVE A DIRIGIR' : 'MANTENER',
+    alConfirmar: () => responderPendiente(lic, vuelve ? 'anulada' : 'aprobada', vuelve ? 'Vuelve a dirigir' : 'Sigue de licencia')
   })
 }
 

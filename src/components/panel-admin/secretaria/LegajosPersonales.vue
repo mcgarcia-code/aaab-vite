@@ -6,12 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Datos y disponibilidad de los árbitros · Total: {{ totalFiltrados }} árbitros</p>
+          <p class="seccion-descripcion">Datos y disponibilidad de los árbitros · Total: {{ totalFiltrados }} {{ totalFiltrados === 1 ? 'árbitro' : 'árbitros' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="cargarDatos" />
 
@@ -22,7 +19,7 @@
             <BotonHerramienta :tipo="edicionAbierta ? 'nuevo' : 'enlace'" :texto="edicionAbierta ? 'Cerrar edición' : 'Abrir edición'"
                               :icono="edicionAbierta ? 'bi-unlock' : 'bi-lock'" @click="toggleEdicionGlobal" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo árbitro" icono="bi-person-plus" @click="crearNuevo" />
 
@@ -30,289 +27,22 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS (Solo Móvil) -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none']">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Árbitros</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO...">
-            </div>
-            <div class="col-6">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE...">
-            </div>
-            <div class="col-6">
-              <input aria-label="Dni" v-model="filtros.dni" class="form-control form-control-sm shadow-none" placeholder="DNI...">
-            </div>
-            <div class="col-6">
-              <select aria-label="Filtrar por rol" v-model="filtros.rol" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ROL</option>
-                <option :value="1">ÁRBITRO</option>
-                <option :value="2">OBSERVADOR</option>
-                <option :value="4">COORDINADOR</option>
-              </select>
-            </div>
-            <div class="col-12 mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargandoTabla" texto="Cargando árbitros" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-container">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija texto-075">
-                <thead class="table-light">
-                  <!-- Títulos -->
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted col-fija col-id">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted col-fija col-apellido">Apellido</th>
-                    <th class="py-3 text-uppercase text-muted col-fija col-nombre">Nombre</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Activo</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Rol</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Apto</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Grupo</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Subg.</th>
-                    <th class="py-3 text-center text-uppercase text-muted">DNI</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Género</th>
-                    <th class="py-3 text-uppercase text-muted">F. Ingreso</th>
-                    <th class="py-3 text-uppercase text-muted">Email</th>
-                    <th class="py-3 text-uppercase text-muted">Dirección</th>
-                    <th class="py-3 text-uppercase text-muted">Provincia</th>
-                    <th class="py-3 text-uppercase text-muted">Localidad</th>
-                    <th class="py-3 text-uppercase text-muted">Zona</th>
-                    <th class="py-3 text-uppercase text-muted">Celular</th>
-                    <th class="py-3 text-uppercase text-muted">F. Nacimiento</th>
-                    <th class="py-3 text-uppercase text-muted">Tel. Contacto</th>
-                    <th class="py-3 text-uppercase text-muted">Parentesco</th>
-                    <th class="py-3 text-uppercase text-muted">Movilidad</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Sáb. Disp</th>
-                    <th class="py-3 text-uppercase text-muted">Sáb. Desde</th>
-                    <th class="py-3 text-uppercase text-muted">Sáb. Hasta</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Dom. Disp</th>
-                    <th class="py-3 text-uppercase text-muted">Dom. Desde</th>
-                    <th class="py-3 text-uppercase text-muted">Dom. Hasta</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Juega</th>
-                    <th class="py-3 text-uppercase text-muted">Club</th>
-                    <th class="py-3 text-uppercase text-muted">Cat. Juega</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Familiares / DT</th>
-                    <th class="py-3 text-uppercase text-muted">Detalle Familiares / DT</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Ex-jugador</th>
-                    <th class="py-3 text-uppercase text-muted">Último club (ex-jugador)</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Se identifica</th>
-                    <th class="py-3 text-uppercase text-muted">Clubes con los que se identifica</th>
-                    <th class="py-3 text-uppercase text-muted">Observaciones</th>
-                  </tr>
-                  <!-- Filtros Desktop -->
-                  <tr class="bg-light">
-                    <td class="p-2 align-middle text-center border-bottom border-2 col-fija col-id"></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-acciones"></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                    <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="NO">NO</option><option value="SI">SÍ</option><option value="BAJA">BAJA TEMPORAL</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por rol" v-model="filtros.rol" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option :value="0">NINGUNO</option><option :value="1">ÁRBITRO</option><option :value="2">OBSERVADOR</option><option :value="4">COORDINADOR</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="SI">SÍ</option><option value="NO">NO</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option>
-                        <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option>
-                        <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por DNI" v-model="filtros.dni" class="form-control form-control-sm shadow-none text-center"></td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por género" v-model="filtros.genero" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="masculino">MASCULINO</option><option value="femenino">FEMENINO</option><option value="x">X</option><option value="otro">OTRO</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por fecha de ingreso" v-model="filtros.fecha_ingreso" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por email" v-model="filtros.email" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dirección" v-model="filtros.direccion" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><selProvincia v-model="filtros.provincia" :provincias="provincias" aria-label="Filtrar por provincia" class="form-select form-select-sm shadow-none filtro-select-ancho" /></td>
-                    <td class="p-2 border-bottom border-2"><selLocalidad v-model="filtros.localidad" :localidades="localidadesFiltradas" aria-label="Filtrar por localidad" class="form-select form-select-sm shadow-none filtro-select-ancho" /></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por celular" v-model="filtros.celular" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por fecha de nacimiento" v-model="filtros.fecha_nacimiento" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por teléfono de contacto" v-model="filtros.telefonocontacto" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por parentesco del contacto" v-model="filtros.parentescocontacto" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por movilidad" v-model="filtros.movilidad" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del sábado" v-model="filtros.disponibilidad_sabado" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por horario desde del sábado" v-model="filtros.disponibilidad_sabado_desde" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por horario hasta del sábado" v-model="filtros.disponibilidad_sabado_hasta" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del domingo" v-model="filtros.disponibilidad_domingo" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por horario desde del domingo" v-model="filtros.disponibilidad_domingo_desde" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por horario hasta del domingo" v-model="filtros.disponibilidad_domingo_hasta" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por si juega handball" v-model="filtros.juega_handball" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dónde juega" v-model="filtros.donde_juega" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por categoría en la que juega" v-model="filtros.categoria_handball" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por si tiene familiares en el handball" v-model="filtros.tiene_familiares" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="SI">SÍ</option><option value="NO">NO</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por familiares" v-model="filtros.familiares_texto" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por ex jugador" v-model="filtros.ex_jugador" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="SI">SÍ</option><option value="NO">NO</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por club como ex jugador" v-model="filtros.club_ex_jugador" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2">
-                      <select aria-label="Filtrar por si se identifica con un club" v-model="filtros.identifica_club" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                        <option value="">TODOS</option><option value="SI">SÍ</option><option value="NO">NO</option>
-                      </select>
-                    </td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por clubes con los que se identifica" v-model="filtros.clubes_identifica_texto" class="form-control form-control-sm shadow-none"></td>
-                    <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por observaciones" v-model="filtros.observaciones" class="form-control form-control-sm shadow-none"></td>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="a in arbitrosPaginados" :key="a.id" :class="{ 'bg-danger-subtle': a.es_activo == 0 }">
-                    <td class="ps-3 text-muted fw-bold font-monospace col-fija col-id">{{ a.id }}</td>
-                    <td class="text-center col-fija col-acciones">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="editarArbitro(a)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar árbitro">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="verHistorialArbitro(a)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Ver historial de cambios">
-                          <i class="bi bi-search texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido">
-                      {{ a.apellido }}
-                      <span v-if="a.baja_temporal_desde" class="badge text-bg-danger ms-1" title="Usuario dado de baja temporalmente: no puede entrar al panel"><i class="bi bi-lock-fill"></i> BAJA</span>
-                    </td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ a.nombre }}</td>
-                    <td class="text-center">
-                      <div class="d-flex align-items-center justify-content-center gap-1">
-                        <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
-                        <span class="small text-dark fw-bold">{{ a.es_activo == 1 ? 'SI' : 'NO' }}</span>
-                      </div>
-                    </td>
-                    <td class="text-center text-dark fw-bold">{{ obtenerNombreRol(a.rol) }}</td>
-                    <td class="text-center">
-                      <div class="d-flex align-items-center justify-content-center gap-1">
-                        <span class="status-dot" :class="a.apto_medico == 1 ? 'bg-success' : 'bg-danger'"></span>
-                        <span class="small text-dark fw-bold">{{ a.apto_medico == 1 ? 'SI' : 'NO' }}</span>
-                      </div>
-                    </td>
-                    <td class="text-center text-dark">{{ a.grupo }}</td>
-                    <td class="text-center text-dark">{{ a.subgrupo }}</td>
-                    <td class="text-center text-dark">{{ a.dni }}</td>
-                    <td class="text-center">
-                      <i v-if="generoIconos[a.genero]" :class="['bi', generoIconos[a.genero].icono]" :style="{ color: generoIconos[a.genero].color }" :title="generoIconos[a.genero].label"></i>
-                      <span v-else class="text-muted">-</span>
-                    </td>
-                    <td class="text-dark">{{ a.fecha_ingreso ? mostrarFechaArg(a.fecha_ingreso) : '' }}</td>
-                    <td class="text-dark">{{ a.email }}</td>
-                    <td class="text-dark">{{ a.direccion }}</td>
-                    <td class="text-dark">{{ a.nombre_provincia }}</td>
-                    <td class="text-dark">{{ a.nombre_localidad }}</td>
-                    <td class="text-dark">{{ a.zona }}</td>
-                    <td class="text-dark">{{ a.celular }}</td>
-                    <td class="text-dark">{{ a.fecha_nacimiento ? mostrarFechaArg(a.fecha_nacimiento) : '' }}</td>
-                    <td class="text-dark">{{ a.telefonocontacto }}</td>
-                    <td class="text-dark">{{ a.parentescocontacto }}</td>
-                    <td class="text-dark">{{ a.movilidad }}</td>
-                    <td class="text-center text-dark">{{ a.disponibilidad_sabado }}</td>
-                    <td class="text-dark">{{ a.disponibilidad_sabado_desde }}</td>
-                    <td class="text-dark">{{ a.disponibilidad_sabado_hasta }}</td>
-                    <td class="text-center text-dark">{{ a.disponibilidad_domingo }}</td>
-                    <td class="text-dark">{{ a.disponibilidad_domingo_desde }}</td>
-                    <td class="text-dark">{{ a.disponibilidad_domingo_hasta }}</td>
-                    <td class="text-center text-dark">{{ a.juega_handball }}</td>
-                    <td class="text-dark">{{ a.donde_juega }}</td>
-                    <td class="text-dark">{{ a.categoria_handball }}</td>
-                    <td class="text-center text-dark">{{ a.tiene_familiares }}</td>
-                    <td class="text-dark">
-                      <span class="d-inline-block text-truncate" style="max-width: 260px; cursor: help;" :title="a.familiares_texto">{{ a.familiares_texto }}</span>
-                    </td>
-                    <td class="text-center text-dark">{{ a.ex_jugador }}</td>
-                    <td class="text-dark">{{ a.club_ex_jugador }}</td>
-                    <td class="text-center text-dark">{{ a.identifica_club }}</td>
-                    <td class="text-dark">
-                      <span class="d-inline-block text-truncate" style="max-width: 260px; cursor: help;" :title="a.clubes_identifica_texto">{{ a.clubes_identifica_texto }}</span>
-                    </td>
-                    <td class="text-dark">
-                        <span
-                          class="d-inline-block text-truncate"
-                          style="max-width: 180px; cursor: help;"
-                          :title="a.observaciones"
-                        >
-                          {{ a.observaciones }}
-                        </span>
-                      </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <input v-model="busqueda" type="search" class="form-control shadow-none buscador" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
+              <BotonHerramienta tipo="filtros" texto="Más filtros" :cantidad="filtrosActivos" :solo-icono-en-celular="false" :aria-expanded="mostrarFiltros" @click="mostrarFiltros = !mostrarFiltros" />
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="a in arbitrosPaginados" :key="'mob-'+a.id" class="card shadow-sm mb-3 border-light-subtle rounded-3" :class="{ 'bg-danger-subtle': a.es_activo == 0 }">
+            <FiltrosLegajos v-if="mostrarFiltros" :filtros="filtros" :grupos="opcionesGrupo" :subgrupos="opcionesSubgrupo" :provincias="provincias" :localidades="localidadesFiltradas" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase d-flex align-items-center gap-2 texto-105">
-                    <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
-                    {{ a.apellido }}, {{ a.nombre }}
-                    <span v-if="a.baja_temporal_desde" class="badge text-bg-danger" title="Usuario dado de baja temporalmente: no puede entrar al panel"><i class="bi bi-lock-fill"></i> BAJA</span>
-                  </div>
-                  <div class="small text-muted fw-bold font-monospace">#{{ a.id }}</div>
-                </div>
+            <PestanasSeccion v-model="filtroRapido" :pestanas="rapidos" class="mb-3" />
 
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex justify-content-between text-dark mb-2 border-bottom border-secondary-subtle pb-2">
-                    <span class="small"><strong>Rol:</strong> {{ obtenerNombreRol(a.rol) }}</span>
-                    <span class="small"><strong>Grupo:</strong> {{ a.grupo || '-' }}<template v-if="a.subgrupo">/{{ a.subgrupo }}</template></span>
-                  </div>
-
-                  <div class="bg-light p-2 rounded border small mb-3 border-light-subtle">
-                    <p class="m-0 text-dark"><strong>Apto:</strong> <span :class="a.apto_medico ? 'text-success fw-bold' : 'text-danger fw-bold'">{{ a.apto_medico ? 'SÍ' : 'NO' }}</span></p>
-                    <p v-if="a.celular" class="m-0 text-dark mt-1"><strong>Celular:</strong> {{ a.celular }}</p>
-                    <p v-if="a.email" class="m-0 text-dark mt-1 text-truncate"><strong>Email:</strong> {{ a.email }}</p>
-                    <p v-if="a.zona" class="m-0 text-dark mt-1"><strong>Zona:</strong> {{ a.zona }}</p>
-                  </div>
-
-                  <div class="d-flex gap-2">
-                    <button @click="editarArbitro(a)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> EDITAR
-                    </button>
-                    <button type="button" aria-label="Ver historial del árbitro" title="Ver historial del árbitro" @click="verHistorialArbitro(a)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center">
-                      <i class="bi bi-search texto-18px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <EstadoVacio v-if="arbitrosPaginados.length === 0" icono="bi-search" titulo="No se encontraron registros" />
-            </div>
+            <ListaLegajos :arbitros="arbitrosPaginados" :error="errorCarga" @ficha="idFicha = $event" @editar="editarPorId" @reintentar="cargarDatos" />
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -622,74 +352,8 @@
     <!-- 3. Modal Solicitudes de Cambios -->
     <SolicitudesCambioDatos :show="mostrarModalSolicitudes" @close="mostrarModalSolicitudes = false" @legajo="abrirEdicionDesdeSolicitud" @pendientes="solicitudesPendientes = $event" />
 
-    <!-- 4. Modal Historial Árbitro -->
-    <ModalBase :show="mostrarModalHistorialArbitro" @close="mostrarModalHistorialArbitro = false" icono="manage_search" colorIcono="bg-warning-subtle text-warning-emphasis" maxWidth="850px">
-      <template #header>
-        <div class="text-center">
-          <div class="fw-bold fs-5">Historial de {{ arbitroSeleccionado.apellido }}, {{ arbitroSeleccionado.nombre }}</div>
-          <span v-if="!cargandoHistorialArbitro" class="badge bg-dark rounded-pill fs-6 mt-1" title="Total de solicitudes">{{ historialArbitro.length }}</span>
-        </div>
-      </template>
-
-      <div v-if="cargandoHistorialArbitro" class="text-center py-5">
-        <span class="spinner-border text-warning"></span>
-        <p class="text-muted mt-2 small fw-bold">Cargando historial...</p>
-      </div>
-
-      <EstadoVacio v-else-if="historialArbitro.length === 0" icono="bi-clock-history" titulo="Este árbitro nunca solicitó cambios" />
-
-      <div v-else>
-        <!-- Tabla (Escritorio) -->
-        <div class="table-responsive d-none d-md-block bg-white rounded shadow-sm border border-light-subtle">
-          <table class="table table-sm table-hover align-middle m-0 texto-075 tabla-layout-fijo" style="width: 100%;">
-            <thead class="table-light">
-              <tr>
-                <th class="py-2 ps-3 fw-bold text-uppercase text-muted texto-075" style="width: 120px;">Fecha</th>
-                <th class="py-2 fw-bold text-uppercase text-muted texto-075" style="width: 140px;">Tipo</th>
-                <th class="py-2 fw-bold text-uppercase text-muted texto-075">Mensaje</th>
-                <th class="text-center py-2 pe-3 fw-bold text-uppercase text-muted texto-075" style="width: 100px;">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="h in historialArbitro" :key="h.id">
-                <td class="text-muted fw-bold ps-3 py-3">{{ h.fecha }}</td>
-                <td class="text-uppercase text-dark py-3 texto-075">{{ h.tipo_solicitud || 'general' }}</td>
-                <td class="text-dark py-3" style="word-wrap: break-word;">
-                  <div class="texto-preformateado">{{ h.mensaje }}</div>
-                  <div v-if="h.estado === 'rechazado' && h.motivo_rechazo" class="text-danger-emphasis mt-1 texto-pre-line"><strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}</div>
-                </td>
-                <td class="text-center pe-3 py-3">
-                  <span class="estado-pill" :class="claseEstadoSolicitud(h.estado)">
-                    {{ h.estado ? h.estado.toUpperCase() : 'ENVIADO' }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Tarjetas (Móvil) -->
-        <div class="d-md-none d-flex flex-column gap-2">
-          <div v-for="h in historialArbitro" :key="'mob-hist-'+h.id" class="border border-light-subtle rounded p-3 shadow-sm bg-white">
-            <div class="d-flex justify-content-between align-items-start mb-2 border-bottom border-secondary-subtle pb-2">
-              <div>
-                <span class="d-block fw-bold text-dark texto-075">{{ h.fecha }}</span>
-                <span class="text-uppercase text-muted fw-bold texto-075">TIPO: {{ h.tipo_solicitud || 'GENERAL' }}</span>
-              </div>
-              <span class="estado-pill" :class="claseEstadoSolicitud(h.estado)">
-                {{ h.estado ? h.estado.toUpperCase() : 'ENVIADO' }}
-              </span>
-            </div>
-            <div class="text-dark mt-2 bg-light p-2 rounded border border-light-subtle texto-085 texto-preformateado" style="word-wrap: break-word;">
-              {{ h.mensaje }}
-            </div>
-            <div v-if="h.estado === 'rechazado' && h.motivo_rechazo" class="text-danger-emphasis bg-danger-subtle mt-2 p-2 rounded texto-085 texto-pre-line" style="word-wrap: break-word;">
-              <strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}
-            </div>
-          </div>
-        </div>
-      </div>
-    </ModalBase>
+    <!-- 4. Ficha del árbitro -->
+    <FichaLegajo :arbitro="arbitroFicha" @close="idFicha = null" @editar="editarPorId" />
 
   </div>
 </template>
@@ -697,16 +361,20 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch, nextTick } from 'vue'
 import SolicitudesCambioDatos from '@/components/panel-admin/secretaria/SolicitudesCambioDatos.vue'
+import FiltrosLegajos from '@/components/panel-admin/secretaria/FiltrosLegajos.vue'
+import ListaLegajos from '@/components/panel-admin/secretaria/ListaLegajos.vue'
+import FichaLegajo from '@/components/panel-admin/secretaria/FichaLegajo.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
 import { usePermisos } from '@/composables/usePermisos'
 import { FOTO_SIN_FOTO, FOTO_SIN_FOTO_ROJA } from '@/utils/fotoPorDefecto'
-import { normalizarTexto } from '@/utils/texto'
+import { FILTROS_RAPIDOS, camposBuscables, coincideBusqueda, coincideFiltros, nombreRol } from '@/utils/legajos'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -733,30 +401,12 @@ const toast = inject('toast')
 
 const arbitros = ref([])
 
-const filtros = reactive({
-  rol: '',
-  es_activo: '',
-  grupo: '',
-  apto_medico: '',
-  subgrupo: '',
-})
-
-// Campos de texto por los que se filtra (se normalizan una sola vez al cargar).
-// Los especiales (rol, es_activo, apto_medico) se tratan aparte.
-const CAMPOS_TEXTO_FILTRO = [
-  'apellido', 'nombre', 'dni', 'email', 'celular', 'direccion', 'zona',
-  'localidad', 'provincia', 'movilidad', 'fecha_nacimiento', 'fecha_ingreso', 'genero',
-  'telefonocontacto', 'parentescocontacto', 'donde_juega', 'categoria_handball',
-  'observaciones', 'juega_handball', 'grupo', 'subgrupo',
-  'tiene_familiares', 'familiares_texto',
-  'ex_jugador', 'club_ex_jugador', 'identifica_club', 'clubes_identifica_texto',
-  'disponibilidad_sabado', 'disponibilidad_sabado_desde', 'disponibilidad_sabado_hasta',
-  'disponibilidad_domingo', 'disponibilidad_domingo_desde', 'disponibilidad_domingo_hasta',
-]
-
-// Copia "retrasada" de los filtros: el input escribe en `filtros` (instantáneo)
-// y este objeto se actualiza con un pequeño delay para no recalcular en cada tecla.
-const filtrosDebounced = reactive({})
+// "Más filtros": { campo: valor }. Escriben al instante; el filtrado usa la copia, que espera a que se deje de tipear
+const filtros = reactive({ rol: '', es_activo: '', apto_medico: '', grupo: '', subgrupo: '', provincia: '', localidad: '' })
+const busqueda = ref('')
+const filtroRapido = ref('todos')
+const mostrarFiltros = ref(false)
+const aplicados = ref({ busqueda: '', filtros: {} })
 let debounceTimer = null
 
 // Colador reutilizable para ordenar (mucho más rápido que localeCompare por fila)
@@ -766,7 +416,7 @@ const cargando = ref(false)
 const provincias = ref([])
 const localidades = ref([])
 const paginaActual = ref(1)
-const registrosPorPagina = 8
+const registrosPorPagina = 25
 const grupos = ref([])
 
 const mostrarModal = ref(false)
@@ -776,25 +426,17 @@ const cargasPendientesModal = ref(0)
 
 const mensajeSolicitudActiva = ref('')
 
-const mostrarFiltrosMobile = ref(false)
-
 const solicitudesPendientes = ref(0)
 const mostrarModalSolicitudes = ref(false)
 
 
-const mostrarModalHistorialArbitro = ref(false)
-const historialArbitro = ref([])
-const arbitroSeleccionado = ref({})
-const cargandoHistorialArbitro = ref(false)
+// Ficha abierta: por id, para que muestre la fila actualizada si se edita
+const idFicha = ref(null)
+const arbitroFicha = computed(() => arbitros.value.find(a => a.id === idFicha.value) || null)
 
 const edicionAbierta = ref(false)
 
-const generoIconos = {
-  masculino: { icono: 'bi-gender-male', color: '#0d6efd', label: 'Masculino' },
-  femenino: { icono: 'bi-gender-female', color: '#d63384', label: 'Femenino' },
-  x: { icono: 'bi-gender-trans', color: '#6f42c1', label: 'X' },
-  otro: { icono: 'bi-gender-ambiguous', color: '#6c757d', label: 'Otro' },
-}
+const GENEROS = { masculino: 'Masculino', femenino: 'Femenino', x: 'X', otro: 'Otro' }
 
 const mostrarToastExito = (mensaje) => {
   toast({ mensaje, tipo: 'success' })
@@ -985,26 +627,11 @@ const abrirEdicionDesdeSolicitud = (sol) => {
   }
 }
 
-const verHistorialArbitro = async (arbitro) => {
-  arbitroSeleccionado.value = arbitro
-  mostrarModalHistorialArbitro.value = true
-  cargandoHistorialArbitro.value = true
-  historialArbitro.value = []
-
-  try {
-    const res = await api.get({
-      entity: 'datos_personales',
-      action: 'obtenerHistorialAdmin',
-      payload: { id_arbitro: arbitro.id }
-    })
-    if (res.payload) {
-      historialArbitro.value = res.payload
-    }
-  } catch{
-    notificar({ titulo: 'Error', mensaje: 'No se pudo cargar el historial', tipo: 'danger' })
-  } finally {
-    cargandoHistorialArbitro.value = false
-  }
+const editarPorId = (id) => {
+  const arbitro = arbitros.value.find(a => a.id === id)
+  if (!arbitro) return
+  idFicha.value = null
+  editarArbitro(arbitro)
 }
 
 // ─── Familiares en clubes ─────────────────────────────────────────
@@ -1277,25 +904,26 @@ const actualizarArbitroLocal = (datosForm) => {
   // No guardamos el password en la fila de la tabla
   delete actualizado.password
 
-  actualizado._buscar = {}
-  for (const key of CAMPOS_TEXTO_FILTRO) {
-    actualizado._buscar[key] = normalizarTexto(actualizado[key])
-  }
+  // La edad la calcula el servidor: si cambió la fecha, se muestra recién al actualizar
+  if (actualizado.fecha_nacimiento !== arbitros.value[idx].fecha_nacimiento) actualizado.edad = null
+  actualizado._buscar = camposBuscables(actualizado)
 
   arbitros.value[idx] = actualizado
 }
 
-const obtenerNombreRol = (bitRol) => {
-  const roles = { 0: 'Ninguno', 1: 'Árbitro', 2: 'Observador', 4: 'Coordinador' }
-  return roles[bitRol] || 'Desconocido'
-}
+const filtrosActivos = computed(() => Object.values(filtros).filter(v => v !== '' && v !== null && v !== undefined).length)
+const hayFiltros = computed(() => !!busqueda.value.trim() || filtroRapido.value !== 'todos' || filtrosActivos.value > 0)
 
+const aplicarFiltros = () => {
+  clearTimeout(debounceTimer)
+  aplicados.value = { busqueda: busqueda.value, filtros: { ...filtros } }
+  paginaActual.value = 1
+}
 const limpiarFiltros = () => {
   Object.keys(filtros).forEach(key => (filtros[key] = ''))
-  // Sincronizamos la copia debounced al instante para que la limpieza sea inmediata
-  clearTimeout(debounceTimer)
-  Object.assign(filtrosDebounced, filtros)
-  paginaActual.value = 1
+  busqueda.value = ''
+  filtroRapido.value = 'todos'
+  aplicarFiltros()
 }
 const mostrarFechaArg = (fecha) => fechaArg(fecha)
 const exportarExcel = () => { mostrarModalExcel.value = true }
@@ -1336,12 +964,12 @@ const ejecutarDescargaExcel = async () => {
     const fila = {}
     cols.forEach(col => {
       let valor = a[col.id]
-      if (col.id === 'rol') valor = obtenerNombreRol(a.rol)
+      if (col.id === 'rol') valor = nombreRol(a.rol)
       else if (col.id === 'es_activo') valor = valor == 1 ? 'SI' : 'NO'
       else if (col.id === 'apto_medico') valor = valor ? 'SI' : 'NO'
       else if (col.id === 'fecha_nacimiento') valor = mostrarFechaArg(valor)
       else if (col.id === 'fecha_ingreso') valor = mostrarFechaArg(valor)
-      else if (col.id === 'genero') valor = generoIconos[valor]?.label || ''
+      else if (col.id === 'genero') valor = GENEROS[valor] || ''
       fila[col.id] = valor || ''
     })
     ws.addRow(fila)
@@ -1390,18 +1018,19 @@ const refrescarVinculosFila = async (idArbitro) => {
         clubesIdentifica: (d.clubesIdentifica || []).map(c => c.club),
       }),
     }
-    fila._buscar = { ...fila._buscar }
-    for (const key of ['ex_jugador', 'club_ex_jugador', 'identifica_club', 'clubes_identifica_texto']) fila._buscar[key] = normalizarTexto(fila[key])
+    fila._buscar = camposBuscables(fila)
     arbitros.value[idx] = fila
   } catch (e) {
     console.error('refrescarVinculosFila:', e)
   }
 }
 
+const errorCarga = ref(false)
 const cargarDatos = async () => {
   cargandoTabla.value = true
+  errorCarga.value = false
   try {
-    const [{ payload }, resFamiliares, resVinculos] = await Promise.all([
+    const [resArbitros, resFamiliares, resVinculos] = await Promise.all([
       api.get({ entity: 'arbitros', action: 'getArbitros' }),
       api.get({ entity: 'familiares', action: 'obtenerFamiliaresTodos', payload: {} }).catch(() => null),
       api.get({ entity: 'clubes_vinculados', action: 'obtenerClubesVinculadosTodos', payload: {} }).catch(() => null),
@@ -1414,8 +1043,10 @@ const cargarDatos = async () => {
     if (resFamiliares?.ok) {
       for (const f of resFamiliares.payload || []) familiaresPorArbitro[f.idArbitro] = f.familiares
     }
-    if (payload) {
-      arbitros.value = payload.map(a => {
+    if (!Array.isArray(resArbitros?.payload)) {
+      errorCarga.value = true
+    } else {
+      arbitros.value = resArbitros.payload.map(a => {
         const familiares = familiaresPorArbitro[a.id] || []
         const base = {
           ...a,
@@ -1425,17 +1056,13 @@ const cargarDatos = async () => {
           familiares_texto: textoFamiliares(familiares),
           ...columnasVinculos(vinculosPorArbitro[a.id]),
         }
-        // Pre-normalizamos una sola vez los campos de texto buscables.
-        // Así el filtrado no tiene que normalizar en cada tecla.
-        base._buscar = {}
-        for (const key of CAMPOS_TEXTO_FILTRO) {
-          base._buscar[key] = normalizarTexto(base[key])
-        }
+        base._buscar = camposBuscables(base)
         return base
       })
     }
   } catch (err) {
     console.error('Error al cargar:', err)
+    errorCarga.value = true
   } finally {
     cargandoTabla.value = false
   }
@@ -1484,50 +1111,20 @@ const opcionesSubgrupo = computed(() => {
   return vistos.sort((a, b) => collator.compare(a, b))
 })
 
+// Primero buscador y "Más filtros"; las pestañas (Sin apto, Con licencia…) cuentan y eligen dentro de eso
+const arbitrosBuscados = computed(() => arbitros.value
+  .filter(a => coincideBusqueda(a, aplicados.value.busqueda) && coincideFiltros(a, aplicados.value.filtros))
+  .sort((a, b) => collator.compare(a.apellido || '', b.apellido || '') || collator.compare(a.nombre || '', b.nombre || '')))
+
+const rapidos = computed(() => {
+  const hoy = hoyISO()
+  return FILTROS_RAPIDOS.map(f => ({ clave: f.clave, etiqueta: f.etiqueta, cantidad: arbitrosBuscados.value.filter(a => f.cumple(a, hoy)).length }))
+})
+
 const arbitrosFiltrados = computed(() => {
-  // Armamos una sola vez la lista de filtros activos (los que tienen valor),
-  // ya normalizados. Evita recorrer 28 claves vacías por cada árbitro.
-  const activos = []
-  for (const key in filtrosDebounced) {
-    const val = filtrosDebounced[key]
-    if (val === '' || val === null || val === undefined) continue
-    if (key === 'rol' || key === 'es_activo' || key === 'apto_medico') {
-      activos.push({ key, val })
-    } else {
-      activos.push({ key, val: normalizarTexto(val) })
-    }
-  }
-
-  const filtrados = activos.length === 0
-    ? arbitros.value.slice()
-    : arbitros.value.filter(a => {
-        for (const { key, val } of activos) {
-          if (key === 'rol') { if (a.rol != val) return false; continue }
-          if (key === 'es_activo') {
-            if (val === 'BAJA') { if (!a.baja_temporal_desde) return false; continue }
-            if ((val === 'SI') !== (a.es_activo == 1)) return false
-            continue
-          }
-          if (key === 'apto_medico') { if ((val === 'SI') !== !!a.apto_medico) return false; continue }
-          // Grupo y subgrupo salen de un select: comparacion exacta para que
-          // "1" no matchee "10" ni "A" matchee dentro de otro texto.
-          if (key === 'grupo' || key === 'subgrupo' || key === 'tiene_familiares' || key === 'ex_jugador' || key === 'identifica_club') {
-            const campoExacto = a._buscar ? a._buscar[key] : normalizarTexto(a[key])
-            if (campoExacto !== val) return false
-            continue
-          }
-          // Texto: usamos el valor pre-normalizado guardado en _buscar
-          const campo = a._buscar ? a._buscar[key] : normalizarTexto(a[key])
-          if (!campo || !campo.includes(val)) return false
-        }
-        return true
-      })
-
-  return filtrados.sort((a, b) => {
-    const c1 = collator.compare(a.apellido || '', b.apellido || '')
-    if (c1 !== 0) return c1
-    return collator.compare(a.nombre || '', b.nombre || '')
-  })
+  const { cumple } = FILTROS_RAPIDOS.find(f => f.clave === filtroRapido.value)
+  const hoy = hoyISO()
+  return arbitrosBuscados.value.filter(a => cumple(a, hoy))
 })
 
 const { totalPaginas, paginados: arbitrosPaginados } = usePaginacion(arbitrosFiltrados, registrosPorPagina, paginaActual)
@@ -1538,14 +1135,10 @@ watch([() => filtros.provincia, localidadesFiltradas], () => {
   const existe = localidadesFiltradas.value.some(l => String(l.id) === String(filtros.localidad))
   if (!existe) filtros.localidad = ''
 })
-watch(filtros, () => {
-  // Actualizamos la copia debounced con un pequeño retraso.
-  // El input se ve instantáneo; el filtrado pesado corre una sola vez al frenar de tipear.
+watch(filtroRapido, () => { paginaActual.value = 1 })
+watch([filtros, busqueda], () => {
   clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(() => {
-    Object.assign(filtrosDebounced, filtros)
-    paginaActual.value = 1
-  }, 200)
+  debounceTimer = setTimeout(aplicarFiltros, 200)
 }, { deep: true })
 
 const cargarEstadoEdicion = async () => {
@@ -1600,14 +1193,10 @@ onMounted(() => {
   obtenerGrupos()
   cargarEstadoEdicion()
 })
-
-// Color del estado de una solicitud de cambios (sin estado = enviada, pendiente de revisión)
-const claseEstadoSolicitud = (estado) => (estado ? 'estado-' + estado : 'estado-enviado')
 </script>
 
 <style scoped>
-/* Filtros de Provincia y Localidad: que se lea "Todas" (antes se cortaba en "Toc") */
-.filtro-select-ancho { min-width: 130px; }
+.buscador { flex: 1 1 260px; width: auto; }
 .lista-categorias { max-height: 220px; overflow-y: auto; background: var(--o-tarjeta, #fff); }
 /* ====================================================
    ESTILOS GENERALES
@@ -1622,34 +1211,5 @@ const claseEstadoSolicitud = (estado) => (estado ? 'estado-' + estado : 'estado-
   border-radius: 50%;
   object-fit: cover;
   border: 2px solid #dc2626;
-}
-/* Fondo especial para filas con bg-danger-subtle */
-.tabla-fija tbody tr.bg-danger-subtle .col-fija {
-  background-color: var(--o-rojo-fondo, #f8d7da);
-}
-.col-acciones {
-  left: 60px;
-  min-width: 100px;
-}
-
-.col-apellido {
-  left: 160px;
-  min-width: 150px;
-}
-
-.col-nombre {
-  left: 310px;
-  min-width: 150px;
-}
-
-/* Sombra sutil en el borde derecho de la última columna fija */
-.col-nombre::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.1), transparent);
 }
 </style>
