@@ -160,7 +160,7 @@
               <div class="invalid-feedback">{{ errorTiempo }}</div>
             </div>
             <div class="col-12">
-              <SelectorReglas id="reunion-reglas" v-model="programacion.reglas" :reglas="reglasDisponibles" requerido :invalido="!programacion.reglas.length" />
+              <SelectorReglas id="reunion-reglas" v-model="programacion.reglas" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" requerido :invalido="!programacion.reglas.length" />
             </div>
           </div>
         </div>
@@ -421,6 +421,7 @@ function cerrarModal() {
 
 // Cómo es el examen de la reunión: el back lo exige para habilitarla
 const reglasDisponibles = ref([])
+const preguntasExcluidas = ref([])
 const programacion = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
 const entreValores = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 const preguntasDisponibles = computed(() => reglasDisponibles.value
@@ -437,7 +438,8 @@ const programacionValida = computed(() => programacion.value.reglas.length > 0 &
 const cargarProgramacion = async () => {
   const res = await api.get({ entity: 'examenes_habilitaciones', action: 'obtenerReglasExamen', payload: {} })
   if (!res?.ok) throw new Error(res?.message)
-  const { reglas = [], defecto = {} } = res.payload || {}
+  const { reglas = [], excluidas = [], defecto = {} } = res.payload || {}
+  preguntasExcluidas.value = excluidas
   reglasDisponibles.value = reglas.map(r => ({ codigo: normalizarRegla(r.codigo), cantidad: Number(r.cantidad) }))
   programacion.value = {
     cantidadPreguntas: Number(defecto.cantidadPreguntas) || 20,

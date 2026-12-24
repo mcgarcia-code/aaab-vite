@@ -14,7 +14,7 @@
         </div>
 
         <!-- ============ REGLAS ============ -->
-        <div v-if="!reglaAbierta" class="card-body bg-white p-3">
+        <div v-if="!listaAbierta" class="card-body bg-white p-3">
           <EstadoCargando v-if="cargandoReglas && !reglas.length" texto="Cargando reglas" />
           <EstadoVacio v-else-if="!reglas.length" :error="errorCarga" @reintentar="recargar" icono="bi-ui-checks-grid" titulo="Todavía no hay preguntas cargadas" />
           <template v-else>
@@ -22,6 +22,14 @@
               <i class="bi bi-exclamation-triangle-fill me-1"></i>
               {{ totalSinCorrecta === 1 ? 'Hay 1 pregunta' : `Hay ${totalSinCorrecta} preguntas` }} sin respuesta correcta: no aparecen en los exámenes, la práctica ni el catálogo público.
             </div>
+            <button type="button" class="tarjeta-regla btn w-100 border rounded-3 px-3 py-2 mb-3 d-flex align-items-center gap-3 text-start" @click="abrirExcluidas">
+              <i class="bi bi-slash-circle text-danger fs-4" aria-hidden="true"></i>
+              <span class="flex-grow-1">
+                <span class="fw-bold text-dark d-block">Excluidas de los exámenes ({{ totalExcluidas }})</span>
+                <span class="small text-muted d-block">No salen en los exámenes de árbitros ni del curso. Sí en la práctica y el catálogo online.</span>
+              </span>
+              <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+            </button>
             <div class="row g-2 g-md-3">
               <div v-for="r in reglas" :key="r.codigo" class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <button type="button" class="tarjeta-regla btn w-100 h-100 border rounded-3 p-3 text-center" @click="abrirRegla(r.codigo)">
@@ -30,6 +38,9 @@
                   <span class="small text-muted d-block">{{ r.preguntas }} {{ r.preguntas === 1 ? 'pregunta' : 'preguntas' }}</span>
                   <span v-if="r.sinCorrecta" class="badge rounded-pill bg-warning-subtle text-warning-emphasis mt-2">
                     <i class="bi bi-exclamation-triangle-fill me-1"></i>{{ r.sinCorrecta }} sin correcta
+                  </span>
+                  <span v-if="r.excluidas" class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis mt-2">
+                    {{ r.excluidas }} {{ r.excluidas === 1 ? 'excluida' : 'excluidas' }}
                   </span>
                 </button>
               </div>
@@ -43,9 +54,9 @@
             <button type="button" class="btn btn-light border btn-sm rounded-pill fw-bold" @click="volverAReglas">
               <i class="bi bi-arrow-left me-1"></i>Reglas
             </button>
-            <span class="fw-bold text-dark fs-6 me-2"><i class="bi bi-bookmark-fill text-danger me-1"></i>Regla {{ reglaAbierta }}</span>
+            <span class="fw-bold text-dark fs-6 me-2"><i class="bi text-danger me-1" :class="verExcluidas ? 'bi-slash-circle' : 'bi-bookmark-fill'"></i>{{ verExcluidas ? 'Excluidas de los exámenes' : `Regla ${reglaAbierta}` }}</span>
             <div class="busqueda-wrap">
-              <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" placeholder="Buscar en la regla..." aria-label="Buscar pregunta">
+              <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" :placeholder="verExcluidas ? 'Buscar en las excluidas...' : 'Buscar en la regla...'" aria-label="Buscar pregunta">
               <button v-if="filtros.texto" class="btn-limpiar-busqueda" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" @click="filtros.texto = ''">
                 <i class="bi bi-x-lg"></i>
               </button>
@@ -54,13 +65,13 @@
               <option value="">Todas</option>
               <option value="sinCorrecta">Sin respuesta correcta</option>
               <option value="sinIngles">Sin traducción al inglés</option>
-              <option value="excluidas">Excluidas de exámenes</option>
+              <option v-if="!verExcluidas" value="excluidas">Excluidas de exámenes</option>
             </select>
             <span class="text-muted text-nowrap ms-auto">{{ filas.length }} de {{ preguntas.length }}</span>
           </div>
 
           <EstadoCargando v-if="cargandoPreguntas && !preguntas.length" texto="Cargando preguntas" />
-          <EstadoVacio v-else-if="!filas.length" icono="bi-search" :titulo="preguntas.length ? 'Ninguna pregunta coincide con el filtro' : 'Esta regla no tiene preguntas'" />
+          <EstadoVacio v-else-if="!filas.length" icono="bi-search" :titulo="preguntas.length ? 'Ninguna pregunta coincide con el filtro' : (verExcluidas ? 'No hay preguntas excluidas de los exámenes' : 'Esta regla no tiene preguntas')" />
 
           <template v-else>
             <!-- ESCRITORIO -->
@@ -93,6 +104,9 @@
                       </span>
                     </td>
                     <td class="text-end pe-3 text-nowrap">
+                      <button type="button" class="btn btn-sm btn-light border me-1" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" :aria-label="`${textoExclusion(p)}: pregunta ${numeroPregunta(p)}`" @click="alternarExclusion(p)">
+                        <i class="bi me-1" :class="p.excluidaExamenes ? 'bi-plus-circle' : 'bi-slash-circle'"></i>{{ p.excluidaExamenes ? 'Incluir' : 'Excluir' }}
+                      </button>
                       <button type="button" class="btn btn-sm btn-light border me-1" title="Editar pregunta y respuestas" :aria-label="'Editar pregunta ' + numeroPregunta(p)" @click="abrirModal(p.id)">
                         <i class="bi bi-pencil-square"></i>
                       </button>
@@ -123,6 +137,9 @@
                   <div class="d-flex gap-2">
                     <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold flex-fill" @click="abrirModal(p.id)">
                       <i class="bi bi-pencil-square me-1"></i>Editar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold flex-fill" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" @click="alternarExclusion(p)">
+                      <i class="bi me-1" :class="p.excluidaExamenes ? 'bi-plus-circle' : 'bi-slash-circle'"></i>{{ p.excluidaExamenes ? 'Incluir' : 'Excluir' }}
                     </button>
                     <button type="button" class="btn btn-sm btn-light border rounded-pill text-danger" title="Borrar pregunta" :aria-label="'Borrar pregunta ' + numeroPregunta(p)" @click="confirmarBorrar(p)">
                       <i class="bi bi-trash3"></i>
@@ -162,12 +179,13 @@ import { normalizarTexto } from '@/utils/texto'
 useHead({ title: 'Catálogo de preguntas | AAAB' })
 
 const notificar = inject('notificar')
+const toast = inject('toast')
 const route = useRoute()
 const router = useRouter()
 
 const {
   reglas, preguntas, cargandoReglas, cargandoPreguntas,
-  cargarReglas, cargarPreguntas, borrarPregunta
+  cargarReglas, cargarPreguntas, guardarPregunta, borrarPregunta
 } = useCatalogoAdmin()
 
 const avisarError = (e) => notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
@@ -175,10 +193,16 @@ const avisarError = (e) => notificar({ titulo: 'Error', mensaje: e.message, tipo
 // La regla abierta va en la URL (?regla=8): el botón atrás del celular vuelve a la grilla de reglas
 const reglaAbierta = computed(() => (route.query.regla ? String(route.query.regla) : ''))
 
+// ?excluidas=1: las excluidas de los exámenes, de todas las reglas juntas
+const verExcluidas = computed(() => !reglaAbierta.value && route.query.excluidas === '1')
+const listaAbierta = computed(() => reglaAbierta.value || (verExcluidas.value ? 'excluidas' : ''))
+
+const abrirExcluidas = () => router.push({ query: { ...route.query, excluidas: '1' } })
 const abrirRegla = (codigo) => router.push({ query: { ...route.query, regla: codigo } })
-const volverAReglas = () => router.push({ query: { ...route.query, regla: undefined } })
+const volverAReglas = () => router.push({ query: { ...route.query, regla: undefined, excluidas: undefined } })
 
 const totalPreguntas = computed(() => reglas.value.reduce((suma, r) => suma + r.preguntas, 0))
+const totalExcluidas = computed(() => reglas.value.reduce((suma, r) => suma + (r.excluidas || 0), 0))
 const totalSinCorrecta = computed(() => reglas.value.reduce((suma, r) => suma + r.sinCorrecta, 0))
 
 // ============ FILTROS ============
@@ -196,7 +220,7 @@ const filas = computed(() => {
 
 // ============ CARGA ============
 const cargarPreguntasRegla = async () => {
-  if (!reglaAbierta.value) return
+  if (!listaAbierta.value) return
   try {
     await cargarPreguntas(reglaAbierta.value)
   } catch (e) {
@@ -214,7 +238,7 @@ const recargar = async () => {
   }
 }
 
-watch(reglaAbierta, () => {
+watch(listaAbierta, () => {
   preguntas.value = []
   Object.assign(filtros, { texto: '', estado: '' })
   cargarPreguntasRegla()
@@ -232,6 +256,23 @@ const cerrarModal = () => {
   const recargarDespues = modal.huboCambios
   Object.assign(modal, { abierto: false, idPregunta: null, huboCambios: false })
   if (recargarDespues) recargar()
+}
+
+// ============ EXCLUIR DE LOS EXÁMENES ============
+const cambiandoExclusion = ref(null)
+const textoExclusion = (p) => (p.excluidaExamenes ? 'Volver a incluir en los exámenes' : 'Excluir de los exámenes')
+
+const alternarExclusion = async (p) => {
+  cambiandoExclusion.value = p.id
+  try {
+    await guardarPregunta({ ...p, excluidaExamenes: !p.excluidaExamenes })
+    toast({ tipo: 'success', mensaje: `Pregunta ${numeroPregunta(p)} ${p.excluidaExamenes ? 'incluida en' : 'excluida de'} los exámenes` })
+    await recargar()
+  } catch (e) {
+    avisarError(e)
+  } finally {
+    cambiandoExclusion.value = null
+  }
 }
 
 // ============ BORRAR ============
@@ -283,5 +324,5 @@ const confirmarBorrar = (pregunta) => {
 
 .col-numero { width: 80px; }
 .col-dato { width: 110px; }
-.col-acciones { width: 110px; }
+.col-acciones { width: 190px; }
 </style>

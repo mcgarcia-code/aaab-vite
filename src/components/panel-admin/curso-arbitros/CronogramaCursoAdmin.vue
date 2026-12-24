@@ -272,7 +272,7 @@
             </div>
           </div>
           <div v-else class="col-12">
-            <SelectorReglas v-model="formExamen.reglas" :reglas="reglasDisponibles" requerido id="examen-clase-reglas" :invalido="intentoExamen && !formExamen.reglas.length" />
+            <SelectorReglas v-model="formExamen.reglas" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" requerido id="examen-clase-reglas" :invalido="intentoExamen && !formExamen.reglas.length" />
           </div>
           <div class="col-12">
             <div class="form-check form-switch">
@@ -529,6 +529,7 @@ const cargandoExamen = ref(false)
 const guardandoExamen = ref(false)
 const intentoExamen = ref(false)
 const reglasDisponibles = ref([])
+const preguntasExcluidas = ref([])
 const configDefecto = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
 const { cargar: cargarReglasAprobacion, textoFisico, porcentajeTeorico } = useReglasExamen()
 const MODOS_FISICO = [
@@ -628,6 +629,7 @@ const cargarReglas = async () => {
   if (reglasDisponibles.value.length) return
   const res = await api.get({ entity: 'examenes_habilitaciones', action: 'obtenerReglasExamen', payload: {} })
   if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar las reglas')
+  preguntasExcluidas.value = res.payload?.excluidas || []
   reglasDisponibles.value = (res.payload?.reglas || []).map(r => ({ codigo: normalizarRegla(r.codigo), cantidad: Number(r.cantidad) }))
   const d = res.payload?.defecto || {}
   configDefecto.value = { cantidadPreguntas: Number(d.cantidadPreguntas) || 20, tiempoLimiteMin: Number(d.tiempoLimiteMin) || 25, reglas: (d.reglas || []).map(normalizarRegla) }

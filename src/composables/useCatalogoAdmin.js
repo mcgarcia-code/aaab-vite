@@ -17,8 +17,8 @@ const conRespuesta = (res, mensaje) => {
 }
 
 export function useCatalogoAdmin() {
-  const reglas = ref([])            // [{ codigo, preguntas, sinCorrecta }]
-  const preguntas = ref([])         // preguntas de la regla abierta
+  const reglas = ref([])            // [{ codigo, preguntas, sinCorrecta, excluidas }]
+  const preguntas = ref([])         // preguntas de la regla abierta, o las excluidas de todas las reglas
   const cargandoReglas = ref(false)
   const cargandoPreguntas = ref(false)
 
@@ -32,13 +32,16 @@ export function useCatalogoAdmin() {
     }
   }
 
+  // Sin código trae las excluidas de los exámenes, de todas las reglas.
   // Si mientras cargaba se abrió otra regla, la respuesta vieja se descarta
   let ultimoPedido = 0
   const cargarPreguntas = async (codigo) => {
     const pedido = ++ultimoPedido
     cargandoPreguntas.value = true
     try {
-      const res = await api.get({ entity: ENTIDAD, action: 'preguntasReglaCatalogo', payload: { codigo } })
+      const res = await api.get(codigo
+        ? { entity: ENTIDAD, action: 'preguntasReglaCatalogo', payload: { codigo } }
+        : { entity: ENTIDAD, action: 'preguntasExcluidasCatalogo' })
       const lista = conRespuesta(res, 'No se pudieron cargar las preguntas') || []
       if (pedido === ultimoPedido) preguntas.value = lista
     } finally {

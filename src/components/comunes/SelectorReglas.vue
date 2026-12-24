@@ -27,12 +27,25 @@
     <small v-if="reglas.length" class="d-block mt-2" :class="invalido ? 'text-danger fw-semibold' : 'text-muted'">
       {{ invalido && !modelValue.length ? t.elegiUna : t.disponibles(disponibles) }}
     </small>
+
+    <details v-if="excluidasPorRegla.length" class="excluidas small mt-2">
+      <summary>
+        <i class="bi bi-slash-circle me-1"></i>No entran en el examen:
+        <span class="fw-semibold">{{ excluidasPorRegla.map(r => `Regla ${r.codigo} (${r.preguntas.length})`).join(' · ') }}</span>
+        <span class="ver ms-1">Ver cuáles</span>
+      </summary>
+      <ul class="list-unstyled mb-0 mt-2">
+        <li v-for="p in excluidasPorRegla.flatMap(r => r.preguntas)" :key="p.id" class="mb-1">
+          <span class="fw-bold">{{ numeroPregunta(p) }}</span> {{ p.texto }}
+        </li>
+      </ul>
+    </details>
   </div>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { compararReglas } from '@/utils/cuestionarios'
+import { compararReglas, normalizarRegla, numeroPregunta } from '@/utils/cuestionarios'
 
 // Selector de reglas del reglamento (1 a 18 y las que tienen nombre, ej. SAR) con la cantidad de preguntas de cada una.
 // Lo usan la práctica del catálogo, el catálogo público y la programación de exámenes
@@ -40,6 +53,7 @@ import { compararReglas } from '@/utils/cuestionarios'
 const props = defineProps({
   modelValue: { type: Array, default: () => [] },
   reglas: { type: Array, default: () => [] },          // [{ codigo, cantidad }]
+  excluidas: { type: Array, default: () => [] },       // [{ id, codigo, subcodigo, texto }] solo en exámenes: se avisa cuáles no entran
   titulo: { type: String, default: 'Reglas' },
   requerido: { type: Boolean, default: false },
   invalido: { type: Boolean, default: false },
@@ -74,6 +88,18 @@ const disponibles = computed(() => props.reglas
   .filter(r => props.modelValue.includes(r.codigo))
   .reduce((suma, r) => suma + Number(r.cantidad || 0), 0))
 
+// Excluidas de las reglas elegidas, y las de reglas que no se pueden elegir porque no les queda ninguna pregunta
+const excluidasPorRegla = computed(() => {
+  const grupos = new Map()
+  for (const p of props.excluidas) {
+    const codigo = normalizarRegla(p.codigo)
+    if (!props.modelValue.includes(codigo) && props.reglas.some(r => r.codigo === codigo)) continue
+    if (!grupos.has(codigo)) grupos.set(codigo, [])
+    grupos.get(codigo).push(p)
+  }
+  return [...grupos].map(([codigo, preguntas]) => ({ codigo, preguntas })).sort((a, b) => compararReglas(a.codigo, b.codigo))
+})
+
 const alternar = (codigo) => {
   const lista = props.modelValue.includes(codigo)
     ? props.modelValue.filter(c => c !== codigo)
@@ -99,6 +125,17 @@ const alternarTodas = () => emit('update:modelValue', todasElegidas.value ? [] :
   outline: 1px solid var(--o-rojo, #dc2626);
   outline-offset: 4px;
 }
+.excluidas {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--o-chip, #f1f5f9);
+  color: var(--o-texto-medio, #475569);
+}
+.excluidas summary { list-style: none; cursor: pointer; }
+.excluidas summary::-webkit-details-marker { display: none; }
+.excluidas .ver { color: var(--o-rojo-texto, #dc2626); font-weight: 700; }
+.excluidas[open] .ver { display: none; }
+.excluidas ul { max-height: 220px; overflow-y: auto; }
 .btn-regla {
   height: 50px;
   padding: 0;

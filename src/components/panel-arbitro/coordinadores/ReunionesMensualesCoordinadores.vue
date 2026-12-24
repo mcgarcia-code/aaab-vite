@@ -318,7 +318,7 @@
       <form v-else id="formProgramarExamen" @submit.prevent="habilitarExamenReunion" class="text-start">
         <div class="row g-3">
           <div class="col-12">
-            <SelectorReglas v-model="formExamen.reglas" :reglas="reglasDisponibles" titulo="Reglas a evaluar" requerido id="examen-reunion-reglas" :invalido="!formExamen.reglas.length" />
+            <SelectorReglas v-model="formExamen.reglas" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" titulo="Reglas a evaluar" requerido id="examen-reunion-reglas" :invalido="!formExamen.reglas.length" />
           </div>
 
           <div class="col-12 col-md-6">
@@ -448,6 +448,7 @@ const examenHabilitado    = ref(false)
 const mostrarModalExamen  = ref(false)
 const cargandoReglas      = ref(false)
 const reglasDisponibles   = ref([])
+const preguntasExcluidas  = ref([])
 const formExamen          = reactive({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
 const { hayCambios: hayCambiosExamen } = useCambiosSinGuardar(
   () => ({ ...formExamen, reglas: [...formExamen.reglas].sort(compararReglas) }),
@@ -648,6 +649,7 @@ async function abrirModalExamen() {
   try {
     const res = await api.get({ entity: 'examenes_habilitaciones', action: 'obtenerReglasExamen' })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar las reglas')
+    preguntasExcluidas.value = res?.payload?.excluidas || []
     reglasDisponibles.value = (res?.payload?.reglas || []).map(r => ({ codigo: normalizarRegla(r.codigo), cantidad: Number(r.cantidad) }))
     const codigos = reglasDisponibles.value.map(r => r.codigo)
     formExamen.reglas = formExamen.reglas.filter(c => codigos.includes(c))
