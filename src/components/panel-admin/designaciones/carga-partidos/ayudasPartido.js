@@ -83,11 +83,13 @@ export const tituloEstado = (p) => {
 }
 
 // Ya se había publicado (fue_publicado: hay personas avisadas, o se cambió recién) y después se le cambió un árbitro: vuelve a 'designado'
-// y no se ve en el panel de nadie hasta publicarlo de nuevo. Si se quedó sin árbitros, solo importa si no se jugó
+// y no se ve en el panel de nadie hasta publicarlo de nuevo. Si se quedó sin árbitros, solo importa si no se jugó.
+// De los partidos viejos no hay registro de si se publicaron: uno ya jugado, con árbitros del padrón y 'designado', cuenta
 export const tieneCambiosSinPublicar = (p, hoy = new Date().setHours(0, 0, 0, 0)) => {
-  if (!p.fue_publicado) return false
+  const yaJugado = parsearFecha(p.fecha) < hoy
+  if (!p.fue_publicado) return yaJugado && p.estado === 'designado' && !!(p.id_arb1 || p.id_arb2) && !Number(p.suspendido)
   const estado = estadoDesignacion(p)
-  return estado === 'designado' || (estado === 'a_designar' && parsearFecha(p.fecha) >= hoy)
+  return estado === 'designado' || (estado === 'a_designar' && !yaJugado)
 }
 
 // Cuántas semanas (lunes a domingo) hay que retroceder para ver esa fecha; negativo = semanas siguientes

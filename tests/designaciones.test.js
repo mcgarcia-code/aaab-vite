@@ -11,6 +11,14 @@ describe('partidos con cambios sin publicar', () => {
     expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26', fue_publicado: false }, hoy)).toBe(false)
     expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26' }, hoy)).toBe(false)
   })
+  it('uno ya jugado cuenta aunque no haya registro de la publicación', () => {
+    const viejo = { estado: 'designado', fecha: '2026-11-14', id_arb1: 5, fue_publicado: false }
+    expect(tieneCambiosSinPublicar(viejo, hoy)).toBe(true)
+    expect(tieneCambiosSinPublicar({ ...viejo, estado: 'publicado' }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ ...viejo, estado: '' }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ ...viejo, suspendido: 1 }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ ...viejo, id_arb1: null }, hoy)).toBe(false)
+  })
   it('sin árbitros solo cuenta si todavía no se jugó', () => {
     expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-24', fue_publicado: true }, hoy)).toBe(true)
     expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-20', fue_publicado: true }, hoy)).toBe(false)

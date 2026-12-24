@@ -116,7 +116,7 @@ export function usePublicarDesignaciones({ carga, toast, notificar, textoPersona
     const partidos = partidosSinPublicar.value.map(p => `• ${p.local || '?'} vs ${p.visitante || '?'}`).join('\n')
     notificar({
       titulo: '¿Publicar los cambios?',
-      mensaje: `${partidos}\nSe avisa por email y en el panel solo a quienes tuvieron cambios.`,
+      mensaje: `${partidos}\nSe avisa por email y en el panel solo a quienes tuvieron cambios. Por los partidos ya jugados no se avisa a nadie.`,
       tipo: 'warning',
       alConfirmar: enviarCambios
     })

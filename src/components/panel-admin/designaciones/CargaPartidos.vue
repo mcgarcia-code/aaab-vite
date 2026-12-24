@@ -84,7 +84,7 @@
             <div v-if="partidosSinPublicar.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3">
               <i class="bi bi-cloud-slash-fill"></i>
               <span class="flex-grow-1">
-                <strong>{{ partidosSinPublicar.length }} {{ partidosSinPublicar.length === 1 ? 'partido ya publicado tiene' : 'partidos ya publicados tienen' }} cambios sin publicar.</strong>
+                <strong>{{ partidosSinPublicar.length }} {{ partidosSinPublicar.length === 1 ? 'partido' : 'partidos' }} con cambios sin publicar.</strong>
                 Hasta que los publiques, los designados no {{ partidosSinPublicar.length === 1 ? 'lo' : 'los' }} ven en su panel.
               </span>
               <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" @click="abrirModalPendientes('sin_publicar')">Ver</button>
