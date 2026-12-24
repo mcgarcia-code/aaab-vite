@@ -6,9 +6,6 @@
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Cargá y asigná partidos · Total: {{ designaciones.length }} partidos
-              <template v-if="totalADesignar > 0">
-                · <button type="button" @click="abrirModalPendientes('a_designar')" class="btn-contador text-danger fw-bold" title="Ver lista de partidos sin designar"><i class="bi bi-exclamation-circle-fill"></i> {{ totalADesignar }} sin designar</button>
-              </template>
               <template v-if="totalSinMatch > 0">
                 · <button type="button" @click="abrirModalPendientes('sin_match')" class="btn-contador text-warning-emphasis fw-bold" title="Ver lista de árbitros sin coincidencia">{{ totalSinMatch }} árbitros sin coincidencia</button>
               </template>
@@ -80,6 +77,16 @@
           <EstadoVacio v-else-if="designaciones.length === 0" icono="bi-file-earmark-arrow-up" titulo="No hay designaciones cargadas" mensaje="Usá el botón «Cargar Excel» para importar la planilla de partidos." />
 
           <template v-else>
+            <!-- Partidos sin ningún árbitro -->
+            <div v-if="totalADesignar" class="alert alert-danger small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3">
+              <i class="bi bi-exclamation-circle-fill"></i>
+              <span class="flex-grow-1">
+                <strong>{{ totalADesignar }} {{ totalADesignar === 1 ? 'partido' : 'partidos' }} sin designar.</strong>
+                {{ totalADesignar === 1 ? 'Todavía no tiene árbitros y no se publica.' : 'Todavía no tienen árbitros y no se publican.' }}
+              </span>
+              <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" title="Ver lista de partidos sin designar" @click="abrirModalPendientes('a_designar')">Ver</button>
+            </div>
+
             <!-- Publicados que se modificaron: nadie los ve hasta publicarlos de nuevo -->
             <div v-if="partidosSinPublicar.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3">
               <i class="bi bi-cloud-slash-fill"></i>
