@@ -15,12 +15,12 @@ export const TIPOS_AVISO = [
   {
     color: 'rojo',
     titulo: 'Impedimento',
-    descripcion: 'No debería dirigir: inactivo, sanción, licencia aprobada o indeterminada, juega en el club o la categoría, vínculo en la categoría o solicitud institucional.'
+    descripcion: 'No debería dirigir: inactivo, otro partido en el mismo horario, sanción, licencia aprobada o indeterminada, juega en el club o la categoría, vínculo en la categoría o solicitud institucional.'
   },
   {
     color: 'naranja',
     titulo: 'Conflicto',
-    descripcion: 'Sin disponibilidad ese día, licencia pendiente o ya designado en otra cancha el mismo día.'
+    descripcion: 'Sin disponibilidad ese día, licencia pendiente o no llega con tiempo desde otra cancha.'
   },
   {
     color: 'amarillo',
