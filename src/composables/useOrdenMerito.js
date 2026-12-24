@@ -3,6 +3,9 @@
 import { ref, computed } from 'vue'
 import { api } from '@/api/api'
 import { fechaArg } from '@/utils/fechas'
+import { nombreArbitro, anioActual, resumenObservaciones, compararNivel, completarOrden, armarUnidades } from '@/utils/ordenMerito'
+
+export { nombreArbitro, anioActual, resumenObservaciones }
 
 export const PESTANAS_MERITO = [
   { clave: 'nivel', etiqueta: 'Nivel', icono: 'bi-bar-chart-steps' },
@@ -125,21 +128,9 @@ export const textoSuspension = (s) => {
   return s.indefinida ? 'Suspensión vigente (indefinida)' : `Suspensión vigente hasta ${fechaArg(s.hasta)}`
 }
 
-export const nombreArbitro = (a) => (a ? `${a.apellido}, ${a.nombre}` : '')
-
 /* ====================================================
-   NIVEL: observaciones aprobadas del año elegido
+   NIVEL: textos de las observaciones
    ==================================================== */
-export const anioActual = () => String(new Date().getFullYear())
-
-// { cantidad, promedio, ultima: { fecha, puntaje } } con las observaciones de ese año
-export const resumenObservaciones = (a, anio) => {
-  const lista = (a?.observaciones || []).filter(o => !anio || String(o.fecha || '').startsWith(anio))
-  if (!lista.length) return { cantidad: 0, promedio: null, ultima: null }
-  const total = lista.reduce((suma, o) => suma + Number(o.puntaje || 0), 0)
-  return { cantidad: lista.length, promedio: total / lista.length, ultima: lista[lista.length - 1] }
-}
-
 const numeroCorto = (n) => (n === null || n === undefined ? '—' : Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 }))
 
 export const textoPromedio = (r) => (r.cantidad ? numeroCorto(r.promedio) : 'Sin observaciones')
@@ -178,15 +169,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
     return p ? porId.value[p.ids.find(x => x !== id)] || null : null
   }
 
-  // Ajusta un orden guardado al grupo actual: saca a los que ya no están y suma al final a los nuevos
-  const completarOrden = (ids) => {
-    const validos = (ids || []).filter(id => idsDelGrupo.value.includes(id))
-    const faltan = delGrupo.value
-      .filter(a => !validos.includes(a.id))
-      .sort((a, b) => nombreArbitro(a).localeCompare(nombreArbitro(b)))
-      .map(a => a.id)
-    return [...validos, ...faltan]
-  }
+  const completar = (ids) => completarOrden(ids, delGrupo.value)
 
   // Años con observaciones en el grupo (siempre incluye el actual), del más nuevo al más viejo
   const aniosObservaciones = computed(() => {
@@ -207,14 +190,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   }
 
   const COMPARAR = {
-    // Con observaciones primero, mayor promedio, más observaciones y por apellido
-    nivel: (a, b) => {
-      const ra = resumenDe(a), rb = resumenDe(b)
-      return (ra.cantidad ? 0 : 1) - (rb.cantidad ? 0 : 1) ||
-        (rb.promedio ?? 0) - (ra.promedio ?? 0) ||
-        rb.cantidad - ra.cantidad ||
-        nombreArbitro(a).localeCompare(nombreArbitro(b))
-    },
+    nivel: (a, b) => compararNivel(a, b, anioObservaciones.value),
     notas: (a, b) => {
       const ta = resultadoExamen(a.teorico), tb = resultadoExamen(b.teorico)
       const fa = resultadoExamen(a.fisico), fb = resultadoExamen(b.fisico)
@@ -232,7 +208,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const esAutomatico = (tipo) => ordenes.value[tipo] === null
 
   function ordenIndividual(tipo) {
-    if (!esAutomatico(tipo)) return completarOrden(ordenes.value[tipo])
+    if (!esAutomatico(tipo)) return completar(ordenes.value[tipo])
     return [...delGrupo.value].sort(COMPARAR[tipo]).map(a => a.id)
   }
 
@@ -240,24 +216,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const unidadesDe = (tipo) => {
     const orden = ordenIndividual(tipo)
     if (vista.value === 'individual') return orden.map(id => [id])
-    const vistos = new Set()
-    const unidades = []
-    orden.forEach(id => {
-      if (vistos.has(id)) return
-      const otro = companero(id)
-      const unidad = otro ? [id, otro.id] : [id]
-      unidad.forEach(x => vistos.add(x))
-      unidades.push(unidad)
-    })
-    // En automático la pareja va en el tramo de su integrante más abajo
-    if (esAutomatico(tipo)) {
-      const ordenados = (u) => u.map(id => porId.value[id]).filter(Boolean).sort(COMPARAR[tipo])
-      unidades.sort((x, y) => {
-        const ox = ordenados(x), oy = ordenados(y)
-        return COMPARAR[tipo](ox.at(-1), oy.at(-1)) || COMPARAR[tipo](ox[0], oy[0])
-      })
-    }
-    return unidades
+    return armarUnidades({ orden, automatico: esAutomatico(tipo), companero, porId: porId.value, comparar: COMPARAR[tipo] })
   }
 
   const unidades = computed(() => unidadesDe(pestana.value))
@@ -281,7 +240,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
     const actual = ordenes.value[tipo]
     const guardado = guardados.value[tipo]
     if (actual === null || guardado === null) return actual !== guardado
-    return completarOrden(actual).join() !== completarOrden(guardado).join()
+    return completar(actual).join() !== completar(guardado).join()
   }
   const hayCambiosSinGuardar = computed(() => PESTANAS_MERITO.some(p => hayCambios(p.clave)))
 
@@ -325,7 +284,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
     const tipo = pestana.value
     guardando.value = true
     try {
-      const ids = ordenes.value[tipo] === null ? null : completarOrden(ordenes.value[tipo])
+      const ids = ordenes.value[tipo] === null ? null : completar(ordenes.value[tipo])
       const resultado = await api.post({
         entity: 'orden_merito',
         action: 'guardarOrdenMerito',

@@ -275,10 +275,17 @@
 
     <ModalSelectorArbitro
       v-model:busqueda="busquedaArbitro"
+      v-model:pestana="pestanaSelector"
+      v-model:grupo="grupoSelector"
       :show="mostrarSelectorArbitro"
       :titulo="tituloSelector"
       :z-index="zIndexSelector"
       :arbitros="arbitrosFiltrados"
+      :secciones="seccionesSelector"
+      :pestanas="pestanasSelector"
+      :grupos="gruposSelector"
+      :cargando="cargandoSelector"
+      :error="errorSelector"
       :permite-sin-arbitro="permiteSinArbitro"
       :permite-externo="permiteExterno"
       :texto-sin-arbitro="SIN_ARBITRO"
@@ -400,6 +407,7 @@ import TarjetasPartidosCelular from '@/components/panel-admin/designaciones/carg
 import { SIN_ARBITRO, semanasAtrasDe } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 import { useCargaPartidos, TIPOS_AVISO } from '@/composables/useCargaPartidos'
 import { useDesignacionPartido, OPCIONES_COLOR } from '@/composables/useDesignacionPartido'
+import { useSelectorArbitro } from '@/composables/useSelectorArbitro'
 import { usePublicarDesignaciones, OPCIONES_ESTADO_DESCARGA } from '@/composables/usePublicarDesignaciones'
 
 useHead({
@@ -437,7 +445,7 @@ const {
 } = carga
 
 const {
-  mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
+  seleccionArbitro, parejas, mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
   abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
   opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
   preguntaDesignacion, responderPregunta, cargarParejas, textoPersonasAvisadas,
@@ -447,6 +455,10 @@ const {
   abrirModalEditar, cerrarModalEditar, confirmarEdicion,
   toggleSuspendido, borrarPartido
 } = useDesignacionPartido({ carga, toast, notificar })
+
+const {
+  pestanaSelector, pestanasSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector
+} = useSelectorArbitro({ designaciones, arbitros: carga.arbitros, arbitrosFiltrados, seleccionArbitro, busquedaArbitro, parejas })
 
 const {
   mostrarModalPublicar, publicando, fechasSeleccionadas, toggleFechaSeleccionada,

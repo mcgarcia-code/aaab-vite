@@ -1,0 +1,88 @@
+// Orden de la lista del selector de árbitros: por partidos del día o por orden de mérito (nivel).
+// Funciones puras: arman secciones [{ clave, titulo, noPueden, filas: [{ arbitro, puesto, pareja, partidos, motivos, notas }] }]
+import { compararNivel, completarOrden, armarUnidades, nombreArbitro } from '@/utils/ordenMerito'
+import { claveFecha } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+
+const COLUMNAS_PERSONAS = ['id_arb1', 'id_arb2', 'id_observador', 'id_delegado', 'id_delegado_2', 'id_planillero', 'id_cronometrista']
+
+export const nombreGrupo = (a) => [a.grupo, a.subgrupo].filter(Boolean).join(' · ') || 'Sin grupo'
+
+// { idPersona: [{ hora, cancha, este }] } con los partidos de ese día, en cualquier función (sin suspendidos).
+// este = es el partido que se está designando
+export const partidosPorPersona = (designaciones, partido) => {
+  const resultado = {}
+  designaciones
+    .filter(p => claveFecha(p) === claveFecha(partido) && !Number(p.suspendido) && p.estado !== 'borrado')
+    .sort((a, b) => String(a.horario || '').localeCompare(String(b.horario || '')))
+    .forEach(p => {
+      const personas = new Set(COLUMNAS_PERSONAS.map(c => Number(p[c])).filter(id => id > 0))
+      personas.forEach(id => {
+        (resultado[id] ||= []).push({ hora: String(p.horario || '').slice(0, 5), cancha: p.cancha || '', este: p === partido || (!!p.id && p.id === partido.id) })
+      })
+    })
+  return resultado
+}
+
+const armarFila = (arbitro, { partidos, impedimentos, notas }, extra = {}) => ({
+  arbitro,
+  partidos: partidos[arbitro.id] || [],
+  motivos: impedimentos[arbitro.id] || [],
+  notas: notas[arbitro.id] || [],
+  ...extra
+})
+
+// Los que no pueden ir ese día van juntos al final, en cualquiera de los dos órdenes
+const separarNoPueden = (secciones) => {
+  const noPueden = secciones.flatMap(s => s.filas.filter(f => f.motivos.length))
+  return [
+    ...secciones.map(s => ({ ...s, filas: s.filas.filter(f => !f.motivos.length) })),
+    { clave: 'no-pueden', titulo: 'No pueden ese día', noPueden: true, filas: noPueden }
+  ].filter(s => s.filas.length)
+}
+
+const tituloPartidos = (n) => (n === 0 ? 'Sin partidos ese día' : n === 1 ? '1 partido ese día' : `${n} partidos ese día`)
+
+// arbitros ya viene por apellido: dentro de cada cantidad se conserva ese orden
+export const seccionesPorPartidos = (arbitros, datos) => {
+  const porCantidad = new Map()
+  arbitros.forEach(a => {
+    const fila = armarFila(a, datos)
+    const n = fila.partidos.length
+    if (!porCantidad.has(n)) porCantidad.set(n, [])
+    porCantidad.get(n).push(fila)
+  })
+  return separarNoPueden([...porCantidad.keys()].sort((a, b) => a - b)
+    .map(n => ({ clave: `partidos-${n}`, titulo: tituloPartidos(n), filas: porCantidad.get(n) })))
+}
+
+// merito: { arbitros: [{ id, idGrupo, apellido, nombre, observaciones }], ordenes: { idGrupo: [ids] } } (activos).
+// Mismo orden y mismo número que la sección Orden de mérito, pestaña Nivel, vista por parejas.
+// El número sale del grupo entero: no cambia al buscar ni al filtrar
+export const seccionesPorMerito = (arbitros, datos, { merito, parejas, anio }) => {
+  const porId = Object.fromEntries(merito.arbitros.map(a => [a.id, a]))
+  const visibles = Object.fromEntries(arbitros.map(a => [a.id, a]))
+  const comparar = (a, b) => compararNivel(a, b, anio)
+  const conPuesto = new Set()
+  const grupos = new Map()
+  merito.arbitros.forEach(a => {
+    if (!grupos.has(a.idGrupo)) grupos.set(a.idGrupo, [])
+    grupos.get(a.idGrupo).push(a)
+  })
+
+  const secciones = [...grupos.entries()].map(([idGrupo, delGrupo]) => {
+    const guardado = merito.ordenes[idGrupo]
+    const orden = guardado ? completarOrden(guardado, delGrupo) : [...delGrupo].sort(comparar).map(a => a.id)
+    const unidades = armarUnidades({ orden, automatico: !guardado, companero: id => porId[parejas[id]] || null, porId, comparar })
+    const filas = unidades.flatMap((unidad, i) => unidad
+      .filter(id => porId[id].idGrupo === idGrupo && visibles[id])
+      .map(id => {
+        conPuesto.add(id)
+        const otro = porId[unidad.find(x => x !== id)]
+        return armarFila(visibles[id], datos, { puesto: i + 1, pareja: otro ? nombreArbitro(otro) : '' })
+      }))
+    return { clave: `grupo-${idGrupo}`, titulo: filas.length ? nombreGrupo(filas[0].arbitro) : '', filas }
+  }).sort((a, b) => a.titulo.localeCompare(b.titulo, 'es', { numeric: true }))
+
+  const resto = arbitros.filter(a => !conPuesto.has(Number(a.id))).map(a => armarFila(a, datos))
+  return separarNoPueden([...secciones, { clave: 'sin-orden', titulo: 'Sin orden de mérito', filas: resto }])
+}

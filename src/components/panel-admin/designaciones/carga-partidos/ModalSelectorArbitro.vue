@@ -4,7 +4,7 @@
     :titulo="titulo"
     icono="sports"
     colorIcono="bg-danger text-white"
-    maxWidth="500px"
+    maxWidth="560px"
     :zIndex="zIndex"
     @close="emit('close')"
   >
@@ -56,6 +56,23 @@
       placeholder="BUSCAR POR APELLIDO O NOMBRE..."
     >
 
+    <PestanasSeccion v-if="pestanas.length" :model-value="pestana" :pestanas="pestanas" llenar class="mb-2" @update:model-value="emit('update:pestana', $event)" />
+
+    <!-- Al escribir se busca en todos los grupos -->
+    <select
+      v-if="grupos.length"
+      :value="grupo"
+      aria-label="Grupo"
+      class="form-select form-select-sm shadow-none mb-2"
+      :disabled="!!texto.trim()"
+      @change="emit('update:grupo', $event.target.value)"
+    >
+      <option value="">Todos los grupos</option>
+      <option v-for="g in grupos" :key="g.id" :value="g.id">{{ g.nombre }}</option>
+    </select>
+
+    <p v-if="error" class="alert alert-warning small py-2 px-3 mb-2">{{ error }}</p>
+
     <div class="lista-arbitros border rounded">
       <div
         v-if="!permiteExterno && texto.trim() && arbitros.length === 0"
@@ -88,27 +105,40 @@
         Usar "{{ texto.trim().toUpperCase() }}" (árbitro externo)
       </button>
 
+      <EstadoCargando v-if="cargando" texto="Revisando quién está disponible" />
+
       <!-- Tocar el nombre asigna; tocar una etiqueta de repetición abre su historial -->
-      <div
-        v-for="a in arbitros"
-        :key="a.id"
-        class="opcion-arbitro opcion-con-repeticiones d-flex flex-wrap align-items-center justify-content-between gap-1"
-      >
-        <button type="button" class="boton-nombre flex-grow-1 text-start" @click="emit('asignar', a)">
-          {{ a.apellido }}, {{ a.nombre }}
-        </button>
-        <span v-if="repeticionesDe(a).length" class="d-inline-flex flex-wrap gap-1">
-          <button
-            v-for="r in repeticionesDe(a)"
-            :key="r.equipo"
-            type="button"
-            class="badge rounded-pill repeticion border-0"
-            :class="r.cantidad >= repeticiones.umbral ? 'text-bg-danger' : 'text-bg-light border'"
-            :title="`Ver los ${r.cantidad} partidos de ${r.equipo} en esta categoría en el ${repeticiones.torneo || 'torneo'}`"
-            @click="historial = { arbitro: a, ...r }"
-          >{{ r.equipo }} ×{{ r.cantidad }} <i class="bi bi-chevron-right"></i></button>
-        </span>
-      </div>
+      <template v-for="s in secciones" :key="s.clave">
+        <div class="titulo-seccion">{{ s.titulo }} <span class="fw-normal">({{ s.filas.length }})</span></div>
+        <div
+          v-for="f in s.filas"
+          :key="f.arbitro.id"
+          class="opcion-arbitro opcion-con-repeticiones d-flex flex-wrap align-items-center justify-content-between gap-1"
+          :class="{ 'no-puede': s.noPueden }"
+        >
+          <button type="button" class="boton-nombre flex-grow-1 text-start" @click="emit('asignar', f.arbitro)">
+            <span v-if="f.puesto" class="puesto">{{ f.puesto }}°</span>
+            {{ f.arbitro.apellido }}, {{ f.arbitro.nombre }}
+            <span v-if="f.pareja" class="detalle"><i class="bi bi-people-fill"></i> Pareja: {{ f.pareja }}</span>
+            <span v-for="m in f.motivos" :key="m" class="detalle fw-bold">{{ m }}</span>
+            <span v-for="n in f.notas" :key="n" class="detalle text-warning-emphasis">{{ n }}</span>
+            <span v-for="(x, i) in f.partidos" :key="i" class="detalle">
+              <i class="bi bi-clock"></i> {{ x.este ? 'Ya está en este partido' : [x.hora, x.cancha || 'sin cancha'].filter(Boolean).join(' · ') }}
+            </span>
+          </button>
+          <span v-if="repeticionesDe(f.arbitro).length" class="d-inline-flex flex-wrap gap-1">
+            <button
+              v-for="r in repeticionesDe(f.arbitro)"
+              :key="r.equipo"
+              type="button"
+              class="badge rounded-pill repeticion border-0"
+              :class="r.cantidad >= repeticiones.umbral ? 'text-bg-danger' : 'text-bg-light border'"
+              :title="`Ver los ${r.cantidad} partidos de ${r.equipo} en esta categoría en el ${repeticiones.torneo || 'torneo'}`"
+              @click="historial = { arbitro: f.arbitro, ...r }"
+            >{{ r.equipo }} ×{{ r.cantidad }} <i class="bi bi-chevron-right"></i></button>
+          </span>
+        </div>
+      </template>
 
       <button
         v-if="permiteExterno && texto.trim() && arbitros.length > 0"
@@ -163,10 +193,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 
 // Elegir árbitro (o persona de mesa / observador) para un partido.
 //  - v-model:busqueda: texto del buscador (el filtrado lo hace CargaPartidos)
-//  - arbitros: lista ya filtrada
+//  - arbitros: lista ya filtrada por el buscador · secciones: la misma, ordenada y con títulos (useSelectorArbitro)
 //  - asignar: árbitro elegido (null = sin asignar) · sin-arbitro: "Sin Árbitro" · externo: nombre escrito a mano
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -174,6 +206,13 @@ const props = defineProps({
   zIndex: { type: [Number, String], default: undefined },
   busqueda: { type: String, default: '' },
   arbitros: { type: Array, default: () => [] },
+  secciones: { type: Array, default: () => [] },
+  pestanas: { type: Array, default: () => [] },
+  pestana: { type: String, default: '' },
+  grupos: { type: Array, default: () => [] },
+  grupo: { type: String, default: '' },
+  cargando: { type: Boolean, default: false },
+  error: { type: String, default: '' },
   permiteSinArbitro: { type: Boolean, default: false },
   // Opción de árbitro externo (nombre a mano): solo para árbitro 1 y 2
   permiteExterno: { type: Boolean, default: false },
@@ -193,7 +232,7 @@ const fechaLarga = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join(
 watch(() => props.show, (visible) => { if (!visible) historial.value = null })
 
 const emit = defineEmits([
-  'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda',
+  'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda', 'update:pestana', 'update:grupo',
   'segundo-delegado', 'delegado-principal', 'quitar-segundo-delegado'
 ])
 
@@ -225,6 +264,34 @@ const texto = computed({
 .opcion-arbitro:hover {
   background: var(--o-rojo-fondo, #fef2f2);
 }
+
+/* Título de cada grupo de la lista: queda a la vista al bajar */
+.titulo-seccion {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 12px;
+  background: var(--o-superficie, #e2e8f0);
+  color: var(--o-texto, #0f172a);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.puesto {
+  display: inline-block;
+  min-width: 2em;
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.detalle {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--o-texto-medio, #475569);
+}
+
+.no-puede .boton-nombre,
+.no-puede .puesto { color: var(--o-texto-medio, #64748b); }
 
 /* Veces que ya dirigió a cada equipo del partido (misma categoría, en el año) */
 .repeticion {
