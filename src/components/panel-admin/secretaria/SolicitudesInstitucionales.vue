@@ -18,6 +18,8 @@
             <!-- Botón Limpiar filtros -->
             <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
 
+            <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!solicitudesFiltradas.length" @click="exportarExcel" />
+
             <!-- Botón Agregar Solicitud -->
             <BotonHerramienta tipo="nuevo" texto="Agregar solicitud" icono="bi-plus-circle" @click="abrirModalNueva" />
           </div>
@@ -95,6 +97,14 @@
           <EstadoCargando v-if="cargando" texto="Cargando solicitudes" />
 
           <template v-else>
+            <div v-if="porVencer.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 m-3 m-md-0 mb-md-3" role="status">
+              <i class="bi bi-hourglass-bottom"></i>
+              <span class="flex-grow-1">
+                <strong>{{ porVencer.length }} {{ porVencer.length === 1 ? 'solicitud vence' : 'solicitudes vencen' }} en los próximos {{ DIAS_AVISO_VENCIMIENTO }} días.</strong>
+                {{ porVencer.length === 1 ? textoVence(porVencer[0]) + '.' : 'La primera: ' + textoVence(porVencer[0]).toLowerCase() + '.' }}
+              </span>
+              <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" @click="abrirRenovar(porVencer)">Ver y renovar</button>
+            </div>
 
             <!-- TABLA (Solo Escritorio) -->
             <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
@@ -120,6 +130,9 @@
                       <div class="d-flex justify-content-center gap-1">
                         <button @click="abrirModalEditar(s)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
                           <i class="bi bi-pencil texto-16px"></i>
+                        </button>
+                        <button v-if="renovables.has(s.id)" type="button" @click="abrirRenovar([s])" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Renovar" aria-label="Renovar">
+                          <i class="bi bi-arrow-repeat texto-16px"></i>
                         </button>
                         <button @click="confirmarEliminar(s)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
                           <i class="bi bi-trash texto-16px"></i>
@@ -208,6 +221,9 @@
                     <button @click="abrirModalEditar(s)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
                       <i class="bi bi-pencil texto-16px"></i> Editar
                     </button>
+                    <button v-if="renovables.has(s.id)" type="button" @click="abrirRenovar([s])" class="btn btn-sm btn-outline-success flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
+                      <i class="bi bi-arrow-repeat texto-16px"></i> Renovar
+                    </button>
                     <button @click="confirmarEliminar(s)" class="btn btn-sm btn-outline-danger flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
                       <i class="bi bi-trash texto-16px"></i> Eliminar
                     </button>
@@ -227,6 +243,8 @@
       </div>
 
     </div>
+
+    <RenovarSolicitudes :show="mostrarRenovar" :solicitudes="aRenovar" @close="mostrarRenovar = false" @renovadas="mostrarRenovar = false; cargarSolicitudes()" />
 
     <!-- MODAL AGREGAR / EDITAR SOLICITUD -->
     <ModalBase :show="mostrarModal" :hay-cambios="hayCambios" @close="cerrarModal" :icono="modoModal === 'editar' ? 'edit' : 'add_circle'" :colorIcono="modoModal === 'editar' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'" maxWidth="700px">
@@ -390,6 +408,9 @@ import { fechaArg } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
+import RenovarSolicitudes from '@/components/panel-admin/secretaria/RenovarSolicitudes.vue'
+import { DIAS_AVISO_VENCIMIENTO, idsRenovables, solicitudesPorVencer, textoVence } from '@/utils/solicitudesInstitucionales'
+import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
@@ -578,6 +599,49 @@ const solicitudesFiltradas = computed(() => {
   })
 })
 
+// ----------------------------------------------------
+//  VENCIMIENTOS Y RENOVACIÓN (sin importar los filtros)
+// ----------------------------------------------------
+const porVencer = computed(() => solicitudesPorVencer(solicitudes.value))
+const renovables = computed(() => idsRenovables(solicitudes.value))
+const mostrarRenovar = ref(false)
+const aRenovar = ref([])
+const abrirRenovar = (lista) => {
+  aRenovar.value = [...lista]
+  mostrarRenovar.value = true
+}
+
+// Excel de lo que se ve con los filtros puestos
+const exportando = ref(false)
+const exportarExcel = async () => {
+  exportando.value = true
+  try {
+    const { libro, hoja } = await crearPlanillaExcel('Solicitudes')
+    hoja.addRow(['Árbitro', 'Solicitud', 'No ser designado con', 'Club', 'Rama', 'Categoría', 'Desde', 'Hasta', 'Estado'])
+    pintarCabeceraExcel(hoja, 28)
+    for (const s of solicitudesFiltradas.value) {
+      const par = esSolicitudPar(s)
+      const fila = hoja.addRow([
+        `${s.apellido}, ${s.nombre}`,
+        par ? 'No ser designado con árbitro' : 'No ser designado a club',
+        par ? `${s.arbitro_par_apellido}, ${s.arbitro_par_nombre}` : '',
+        par ? '' : (s.club || ''),
+        par ? '' : etiquetaRama(s.rama),
+        par ? '' : (s.todas_categorias ? 'Todas' : (s.categoria || '')),
+        formatearFecha(s.fecha_desde), formatearFecha(s.fecha_hasta), (s.estado || '').toUpperCase()
+      ])
+      fila.eachCell({ includeEmpty: true }, (celda, col) => pintarCeldaExcel(celda, col === 9 && s.estado === 'vigente' ? 'verde' : '', { izquierda: col <= 4 }))
+    }
+    anchosColumnasExcel(hoja, [32, 30, 32, 28, 14, 26, 13, 13, 13])
+    await descargarLibroExcel(libro, 'Solicitudes_institucionales.xlsx')
+  } catch (error) {
+    console.error('Excel de solicitudes', error)
+    mostrarToast('No se pudo descargar el Excel', 'danger')
+  } finally {
+    exportando.value = false
+  }
+}
+
 const { totalPaginas, paginados: solicitudesPaginadas } = usePaginacion(solicitudesFiltradas, registrosPorPagina, paginaActual)
 
 
@@ -740,6 +804,8 @@ const validarForm = () => {
   return true
 }
 
+const seGuardo = (res) => !!res?.ok && res.payload?.success !== false
+
 const guardarSolicitud = async () => {
   if (!validarForm()) return
 
@@ -766,12 +832,13 @@ const guardarSolicitud = async () => {
       payload
     })
 
-    if (res?.ok) {
+    // El servidor contesta ok aunque no haya guardado: el resultado real viene en success
+    if (seGuardo(res)) {
       mostrarToast(esEdicion ? 'Solicitud actualizada correctamente' : 'Solicitud guardada correctamente')
       cerrarModal()
       cargarSolicitudes()
     } else {
-      mostrarToast(res?.payload?.mensaje || 'No se pudo guardar la solicitud', 'danger')
+      mostrarToast(res?.payload?.mensaje || res?.message || 'No se pudo guardar la solicitud', 'danger')
     }
   } catch (err) {
     console.error('Error al guardar solicitud:', err)
@@ -796,11 +863,11 @@ const confirmarEliminar = (solicitud) => {
         payload: { id: solicitud.id }
       })
 
-      if (res?.ok) {
+      if (seGuardo(res)) {
         cargarSolicitudes()
         mostrarToast('Solicitud eliminada correctamente')
       } else {
-        mostrarToast(res?.payload?.mensaje || 'No se pudo eliminar la solicitud', 'danger')
+        mostrarToast(res?.payload?.mensaje || res?.message || 'No se pudo eliminar la solicitud', 'danger')
       }
     }
   })

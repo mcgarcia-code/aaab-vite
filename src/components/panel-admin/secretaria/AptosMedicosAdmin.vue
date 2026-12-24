@@ -10,6 +10,8 @@
               <option v-for="a in temporadas" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
+            <BotonHerramienta v-if="puedeRecordar" tipo="enlace" texto="Recordar" icono="bi-bell" :cantidad="sinApto.length" :solo-icono-en-celular="false" @click="mostrarRecordar = true" />
+            <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!cargado || (!aptos.length && !sinApto.length)" @click="exportar" />
           </div>
         </div>
 
@@ -28,6 +30,7 @@
 
           <p v-else-if="pestana === 'sin_apto'" class="small text-muted">
             {{ esCurso ? `Alumnos del curso ${temporada} que siguen cursando` : 'Árbitros activos' }} sin el apto aprobado ni uno en revisión.
+            <template v-if="puedeRecordar">Con «Recordar» les podés avisar a todos o a quienes elijas.</template>
           </p>
 
           <ul v-if="filas.length && !actualizando" class="list-group list-group-flush border rounded-3">
@@ -39,6 +42,7 @@
                   <div class="small text-muted d-flex flex-wrap gap-2 align-items-center mt-1">
                     <span>DNI {{ f.dni || '-' }}</span>
                     <span v-if="f.grupo">· {{ f.grupo }}</span>
+                    <span v-if="pestana === 'sin_apto' && puedeRecordar && f.recordadoHace != null">· Recordado {{ textoHace(f.recordadoHace) }}</span>
                     <span v-if="f.fecha_subida">· Subido el {{ f.fecha_subida }}</span>
                     <span v-if="f.fecha_revision && f.estado !== 'pendiente'">· Revisado el {{ f.fecha_revision }}</span>
                   </div>
@@ -118,6 +122,8 @@
       </template>
     </ModalBase>
 
+    <RecordarAptoMedico :show="mostrarRecordar" :personas="sinApto" :tipo="tipo" :temporada="temporadaActual" @close="mostrarRecordar = false" @enviado="mostrarRecordar = false; cargar()" />
+
     <!-- FICHA DEL ALUMNO (solo aptos del curso) -->
     <FichaAlumnoCurso v-if="esCurso" :id-alumno="fichaId" @close="fichaId = null" />
   </div>
@@ -134,6 +140,9 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ModalBase from '@/components/ModalBase.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
+import RecordarAptoMedico from '@/components/panel-admin/secretaria/RecordarAptoMedico.vue'
+import { textoHace } from '@/utils/recordatorioConfirmacion'
+import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
 import VisorAptoMedico from '@/components/comunes/apto-medico/VisorAptoMedico.vue'
 
 // Misma pantalla para los dos: árbitros (Secretaría) y alumnos del curso (Curso de Árbitros)
@@ -159,6 +168,7 @@ const VACIO = {
 const MOTIVOS = ['No se lee bien', 'No es un apto médico', 'Falta la firma o el sello del médico', 'Es de otra temporada', 'Es de otra persona']
 
 const temporada = ref(0)
+const temporadaActual = ref(0)
 const temporadas = ref([])
 const aptos = ref([])
 const sinApto = ref([])
@@ -216,9 +226,41 @@ const cargar = async () => {
   }
   cargado.value = true
   temporada.value = res.payload.temporada
+  temporadaActual.value = res.payload.temporadaActual
   temporadas.value = res.payload.temporadas
   aptos.value = res.payload.aptos
   sinApto.value = res.payload.sinApto
+}
+
+// Se recuerda solo el de la temporada en curso
+const mostrarRecordar = ref(false)
+const puedeRecordar = computed(() => cargado.value && temporada.value === temporadaActual.value && sinApto.value.length > 0)
+
+// Excel de la temporada elegida: todos, estén en la pestaña que estén (respeta el buscador)
+const exportando = ref(false)
+const COLOR_EXCEL = { Aprobado: 'verde', Rechazado: 'roja', 'Sin apto': 'roja', 'En revisión': 'gris' }
+const exportar = async () => {
+  exportando.value = true
+  try {
+    const { libro, hoja } = await crearPlanillaExcel(`Aptos ${temporada.value}`)
+    hoja.addRow(['Apellido y nombre', 'DNI', esCurso.value ? 'Curso' : 'Grupo', 'Estado', 'Subido', 'Revisado', 'Motivo del rechazo'])
+    pintarCabeceraExcel(hoja, 28)
+    const nombre = (f) => `${f.apellido}, ${f.nombre}`
+    const lista = [...aptos.value.map(f => [f, ESTADOS[f.estado]]), ...sinApto.value.map(f => [f, 'Sin apto'])]
+      .filter(([f]) => coincide(f))
+      .sort(([a], [b]) => nombre(a).localeCompare(nombre(b), 'es'))
+    for (const [f, estado] of lista) {
+      const fila = hoja.addRow([nombre(f), f.dni || '', f.grupo || '', estado, f.fecha_subida || '', f.fecha_revision || '', f.motivo_rechazo || ''])
+      fila.eachCell({ includeEmpty: true }, (celda, col) => pintarCeldaExcel(celda, col === 4 ? COLOR_EXCEL[estado] : '', { izquierda: col === 1 || col === 7, ajustar: col === 7 }))
+    }
+    anchosColumnasExcel(hoja, [34, 14, 22, 14, 18, 18, 40])
+    await descargarLibroExcel(libro, `Aptos_medicos_${esCurso.value ? 'curso' : 'arbitros'}_${temporada.value}.xlsx`)
+  } catch (error) {
+    console.error('Excel de aptos médicos', error)
+    toast({ titulo: 'No se pudo descargar', mensaje: 'Intentá de nuevo.', tipo: 'danger' })
+  } finally {
+    exportando.value = false
+  }
 }
 
 const abrir = (fila) => {
@@ -276,6 +318,7 @@ onMounted(cargar)
 watch(() => props.tipo, () => {
   seleccionado.value = null
   mostrarRechazo.value = false
+  mostrarRecordar.value = false
   aptos.value = []
   sinApto.value = []
   temporada.value = 0

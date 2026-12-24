@@ -71,6 +71,8 @@
           <EstadoCargando v-if="cargando" texto="Cargando licencias" />
 
           <template v-else>
+            <LicenciasPendientes :licencias="licenciasPendientes" :texto-fechas="formatearFechaAusencia" :texto-motivo="etiquetaMotivo" :procesando="procesando" @aprobar="aprobarPendiente" @rechazar="rechazarPendiente" @revisar="editarLicencia" />
+
             <!-- TABLA (Solo Escritorio) -->
             <div class="d-none d-md-block table-responsive border rounded shadow-sm">
               <table class="table table-hover align-middle mb-0 texto-075">
@@ -251,6 +253,10 @@
               Las licencias indeterminadas solo pueden ser por Lesión/Enfermedad o Particulares.
             </div>
           </div>
+
+          <div v-if="mostrarModal && ['aprobada', 'pendiente'].includes(formModal.estado)" class="col-12">
+            <DesignacionesEnFechas :id-arbitro="formModal.id_arbitro" :desde="formModal.fecha_licencia" :hasta="formModal.fecha_hasta" :indeterminado="!!formModal.tiempo_indeterminado" />
+          </div>
         </div>
       </form>
 
@@ -346,6 +352,11 @@ import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
+import LicenciasPendientes from '@/components/panel-admin/secretaria/LicenciasPendientes.vue'
+import DesignacionesEnFechas from '@/components/panel-admin/secretaria/DesignacionesEnFechas.vue'
+import { obtenerDesignacionesEnFechas } from '@/api/licencias'
+import { textoDesignacionesEnFechas } from '@/utils/avisoLicencias'
+import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
 useHead({
@@ -355,6 +366,7 @@ useHead({
 
 const notificar = inject('notificar')
 const toast = inject('toast')
+const { cargarPendientes } = useModulosAdmin()
 
 const licencias = ref([])
 const arbitrosLista = ref([])
@@ -445,6 +457,51 @@ const obtenerLicencias = async () => {
   } finally {
     cargando.value = false
   }
+}
+
+// ---- Pendientes de respuesta (cartel de arriba): de cualquier año, la ausencia más próxima primero
+const procesando = ref(0)
+const licenciasPendientes = computed(() => licencias.value
+  .filter(l => l.estado === 'pendiente')
+  .sort((a, b) => (a.fecha_licencia || '').localeCompare(b.fecha_licencia || '')))
+
+const responderPendiente = async (lic, estado) => {
+  procesando.value = lic.id
+  const res = await api.post({ entity: 'licencias', action: 'actualizarLicencia', payload: { id: lic.id, estado } })
+  procesando.value = 0
+  if (!res?.ok || res.payload?.success === false) {
+    toast({ titulo: 'Error', mensaje: res?.message || res?.payload?.message || 'No se pudo guardar.', tipo: 'danger' })
+    return
+  }
+  toast({ titulo: estado === 'aprobada' ? 'Licencia aprobada' : 'Licencia rechazada', mensaje: `Se le avisó a ${lic.nombre} ${lic.apellido}.`, tipo: 'success' })
+  lic.estado = estado
+  cargarPendientes()
+}
+
+const aprobarPendiente = async (lic) => {
+  if (procesando.value) return
+  procesando.value = lic.id
+  const designaciones = await obtenerDesignacionesEnFechas({
+    idArbitro: lic.id_arbitro, desde: (lic.fecha_licencia || '').slice(0, 10), hasta: (lic.fecha_hasta || '').slice(0, 10), indeterminado: false
+  })
+  procesando.value = 0
+  notificar({
+    titulo: '¿Aprobar la licencia?',
+    mensaje: `${lic.apellido}, ${lic.nombre} · ${formatearFechaAusencia(lic)}\n${textoDesignacionesEnFechas(designaciones)}`,
+    tipo: designaciones?.length === 0 ? 'success' : 'warning',
+    textoConfirmar: 'APROBAR',
+    alConfirmar: () => responderPendiente(lic, 'aprobada')
+  })
+}
+
+const rechazarPendiente = (lic) => {
+  notificar({
+    titulo: '¿Rechazar la licencia?',
+    mensaje: `${lic.apellido}, ${lic.nombre} · ${formatearFechaAusencia(lic)}. Le llega un aviso en el panel y por email.`,
+    tipo: 'danger',
+    textoConfirmar: 'RECHAZAR',
+    alConfirmar: () => responderPendiente(lic, 'rechazada')
+  })
 }
 
 const obtenerArbitros = async () => {
@@ -555,6 +612,7 @@ const confirmarEdicion = async () => {
   if (res.ok) {
     mostrarModal.value = false
     obtenerLicencias()
+    cargarPendientes()
     toast({ titulo: 'Guardado', mensaje: 'Licencia actualizada correctamente.', tipo: 'success' })
   } else {
     toast({ titulo: 'Error', mensaje: res.message || 'No se pudieron guardar los cambios.', tipo: 'danger' })

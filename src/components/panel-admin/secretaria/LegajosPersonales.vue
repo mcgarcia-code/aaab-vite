@@ -16,7 +16,7 @@
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="cargarDatos" />
 
             <!-- Botón Solicitudes -->
-            <BotonHerramienta tipo="enlace" texto="Solicitudes" icono="bi-bell" :cantidad="solicitudesPendientes.length" @click="abrirModalSolicitudes" />
+            <BotonHerramienta tipo="enlace" texto="Solicitudes" icono="bi-bell" :cantidad="solicitudesPendientes" @click="mostrarModalSolicitudes = true" />
 
             <!-- Botón Edición Global -->
             <BotonHerramienta :tipo="edicionAbierta ? 'nuevo' : 'enlace'" :texto="edicionAbierta ? 'Cerrar edición' : 'Abrir edición'"
@@ -620,76 +620,7 @@
     </ModalBase>
 
     <!-- 3. Modal Solicitudes de Cambios -->
-    <ModalBase :show="mostrarModalSolicitudes" @close="mostrarModalSolicitudes = false" icono="history" colorIcono="bg-danger-subtle text-danger" maxWidth="800px">
-      <template #header>
-        <div class="text-center">
-          <span class="fw-bold fs-5">Solicitudes de Cambios</span>
-        </div>
-      </template>
-
-      <PestanasSeccion
-        v-model="tabActivo"
-        llenar
-        class="mb-4"
-        :pestanas="[{ clave: 'enviado', etiqueta: 'Pendientes', cantidad: solicitudesPendientes.length || null }, { clave: 'aprobado', etiqueta: 'Aprobadas' }, { clave: 'rechazado', etiqueta: 'Rechazadas' }]"
-      />
-
-      <div v-if="cargandoSolicitudes" class="text-center py-5">
-        <span class="spinner-border text-danger"></span>
-        <p class="text-muted mt-2 small fw-bold">Cargando solicitudes...</p>
-      </div>
-
-      <div v-else-if="solicitudesMostradas.length === 0" class="text-center py-5 text-muted bg-white rounded shadow-sm border border-light-subtle">
-        <i :class="['bi mb-2 d-block mx-auto', tabActivo === 'enviado' ? 'bi-inbox' : (tabActivo === 'aprobado' ? 'bi-check-circle' : 'bi-x-circle')]" style="font-size: 48px; color: #cbd5e1;"></i>
-        <p class="mb-0 fw-bold">No hay solicitudes {{ tabActivo === 'enviado' ? 'pendientes' : tabActivo + 's' }}.</p>
-      </div>
-
-      <div v-else v-for="sol in solicitudesMostradas" :key="sol.id"
-           class="shadow-sm mb-3 bg-white p-3 rounded-3 border"
-           :class="{'border-success-subtle': sol.estado === 'aprobado', 'border-danger-subtle': sol.estado === 'rechazado'}">
-
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-          <div style="flex: 1 1 0%; min-width: 0;">
-            <div class="text-xs fw-bold text-muted mb-1">{{ sol.fecha }}</div>
-            <strong class="d-block text-dark mb-1 fs-6 text-uppercase">{{ sol.arbitro_nombre }}</strong>
-            <p class="m-0 small text-secondary bg-light p-2 rounded border border-light-subtle texto-pre-line" style="line-height: 1.4; text-align: justify; word-break: break-word;">
-              {{ sol.mensaje }}
-            </p>
-            <p v-if="sol.estado === 'rechazado' && sol.motivo_rechazo" class="m-0 mt-2 small text-danger-emphasis bg-danger-subtle p-2 rounded texto-pre-line" style="word-break: break-word;">
-              <strong>Motivo del rechazo:</strong> {{ sol.motivo_rechazo }}
-            </p>
-          </div>
-
-          <div v-if="solicitudEnRechazo !== sol.id" class="d-flex flex-column align-items-start align-items-md-end gap-2" style="flex: 0 0 auto;">
-            <span class="estado-pill align-self-start align-self-md-end"
-                  :class="claseEstadoSolicitud(sol.estado)">
-              {{ sol.estado ? sol.estado.toUpperCase() : 'ENVIADO' }}
-            </span>
-
-            <div class="d-flex flex-wrap flex-md-nowrap gap-2 mt-2 w-100 justify-content-start justify-content-md-end" v-if="sol.estado === 'enviado'">
-              <button @click="abrirEdicionDesdeSolicitud(sol)" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center gap-1 fw-bold flex-fill" title="Abrir legajo para editar">
-                <i class="bi bi-pencil texto-16px"></i> LEGAJO
-              </button>
-              <button @click="abrirRechazoSolicitud(sol)" class="btn btn-sm btn-danger rounded-pill fw-bold flex-fill">RECHAZAR</button>
-              <button @click="aprobarSolicitud(sol)" class="btn btn-sm btn-success fw-bold flex-fill">APROBAR</button>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="solicitudEnRechazo === sol.id" class="mt-3 pt-3 border-top text-start">
-          <label :for="'motivo-rechazo-' + sol.id" class="small fw-bold text-dark mb-1">Motivo del rechazo *</label>
-          <textarea :id="'motivo-rechazo-' + sol.id" v-model="motivoRechazoSolicitud" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: El DNI no coincide con la documentación presentada..."></textarea>
-          <small class="text-muted d-block mt-1">El árbitro lo va a ver en su panel y le llega por aviso y email.</small>
-          <div class="d-flex gap-2 mt-2 justify-content-end">
-            <button type="button" @click="cancelarRechazoSolicitud" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold" :disabled="rechazandoSolicitud">CANCELAR</button>
-            <button type="button" @click="rechazarSolicitud(sol)" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" :disabled="motivoRechazoSolicitud.trim().length < 5 || rechazandoSolicitud">
-              <span v-if="rechazandoSolicitud" class="spinner-border spinner-border-sm me-1"></span>
-              CONFIRMAR RECHAZO
-            </button>
-          </div>
-        </div>
-      </div>
-    </ModalBase>
+    <SolicitudesCambioDatos :show="mostrarModalSolicitudes" @close="mostrarModalSolicitudes = false" @legajo="abrirEdicionDesdeSolicitud" @pendientes="solicitudesPendientes = $event" />
 
     <!-- 4. Modal Historial Árbitro -->
     <ModalBase :show="mostrarModalHistorialArbitro" @close="mostrarModalHistorialArbitro = false" icono="manage_search" colorIcono="bg-warning-subtle text-warning-emphasis" maxWidth="850px">
@@ -769,7 +700,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch, nextTick } from 'vue'
-import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import SolicitudesCambioDatos from '@/components/panel-admin/secretaria/SolicitudesCambioDatos.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
@@ -847,14 +778,9 @@ const mensajeSolicitudActiva = ref('')
 
 const mostrarFiltrosMobile = ref(false)
 
-const solicitudes = ref([])
+const solicitudesPendientes = ref(0)
 const mostrarModalSolicitudes = ref(false)
-const cargandoSolicitudes = ref(false)
-const solicitudEnRechazo = ref(null)
-const motivoRechazoSolicitud = ref('')
-const rechazandoSolicitud = ref(false)
 
-const tabActivo = ref('enviado')
 
 const mostrarModalHistorialArbitro = ref(false)
 const historialArbitro = ref([])
@@ -1046,98 +972,6 @@ const urlFotoModal = computed(() => {
   const dniLimpio = String(formModal.value.dni).trim()
   return `https://arbitroshandball.com.ar/uploads/carnet-arbitros/${dniLimpio}.webp`
 })
-
-const solicitudesPendientes = computed(() =>
-  solicitudes.value.filter(s => s.estado === 'enviado')
-)
-
-const solicitudesMostradas = computed(() => {
-  return solicitudes.value
-    .filter(s => s.estado === tabActivo.value)
-    .slice(0, 50) // a futuro si queremos lo cambiamos, depende de flor y flor
-})
-
-const cargarSolicitudes = async () => {
-  cargandoSolicitudes.value = true
-  try {
-    const res = await api.get({ entity: 'datos_personales', action: 'getTodasLasSolicitudes' })
-    if (res.payload) {
-      solicitudes.value = res.payload
-    }
-  } catch (error) {
-    console.error('Error cargando solicitudes', error)
-  } finally {
-    cargandoSolicitudes.value = false
-  }
-}
-
-const abrirModalSolicitudes = () => {
-  cargarSolicitudes()
-  tabActivo.value = 'enviado'
-  cancelarRechazoSolicitud()
-  mostrarModalSolicitudes.value = true
-}
-
-const aprobarSolicitud = async (solicitud) => {
-  try {
-    const res = await api.post({
-      entity: 'datos_personales',
-      action: 'cambiarEstadoSolicitud',
-      payload: { id_historial: solicitud.id, nuevo_estado: 'aprobado' }
-    })
-
-    if (res.ok || res.success) {
-      mostrarModalSolicitudes.value = false
-
-      mostrarToastExito('Se aprobó la solicitud de cambios.')
-      solicitud.estado = 'aprobado'
-    } else {
-      notificar({ titulo: 'Error', mensaje: 'No se pudo aprobar.', tipo: 'danger' })
-    }
-  } catch {
-    notificar({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
-  }
-}
-
-const abrirRechazoSolicitud = (solicitud) => {
-  solicitudEnRechazo.value = solicitud.id
-  motivoRechazoSolicitud.value = ''
-}
-
-const cancelarRechazoSolicitud = () => {
-  solicitudEnRechazo.value = null
-  motivoRechazoSolicitud.value = ''
-}
-
-const rechazarSolicitud = async (solicitud) => {
-  const motivo = motivoRechazoSolicitud.value.trim()
-  if (motivo.length < 5) {
-    notificar({ titulo: 'Falta el motivo', mensaje: 'Escribí el motivo del rechazo (mínimo 5 caracteres).', tipo: 'warning' })
-    return
-  }
-  rechazandoSolicitud.value = true
-  try {
-    const res = await api.post({
-      entity: 'datos_personales',
-      action: 'cambiarEstadoSolicitud',
-      payload: { id_historial: solicitud.id, nuevo_estado: 'rechazado', motivo }
-    })
-
-    if (res.ok || res.success) {
-      solicitud.estado = 'rechazado'
-      solicitud.motivo_rechazo = motivo
-      cancelarRechazoSolicitud()
-      mostrarModalSolicitudes.value = false
-      mostrarToastExito('Se rechazó la solicitud y se le avisó al árbitro con el motivo.')
-    } else {
-      notificar({ titulo: 'Error', mensaje: res.message || 'No se pudo rechazar.', tipo: 'danger' })
-    }
-  } catch {
-    notificar({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
-  } finally {
-    rechazandoSolicitud.value = false
-  }
-}
 
 const abrirEdicionDesdeSolicitud = (sol) => {
   const arbitroEncontrado = arbitros.value.find(a => a.id == sol.id_arbitro)
@@ -1764,7 +1598,6 @@ onMounted(() => {
   cargarDatos()
   obtenerProvinciasLocalidades()
   obtenerGrupos()
-  cargarSolicitudes()
   cargarEstadoEdicion()
 })
 

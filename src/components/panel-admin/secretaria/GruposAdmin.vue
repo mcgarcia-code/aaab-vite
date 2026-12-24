@@ -9,7 +9,7 @@
           <p class="seccion-descripcion">Grupos de árbitros · Total: {{ gruposFiltrados.length }} grupos</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerGrupos" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
 
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
@@ -55,12 +55,16 @@
                   <span v-if="grupo.subgrupo" class="tile-subgrupo">· {{ grupo.subgrupo }}</span>
                 </div>
 
+                <div v-if="cantidades" class="tile-cantidad">
+                  <i class="bi bi-people-fill" aria-hidden="true"></i> {{ cantidadDe(grupo) }} {{ cantidadDe(grupo) === 1 ? 'árbitro' : 'árbitros' }}
+                </div>
+
                 <div class="tile-acciones">
                   <button @click="cargarDatosEdicion(grupo)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark flex-grow-1 d-flex justify-content-center align-items-center gap-1" title="Editar Grupo">
                     <i class="bi bi-pencil texto-16px"></i>
                     <span class="fw-bold small d-none d-sm-inline">Editar</span>
                   </button>
-                  <button @click="confirmarEliminacion(grupo.id)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger flex-grow-1 d-flex justify-content-center align-items-center gap-1" title="Eliminar Grupo">
+                  <button @click="confirmarEliminacion(grupo)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger flex-grow-1 d-flex justify-content-center align-items-center gap-1" title="Eliminar Grupo">
                     <i class="bi bi-trash texto-16px"></i>
                     <span class="fw-bold small d-none d-sm-inline">Borrar</span>
                   </button>
@@ -270,6 +274,21 @@ const obtenerGrupos = async () => {
   }
 }
 
+// Árbitros activos por grupo: { idGrupo: cantidad }. null si no se pudo consultar (no se muestra)
+const cantidades = ref(null)
+const obtenerCantidades = async () => {
+  const res = await api.get({ entity: 'grupos', action: 'obtenerCantidades', payload: {} })
+  cantidades.value = res?.ok && Array.isArray(res.payload)
+    ? Object.fromEntries(res.payload.map(c => [c.id_grupo, c.cantidad]))
+    : null
+}
+const cantidadDe = (grupo) => cantidades.value?.[grupo.id] || 0
+
+const actualizar = () => {
+  obtenerGrupos()
+  obtenerCantidades()
+}
+
 const abrirModalNuevo = () => {
   Object.assign(form, { ...formBase })
   modoEdicion.value = false
@@ -325,12 +344,21 @@ const confirmarGuardado = () => {
   notificar({ titulo: tituloStr, mensaje: mensajeStr, tipo: 'success', alConfirmar: guardarGrupo })
 }
 
-const confirmarEliminacion = (id) => {
+const confirmarEliminacion = (grupo) => {
+  const cantidad = cantidadDe(grupo)
+  if (cantidad) {
+    notificar({
+      titulo: 'No se puede borrar',
+      mensaje: `${nombreCompleto(grupo)} tiene ${cantidad} ${cantidad === 1 ? 'árbitro activo' : 'árbitros activos'}. Primero hay que pasarlos a otro grupo desde Legajos.`,
+      tipo: 'warning'
+    })
+    return
+  }
   notificar({
-    titulo: 'Eliminar Grupo?',
-    mensaje: 'El grupo se desactivara del padron. Revisa que no tenga arbitros asignados.',
+    titulo: '¿Eliminar grupo?',
+    mensaje: `${nombreCompleto(grupo)} no tiene árbitros activos. Va a dejar de aparecer en los listados.`,
     tipo: 'danger',
-    alConfirmar: () => eliminar(id)
+    alConfirmar: () => eliminar(grupo.id)
   })
 }
 
@@ -339,12 +367,13 @@ const eliminar = async (id) => {
   if (res.ok) {
     obtenerGrupos()
     toast({ titulo: 'Eliminado', mensaje: 'El grupo fue desactivado.', tipo: 'success' })
+  } else {
+    toast({ titulo: 'No se pudo borrar', mensaje: res.message || 'Intentá de nuevo.', tipo: 'danger' })
+    obtenerCantidades()
   }
 }
 
-onMounted(() => {
-  obtenerGrupos()
-})
+onMounted(actualizar)
 </script>
 
 <style scoped>
@@ -403,6 +432,12 @@ onMounted(() => {
   font-size: 0.9rem;
   font-weight: 600;
   margin-bottom: 14px;
+}
+
+.tile-cantidad {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+  margin: -8px 0 12px;
 }
 
 .tile-subgrupo {
