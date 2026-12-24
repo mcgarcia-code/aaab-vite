@@ -3,18 +3,17 @@ import { tieneCambiosSinPublicar, semanasAtrasDe, esSinMatch } from '@/component
 
 describe('partidos con cambios sin publicar', () => {
   const hoy = new Date(2026, 11, 24).getTime()
-  const avisados = { 5: { estado: 'confirmado' } }
   it('marca el que ya estaba publicado y volvió a designado', () => {
-    expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26', confirmaciones: avisados }, hoy)).toBe(true)
-    expect(tieneCambiosSinPublicar({ estado: 'publicado', fecha: '2026-12-26', confirmaciones: avisados }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26', fue_publicado: true }, hoy)).toBe(true)
+    expect(tieneCambiosSinPublicar({ estado: 'publicado', fecha: '2026-12-26', fue_publicado: true }, hoy)).toBe(false)
   })
   it('no marca el que nunca se publicó', () => {
-    expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26', confirmaciones: {} }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26', fue_publicado: false }, hoy)).toBe(false)
     expect(tieneCambiosSinPublicar({ estado: 'designado', fecha: '2026-12-26' }, hoy)).toBe(false)
   })
   it('sin árbitros solo cuenta si todavía no se jugó', () => {
-    expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-24', confirmaciones: avisados }, hoy)).toBe(true)
-    expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-20', confirmaciones: avisados }, hoy)).toBe(false)
+    expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-24', fue_publicado: true }, hoy)).toBe(true)
+    expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-20', fue_publicado: true }, hoy)).toBe(false)
   })
 })
 

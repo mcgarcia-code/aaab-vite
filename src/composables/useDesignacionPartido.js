@@ -6,7 +6,7 @@ import { ref, computed } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { usePermisos } from '@/composables/usePermisos'
-import { SIN_ARBITRO, capitalizarNombre } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import { SIN_ARBITRO, capitalizarNombre, estadoDesignacion } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 // Marcas de color del árbitro / delegado (se persisten con editarEtiquetaArbitro / editarEtiquetaDelegado)
 export const OPCIONES_COLOR = [
@@ -360,6 +360,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   // Cambia el árbitro 1 o 2 y guarda. La etiqueta de color se limpia: era del anterior (por ejemplo, 'reemplazar').
   // El estado se recalcula acá para verlo al instante; el backend lo confirma al guardar (guardarPartidos)
   const ponerArbitro = (p, numero, { nombre = '', id = null, externo = false } = {}) => {
+    if (estadoDesignacion(p) === 'publicado') p.fue_publicado = true
     Object.assign(p, { [`arbitro_${numero}`]: nombre, [`id_arb${numero}`]: id, [`_ext${numero}`]: externo, [`_estado${numero}`]: '' })
     p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
     return marcar(p)

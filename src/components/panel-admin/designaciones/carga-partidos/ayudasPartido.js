@@ -82,10 +82,10 @@ export const tituloEstado = (p) => {
   return 'Sin árbitros designados'
 }
 
-// Ya se había publicado (hay personas avisadas) y después se le cambió un árbitro: vuelve a 'designado'
+// Ya se había publicado (fue_publicado: hay personas avisadas, o se cambió recién) y después se le cambió un árbitro: vuelve a 'designado'
 // y no se ve en el panel de nadie hasta publicarlo de nuevo. Si se quedó sin árbitros, solo importa si no se jugó
 export const tieneCambiosSinPublicar = (p, hoy = new Date().setHours(0, 0, 0, 0)) => {
-  if (!Object.keys(p.confirmaciones || {}).length) return false
+  if (!p.fue_publicado) return false
   const estado = estadoDesignacion(p)
   return estado === 'designado' || (estado === 'a_designar' && parsearFecha(p.fecha) >= hoy)
 }
