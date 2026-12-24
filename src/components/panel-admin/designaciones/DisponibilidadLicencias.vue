@@ -5,7 +5,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Quién puede dirigir cada fecha · Total: {{ arbitrosFiltrados.length }} árbitros</p>
+          <p class="seccion-descripcion">Quién puede dirigir cada fecha · Total: {{ arbitrosFiltrados.length }} árbitros<template v-if="semanaDesignados"> · Designados de la semana {{ semanaDesignados }}</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <!-- Botón Recargar -->
@@ -157,10 +157,10 @@
                   <td class="text-dark fw-bold text-uppercase col-fija col-apellido">{{ a.apellido }}</td>
                   <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ a.nombre }}</td>
                   <td class="text-center col-fija col-sab">
-                    <input type="checkbox" :checked="designadosSabado.has(a.id)" :disabled="a.disponibilidad_sabado === 'NO'" @change="toggleDesignacion(a.id, 'S')" class="form-check-input cursor-pointer" style="transform: scale(1.3);">
+                    <input type="checkbox" :checked="estaDesignado(a.id, 'S')" :disabled="a.disponibilidad_sabado === 'NO' || partidosDe(a.id, 'S') > 0" :title="tituloTilde(a.id, 'S')" @change="toggleDesignacion(a.id, 'S')" class="form-check-input cursor-pointer" style="transform: scale(1.3);">
                   </td>
                   <td class="text-center col-fija col-dom">
-                    <input type="checkbox" :checked="designadosDomingo.has(a.id)" :disabled="a.disponibilidad_domingo === 'NO'" @change="toggleDesignacion(a.id, 'D')" class="form-check-input cursor-pointer" style="transform: scale(1.3);">
+                    <input type="checkbox" :checked="estaDesignado(a.id, 'D')" :disabled="a.disponibilidad_domingo === 'NO' || partidosDe(a.id, 'D') > 0" :title="tituloTilde(a.id, 'D')" @change="toggleDesignacion(a.id, 'D')" class="form-check-input cursor-pointer" style="transform: scale(1.3);">
                   </td>
                   <td class="text-center text-dark col-fija col-licencia texto-07" style="white-space: nowrap;">{{ obtenerTextoLicencia(a) }}</td>
                   <td class="text-center">
@@ -254,13 +254,13 @@
                   <div class="flex-grow-1 bg-white p-2 rounded border shadow-sm d-flex flex-column align-items-center justify-content-center">
                     <label class="small fw-bold text-dark mb-2" :for="'sab-'+a.id">Designar SÁB</label>
                     <div class="form-check form-switch m-0">
-                      <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch" :id="'sab-'+a.id" :checked="designadosSabado.has(a.id)" :disabled="a.disponibilidad_sabado === 'NO'" @change="toggleDesignacion(a.id, 'S')" style="transform: scale(1.3);">
+                      <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch" :id="'sab-'+a.id" :checked="estaDesignado(a.id, 'S')" :disabled="a.disponibilidad_sabado === 'NO' || partidosDe(a.id, 'S') > 0" :title="tituloTilde(a.id, 'S')" @change="toggleDesignacion(a.id, 'S')" style="transform: scale(1.3);">
                     </div>
                   </div>
                   <div class="flex-grow-1 bg-white p-2 rounded border shadow-sm d-flex flex-column align-items-center justify-content-center">
                     <label class="small fw-bold text-dark mb-2" :for="'dom-'+a.id">Designar DOM</label>
                     <div class="form-check form-switch m-0">
-                      <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch" :id="'dom-'+a.id" :checked="designadosDomingo.has(a.id)" :disabled="a.disponibilidad_domingo === 'NO'" @change="toggleDesignacion(a.id, 'D')" style="transform: scale(1.3);">
+                      <input class="form-check-input shadow-none cursor-pointer" type="checkbox" role="switch" :id="'dom-'+a.id" :checked="estaDesignado(a.id, 'D')" :disabled="a.disponibilidad_domingo === 'NO' || partidosDe(a.id, 'D') > 0" :title="tituloTilde(a.id, 'D')" @change="toggleDesignacion(a.id, 'D')" style="transform: scale(1.3);">
                     </div>
                   </div>
                 </div>
@@ -424,6 +424,7 @@ const cargarDatos = async () => {
         })
       : []
 
+    await cargarDesignadosSemana()
     const resChecks = await api.get({
       entity: 'designaciones',
       action: 'obtener_tildes',
@@ -447,6 +448,26 @@ const cargarDatos = async () => {
   }
 }
 
+// Designados en los partidos cargados de esta semana (cualquier función): quedan tildados solos.
+// Los tildes a mano sirven para reservar a alguien antes de cargarle el partido
+const partidosSemana = ref({}) // { 'S|idArbitro': cantidad }
+const semanaDesignados = ref('')
+const cargarDesignadosSemana = async () => {
+  const res = await api.get({ entity: 'designaciones', action: 'obtenerDesignadosSemana', payload: {} })
+  if (!res?.ok) {
+    toast({ titulo: 'Atención', mensaje: 'No se pudieron leer los designados de la semana: solo se ven los tildes a mano.', tipo: 'warning' })
+    return
+  }
+  semanaDesignados.value = res.payload.semana
+  partidosSemana.value = Object.fromEntries(res.payload.designados.map(d => [`${d.dia}|${d.idArbitro}`, d.cantidad]))
+}
+const partidosDe = (id, dia) => partidosSemana.value[`${dia}|${id}`] || 0
+const estaDesignado = (id, dia) => partidosDe(id, dia) > 0 || (dia === 'S' ? designadosSabado.value : designadosDomingo.value).has(id)
+const tituloTilde = (id, dia) => {
+  const cantidad = partidosDe(id, dia)
+  return cantidad ? `Designado en ${cantidad} ${cantidad === 1 ? 'partido' : 'partidos'} ese día` : 'Tildar a mano'
+}
+
 const toggleDesignacion = async (id, dia) => {
   const set = dia === 'S' ? designadosSabado.value : designadosDomingo.value
   const nuevoValor = !set.has(id)
@@ -454,11 +475,12 @@ const toggleDesignacion = async (id, dia) => {
   if (nuevoValor) set.add(id); else set.delete(id)
 
   try {
-    await api.post({
+    const res = await api.post({
       entity: 'designaciones',
       action: 'actualizar_tilde',
       payload: { id_arbitro: id, dia: dia, checked: nuevoValor }
     })
+    if (!res?.ok) throw new Error(res?.message)
   } catch (err) {
     console.error("Error al guardar tilde:", err)
     if (nuevoValor) set.delete(id); else set.add(id)
@@ -469,7 +491,7 @@ const toggleDesignacion = async (id, dia) => {
 const solicitarLimpiarChecks = () => {
   notificar({
     titulo: 'Limpiar Designaciones',
-    mensaje: '¿Estás seguro que deseas limpiar todos los tildes de designación? Esta acción no se puede deshacer.',
+    mensaje: 'Se limpian los tildes puestos a mano. Los de quienes ya tienen partido esta semana quedan. Esta acción no se puede deshacer.',
     tipo: 'warning',
     alConfirmar: () => limpiarChecks()
   })
@@ -486,7 +508,7 @@ const limpiarChecks = async () => {
     if (res.ok || res.success) {
       designadosSabado.value.clear()
       designadosDomingo.value.clear()
-      toast({ titulo: 'Éxito', mensaje: 'Se limpiaron todas las designaciones.', tipo: 'success' })
+      toast({ titulo: 'Éxito', mensaje: 'Se limpiaron los tildes puestos a mano.', tipo: 'success' })
     } else {
       throw new Error("Error del servidor")
     }
@@ -502,8 +524,8 @@ const obtenerClaseFila = (a) => {
   const tienePendiente = Number(a.tiene_pendiente) > 0
   const esInactivo = a.es_activo == 0
 
-  const tildadoSabado = designadosSabado.value.has(a.id)
-  const tildadoDomingo = designadosDomingo.value.has(a.id)
+  const tildadoSabado = estaDesignado(a.id, 'S')
+  const tildadoDomingo = estaDesignado(a.id, 'D')
 
   if ((tildadoSabado && tildadoDomingo) || esInactivo || tieneAprobada || a.sancion_vigente) {
     return 'fila-roja'
@@ -589,12 +611,12 @@ const arbitrosFiltrados = computed(() => {
 
     let cumpleDesignadoSab = true
     if (filtros.designado_sabado !== '') {
-      cumpleDesignadoSab = (filtros.designado_sabado === '1') === designadosSabado.value.has(a.id)
+      cumpleDesignadoSab = (filtros.designado_sabado === '1') === estaDesignado(a.id, 'S')
     }
 
     let cumpleDesignadoDom = true
     if (filtros.designado_domingo !== '') {
-      cumpleDesignadoDom = (filtros.designado_domingo === '1') === designadosDomingo.value.has(a.id)
+      cumpleDesignadoDom = (filtros.designado_domingo === '1') === estaDesignado(a.id, 'D')
     }
 
     return cumpleTexto && cumpleLicencia && cumpleApto && cumpleDesignadoSab && cumpleDesignadoDom
@@ -619,8 +641,8 @@ const exportarExcel = async () => {
     APELLIDO: a.apellido,
     NOMBRE: a.nombre,
     CELULAR: a.celular,
-    SAB_DESIGNADO: designadosSabado.value.has(a.id) ? 'SI' : 'NO',
-    DOM_DESIGNADO: designadosDomingo.value.has(a.id) ? 'SI' : 'NO',
+    SAB_DESIGNADO: estaDesignado(a.id, 'S') ? 'SI' : 'NO',
+    DOM_DESIGNADO: estaDesignado(a.id, 'D') ? 'SI' : 'NO',
     LICENCIA_O_SANCION: obtenerTextoLicencia(a),
     ACTIVO: a.es_activo == 1 ? 'SI' : 'NO',
     ZONA: a.zona,

@@ -7,7 +7,7 @@ import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import {
   estadoDesignacion, faltaConfirmar, cantidadAvisos, etiquetaAvisos, textoAvisos, gruposAvisos, esSinMatch,
-  parsearFecha, etiquetaDia, claveFecha, ordenarPorFechaHorario
+  tieneCambiosSinPublicar, parsearFecha, etiquetaDia, claveFecha, ordenarPorFechaHorario
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 // Tipos de aviso según el color que asigna el backend (de más a menos grave)
@@ -276,12 +276,7 @@ export function useCargaPartidos({ toast }) {
   })
 
   const totalSinMatch = computed(() => {
-    let contador = 0
-    designaciones.value.forEach(p => {
-      if (p.arbitro_1 && !p.id_arb1) contador++
-      if (p.arbitro_2 && !p.id_arb2) contador++
-    })
-    return contador
+    return designaciones.value.reduce((total, p) => total + [1, 2].filter(n => esSinMatch(p, n)).length, 0)
   })
 
   const totalSinCancha = computed(() =>
@@ -358,10 +353,10 @@ export function useCargaPartidos({ toast }) {
 
   const guardarAhora = () => { ejecutarGuardado() }
 
-  // Marca de cambio (solo para la asignación de árbitros): guarda enseguida
+  // Marca de cambio (solo para la asignación de árbitros): guarda enseguida. Devuelve si se pudo guardar
   const marcar = (p) => {
     p._dirty = true
-    ejecutarGuardado()
+    return ejecutarGuardado()
   }
 
   const hayCambios = computed(() => {
@@ -423,7 +418,7 @@ export function useCargaPartidos({ toast }) {
      MODAL DE PENDIENTES (sin designar / sin coincidencia / sin cancha / avisos)
      ==================================================== */
   const mostrarModalPendientes = ref(false)
-  const tipoPendientes = ref('') // 'a_designar' | 'sin_match' | 'sin_cancha' | 'aviso_*'
+  const tipoPendientes = ref('') // 'a_designar' | 'sin_match' | 'sin_cancha' | 'sin_publicar' | 'aviso_*'
   const partidoResaltado = ref('') // id/_uid del partido al que se saltó
 
   // Un partido "tiene sin coincidencia" si alguno de sus arbitros esta sin match
@@ -447,6 +442,12 @@ export function useCargaPartidos({ toast }) {
       .sort(ordenarPorFechaHorario)
   )
 
+  const partidosSinPublicar = computed(() =>
+    designaciones.value
+      .filter(p => tieneCambiosSinPublicar(p))
+      .sort(ordenarPorFechaHorario)
+  )
+
   // Lista que se muestra en el modal segun el tipo abierto
   // Modal de avisos: tipoPendientes = 'aviso_todos' | 'aviso_rojo' | 'aviso_naranja' | 'aviso_amarillo'
   const esModalAvisos = computed(() => tipoPendientes.value.startsWith('aviso_'))
@@ -457,6 +458,7 @@ export function useCargaPartidos({ toast }) {
   const partidosPendientesModal = computed(() => {
     if (tipoPendientes.value === 'sin_match') return partidosSinCoincidencia.value
     if (tipoPendientes.value === 'sin_cancha') return partidosSinCancha.value
+    if (tipoPendientes.value === 'sin_publicar') return partidosSinPublicar.value
     if (tipoPendientes.value === 'aviso_todos') return partidosConAviso.value
     if (tipoAvisoModal.value) {
       return partidosConAviso.value.filter(p => etiquetaPartido(p) === tipoAvisoModal.value.color)
@@ -467,6 +469,7 @@ export function useCargaPartidos({ toast }) {
   const tituloModalPendientes = computed(() => {
     if (tipoPendientes.value === 'sin_match') return 'Árbitros sin coincidencia'
     if (tipoPendientes.value === 'sin_cancha') return 'Partidos sin cancha'
+    if (tipoPendientes.value === 'sin_publicar') return 'Cambios sin publicar'
     if (tipoPendientes.value === 'aviso_todos') return 'Partidos con avisos'
     if (tipoAvisoModal.value) return 'Avisos: ' + tipoAvisoModal.value.titulo
     return 'Partidos sin designar'
@@ -475,6 +478,7 @@ export function useCargaPartidos({ toast }) {
   const iconoModalPendientes = computed(() => {
     if (tipoPendientes.value === 'sin_match') return 'person_off'
     if (tipoPendientes.value === 'sin_cancha') return 'wrong_location'
+    if (tipoPendientes.value === 'sin_publicar') return 'bi-cloud-upload'
     if (esModalAvisos.value) return 'warning'
     return 'error_outline'
   })
@@ -559,7 +563,7 @@ export function useCargaPartidos({ toast }) {
     mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
     // días, filtros y canchas
     fechas, pestanasFechas, fechaSeleccionada, filtroBusqueda, filtroEstado, toggleFiltroEstado, canchas,
-    totalADesignar, totalSinMatch, totalSinCancha,
+    totalADesignar, totalSinMatch, totalSinCancha, partidosSinPublicar,
     // guardado
     estadoGuardado, ejecutarGuardado, guardarAhora, marcar, hayCambios,
     // Excel

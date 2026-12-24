@@ -1,4 +1,4 @@
-// Acciones sobre un partido de la carga de designaciones: árbitros 1/2 (con avisos),
+// Acciones sobre un partido de la carga de designaciones: árbitros 1/2 (con avisos y pareja arbitral),
 // sin árbitro y externos, marcas de color, mesa de control, observador / delegado técnico,
 // editar partido (cancha, fecha, horario, categoría y equipos), suspender y borrar.
 // Recibe lo que devuelve useCargaPartidos (partidos, padrón, guardado).
@@ -30,10 +30,22 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   const seleccionArbitro = ref(null)
   const busquedaArbitro = ref('')
 
-  // Confirmación de avisos al designar árbitro 1/2 (antes de guardar)
-  const mostrarModalConfirmarDesignacion = ref(false)
-  const avisosDesignacionPendiente = ref([])
-  const designacionPendiente = ref(null) // { p, numero }
+  // Pregunta antes de designar (avisos de la persona o "¿también a su pareja?"): se espera la respuesta
+  const preguntaDesignacion = ref(null) // { titulo, pregunta, texto, textoSi, textoNo, resolver }
+  const preguntar = (datos) => new Promise(resolver => { preguntaDesignacion.value = { ...datos, resolver } })
+  const responderPregunta = (respuesta) => {
+    const actual = preguntaDesignacion.value
+    preguntaDesignacion.value = null
+    actual?.resolver(respuesta)
+  }
+
+  // Parejas arbitrales (se arman en Orden de mérito): { idArbitro: idPareja }
+  const parejas = ref({})
+  const cargarParejas = async () => {
+    const res = await api.get({ entity: 'designaciones', action: 'obtenerParejasArbitrales', payload: {} })
+    if (!res?.ok || !Array.isArray(res.payload)) return
+    parejas.value = Object.fromEntries(res.payload.flatMap(x => [[x.id_arbitro1, Number(x.id_arbitro2)], [x.id_arbitro2, Number(x.id_arbitro1)]]))
+  }
 
   // Repetición de equipos: por árbitro, cuántas veces dirigió a cada equipo de este partido en esta categoría
   // en el torneo (Apertura / Clausura; publicados y designados). Se pide al abrir el selector de árbitro 1/2
@@ -124,64 +136,28 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   // Observador, delegados y mesa se guardan por id, no admiten texto libre.
   const permiteExterno = permiteSinArbitro
 
-  // Texto del modal de confirmación: lista simple de avisos (un solo árbitro).
-  const textoAvisosDesignacionPendiente = computed(() => {
-    return avisosDesignacionPendiente.value.map(a => `• ${a}`).join('\n')
-  })
-
-  // Antes de guardar la designación de árbitro 1/2, se consulta si genera
-  // conflictos (doble cancha, mismo equipo, etc). Si no hay avisos, se guarda
-  // directo; si hay, se pide confirmación antes de persistir.
-  // numero (1 o 2) es solo para uso del FE, para saber qué puesto vaciar si se rechaza.
-  const consultarDesignacion = async (p, numero, idArbitro) => {
-    try {
-      const res = await api.get({
-        entity: 'designaciones',
-        action: 'obtenerAvisosArbitro',
-        payload: {
-          idPartido: p.id,
-          idArbitro
-        }
-      })
-      const avisos = (res.ok && res.payload && res.payload.success) ? (res.payload.avisos || []) : []
-
-      if (avisos.length === 0) {
-        marcar(p)
-        return
-      }
-
-      avisosDesignacionPendiente.value = avisos
-      designacionPendiente.value = { p, numero }
-      mostrarModalConfirmarDesignacion.value = true
-    } catch (err) {
-      console.error('Error al calcular avisos del árbitro:', err)
-      marcar(p)
-    }
+  // Avisos de una persona en un partido (licencia, sanción, otra cancha ese día, etc.). Las reglas de equipos y
+  // categoría son solo para árbitros. Si no se pueden calcular se avisa, y la designación sigue
+  const obtenerAvisos = async (p, arbitro, funcion) => {
+    const res = await api.get({ entity: 'designaciones', action: 'obtenerAvisosArbitro', payload: { idPartido: p.id, idArbitro: arbitro.id, funcion } })
+    if (res?.ok && res.payload?.success) return res.payload.avisos || []
+    toast({ titulo: 'Atención', mensaje: `No se pudo revisar si ${nombreDe(arbitro)} tiene avisos para este partido.`, tipo: 'warning' })
+    return []
   }
+  const nombreDe = (arbitro) => capitalizarNombre(`${arbitro.apellido}, ${arbitro.nombre}`)
+  const enLista = (avisos) => avisos.map(a => `• ${a}`).join('\n')
 
-  const cerrarModalConfirmarDesignacion = () => {
-    mostrarModalConfirmarDesignacion.value = false
-    avisosDesignacionPendiente.value = []
-    designacionPendiente.value = null
-  }
-
-  // Sí: recién acá se persiste la designación con ejecutarGuardado (vía marcar).
-  const confirmarDesignacionConAvisos = () => {
-    const pendiente = designacionPendiente.value
-    cerrarModalConfirmarDesignacion()
-    if (!pendiente) return
-    marcar(pendiente.p)
-  }
-
-  // No: se quita el árbitro seleccionado y el puesto vuelve a quedar en blanco.
-  const rechazarDesignacionConAvisos = () => {
-    const pendiente = designacionPendiente.value
-    cerrarModalConfirmarDesignacion()
-    if (!pendiente) return
-    const { p, numero } = pendiente
-    if (numero === 1) { p.arbitro_1 = ''; p.id_arb1 = null; p._ext1 = false; p._estado1 = '' }
-    else { p.arbitro_2 = ''; p.id_arb2 = null; p._ext2 = false; p._estado2 = '' }
-    p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
+  // Se pregunta antes de tocar el partido: si la respuesta es No, queda como estaba
+  const confirmarAvisos = async (p, arbitro, funcion) => {
+    const avisos = await obtenerAvisos(p, arbitro, funcion)
+    if (!avisos.length) return true
+    return preguntar({
+      titulo: `⚠ Avisos de ${nombreDe(arbitro)}`,
+      pregunta: '¿Deseás continuar con esta designación de todos modos?',
+      texto: enLista(avisos),
+      textoSi: 'Sí, designar',
+      textoNo: 'No, dejar como estaba'
+    })
   }
 
   /* ====================================================
@@ -246,6 +222,9 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     const campoNombre = tipo === 'planillero' ? 'planillero' : 'cronometrista'
     const campoId = tipo === 'planillero' ? 'id_planillero' : 'id_cronometrista'
 
+    setTimeout(() => cerrarSelectorArbitro(), 0)
+    if (arbitro && !await confirmarAvisos(p, arbitro, tipo)) return
+
     const nombreAnterior = p[campoNombre]
     const idAnterior = p[campoId]
 
@@ -257,8 +236,6 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
       p[campoNombre] = capitalizarNombre(`${arbitro.apellido} ${arbitro.nombre}`)
       p[campoId] = arbitro.id
     }
-
-    setTimeout(() => cerrarSelectorArbitro(), 0)
 
     try {
       const resultado = await api.post({
@@ -300,6 +277,9 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   const asignarObservadorDelegado = async (arbitro, tipo, p) => {
     const { nombre: campoNombre, id: campoId, estado: campoEstado } = CAMPOS_OBSERVADOR_DELEGADO[tipo]
 
+    cerrarSelectorArbitro()
+    if (arbitro && !await confirmarAvisos(p, arbitro, tipo)) return
+
     // Guardo valores anteriores por si hay que revertir
     const nombreAnterior = p[campoNombre]
     const idAnterior = p[campoId]
@@ -317,8 +297,6 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     // Al cambiar el delegado técnico, su etiqueta ('reemplazar' por rechazo del
     // delegado anterior) deja de corresponder: se limpia acá y en el backend.
     if (campoEstado) p[campoEstado] = ''
-
-    cerrarSelectorArbitro()
 
     try {
       const resultado = await api.post({
@@ -365,41 +343,49 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
       return
     }
 
-    // ---- Árbitro 1 / 2 (flujo existente) ----
-    // Al cambiar de árbitro se limpia la etiqueta: si el anterior había
-    // rechazado (quedó en 'reemplazar'), esa marca ya no corresponde.
+    // ---- Árbitro 1 / 2 ----
+    const { numero } = sel
     cerrarSelectorArbitro()
+    if ((p[`id_arb${numero}`] || null) === (arbitro?.id || null) && (arbitro || !p[`arbitro_${numero}`])) return
 
     if (!arbitro) {
-      if (sel.numero === 1) { p.arbitro_1 = ''; p.id_arb1 = null; p._ext1 = false; p._estado1 = '' }
-      else { p.arbitro_2 = ''; p.id_arb2 = null; p._ext2 = false; p._estado2 = '' }
-      p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
-      marcar(p)
+      ponerArbitro(p, numero)
       return
     }
+    if (!await confirmarAvisos(p, arbitro, 'arbitro')) return
+    const guardado = await ponerArbitro(p, numero, { nombre: nombreDe(arbitro), id: arbitro.id })
+    if (guardado) await ofrecerPareja(p, numero, arbitro)
+  }
 
-    const nombreCompleto = capitalizarNombre(`${arbitro.apellido}, ${arbitro.nombre}`)
-    if (sel.numero === 1) { p.arbitro_1 = nombreCompleto; p.id_arb1 = arbitro.id; p._ext1 = false; p._estado1 = '' }
-    else { p.arbitro_2 = nombreCompleto; p.id_arb2 = arbitro.id; p._ext2 = false; p._estado2 = '' }
-
-    // Recalcular estado local para que la ayuda visual reaccione al instante.
-    // El backend lo confirma igual al guardar (guardarPartidos).
+  // Cambia el árbitro 1 o 2 y guarda. La etiqueta de color se limpia: era del anterior (por ejemplo, 'reemplazar').
+  // El estado se recalcula acá para verlo al instante; el backend lo confirma al guardar (guardarPartidos)
+  const ponerArbitro = (p, numero, { nombre = '', id = null, externo = false } = {}) => {
+    Object.assign(p, { [`arbitro_${numero}`]: nombre, [`id_arb${numero}`]: id, [`_ext${numero}`]: externo, [`_estado${numero}`]: '' })
     p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
+    return marcar(p)
+  }
 
-    await consultarDesignacion(p, sel.numero, arbitro.id)
+  // Si tiene pareja definida y el otro puesto está vacío, se ofrece designarla también (con sus avisos a la vista)
+  const ofrecerPareja = async (p, numero, arbitro) => {
+    const otro = numero === 1 ? 2 : 1
+    const pareja = arbitros.value.find(a => Number(a.id) === parejas.value[arbitro.id])
+    if (!pareja || p[`arbitro_${otro}`]) return
+    const avisos = await obtenerAvisos(p, pareja, 'arbitro')
+    const acepta = await preguntar({
+      titulo: 'Pareja arbitral',
+      pregunta: `${nombreDe(arbitro)} tiene pareja definida. ¿Designar también a ${nombreDe(pareja)} en este partido?${avisos.length ? ' Tiene estos avisos:' : ''}`,
+      texto: enLista(avisos),
+      textoSi: 'Sí, designar a los dos',
+      textoNo: `No, solo a ${nombreDe(arbitro)}`
+    })
+    if (acepta) await ponerArbitro(p, otro, { nombre: nombreDe(pareja), id: pareja.id })
   }
 
   const asignarSinArbitro = () => {
     const sel = seleccionArbitro.value
     if (!sel || (sel.numero !== 1 && sel.numero !== 2)) return
-    const p = sel.partido
     cerrarSelectorArbitro()
-
-    if (sel.numero === 1) { p.arbitro_1 = SIN_ARBITRO; p.id_arb1 = null; p._ext1 = false; p._estado1 = '' }
-    else { p.arbitro_2 = SIN_ARBITRO; p.id_arb2 = null; p._ext2 = false; p._estado2 = '' }
-
-    p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
-    marcar(p)
+    ponerArbitro(sel.partido, sel.numero, { nombre: SIN_ARBITRO })
   }
 
   // Asigna un árbitro que no está en el padrón (ej: viene del interior).
@@ -410,17 +396,8 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     if (!sel || (sel.numero !== 1 && sel.numero !== 2)) return
     const nombre = capitalizarNombre(texto)
     if (!nombre) return
-    const p = sel.partido
     cerrarSelectorArbitro()
-
-    if (sel.numero === 1) { p.arbitro_1 = nombre; p.id_arb1 = null; p._ext1 = true; p._estado1 = '' }
-    else { p.arbitro_2 = nombre; p.id_arb2 = null; p._ext2 = true; p._estado2 = '' }
-
-    // Recalcular estado local para que la ayuda visual reaccione al instante.
-    // El backend lo confirma igual al guardar (guardarPartidos).
-    p.estado = (p.arbitro_1 || p.arbitro_2) ? 'designado' : 'a_designar'
-
-    marcar(p)
+    ponerArbitro(sel.partido, sel.numero, { nombre, externo: true })
   }
 
   /* ====================================================
@@ -697,8 +674,10 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
     // segundo delegado técnico (desde el selector del delegado)
     opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
-    // confirmación con avisos
-    mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,
+    // pregunta antes de designar (avisos y pareja arbitral)
+    preguntaDesignacion, responderPregunta, cargarParejas,
+    // a quiénes se avisó un cambio
+    textoPersonasAvisadas,
     // mesa de control
     mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
     // marca de color

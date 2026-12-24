@@ -82,6 +82,23 @@ export const tituloEstado = (p) => {
   return 'Sin árbitros designados'
 }
 
+// Ya se había publicado (hay personas avisadas) y después se le cambió un árbitro: vuelve a 'designado'
+// y no se ve en el panel de nadie hasta publicarlo de nuevo. Si se quedó sin árbitros, solo importa si no se jugó
+export const tieneCambiosSinPublicar = (p, hoy = new Date().setHours(0, 0, 0, 0)) => {
+  if (!Object.keys(p.confirmaciones || {}).length) return false
+  const estado = estadoDesignacion(p)
+  return estado === 'designado' || (estado === 'a_designar' && parsearFecha(p.fecha) >= hoy)
+}
+
+// Cuántas semanas (lunes a domingo) hay que retroceder para ver esa fecha; negativo = semanas siguientes
+export const semanasAtrasDe = (fecha, hoy = new Date()) => {
+  const lunes = (f) => {
+    const d = new Date(f)
+    return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7)
+  }
+  return Math.round((lunes(hoy) - lunes(parsearFecha(fecha))) / (7 * 24 * 60 * 60 * 1000))
+}
+
 /* ====================================================
    AVISOS (el mapa llega de designaciones/obtenerAvisosDesignaciones:
    { [idPartido]: [{ nombre, etiqueta, avisos: [] }] })

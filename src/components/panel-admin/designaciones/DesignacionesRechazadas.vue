@@ -88,6 +88,9 @@
                   <td class="ps-3 text-muted fw-bold font-monospace">{{ r.id }}</td>
                   <td class="text-center">
                     <div class="d-flex justify-content-center gap-1">
+                      <button v-if="puedeReemplazar(r)" @click="buscarReemplazo(r)" class="btn btn-danger btn-sm shadow-sm rounded p-1" title="Buscar reemplazo" aria-label="Buscar reemplazo">
+                        <i class="bi bi-person-plus texto-16px"></i>
+                      </button>
                       <button @click="editarRechazo(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar / Resolver">
                         <i class="bi bi-pencil texto-16px"></i>
                       </button>
@@ -153,6 +156,9 @@
                   </div>
                 </div>
 
+                <button v-if="puedeReemplazar(r)" @click="buscarReemplazo(r)" class="btn btn-sm btn-danger w-100 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold mb-2">
+                  <i class="bi bi-person-plus texto-16px"></i> BUSCAR REEMPLAZO
+                </button>
                 <div class="d-flex gap-2">
                   <button @click="editarRechazo(r)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
                     <i class="bi bi-pencil texto-16px"></i> RESOLVER
@@ -335,7 +341,8 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { usePermisos } from '@/composables/usePermisos'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -594,6 +601,16 @@ const exportarExcel = async () => {
 const limpiarFiltros = () => {
   filtros.arbitro = ''; filtros.estado = ''; filtros.funcion = ''; filtros.anio = anioActual()
 }
+
+// Buscar reemplazo: abre el partido en Partidos con el selector de ese puesto. El back manda puesto_a_reemplazar
+// solo si el partido no se jugó y la persona sigue designada
+const router = useRouter()
+const { tienePermiso } = usePermisos()
+const puedeReemplazar = (r) => !!r.puesto_a_reemplazar && r.estado !== 'borrado' && tienePermiso('partidos')
+const buscarReemplazo = (r) => router.push({
+  name: 'CargaPartidos',
+  query: { partido: r.id_partido, fecha: String(r.fecha).slice(0, 10), puesto: r.puesto_a_reemplazar }
+})
 
 const route = useRoute()
 onMounted(() => {

@@ -11,8 +11,10 @@ export const OPCIONES_ESTADO_DESCARGA = [
   { valor: 'publicado', etiqueta: 'Publicado' }
 ]
 
-export function usePublicarDesignaciones({ carga, toast }) {
-  const { designaciones, fechas, semanaAtras, cargarDesignaciones, cargarAvisos } = carga
+const ERROR_GUARDADO = 'Hay cambios que no se pudieron guardar, así que no se publicó nada. Revisá tu conexión y probá de nuevo.'
+
+export function usePublicarDesignaciones({ carga, toast, notificar, textoPersonasAvisadas }) {
+  const { designaciones, fechas, semanaAtras, cargarDesignaciones, cargarAvisos, ejecutarGuardado, partidosSinPublicar } = carga
 
   /* ====================================================
      PUBLICAR (PDF PARA LA WEB + PANEL DE ARBITROS)
@@ -58,10 +60,7 @@ export function usePublicarDesignaciones({ carga, toast }) {
 
     publicando.value = true
     try {
-    /*
-      const guardado = await ejecutarGuardado()
-      if (!guardado) return
-  */
+      if (!await ejecutarGuardado()) throw new Error(ERROR_GUARDADO)
       const res = await api.post({
         entity: 'designaciones',
         action: 'publicarDesignaciones',
@@ -85,6 +84,42 @@ export function usePublicarDesignaciones({ carga, toast }) {
     } finally {
       publicando.value = false
     }
+  }
+
+  /* ====================================================
+     PUBLICAR SOLO LOS CAMBIOS
+     Partidos que ya estaban publicados y se modificaron: el resto
+     de los designados de esas fechas no se toca.
+     ==================================================== */
+  const enviarCambios = async () => {
+    publicando.value = true
+    try {
+      if (!await ejecutarGuardado()) throw new Error(ERROR_GUARDADO)
+      const res = await api.post({
+        entity: 'designaciones',
+        action: 'publicarPartidos',
+        payload: { idsPartidos: partidosSinPublicar.value.map(p => p.id) }
+      })
+      if (!res.ok) throw new Error(res.message || 'No se pudieron publicar los cambios.')
+      toast({ titulo: 'Cambios publicados', mensaje: textoPersonasAvisadas(res.payload?.avisados) || 'No hubo cambios para avisar.', tipo: 'success' })
+      await cargarDesignaciones()
+      cargarAvisos()
+    } catch (err) {
+      console.error('Error al publicar los cambios:', err)
+      toast({ titulo: 'Error', mensaje: err.message, tipo: 'danger' })
+    } finally {
+      publicando.value = false
+    }
+  }
+
+  const publicarCambios = () => {
+    const partidos = partidosSinPublicar.value.map(p => `• ${p.local || '?'} vs ${p.visitante || '?'}`).join('\n')
+    notificar({
+      titulo: '¿Publicar los cambios?',
+      mensaje: `${partidos}\nSe avisa por email y en el panel solo a quienes tuvieron cambios.`,
+      tipo: 'warning',
+      alConfirmar: enviarCambios
+    })
   }
 
   /* ====================================================
@@ -138,7 +173,7 @@ export function usePublicarDesignaciones({ carga, toast }) {
   return {
     // publicar
     mostrarModalPublicar, publicando, fechasSeleccionadas, toggleFechaSeleccionada,
-    cantidadPartidosAPublicar, totalADesignarEnSeleccion, abrirModalPublicar, publicarDesignaciones,
+    cantidadPartidosAPublicar, totalADesignarEnSeleccion, abrirModalPublicar, publicarDesignaciones, publicarCambios,
     // descargar
     descargandoArchivo, mostrarModalDescarga, formatoDescarga, estadosDescarga,
     toggleEstadoDescarga, abrirModalDescarga, confirmarDescarga

@@ -23,6 +23,9 @@
     <p v-else-if="tipo === 'sin_cancha'" class="text-muted small mb-3">
       Estos partidos no tienen cancha asignada. Tocá uno para ir a asignarle la cancha.
     </p>
+    <p v-else-if="tipo === 'sin_publicar'" class="text-muted small mb-3">
+      Ya estaban publicados y se les cambió un árbitro: hasta que los publiques de nuevo, <strong>nadie</strong> los ve en su panel. Tocá uno para ir al partido.
+    </p>
     <p v-else class="text-muted small mb-3">
       Estos partidos todavía no tienen árbitros asignados. Tocá uno para ir a designarlo.
     </p>

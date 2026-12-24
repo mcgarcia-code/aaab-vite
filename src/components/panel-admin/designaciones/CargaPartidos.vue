@@ -80,6 +80,19 @@
           <EstadoVacio v-else-if="designaciones.length === 0" icono="bi-file-earmark-arrow-up" titulo="No hay designaciones cargadas" mensaje="Usá el botón «Cargar Excel» para importar la planilla de partidos." />
 
           <template v-else>
+            <!-- Publicados que se modificaron: nadie los ve hasta publicarlos de nuevo -->
+            <div v-if="partidosSinPublicar.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3">
+              <i class="bi bi-cloud-slash-fill"></i>
+              <span class="flex-grow-1">
+                <strong>{{ partidosSinPublicar.length }} {{ partidosSinPublicar.length === 1 ? 'partido ya publicado tiene' : 'partidos ya publicados tienen' }} cambios sin publicar.</strong>
+                Hasta que los publiques, los designados no {{ partidosSinPublicar.length === 1 ? 'lo' : 'los' }} ven en su panel.
+              </span>
+              <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" @click="abrirModalPendientes('sin_publicar')">Ver</button>
+              <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" :disabled="publicando" @click="publicarCambios">
+                <span v-if="publicando" class="spinner-border spinner-border-sm me-1"></span>Publicar cambios
+              </button>
+            </div>
+
             <!-- Pestañas por día (una sola línea, con scroll si no entran) -->
             <PestanasSeccion v-model="fechaSeleccionada" :pestanas="pestanasFechas" class="mb-3" />
 
@@ -273,14 +286,16 @@
       @quitar-segundo-delegado="quitarSegundoDelegado"
     />
     <ModalAvisos
-      :show="mostrarModalConfirmarDesignacion"
-      titulo="⚠ Avisos de esta designación"
-      pregunta="¿Deseás continuar con esta designación de todos modos?"
-      :texto="textoAvisosDesignacionPendiente"
+      :show="!!preguntaDesignacion"
+      :titulo="preguntaDesignacion?.titulo"
+      :pregunta="preguntaDesignacion?.pregunta"
+      :texto="preguntaDesignacion?.texto"
+      :texto-si="preguntaDesignacion?.textoSi"
+      :texto-no="preguntaDesignacion?.textoNo"
       con-confirmacion
       :z-index="1060"
-      @close="rechazarDesignacionConAvisos"
-      @confirmar="confirmarDesignacionConAvisos"
+      @close="responderPregunta(false)"
+      @confirmar="responderPregunta(true)"
     />
 
     <ModalAvisos
@@ -362,6 +377,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { onMounted, inject } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import ModalAvisos from '@/components/panel-admin/designaciones/carga-partidos/ModalAvisos.vue'
 import ModalCargaExcel from '@/components/panel-admin/designaciones/carga-partidos/ModalCargaExcel.vue'
@@ -374,7 +390,7 @@ import ModalMesaControl from '@/components/panel-admin/designaciones/carga-parti
 import ModalPendientes from '@/components/panel-admin/designaciones/carga-partidos/ModalPendientes.vue'
 import TablaPartidosEscritorio from '@/components/panel-admin/designaciones/carga-partidos/TablaPartidosEscritorio.vue'
 import TarjetasPartidosCelular from '@/components/panel-admin/designaciones/carga-partidos/TarjetasPartidosCelular.vue'
-import { SIN_ARBITRO } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import { SIN_ARBITRO, semanasAtrasDe } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 import { useCargaPartidos, TIPOS_AVISO } from '@/composables/useCargaPartidos'
 import { useDesignacionPartido, OPCIONES_COLOR } from '@/composables/useDesignacionPartido'
 import { usePublicarDesignaciones, OPCIONES_ESTADO_DESCARGA } from '@/composables/usePublicarDesignaciones'
@@ -405,7 +421,7 @@ const {
   avisosMap, totalConflictos, cantidadAvisosPorColor,
   mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
   pestanasFechas, fechaSeleccionada, filtroBusqueda, filtroEstado, toggleFiltroEstado, canchas,
-  totalADesignar, totalSinMatch, totalSinCancha,
+  totalADesignar, totalSinMatch, totalSinCancha, partidosSinPublicar,
   estadoGuardado, guardarAhora, hayCambios,
   mostrarModalCarga, subiendoExcel, archivoExcel, abrirModalCarga, cerrarModalCarga, seleccionarArchivoExcel, confirmarCargaExcel,
   mostrarModalPendientes, tipoPendientes, partidoResaltado, esModalAvisos, tipoAvisoModal,
@@ -417,7 +433,7 @@ const {
   mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
   abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
   opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
-  mostrarModalConfirmarDesignacion, textoAvisosDesignacionPendiente, confirmarDesignacionConAvisos, rechazarDesignacionConAvisos,
+  preguntaDesignacion, responderPregunta, cargarParejas, textoPersonasAvisadas,
   mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
   mostrarSelectorColor, tituloSelectorColor, abrirSelectorColor, cerrarSelectorColor, asignarColor,
   puedeEditarPartido, mostrarModalEditar, partidoEditar, guardandoEdicion, categoriasPartido, cargandoCategorias,
@@ -427,12 +443,29 @@ const {
 
 const {
   mostrarModalPublicar, publicando, fechasSeleccionadas, toggleFechaSeleccionada,
-  cantidadPartidosAPublicar, totalADesignarEnSeleccion, abrirModalPublicar, publicarDesignaciones,
+  cantidadPartidosAPublicar, totalADesignarEnSeleccion, abrirModalPublicar, publicarDesignaciones, publicarCambios,
   descargandoArchivo, mostrarModalDescarga, formatoDescarga, estadosDescarga,
   toggleEstadoDescarga, abrirModalDescarga, confirmarDescarga
-} = usePublicarDesignaciones({ carga, toast })
+} = usePublicarDesignaciones({ carga, toast, notificar, textoPersonasAvisadas })
 
-onMounted(iniciar)
+// Desde Designaciones rechazadas ("Buscar reemplazo"): ?partido=ID&fecha=AAAA-MM-DD&puesto=1|2|delegado|delegado_2
+const route = useRoute()
+const router = useRouter()
+onMounted(async () => {
+  const { partido, fecha, puesto } = route.query
+  if (partido && fecha) semanaAtras.value = semanasAtrasDe(fecha)
+  cargarParejas()
+  await iniciar()
+  if (!partido) return
+  router.replace({ query: {} })
+  const p = designaciones.value.find(d => String(d.id) === String(partido))
+  if (!p) {
+    toast({ titulo: 'Atención', mensaje: 'No se encontró el partido del rechazo.', tipo: 'warning' })
+    return
+  }
+  irAPartido(p)
+  if (['1', '2', 'delegado', 'delegado_2'].includes(puesto)) abrirSelectorArbitro(p, Number(puesto) || puesto)
+})
 </script>
 
 <style src="@/components/panel-admin/designaciones/carga-partidos/carga-partidos-compartido.css"></style>
