@@ -104,7 +104,7 @@
                   </td>
                   <td class="fw-bold text-uppercase text-dark">{{ r.apellido }}, {{ r.nombre }}</td>
                   <td class="text-muted small">
-                    <div class="fw-bold text-dark">{{ r.local }} vs {{ r.visitante }}</div>
+                    <div class="fw-bold text-dark">{{ encuentro(r) }}</div>
                     <div>{{ r.categoria_division }} · {{ formatearFechaVista(r.fecha) }}</div>
                   </td>
                   <td>
@@ -133,7 +133,7 @@
 
               <div class="card-body pt-0 px-3 pb-3">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="fw-bold text-dark">{{ r.local }} vs {{ r.visitante }}</span>
+                  <span class="fw-bold text-dark">{{ encuentro(r) }}</span>
                   <span class="texto-07" :class="['estado-pill', claseEstadoRechazo(r.estado)]">{{ r.estado.toUpperCase() }}</span>
                 </div>
 
@@ -208,7 +208,7 @@
         <div class="bg-light border rounded p-3 mb-3 small">
           <div class="d-flex justify-content-between mb-1">
             <span class="text-muted">Partido:</span>
-            <span class="fw-bold text-dark text-end ms-2">{{ rechazoSeleccionado.local }} vs {{ rechazoSeleccionado.visitante }}</span>
+            <span class="fw-bold text-dark text-end ms-2">{{ encuentro(rechazoSeleccionado) }}</span>
           </div>
           <div class="d-flex justify-content-between mb-1">
             <span class="text-muted">Categoría:</span>
@@ -297,7 +297,7 @@
             <tbody>
               <tr v-for="h in historial" :key="h.id">
                 <td class="py-3 ps-3">
-                  <div class="fw-bold text-dark">{{ h.local }} vs {{ h.visitante }}</div>
+                  <div class="fw-bold text-dark">{{ encuentro(h) }}</div>
                   <div class="text-muted small">{{ h.categoria_division }}</div>
                 </td>
                 <td class="py-3">
@@ -319,7 +319,7 @@
         <div class="d-md-none d-flex flex-column gap-2">
           <div v-for="h in historial" :key="'mob-hist-'+h.id" class="border border-light-subtle rounded-3 p-3 shadow-sm bg-light">
             <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
-              <span class="fw-bold text-dark">{{ h.local }} vs {{ h.visitante }}</span>
+              <span class="fw-bold text-dark">{{ encuentro(h) }}</span>
               <span :class="['estado-pill', claseEstadoRechazo(h.estado)]">{{ h.estado.toUpperCase() }}</span>
             </div>
             <div class="d-flex justify-content-between align-items-center text-muted small mt-1">
@@ -374,6 +374,9 @@ const etiquetaMotivo = (valor) => {
   const op = opcionesMotivo.find(o => o.valor === valor)
   return op ? op.etiqueta : (valor || '—')
 }
+
+// Un mini no tiene rival: se muestra la sede
+const encuentro = (r) => (r.id_sede_mini ? `Mini en ${r.local}` : `${r.local} vs ${r.visitante}`)
 
 // Función del rechazo: 'arbitro' | 'delegado'
 const etiquetaFuncion = (valor) => (valor === 'delegado' ? 'DELEGADO TÉCNICO' : 'ÁRBITRO')
@@ -506,7 +509,7 @@ const confirmarEdicion = async () => {
 const borrarRechazo = (r) => {
   notificar({
     titulo: '¿Borrar rechazo?',
-    mensaje: `Se marcará como borrado el rechazo de ${r.apellido}, ${r.nombre} (${r.local} vs ${r.visitante}).`,
+    mensaje: `Se marcará como borrado el rechazo de ${r.apellido}, ${r.nombre} (${encuentro(r)}).`,
     tipo: 'danger',
     alConfirmar: async () => {
       try {
@@ -602,12 +605,15 @@ const limpiarFiltros = () => {
   filtros.arbitro = ''; filtros.estado = ''; filtros.funcion = ''; filtros.anio = anioActual()
 }
 
-// Buscar reemplazo: abre el partido en Partidos con el selector de ese puesto. El back manda puesto_a_reemplazar
+// Buscar reemplazo: abre el partido en Partidos (o la sede en Mini) con el selector de ese puesto. El back manda puesto_a_reemplazar
 // solo si el partido no se jugó y la persona sigue designada
 const router = useRouter()
 const { tienePermiso } = usePermisos()
 const puedeReemplazar = (r) => !!r.puesto_a_reemplazar && r.estado !== 'borrado' && tienePermiso('partidos')
-const buscarReemplazo = (r) => router.push({
+const buscarReemplazo = (r) => router.push(r.puesto_a_reemplazar === 'mini' ? {
+  name: 'DesignacionesMini',
+  query: { fecha: r.id_fecha_mini, sede: r.id_sede_mini, arbitro: r.id_arbitro }
+} : {
   name: 'CargaPartidos',
   query: { partido: r.id_partido, fecha: String(r.fecha).slice(0, 10), puesto: r.puesto_a_reemplazar }
 })

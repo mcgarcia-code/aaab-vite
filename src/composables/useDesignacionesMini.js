@@ -54,9 +54,9 @@ export function useDesignacionesMini({ toast, notificar }) {
     await cargarMini()
   }
 
-  const iniciar = async () => {
+  const iniciar = async (elegir = '') => {
     const [, resArbitros, resCanchas, resParejas] = await Promise.all([
-      cargarFechas(),
+      cargarFechas(elegir),
       api.getCacheado({ entity: 'arbitros', action: 'getArbitrosBasico', payload: { soloActivos: false } }, { ttl: 60 * 1000 }),
       api.getCacheado({ entity: 'clubes', action: 'obtenerCamposDeJuego', payload: {} }),
       api.get({ entity: 'designaciones', action: 'obtenerParejasArbitrales', payload: {} })

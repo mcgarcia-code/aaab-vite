@@ -43,7 +43,7 @@
                   </div>
 
                   <div class="col-12 col-md-4 small">
-                    <div v-for="(e, i) in s.equipos" :key="i" class="text-break">{{ e.nombre }} <span class="text-muted">{{ ramasEquipo(e) }}</span></div>
+                    <div v-for="(e, i) in s.equipos" :key="i" class="text-break">{{ e.nombre }} <span class="text-muted">{{ ramasEquipo(e) }}</span><span v-if="e.sinClub" class="text-warning-emphasis" title="No se encontró en los clubes del sistema: no se revisa si el árbitro tiene vínculo"> · club sin identificar</span></div>
                   </div>
 
                   <div class="col-12 col-md-4">
@@ -107,6 +107,7 @@
 
 <script setup>
 import { ref, computed, inject, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
@@ -152,7 +153,15 @@ const estadoDe = (a) => {
     : { texto: 'Publicada, no la vio', icono: 'bi-hourglass-split', clase: 'text-muted' }
 }
 
-onMounted(iniciar)
+// Desde Designaciones rechazadas ("Buscar reemplazo") se abre directo el selector de esa sede
+const route = useRoute()
+onMounted(async () => {
+  const { fecha, sede, arbitro } = route.query
+  await iniciar(Number(fecha) || '')
+  const aReemplazar = mini.value?.sedes.find(s => s.id === Number(sede))
+  const rechazo = aReemplazar?.arbitros.find(a => a.id === Number(arbitro) && a.rechazo !== null)
+  if (rechazo) abrirSelector(aReemplazar, rechazo)
+})
 </script>
 
 <style scoped>
