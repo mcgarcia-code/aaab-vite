@@ -105,7 +105,7 @@ import { useReglasExamen, reglaVigente, textoEdades, errorTramos, GENEROS_FISICO
 import { fechaDMA } from '@/utils/fechas'
 
 // Reglas de aprobación de un tipo de examen, por fecha desde la que se aplican.
-// La usan Habilitación de exámenes (árbitros) y Configuración de exámenes (curso)
+// La usan las dos Configuración de exámenes: la de los árbitros (HabilitacionExamenes.vue) y la del curso
 const props = defineProps({
   ambito: { type: String, required: true }, // arbitros | curso
   tipo: { type: String, required: true }, // teorico | fisico

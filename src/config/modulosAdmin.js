@@ -52,7 +52,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'observaciones', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Observaciones realizadas' },
   { clave: 'reuniones_mensuales', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Reuniones mensuales' },
   { clave: 'planilla_arbitros', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Planilla general de árbitros' },
-  { clave: 'habilitacion_examenes', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Habilitación de exámenes' },
+  { clave: 'habilitacion_examenes', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Configuración de exámenes (habilitar y reglas de aprobación)' },
   { clave: 'planilla_observaciones', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Planilla general de observaciones' },
   { clave: 'aaab_tv', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'AAAB TV' },
   { clave: 'legajos_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Legajos del curso' },
@@ -127,7 +127,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'observaciones', to: '/panel-admin/desarrollo-arbitral/observaciones', title: 'Observaciones realizadas', icon: 'bi bi-clipboard-data-fill', desc: 'Seguimiento de las observaciones', pendiente: 'observaciones' },
       { modulo: 'reuniones_mensuales', to: '/panel-admin/desarrollo-arbitral/reuniones-mensuales', title: 'Reuniones mensuales', icon: 'bi bi-calendar-event', desc: 'Presentes y ausentes' },
       { modulo: 'planilla_arbitros', to: '/panel-admin/desarrollo-arbitral/resumen-arbitros', title: 'Planilla general de árbitros', icon: 'bi bi-table', desc: 'Asambleas, recuperatorios y reuniones' },
-      { modulo: 'habilitacion_examenes', to: '/panel-admin/desarrollo-arbitral/habilitacion-examenes', title: 'Habilitación de exámenes', icon: 'bi bi-shield-check', desc: 'Quiénes rinden y con qué se aprueban el teórico y el físico' },
+      { modulo: 'habilitacion_examenes', to: '/panel-admin/desarrollo-arbitral/habilitacion-examenes', title: 'Configuración de exámenes', icon: 'bi bi-shield-check', desc: 'Quiénes rinden y con qué se aprueban el teórico y el físico' },
       { modulo: 'planilla_observaciones', to: '/panel-admin/desarrollo-arbitral/planilla-general-observaciones', title: 'Planilla general de observaciones', icon: 'bi bi-clipboard2-data-fill', desc: 'Observaciones de todos los árbitros' },
       { modulo: 'aaab_tv', to: '/panel-admin/desarrollo-arbitral/aaab-tv', title: 'AAAB TV', icon: 'bi bi-camera-reels', desc: 'Clips pendientes y visibilidad', pendiente: 'clipsAaabTv' }
     ]

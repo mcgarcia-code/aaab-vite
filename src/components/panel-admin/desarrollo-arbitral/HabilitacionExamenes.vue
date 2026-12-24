@@ -23,51 +23,19 @@
         <!-- Estado: Cargando -->
         <EstadoCargando v-else-if="cargandoInicial" texto="Cargando" />
 
-        <div v-else>
-          <!-- Estado: Sin eventos -->
-          <EstadoVacio v-if="!eventos.length" :error="errorCarga" @reintentar="cargarTodo" icono="bi-calendar-x" :titulo="`No hay asambleas ni recuperatorios cargados en ${anio}`" />
+        <EstadoVacio v-else-if="!secciones.length" :error="errorCarga" @reintentar="cargarPantalla" icono="bi-calendar-x" :titulo="`No hay asambleas ni recuperatorios cargados en ${anio}`" />
 
-          <!-- Estado: Lista de eventos -->
-          <div v-else class="row g-3">
-            <div v-for="ev in eventos" :key="ev.id" class="col-12 col-lg-6">
-              <div class="card border border-light-subtle shadow rounded-4 h-100 evento-card">
-                <div class="card-body p-3 p-md-4 d-flex flex-column justify-content-between">
-
-                  <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start gap-2 mb-3">
-                    <div>
-                      <span class="badge text-uppercase mb-2" :class="badgeCategoria(ev.categoria)">{{ ev.categoria }}</span>
-                      <h5 class="fw-bold text-dark mb-1 fs-5">{{ ev.titulo }}</h5>
-                      <small class="text-muted"><i class="bi bi-calendar3 me-1"></i>{{ ev.fecha_formateada }}</small>
-                    </div>
-                    <button class="btn btn-danger btn-sm rounded-pill px-3 fw-bold align-self-start align-self-sm-auto mt-1 mt-sm-0 flex-shrink-0" @click="abrirModal(ev.id)">
-                      <i class="bi bi-pencil-square me-1"></i>Habilitar
-                    </button>
-                  </div>
-
-                  <div class="border-top pt-3 mt-auto">
-                    <small class="text-muted d-block mb-2 fw-bold">Grupos habilitados ({{ gruposDeEvento(ev.id).length }})</small>
-                    <div v-if="gruposDeEvento(ev.id).length" class="d-flex flex-wrap gap-1">
-                      <span v-for="(g, i) in gruposDeEvento(ev.id)" :key="i"
-                            class="badge bg-success-subtle text-success border border-success-subtle">{{ g }}</span>
-                    </div>
-                    <span v-else class="text-secondary small fst-italic">Ningún grupo habilitado todavía</span>
-                  </div>
-
-                  <div class="border-top pt-3 mt-3">
-                    <small class="text-muted d-block mb-2 fw-bold">Árbitros habilitados ({{ arbitrosDeEvento(ev.id).length }})</small>
-                    <div v-if="arbitrosDeEvento(ev.id).length" class="d-flex flex-wrap gap-1">
-                      <span v-for="(a, i) in arbitrosDeEvento(ev.id)" :key="i"
-                            class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">{{ a }}</span>
-                    </div>
-                    <span v-else class="text-secondary small fst-italic">Ningún árbitro habilitado individualmente</span>
-                  </div>
-
-                </div>
-              </div>
-            </div>
+        <section v-for="s in secciones" v-else :key="s.titulo" class="mb-4">
+          <h6 class="fw-bold text-muted mb-2">{{ s.titulo }}</h6>
+          <div class="d-flex flex-column gap-2">
+            <TarjetaHabilitacion
+              v-for="ev in s.eventos" :key="ev.id"
+              :evento="ev" :grupos="gruposDeEvento(ev.id)" :arbitros="arbitrosDeEvento(ev.id)"
+              :pasado="esFechaPasada(ev.fecha)" :procesando="procesando === ev.id"
+              @habilitar="abrirModal(ev.id)" @deshabilitar="confirmarDeshabilitar(ev)" @quitar="confirmarQuitar(ev, $event)"
+            />
           </div>
-        </div>
-
+        </section>
       </div>
     </div>
 
@@ -154,13 +122,13 @@
       </template>
 
       <p class="text-muted small mb-3">
-        Elegí la reunión en la que querés habilitar el examen. Se habilitan automáticamente los grupos que participan de esa reunión.
+        Elegí la reunión y cómo es el examen. Lo rinden solo los árbitros que figuran presentes en esa reunión.
       </p>
 
       <EstadoCargando v-if="cargandoReuniones" texto="Cargando" />
 
       <div v-else>
-        <EstadoVacio v-if="!opcionesReunion.length" icono="bi-calendar-x" titulo="No hay reuniones con fecha vigente para habilitar" />
+        <EstadoVacio v-if="!opcionesReunion.length" icono="bi-calendar-x" titulo="No hay reuniones aprobadas de hoy en adelante" />
 
         <div v-else>
           <label class="form-label small fw-bold text-muted">Reunión</label>
@@ -179,6 +147,22 @@
             </div>
             <span v-else class="text-danger small fst-italic">Esta reunión no tiene grupos asociados.</span>
           </div>
+
+          <div class="row g-3 mt-1">
+            <div class="col-6">
+              <label for="reunion-cantidad" class="form-label small fw-bold">Cantidad de preguntas *</label>
+              <input id="reunion-cantidad" v-model.number="programacion.cantidadPreguntas" type="number" min="1" max="100" class="form-control" :class="{ 'is-invalid': errorCantidad }">
+              <div class="invalid-feedback">{{ errorCantidad }}</div>
+            </div>
+            <div class="col-6">
+              <label for="reunion-tiempo" class="form-label small fw-bold">Tiempo (minutos) *</label>
+              <input id="reunion-tiempo" v-model.number="programacion.tiempoLimiteMin" type="number" min="1" max="180" class="form-control" :class="{ 'is-invalid': errorTiempo }">
+              <div class="invalid-feedback">{{ errorTiempo }}</div>
+            </div>
+            <div class="col-12">
+              <SelectorReglas id="reunion-reglas" v-model="programacion.reglas" :reglas="reglasDisponibles" requerido :invalido="!programacion.reglas.length" />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -186,7 +170,7 @@
         <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 w-100">
           <button class="btn btn-light border rounded-pill px-4 w-100 w-sm-auto" @click="cerrarModalReunion">Cancelar</button>
           <button class="btn btn-danger rounded-pill px-4 fw-bold w-100 w-sm-auto"
-                  :disabled="guardandoReunion || !opcionActual || !opcionActual.idsGrupos.length"
+                  :disabled="guardandoReunion || !opcionActual?.idsGrupos.length || !programacionValida"
                   @click="guardarReunion">
             <span v-if="guardandoReunion" class="spinner-border spinner-border-sm me-2"></span>Habilitar
           </button>
@@ -200,11 +184,14 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import SelectorReglas from '@/components/comunes/SelectorReglas.vue'
+import TarjetaHabilitacion from '@/components/panel-admin/desarrollo-arbitral/TarjetaHabilitacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ReglasAprobacion from '@/components/panel-admin/examenes/ReglasAprobacion.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { normalizarTexto } from '@/utils/texto'
+import { normalizarRegla } from '@/utils/cuestionarios'
 import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
@@ -212,13 +199,14 @@ import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
 // Actualización de Meta Tags
 useHead({
-  title: 'Habilitación de Exámenes - Asamblea General| AAAB',
+  title: 'Configuración de exámenes | AAAB',
   meta: [
-    { name: 'description', content: 'Habilitación de exámenes para la Asamblea General de la AAAB.' }
+    { name: 'description', content: 'Habilitación y reglas de aprobación de los exámenes de los árbitros.' }
   ],
 })
 
 const toast = inject('toast')
+const notificar = inject('notificar')
 
 const PESTANAS = [
   { clave: 'habilitar', etiqueta: 'Habilitar teórico', icono: 'bi-shield-check' },
@@ -236,7 +224,7 @@ const guardando = ref(false)
 
 const eventos = ref([])
 const grupos = ref([])
-const habilitaciones = ref([])
+const habilitaciones = ref({ grupos: [], arbitros: [] })
 const arbitros = ref([])
 
 const modalAbierto = ref(false)
@@ -266,7 +254,7 @@ const opcionesReunion = computed(() => {
   const ops = []
   for (const r of reuniones.value) {
     // No se habilita examen para reuniones con fecha pasada.
-    if (esFechaPasada(r.fecha_evento)) continue
+    if (esFechaPasada(r.fecha_evento) || r.aprobacion !== 'aprobada') continue
     const base = `${r.fecha_formateada} — ${r.descripcion || r.titulo || ''}`.trim()
     if (r.todosLosGrupos) {
       ops.push({
@@ -316,20 +304,10 @@ function esFechaPasada(fechaEvento) {
 
 const habilitadosPorEvento = computed(() => {
   const mapa = {}
-  for (const h of habilitaciones.value['grupos']) {
+  for (const h of habilitaciones.value.grupos) {
     if (!h.id_grupo) continue
     if (!mapa[h.id_evento]) mapa[h.id_evento] = []
     mapa[h.id_evento].push(h.id_grupo)
-  }
-  return mapa
-})
-
-const arbitrosHabilitadosPorEvento = computed(() => {
-  const mapa = {}
-  for (const h of habilitaciones.value['arbitros']) {
-    if (!h.id_arbitro) continue
-    if (!mapa[h.id_evento]) mapa[h.id_evento] = []
-    mapa[h.id_evento].push(`${h.arbitro_apellido}, ${h.arbitro_nombre}`)
   }
   return mapa
 })
@@ -338,7 +316,7 @@ const arbitrosHabilitadosPorEvento = computed(() => {
 // los tildados al abrir el modal y poder deshabilitarlos.
 const arbitrosIdsHabilitadosPorEvento = computed(() => {
   const mapa = {}
-  for (const h of habilitaciones.value['arbitros']) {
+  for (const h of habilitaciones.value.arbitros) {
     if (!h.id_arbitro) continue
     if (!mapa[h.id_evento]) mapa[h.id_evento] = []
     mapa[h.id_evento].push(Number(h.id_arbitro))
@@ -346,10 +324,30 @@ const arbitrosIdsHabilitadosPorEvento = computed(() => {
   return mapa
 })
 
+const aNumero = (lista) => (lista || []).map(Number)
+
+// [{ id, nombre }] de lo habilitado en un evento
+function gruposDeEvento(idEvento) {
+  return aNumero(habilitadosPorEvento.value[idEvento]).map(id => ({ id, nombre: nombreGrupo(id) }))
+}
 function arbitrosDeEvento(idEvento) {
-  return arbitrosHabilitadosPorEvento.value[idEvento] || []
+  return habilitaciones.value.arbitros
+    .filter(h => h.id_arbitro && Number(h.id_evento) === Number(idEvento))
+    .map(h => ({ id: Number(h.id_arbitro), nombre: `${h.arbitro_apellido}, ${h.arbitro_nombre}` }))
 }
 
+// Asambleas y recuperatorios del año (habilitados o no) y las reuniones que tienen el examen habilitado
+const secciones = computed(() => {
+  const reunionesHabilitadas = new Map()
+  for (const h of [...habilitaciones.value.grupos, ...habilitaciones.value.arbitros]) {
+    if (h.evento_categoria !== 'reunion' || String(h.evento_fecha).slice(0, 4) !== anio.value) continue
+    reunionesHabilitadas.set(Number(h.id_evento), { id: Number(h.id_evento), titulo: h.evento_titulo || 'Reunión', categoria: 'reunion', fecha: String(h.evento_fecha).slice(0, 10) })
+  }
+  return [
+    { titulo: 'Asambleas y recuperatorios', eventos: eventos.value.map(e => ({ id: e.id, titulo: e.titulo, categoria: String(e.categoria).toLowerCase(), fecha: String(e.fecha_evento).slice(0, 10) })) },
+    { titulo: 'Reuniones con examen habilitado', eventos: [...reunionesHabilitadas.values()].sort((a, b) => b.fecha.localeCompare(a.fecha)) },
+  ].filter(s => s.eventos.length)
+})
 
 const arbitrosFiltrados = computed(() => {
   const b = normalizarTexto(busquedaArbitro.value)
@@ -358,13 +356,9 @@ const arbitrosFiltrados = computed(() => {
 })
 
 function nombreGrupo(idGrupo) {
-  const g = grupos.value.find(x => x.id === idGrupo)
+  const g = grupos.value.find(x => Number(x.id) === Number(idGrupo))
   if (!g) return '—'
   return g.subgrupo ? `${g.nombre} ${g.subgrupo}` : g.nombre
-}
-
-function gruposDeEvento(idEvento) {
-  return (habilitadosPorEvento.value[idEvento] || []).map(nombreGrupo)
 }
 
 function grupoTextoArbitro(a) {
@@ -373,15 +367,6 @@ function grupoTextoArbitro(a) {
 
 function arbitroDeshabilitado(a) {
   return gruposElegidos.value.some(id => Number(id) === Number(a.id_grupo))
-}
-
-const TIPO_BADGE_MAP = {
-  asamblea:      'bg-dark text-white',
-  recuperatorio: 'bg-warning text-dark',
-}
-
-function badgeCategoria(categoria) {
-  return TIPO_BADGE_MAP[String(categoria || '').toLowerCase()] || 'bg-danger-subtle text-danger'
 }
 
 const errorCarga = ref(false)
@@ -410,13 +395,12 @@ async function cargarTodo() {
   if (!ev?.ok || !hab?.ok) errorCarga.value = true
   const listaEv = ev?.payload ?? ev ?? []
   const listaGr = gr?.payload ?? gr ?? []
-  const listaHab = hab?.payload ?? hab ?? []
   const listaArb = arb?.payload ?? arb ?? []
   eventos.value = listaEv.filter(e =>
     ['asamblea', 'recuperatorio'].includes(String(e.categoria || '').toLowerCase())
   )
   grupos.value = listaGr
-  habilitaciones.value = listaHab
+  habilitaciones.value = { grupos: hab?.payload?.grupos || [], arbitros: hab?.payload?.arbitros || [] }
   arbitros.value = listaArb
 }
 
@@ -435,16 +419,42 @@ function cerrarModal() {
   busquedaArbitro.value = ''
 }
 
+// Cómo es el examen de la reunión: el back lo exige para habilitarla
+const reglasDisponibles = ref([])
+const programacion = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
+const entreValores = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
+const preguntasDisponibles = computed(() => reglasDisponibles.value
+  .filter(r => programacion.value.reglas.includes(r.codigo))
+  .reduce((total, r) => total + r.cantidad, 0))
+const errorCantidad = computed(() => {
+  if (!entreValores(programacion.value.cantidadPreguntas, 1, 100)) return 'Entre 1 y 100.'
+  const sobran = programacion.value.reglas.length && programacion.value.cantidadPreguntas > preguntasDisponibles.value
+  return sobran ? `Hay solo ${preguntasDisponibles.value} preguntas.` : ''
+})
+const errorTiempo = computed(() => (entreValores(programacion.value.tiempoLimiteMin, 1, 180) ? '' : 'Entre 1 y 180.'))
+const programacionValida = computed(() => programacion.value.reglas.length > 0 && !errorCantidad.value && !errorTiempo.value)
+
+const cargarProgramacion = async () => {
+  const res = await api.get({ entity: 'examenes_habilitaciones', action: 'obtenerReglasExamen', payload: {} })
+  if (!res?.ok) throw new Error(res?.message)
+  const { reglas = [], defecto = {} } = res.payload || {}
+  reglasDisponibles.value = reglas.map(r => ({ codigo: normalizarRegla(r.codigo), cantidad: Number(r.cantidad) }))
+  programacion.value = {
+    cantidadPreguntas: Number(defecto.cantidadPreguntas) || 20,
+    tiempoLimiteMin: Number(defecto.tiempoLimiteMin) || 25,
+    reglas: (defecto.reglas || []).map(normalizarRegla),
+  }
+}
+
 async function abrirModalReunion() {
   modalReunionAbierto.value = true
   opcionReunionSeleccionada.value = null
   cargandoReuniones.value = true
   try {
-    const res = await api.get({
-      entity: 'reuniones',
-      action: 'obtenerReuniones',
-      payload: {}
-    })
+    const [res] = await Promise.all([
+      api.get({ entity: 'reuniones', action: 'obtenerReuniones', payload: {} }),
+      cargarProgramacion(),
+    ])
     // Si falla, el catch muestra el aviso (antes lo lograba de casualidad el .filter sobre el objeto de error)
     if (!res?.ok) throw new Error(res?.message)
     reuniones.value = listaDe(res).filter(r => String(r.categoria || '').toLowerCase() === 'reunion')
@@ -460,30 +470,63 @@ function cerrarModalReunion() {
   opcionReunionSeleccionada.value = null
 }
 
+const enviarHabilitacion = async (action, payload) => {
+  const res = await api.post({ entity: 'examenes_habilitaciones', action, payload })
+  if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la habilitación')
+  await cargarTodo()
+}
+const avisarError = (e) => toast({ titulo: 'Error', tipo: 'danger', mensaje: e?.message || 'No se pudo guardar la habilitación' })
+
 async function guardarReunion() {
   const op = opcionActual.value
-  if (!op || !op.idsGrupos.length) return
+  if (!op?.idsGrupos.length || !programacionValida.value) return
   guardandoReunion.value = true
   try {
-    await api.post({
-      entity: 'examenes_habilitaciones',
-      action: 'guardarHabilitacion',
-      payload: {
-        idEvento: op.idEvento,
-        idsGrupos: op.idsGrupos,
-        arrArbitros: [],
-        sumar: true
-      }
-    })
-    await cargarTodo()
-    toast({ tipo: 'success', mensaje: 'Examen habilitado para la reunión' })
+    await enviarHabilitacion('guardarHabilitacion', { idEvento: op.idEvento, idsGrupos: op.idsGrupos, arrArbitros: [], sumar: true, programacion: programacion.value })
+    toast({ tipo: 'success', mensaje: 'Examen habilitado para los presentes en la reunión' })
     cerrarModalReunion()
-  } catch {
-    toast({ tipo: 'danger', mensaje: 'No se pudo guardar la habilitación' })
+  } catch (e) {
+    avisarError(e)
   } finally {
     guardandoReunion.value = false
   }
 }
+
+// ─── Deshabilitar ────────────────────────────────────────────────
+const procesando = ref(null)
+const ACLARACION = 'Si alguien lo está rindiendo, no va a poder seguir. Los exámenes ya rendidos no se borran.'
+
+const deshabilitar = async (ev, action, payload) => {
+  procesando.value = ev.id
+  try {
+    await enviarHabilitacion(action, { idEvento: ev.id, ...payload })
+    toast({ tipo: 'success', mensaje: 'Examen deshabilitado' })
+  } catch (e) {
+    avisarError(e)
+  } finally {
+    procesando.value = null
+  }
+}
+
+const confirmarDeshabilitar = (ev) => notificar({
+  titulo: '¿Deshabilitar a todos?',
+  mensaje: `Nadie va a poder rendir "${ev.titulo}". ${ACLARACION}`,
+  tipo: 'danger',
+  alConfirmar: () => deshabilitar(ev, 'deshabilitarHabilitacion', {}),
+})
+
+const confirmarQuitar = (ev, { tipo, item }) => notificar({
+  titulo: `¿Deshabilitar a ${item.nombre}?`,
+  mensaje: `${tipo === 'grupo' ? 'El grupo' : 'El árbitro'} deja de ver el examen "${ev.titulo}". ${ACLARACION}`,
+  tipo: 'danger',
+  alConfirmar: () => (tipo === 'grupo'
+    ? deshabilitar(ev, 'deshabilitarHabilitacion', { idsGrupos: [item.id] })
+    // El back no apaga árbitros de a uno: se guarda la lista sin esa persona
+    : deshabilitar(ev, 'guardarHabilitacion', {
+        idsGrupos: gruposDeEvento(ev.id).map(g => g.id),
+        arrArbitros: arbitrosDeEvento(ev.id).map(a => a.id).filter(id => id !== item.id),
+      })),
+})
 
 function toggleGrupo(idGrupo) {
   const i = gruposElegidos.value.indexOf(idGrupo)
@@ -509,20 +552,15 @@ async function guardar() {
   if (!eventoSeleccionado.value) return
   guardando.value = true
   try {
-    await api.post({
-      entity: 'examenes_habilitaciones',
-      action: 'guardarHabilitacion',
-      payload: {
-        idEvento: eventoSeleccionado.value,
-        idsGrupos: gruposElegidos.value,
-        arrArbitros: arrArbitrosSeleccionados.value
-      }
+    await enviarHabilitacion('guardarHabilitacion', {
+      idEvento: eventoSeleccionado.value,
+      idsGrupos: gruposElegidos.value,
+      arrArbitros: arrArbitrosSeleccionados.value
     })
-    await cargarTodo()
     toast({ tipo: 'success', mensaje: 'Habilitación guardada' })
     cerrarModal()
-  } catch{
-    toast({ tipo: 'danger', mensaje: 'No se pudo guardar la habilitación' })
+  } catch (e) {
+    avisarError(e)
   } finally {
     guardando.value = false
   }
@@ -538,17 +576,6 @@ onMounted(cargarPantalla)
 </script>
 
 <style scoped>
-
-.evento-card {
-  background: var(--o-tarjeta, #ffffff);
-  border: 1px solid var(--o-borde, #e5e7eb);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-}
-
-.evento-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1) !important;
-}
 
 .grupos-grid {
   display: grid;
