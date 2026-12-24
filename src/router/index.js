@@ -107,7 +107,7 @@ const routes = [
       { path: 'coordinadores/reuniones-mensuales', name: 'CoordinadoresReuniones', component: () => import('@/components/panel-arbitro/coordinadores/ReunionesMensualesCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/disponibilidad-horaria', name: 'CoordinadoresDisponibilidad', component: () => import('@/components/panel-arbitro/coordinadores/DisponibilidadHorariaCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/orden-merito', name: 'CoordinadoresOrdenMerito', component: () => import('@/components/panel-arbitro/coordinadores/OrdenMeritoCoordinadores.vue'), meta: { roles: [4] } },
-      { path: 'coordinadores/planilla-general-observaciones', name: 'CoordinadoresPlanillaGeneralObservaciones', component: () => import('@/components/panel-arbitro/coordinadores/PlanillaGeneralObservacionesCoordinadores.vue'), meta: { roles: [4] } },
+      { path: 'coordinadores/planilla-general-observaciones', redirect: { name: 'CoordinadoresResumen', query: { pestana: 'observaciones' } } },
       {path: 'coordinadores/informes-coordinadores', name: 'InformesCoordinadores', component: () => import('@/components/panel-arbitro/coordinadores/InformesCoordinadores.vue'), meta: { roles: [4] } },
 
       // --- INDUMENTARIA ---
@@ -237,10 +237,10 @@ const routes = [
       { path: 'desarrollo-arbitral/aaab-tv', name: 'AaabTvAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/AaabTvAdmin.vue'), meta: { modulo: 'aaab_tv' } },
       { path: 'desarrollo-arbitral/observaciones', name: 'ObservacionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ObservacionesAdmin.vue'), meta: { modulo: 'observaciones' } },
       { path: 'desarrollo-arbitral/reuniones-mensuales', name: 'ReunionesAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/ReunionesAdmin.vue'), meta: { modulo: 'reuniones_mensuales' } },
-      { path: 'desarrollo-arbitral/resumen-arbitros', name: 'ResumenArbitrosAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralAdmin.vue'), meta: { modulo: 'planilla_arbitros' } },
+      { path: 'desarrollo-arbitral/resumen-arbitros', name: 'ResumenArbitrosAdmin', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralAdmin.vue'), meta: { modulo: ['planilla_arbitros', 'planilla_observaciones'] } },
       { path: 'desarrollo-arbitral/habilitacion-examenes', name: 'HabilitacionExamenes', component: () => import('@/components/panel-admin/desarrollo-arbitral/HabilitacionExamenes.vue'), meta: { modulo: 'habilitacion_examenes' } },
       { path: 'desarrollo-arbitral/habilitacion-examenes-asamblea', redirect: { name: 'HabilitacionExamenes' } },
-      { path: 'desarrollo-arbitral/planilla-general-observaciones', name: 'PlanillaGeneralObservaciones', component: () => import('@/components/panel-admin/desarrollo-arbitral/PlanillaGeneralObservacionesAdmin.vue'), meta: { modulo: 'planilla_observaciones' } },
+      { path: 'desarrollo-arbitral/planilla-general-observaciones', redirect: { name: 'ResumenArbitrosAdmin', query: { pestana: 'observaciones' } } },
 
       // --- CURSOS ---
 

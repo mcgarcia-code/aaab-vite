@@ -6,7 +6,8 @@
 
         <!-- ============ HEADER ============ -->
         <div class="card-header bg-white py-3 border-bottom">
-          <p class="seccion-descripcion">Asambleas, recuperatorios y reuniones</p>
+          <p class="seccion-descripcion">Asambleas, recuperatorios y reuniones · Tocá un nombre para ver su ficha</p>
+          <slot name="pestanas" />
         </div>
 
         <!-- ============ BODY ============ -->
@@ -24,6 +25,20 @@
               <select v-model="anioFiltro" class="form-select form-select-sm shadow-none fw-semibold" style="width: 100px;" aria-label="Año">
                 <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
               </select>
+              <select v-model="filtro.resultado" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Filtrar por resultado">
+                <option v-for="r in RESULTADOS" :key="r.clave" :value="r.clave">{{ r.etiqueta }}</option>
+              </select>
+              <template v-if="filtro.resultado">
+                <select v-model="filtro.tipo" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Teórico o físico">
+                  <option value="">Teórico o físico</option>
+                  <option value="teorico">Teórico</option>
+                  <option value="fisico">Físico</option>
+                </select>
+                <select v-model="filtro.idEvento" class="form-select form-select-sm shadow-none fw-semibold w-auto selector-grupo" aria-label="Examen">
+                  <option value="">Cualquier examen</option>
+                  <option v-for="c in columnasGrupo.filter(c => c.esExamen)" :key="c.id" :value="c.id">{{ c.titulo }} ({{ c.fechaCorta }})</option>
+                </select>
+              </template>
               <div class="form-check form-switch mb-0">
                 <input v-model="soloActivos" class="form-check-input" type="checkbox" id="chkSoloActivos">
                 <label class="form-check-label text-muted" for="chkSoloActivos">Solo activos</label>
@@ -44,6 +59,7 @@
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
+              <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
               <BotonHerramienta tipo="excel" :disabled="cargando" @click="descargarExcel" />
               <span class="text-muted text-nowrap">{{ arbitrosVisibles.length }} árbitros</span>
               <span class="leyenda-planilla ms-auto d-flex flex-wrap gap-3">
@@ -83,7 +99,7 @@
                 <tbody>
                   <tr v-for="a in arbitrosVisibles" :key="a.id">
                     <td class="col-arbitro celda-nombre">
-                      {{ a.apellido }}, {{ a.nombre }}
+                      <button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button>
                     </td>
                     <template v-for="col in columnasGrupo" :key="a.id + '-' + col.clave">
                       <template v-if="col.esExamen">
@@ -150,7 +166,7 @@
               <div v-if="!arbitrosVisibles.length" class="text-center py-4 text-muted fst-italic small">No hay árbitros para mostrar en este grupo.</div>
               <div v-for="a in arbitrosVisibles" :key="'m-' + a.id" class="card border-light-subtle shadow-sm rounded-3">
                 <div class="card-body p-3 small">
-                  <div class="fw-bold text-dark text-uppercase mb-1">{{ a.apellido }}, {{ a.nombre }}</div>
+                  <div class="fw-bold text-dark text-uppercase mb-1"><button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button></div>
                   <div v-if="!columnasGrupo.length" class="text-muted fst-italic">Sin asambleas ni reuniones para este grupo.</div>
                   <div v-for="col in columnasGrupo" :key="'m-' + a.id + '-' + col.clave" class="fila-planilla">
                     <div class="d-flex justify-content-between align-items-center gap-2">
@@ -224,7 +240,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, computed, watch, onMounted, nextTick, inject } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick, inject } from 'vue'
 import { useGruposPlanilla } from '@/composables/useGruposPlanilla'
 import { normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
@@ -233,6 +249,7 @@ import { useHead } from '@unhead/vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
 import { notaNumerica } from '@/utils/cuestionarios'
 import { useReglasExamen } from '@/composables/useReglasExamen'
+import { TIPOS_EXAMEN, indiceNotas, indiceAsistencias, cumpleResultado } from '@/utils/examenesArbitros'
 
 // Actualización de Meta Tags
 // Planilla general de árbitros (asambleas, recuperatorios y reuniones), compartida por
@@ -242,6 +259,13 @@ import { useReglasExamen } from '@/composables/useReglasExamen'
 const props = defineProps({
   modo: { type: String, default: 'admin', validator: v => ['admin', 'coordinador'].includes(v) }
 })
+
+const emit = defineEmits(['ficha'])
+
+// Se comparten entre las dos pestañas de la planilla (PlanillaUnificada)
+const grupoActivo = defineModel('grupo', { type: Object, default: null })
+const busqueda = defineModel('busqueda', { type: String, default: '' })
+const soloActivos = defineModel('soloActivos', { type: Boolean, default: false })
 
 const CONFIG = {
   admin: {
@@ -275,8 +299,7 @@ const toast = inject('toast')
    ESTADO
    ==================================================== */
 const cargando = ref(true)
-const soloActivos = ref(false)
-const busqueda = ref('')
+const anioFiltro = ref(anioActual())
 
 const arbitros = ref([])
 const grupos = ref([])
@@ -284,8 +307,6 @@ const eventosExamen = ref([])   // asambleas y recuperatorios
 const reuniones = ref([])       // eventos categoría reunion
 const notasExamenes = ref({})   // "idEvento|idArbitro|tipo" -> { calificacion, estado }
 const asistencias = ref({})     // "idEvento|idArbitro" -> 'presente' | 'ausente'
-
-const grupoActivo = ref(null)
 
 /* ====================================================
    UTILIDADES
@@ -342,7 +363,7 @@ const cargarEventosExamen = async () => {
 
 const cargarReuniones = async () => {
   try {
-    const res = await api.get({ entity: 'reuniones', action: 'obtenerReuniones' })
+    const res = await api.get({ entity: 'reuniones', action: 'obtenerReuniones', payload: { anio: Number(anioFiltro.value) } })
     if ((res.ok || res.success) && res.payload) {
       reuniones.value = (res.payload || []).filter(r => r.categoria === 'reunion')
     }
@@ -351,27 +372,11 @@ const cargarReuniones = async () => {
 
 // Notas de TODOS los árbitros: una fila por evaluación (teorico/fisico).
 // Usa la acción obtenerNotasPlanilla (hay que agregarla en examenes.php).
-// Los registros viejos guardan el estado como número: 1 aprobado,
-// 2 desaprobado, 3 no lo hizo, 4 borrado, 5 ausente. Los nuevos usan texto.
-const MAPA_ESTADOS_NUMERICOS = { '1': 'aprobado', '2': 'desaprobado', '3': 'no lo hizo', '5': 'ausente' }
-
 const cargarNotas = async () => {
   try {
     const res = await api.get({ entity: 'examenes', action: 'obtenerNotasPlanilla' })
     if ((res.ok || res.success) && res.payload && Array.isArray(res.payload)) {
-      const mapa = {}
-      res.payload.forEach(row => {
-        let estado = String(row.estado ?? '').trim().toLowerCase()
-        if (estado === '4') return // borrado lógico
-        if (MAPA_ESTADOS_NUMERICOS[estado]) estado = MAPA_ESTADOS_NUMERICOS[estado]
-        if (!row.tipo) return
-        const clave = `${row.id_evento}|${row.id_arbitro}|${String(row.tipo).trim().toLowerCase()}`
-        mapa[clave] = {
-          calificacion: row.calificacion,
-          estado
-        }
-      })
-      notasExamenes.value = mapa
+      notasExamenes.value = indiceNotas(res.payload)
     } else {
       console.error('obtenerNotasPlanilla no devolvió datos. ¿Se agregó la función en examenes.php?', res)
     }
@@ -383,17 +388,9 @@ const cargarNotas = async () => {
 // también trae las ausencias de los árbitros inactivos.
 const cargarAsistencias = async () => {
   try {
-    const res = await api.get({ entity: 'reuniones', action: 'obtenerAsistenciasPlanilla' })
+    const res = await api.get({ entity: 'reuniones', action: 'obtenerAsistenciasPlanilla', payload: { anio: Number(anioFiltro.value) } })
     if ((res.ok || res.success) && res.payload && Array.isArray(res.payload)) {
-      const mapa = {}
-      res.payload.forEach(row => {
-        const estado = Number(row.estado)
-        let asis = ''
-        if (estado === 1) asis = 'presente'
-        else if (estado === 0) asis = 'ausente'
-        if (asis) mapa[`${row.id_evento}|${row.id_arbitro}`] = asis
-      })
-      asistencias.value = mapa
+      asistencias.value = indiceAsistencias(res.payload)
     } else {
       console.error('obtenerAsistenciasPlanilla no devolvió datos. ¿Se agregó la función en reuniones.php?', res)
     }
@@ -411,6 +408,13 @@ const cargarTodo = async () => {
   if (!grupoActivo.value && gruposTabs.value.length > 0) grupoActivo.value = gruposTabs.value[0]
   cargando.value = false
 }
+
+// Las reuniones y las asistencias se piden por año
+watch(anioFiltro, async () => {
+  cargando.value = true
+  await Promise.all([cargarReuniones(), cargarAsistencias()])
+  cargando.value = false
+})
 
 watch(soloActivos, async () => {
   cargando.value = true
@@ -435,9 +439,40 @@ const arbitrosDelGrupo = computed(() => {
 
 const arbitrosVisibles = computed(() => {
   const b = normalizarTexto(busqueda.value)
-  if (!b) return arbitrosDelGrupo.value
-  return arbitrosDelGrupo.value.filter(a => normalizarTexto(`${a.apellido} ${a.nombre}`).includes(b))
+  return arbitrosDelGrupo.value.filter(a =>
+    (!b || normalizarTexto(`${a.apellido} ${a.nombre}`).includes(b)) && cumpleFiltro(a, columnasGrupo.value))
 })
+
+/* ====================================================
+   FILTRO POR RESULTADO (también se aplica al Excel)
+   ==================================================== */
+const RESULTADOS = [
+  { clave: '', etiqueta: 'Todos los resultados' },
+  { clave: 'recuperar', etiqueta: 'Tienen que recuperar' },
+  { clave: 'desaprobado', etiqueta: 'Desaprobaron' },
+  { clave: 'ausente', etiqueta: 'Ausentes' },
+  { clave: 'no lo hizo', etiqueta: 'No lo hicieron' },
+  { clave: 'sinCargar', etiqueta: 'Sin nota cargada' }
+]
+const filtro = reactive({ resultado: '', tipo: '', idEvento: '' })
+
+// El grupo no se toca: es la planilla que se está mirando
+const hayFiltros = computed(() => !!(busqueda.value || soloActivos.value || filtro.resultado || anioFiltro.value !== anioActual()))
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  soloActivos.value = false
+  anioFiltro.value = anioActual()
+  Object.assign(filtro, { resultado: '', tipo: '', idEvento: '' })
+}
+
+const cumpleFiltro = (a, columnas) => {
+  if (!filtro.resultado) return true
+  const examenes = columnas
+    .filter(c => c.esExamen && c._ts <= Date.now())
+    .map(c => ({ id: c.id, porcentaje: porcentajeDe(c) }))
+  const datos = { notas: notasExamenes.value, asistencias: asistencias.value }
+  return cumpleResultado(datos, a.id, examenes, filtro.tipo ? [filtro.tipo] : TIPOS_EXAMEN, filtro.resultado, filtro.idEvento)
+}
 
 /* ====================================================
    COLUMNAS DEL GRUPO ACTIVO (orden cronológico)
@@ -471,8 +506,6 @@ const fechaDeEvento = (ev) => ev.fecha_examen || ev.fecha_formateada || ev.fecha
 /* ====================================================
    FILTRO DE AÑO (por defecto, el año en curso)
    ==================================================== */
-const anioFiltro = ref(anioActual())
-
 const anioDeEvento = (ev) => {
   const ts = parseFechaFlexible(fechaDeEvento(ev))
   return ts ? String(new Date(ts).getFullYear()) : ''
@@ -521,6 +554,11 @@ const columnasGrupo = computed(() => {
   if (reunionesCols.length > 0) reunionesCols[0].separador = true
 
   return [...examenes, ...reunionesCols]
+})
+
+// Al cambiar de grupo o de año, el examen elegido en el filtro puede no estar más
+watch(columnasGrupo, (columnas) => {
+  if (filtro.idEvento && !columnas.some(c => c.esExamen && c.id === filtro.idEvento)) filtro.idEvento = ''
 })
 
 // Porcentaje del teórico según la fecha de cada examen (dos valores si cambió durante el año)
@@ -901,10 +939,6 @@ const descargarExcel = async () => {
   const usados = new Set()
 
   gruposTabs.value.forEach((g, indiceGrupo) => {
-    const lista = arbitros.value
-      .filter(a => perteneceAlGrupo(a, g))
-      .sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
-
     // Columnas de este grupo (misma lógica que la vista: exámenes primero, reuniones después)
     const columnas = [
       ...examenesDelAnio.value.filter(ev => examenAplicaAlGrupo(ev, g)).map(ev => ({
@@ -920,6 +954,10 @@ const descargarExcel = async () => {
         _ts: parseFechaFlexible(fechaDeEvento(r))
       })).sort((a, b) => a._ts - b._ts)
     ]
+
+    const lista = arbitros.value
+      .filter(a => perteneceAlGrupo(a, g) && cumpleFiltro(a, columnas))
+      .sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
 
     const ws = wb.addWorksheet(nombreHoja(etiquetaGrupo(g), usados), {
       views: [{ state: 'frozen', xSplit: 1, ySplit: 2 }] // fija árbitro + cabecera

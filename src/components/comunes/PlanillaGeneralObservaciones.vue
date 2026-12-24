@@ -7,6 +7,7 @@
         <!-- ============ HEADER ============ -->
         <div class="card-header bg-white py-3 border-bottom">
           <p class="seccion-descripcion">{{ config.descripcion }}</p>
+          <slot name="pestanas" />
         </div>
 
         <!-- ============ BODY ============ -->
@@ -21,6 +22,9 @@
               <select v-if="gruposTabs.length >= config.minimoGruposSelector" aria-label="Grupo" class="form-select shadow-none fw-semibold text-dark control-barra selector-grupo" :value="grupoActivo?.clave" @change="elegirGrupo($event.target.value)">
                 <option v-for="g in gruposTabs" :key="g.clave" :value="g.clave">{{ etiquetaGrupo(g) }} ({{ contarArbitros(g) }})</option>
               </select>
+              <select v-model="filtroAnio" class="form-select form-select-sm shadow-none fw-semibold" style="width: 100px;" aria-label="Año">
+                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
+              </select>
               <div class="form-check form-switch mb-0">
                 <input v-model="soloActivos" class="form-check-input" type="checkbox" id="chkSoloActivos">
                 <label class="form-check-label text-muted" for="chkSoloActivos">Solo activos</label>
@@ -31,20 +35,20 @@
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <div class="d-flex align-items-center gap-1">
-                <label class="text-muted text-nowrap mb-0">Año:</label>
-                <select aria-label="Año" v-model="filtroAnio" class="form-select shadow-none text-uppercase text-dark control-barra" style="min-width: 110px;">
-                  <option value="">TODOS</option>
-                  <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
-                </select>
-              </div>
+              <select v-model.number="menosDe" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Filtrar por cantidad de observaciones">
+                <option :value="0">Cualquier cantidad</option>
+                <option :value="1">Sin observaciones</option>
+                <option v-for="n in [2, 3, 4, 5]" :key="n" :value="n">Menos de {{ n }}</option>
+              </select>
+              <select v-model="orden" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Ordenar">
+                <option v-for="o in ORDENES" :key="o.clave" :value="o.clave">{{ o.etiqueta }}</option>
+              </select>
+              <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
               <BotonHerramienta tipo="excel" :disabled="cargando" @click="descargarExcel" />
               <span class="text-muted text-nowrap">{{ arbitrosVisibles.length }} árbitros</span>
               <span class="leyenda-planilla ms-auto d-flex flex-wrap gap-3">
                 <span><span class="cuadrito estado-aprobada"></span> Aprobada</span>
                 <span><span class="cuadrito estado-pendiente"></span> Pendiente</span>
-                <span><span class="cuadrito estado-rechazada"></span> Rechazada</span>
-                <span><span class="cuadrito estado-anulada"></span> Anulada</span>
               </span>
             </div>
             <!-- Tabla tipo Excel -->
@@ -53,12 +57,16 @@
                 <thead>
                   <tr>
                     <th class="col-arbitro esquina">ÁRBITRO</th>
+                    <th>Total</th>
+                    <th title="Promedio de los puntajes cargados">Promedio</th>
                     <th v-for="n in maxObservaciones" :key="'h-' + n" class="th-obs">Obs {{ n }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="a in arbitrosVisibles" :key="a.id">
-                    <td class="col-arbitro celda-nombre">{{ a.apellido }}, {{ a.nombre }}</td>
+                    <td class="col-arbitro celda-nombre"><button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button></td>
+                    <td class="celda celda-resumen">{{ resumenDe(a).total }}</td>
+                    <td class="celda celda-resumen">{{ textoPromedio(a) || '—' }}</td>
                     <td
                       v-for="n in maxObservaciones"
                       :key="a.id + '-obs-' + n"
@@ -82,7 +90,7 @@
                   </tr>
                   <tr v-if="arbitrosVisibles.length === 0">
                     <td class="col-arbitro celda-nombre text-muted fst-italic">Sin árbitros</td>
-                    <td :colspan="maxObservaciones" class="text-muted fst-italic px-3">
+                    <td :colspan="maxObservaciones + 2" class="text-muted fst-italic px-3">
                       No hay árbitros para mostrar en este grupo.
                     </td>
                   </tr>
@@ -95,8 +103,9 @@
               <div v-if="!arbitrosVisibles.length" class="text-center py-4 text-muted fst-italic small">No hay árbitros para mostrar en este grupo.</div>
               <div v-for="a in arbitrosVisibles" :key="'m-' + a.id" class="card border-light-subtle shadow-sm rounded-3">
                 <div class="card-body p-3 small">
-                  <div class="fw-bold text-dark text-uppercase mb-1">{{ a.apellido }}, {{ a.nombre }}</div>
-                  <div v-if="!observacionDe(a, 1)" class="text-muted fst-italic">Sin observaciones.</div>
+                  <div class="fw-bold text-dark text-uppercase mb-1"><button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button></div>
+                  <div v-if="!resumenDe(a).total" class="text-muted fst-italic">Sin observaciones.</div>
+                  <div v-else class="text-muted">Total: <strong class="text-dark">{{ resumenDe(a).total }}</strong><template v-if="textoPromedio(a)"> · Promedio: <strong class="text-dark">{{ textoPromedio(a) }}</strong></template></div>
                   <template v-for="n in maxObservaciones" :key="'m-' + a.id + '-obs-' + n">
                     <div v-if="observacionDe(a, n)" class="fila-planilla d-flex justify-content-between align-items-center gap-2">
                       <div class="min-w-0">
@@ -244,7 +253,7 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
+import { categoriaObs, nombreDeTorneo, formatoPromedio, promedioPuntajes } from '@/utils/observaciones'
 import { useGruposPlanilla } from '@/composables/useGruposPlanilla'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
@@ -264,11 +273,18 @@ const props = defineProps({
   modo: { type: String, default: 'admin', validator: v => ['admin', 'coordinador'].includes(v) }
 })
 
+const emit = defineEmits(['ficha'])
+
+// Se comparten entre las dos pestañas de la planilla (PlanillaUnificada)
+const grupoActivo = defineModel('grupo', { type: Object, default: null })
+const busqueda = defineModel('busqueda', { type: String, default: '' })
+const soloActivos = defineModel('soloActivos', { type: Boolean, default: false })
+
 const CONFIG = {
   admin: {
     titulo: 'Planilla General de Observaciones | AAAB',
     meta: 'Planilla general de observaciones arbitrales por grupo.',
-    descripcion: 'Observaciones de todos los árbitros',
+    descripcion: 'Observaciones de todos los árbitros · Tocá un nombre para ver su ficha',
     accionObservaciones: 'obtenerEvaluaciones',
     modoGrupos: 'nombre',
     minimoGruposSelector: 1
@@ -276,7 +292,7 @@ const CONFIG = {
   coordinador: {
     titulo: 'Observaciones de mis Árbitros | AAAB',
     meta: 'Observaciones de los árbitros de tus grupos.',
-    descripcion: 'Observaciones de los árbitros de tus grupos · Tocá una celda para ver el detalle',
+    descripcion: 'Observaciones de los árbitros de tus grupos · Tocá un nombre para ver su ficha',
     accionObservaciones: 'obtenerEvaluacionesCoordinador',
     modoGrupos: 'id',
     // un coordinador con un solo grupo no necesita elegir
@@ -296,14 +312,11 @@ const toast = inject('toast')
    ESTADO
    ==================================================== */
 const cargando = ref(true)
-const soloActivos = ref(false)
-const busqueda = ref('')
 const filtroAnio = ref(anioActual())
 
 const arbitros = ref([])
 const grupos = ref([])
 const observaciones = ref([])   // todas las observaciones (obtenerEvaluaciones)
-const grupoActivo = ref(null)
 
 /* ====================================================
    UTILIDADES
@@ -398,9 +411,40 @@ const arbitrosDelGrupo = computed(() => {
 
 const arbitrosVisibles = computed(() => {
   const b = normalizarTexto(busqueda.value)
-  if (!b) return arbitrosDelGrupo.value
-  return arbitrosDelGrupo.value.filter(a => normalizarTexto(`${a.apellido} ${a.nombre}`).includes(b))
+  const lista = arbitrosDelGrupo.value.filter(a =>
+    (!b || normalizarTexto(`${a.apellido} ${a.nombre}`).includes(b)) &&
+    (!menosDe.value || resumenDe(a).total < menosDe.value))
+  const [campo, sentido] = orden.value.split('-')
+  if (!sentido) return lista
+  // Ya vienen por apellido, así que los empates quedan en ese orden. Sin promedio van al final
+  return lista.sort((x, y) => {
+    const [vx, vy] = [resumenDe(x)[campo], resumenDe(y)[campo]]
+    if (vx === null || vy === null) return (vx === null) - (vy === null)
+    return sentido === 'asc' ? vx - vy : vy - vx
+  })
 })
+
+const ORDENES = [
+  { clave: 'nombre', etiqueta: 'Por apellido' },
+  { clave: 'total-asc', etiqueta: 'Menos observados primero' },
+  { clave: 'total-desc', etiqueta: 'Más observados primero' },
+  { clave: 'promedio-asc', etiqueta: 'Menor promedio primero' },
+  { clave: 'promedio-desc', etiqueta: 'Mayor promedio primero' }
+]
+const orden = ref('nombre')
+
+// Para decidir a quién observar: 0 = todos, 1 = sin observaciones, n = menos de n (en el año elegido)
+const menosDe = ref(0)
+
+// El grupo no se toca: es la planilla que se está mirando
+const hayFiltros = computed(() => !!(busqueda.value || soloActivos.value || menosDe.value || orden.value !== 'nombre' || filtroAnio.value !== anioActual()))
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  soloActivos.value = false
+  filtroAnio.value = anioActual()
+  menosDe.value = 0
+  orden.value = 'nombre'
+}
 
 /* ====================================================
    OBSERVACIONES POR ÁRBITRO
@@ -421,7 +465,7 @@ const observacionesPorArbitro = computed(() => {
   const anio = filtroAnio.value
   observaciones.value.forEach(o => {
     if (['anulada', 'rechazada'].includes((o.estado || '').toLowerCase())) return
-    if (anio && (o.fecha_partido || '').substring(0, 4) !== anio) return
+    if ((o.fecha_partido || '').substring(0, 4) !== anio) return
     const ids = [o.ref1_id, o.ref2_id].filter(Boolean)
     ids.forEach(id => {
       if (!mapa[id]) mapa[id] = []
@@ -435,20 +479,15 @@ const observacionesPorArbitro = computed(() => {
   return mapa
 })
 
-// Cantidad máxima de observaciones que tiene un árbitro del grupo visible:
-// determina cuántas columnas Obs 1..N se dibujan.
-// Columnas mínimas que se muestran siempre, aunque no haya observaciones,
-// para que la planilla quede enumerada (1..N) con casilleros vacíos.
-const MIN_COLUMNAS = 20
+// { idArbitro: { total, promedio } } del año elegido; promedio null si ninguna tiene puntaje
+const resumenes = computed(() => Object.fromEntries(Object.entries(observacionesPorArbitro.value)
+  .map(([id, lista]) => [id, { total: lista.length, promedio: promedioPuntajes(lista) }])))
+const SIN_OBSERVACIONES = { total: 0, promedio: null }
+const resumenDe = (a) => resumenes.value[a.id] || SIN_OBSERVACIONES
+const textoPromedio = (a) => formatoPromedio(resumenDe(a).promedio)
 
-const maxObservaciones = computed(() => {
-  let max = 0
-  arbitrosVisibles.value.forEach(a => {
-    const lista = observacionesPorArbitro.value[a.id] || []
-    if (lista.length > max) max = lista.length
-  })
-  return Math.max(max, MIN_COLUMNAS)
-})
+// Columnas Obs 1..N: las del árbitro visible con más observaciones (al menos una)
+const maxObservaciones = computed(() => Math.max(1, ...arbitrosVisibles.value.map(a => resumenDe(a).total)))
 
 // Observación n-ésima (1-based) de un árbitro, o null.
 const observacionDe = (a, n) => {
@@ -459,17 +498,14 @@ const observacionDe = (a, n) => {
 const claseCeldaObs = (obs) => {
   if (!obs) return 'celda-vacia'
   const e = (obs.estado || 'pendiente').toLowerCase()
-  if (e === 'aprobada') return 'celda-obs celda-aprobada'
-  if (e === 'rechazada') return 'celda-obs celda-rechazada'
-  if (e === 'anulada') return 'celda-obs celda-anulada'
-  return 'celda-obs celda-pendiente'
+  return e === 'aprobada' ? 'celda-obs celda-aprobada' : 'celda-obs celda-pendiente'
 }
 
 // Texto dentro de la celda: puntaje final si existe, si no la inicial del estado.
 const textoCeldaObs = (obs) => {
   if (!obs) return ''
   if (obs.puntaje_final != null && obs.puntaje_final !== '') return obs.puntaje_final
-  return etiquetaEstado(obs.estado).charAt(0) // P / A / R (inicial) como referencia rápida
+  return etiquetaEstado(obs.estado).charAt(0) // P / A (inicial) como referencia rápida
 }
 
 const tituloCeldaObs = (obs) => {
@@ -564,11 +600,13 @@ const descargarExcel = async () => {
   const cols = maxObservaciones.value
   ws.columns = [
     { header: 'ÁRBITRO', key: 'arb', width: 28 },
+    { header: 'TOTAL', key: 'total', width: 9 },
+    { header: 'PROMEDIO', key: 'promedio', width: 11, style: { numFmt: '0.00' } },
     ...Array.from({ length: cols }, (_, i) => ({ header: `Obs ${i + 1}`, key: `obs${i + 1}`, width: 14 }))
   ]
 
   arbitrosVisibles.value.forEach(a => {
-    const fila = { arb: `${a.apellido}, ${a.nombre}` }
+    const fila = { arb: `${a.apellido}, ${a.nombre}`, ...resumenDe(a) }
     for (let n = 1; n <= cols; n++) {
       const obs = observacionDe(a, n)
       fila[`obs${n}`] = obs ? `${etiquetaEstado(obs.estado)}${obs.puntaje_final != null ? ' (' + obs.puntaje_final + ')' : ''}` : ''
@@ -638,6 +676,7 @@ const descargarExcel = async () => {
 /* Celdas de datos */
 .celda { text-align: center; min-width: 72px; color: var(--o-texto, #212529); padding: 2px 4px; }
 .celda-obs { font-weight: 600; }
+.celda-resumen { font-weight: 700; background: var(--o-chip, #f8fafc); }
 .celda-vacia { background: var(--o-tarjeta, #fff); }
 
 /* Contenido de la celda: nota + botón de Ver al lado */
@@ -656,14 +695,10 @@ const descargarExcel = async () => {
 /* Colores de estado en celda (mismos tonos que las píldoras) */
 .celda-aprobada { background-color: var(--o-verde-fondo, #e3f5e6); color: var(--o-verde-texto, #2f8a45); }
 .celda-pendiente { background-color: var(--o-ambar-fondo, #fdf3d3); color: var(--o-ambar-texto, #a6841f); }
-.celda-rechazada { background-color: var(--o-rojo-fondo, #fde7ea); color: var(--o-rojo-texto, #c0304a); }
-.celda-anulada { background-color: var(--o-chip, #eef1f5); color: var(--o-texto-suave, #5b6b7f); }
 
 /* Leyenda (cuadraditos con los mismos colores; la base está en planilla-general.css) */
 .cuadrito.estado-aprobada { background-color: var(--o-verde-fondo, #e3f5e6) !important; }
 .cuadrito.estado-pendiente { background-color: var(--o-ambar-fondo, #fdf3d3) !important; }
-.cuadrito.estado-rechazada { background-color: var(--o-rojo-fondo, #fde7ea) !important; }
-.cuadrito.estado-anulada { background-color: var(--o-chip, #eef1f5) !important; }
 
 </style>
 <style scoped src="@/assets/css/planilla-general.css"></style>

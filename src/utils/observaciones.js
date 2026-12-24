@@ -8,3 +8,13 @@ export const nombreDeTorneo = (torneos, o, vacio = '-') => {
   const t = (torneos || []).find(t => String(t.id) === String(o?.id_torneo))
   return t ? t.nombre : vacio
 }
+
+export const tienePuntaje = (o) => String(o?.puntaje_final ?? '').trim() !== ''
+
+// Promedio de los puntajes finales cargados, o null si ninguna observación tiene
+export const promedioPuntajes = (lista) => {
+  const puntajes = (lista || []).filter(tienePuntaje).map(o => Number(String(o.puntaje_final).replace(',', '.'))).filter(n => !Number.isNaN(n))
+  return puntajes.length ? puntajes.reduce((suma, n) => suma + n, 0) / puntajes.length : null
+}
+
+export const formatoPromedio = (promedio) => (promedio === null ? '' : promedio.toLocaleString('es-AR', { maximumFractionDigits: 2 }))

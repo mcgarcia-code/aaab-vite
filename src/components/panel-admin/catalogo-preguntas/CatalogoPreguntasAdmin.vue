@@ -104,7 +104,7 @@
                       </span>
                     </td>
                     <td class="text-end pe-3 text-nowrap">
-                      <button type="button" class="btn btn-sm btn-light border me-1" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" :aria-label="`${textoExclusion(p)}: pregunta ${numeroPregunta(p)}`" @click="alternarExclusion(p)">
+                      <button type="button" class="btn btn-sm me-1" :class="p.excluidaExamenes ? 'btn-light border' : 'btn-outline-danger'" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" :aria-label="`${textoExclusion(p)}: pregunta ${numeroPregunta(p)}`" @click="alternarExclusion(p)">
                         <i class="bi me-1" :class="p.excluidaExamenes ? 'bi-plus-circle' : 'bi-slash-circle'"></i>{{ p.excluidaExamenes ? 'Incluir' : 'Excluir' }}
                       </button>
                       <button type="button" class="btn btn-sm btn-light border me-1" title="Editar pregunta y respuestas" :aria-label="'Editar pregunta ' + numeroPregunta(p)" @click="abrirModal(p.id)">
@@ -138,7 +138,7 @@
                     <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold flex-fill" @click="abrirModal(p.id)">
                       <i class="bi bi-pencil-square me-1"></i>Editar
                     </button>
-                    <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold flex-fill" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" @click="alternarExclusion(p)">
+                    <button type="button" class="btn btn-sm rounded-pill fw-bold flex-fill" :class="p.excluidaExamenes ? 'btn-light border' : 'btn-outline-danger'" :disabled="cambiandoExclusion === p.id" :title="textoExclusion(p)" @click="alternarExclusion(p)">
                       <i class="bi me-1" :class="p.excluidaExamenes ? 'bi-plus-circle' : 'bi-slash-circle'"></i>{{ p.excluidaExamenes ? 'Incluir' : 'Excluir' }}
                     </button>
                     <button type="button" class="btn btn-sm btn-light border rounded-pill text-danger" title="Borrar pregunta" :aria-label="'Borrar pregunta ' + numeroPregunta(p)" @click="confirmarBorrar(p)">

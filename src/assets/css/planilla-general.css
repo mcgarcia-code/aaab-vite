@@ -3,13 +3,17 @@
    mismo formato que las planillas del curso.
    - Escritorio: tabla tipo Excel con scroll propio.
    - Celular y app: una tarjeta por árbitro con sus resultados en filas.
-   Se usa como <style scoped src> en PlanillaGeneralAdmin,
-   PlanillaGeneralCoordinadores y comunes/PlanillaGeneralObservaciones
-   (admin y coordinadores).
+   Se usa como <style scoped src> en comunes/PlanillaGeneral y
+   comunes/PlanillaGeneralObservaciones, las dos pestañas de PlanillaUnificada.
    ========================================================= */
 
 /* Al llegar al borde de la tabla, el gesto no sigue arrastrando la página */
 .tabla-scroll { overscroll-behavior: contain; }
+
+/* Nombre del árbitro: abre su ficha */
+.nombre-ficha { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-transform: inherit; }
+.nombre-ficha:hover { color: var(--o-rojo-texto, #dc2626); text-decoration: underline; }
+.nombre-ficha:focus-visible { outline: 2px solid #dc2626; outline-offset: 2px; }
 
 /* Selector de grupo de la barra de herramientas */
 .selector-grupo { width: auto; max-width: 260px; }

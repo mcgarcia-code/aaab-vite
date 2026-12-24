@@ -44,11 +44,17 @@
       <template #header>
         <div class="d-flex align-items-center text-wrap text-break pe-2">
           <i class="bi bi-people-fill me-2 text-danger flex-shrink-0"></i>
-          <span>Habilitar grupos — {{ eventoActual?.titulo }}</span>
+          <span>Habilitar examen — {{ eventoActual?.titulo }}</span>
         </div>
       </template>
 
-      <!-- Cuerpo del modal -->
+      <EstadoCargando v-if="cargandoExamen" texto="Cargando el examen" />
+      <template v-else>
+      <h6 class="fw-bold">Cómo es el examen</h6>
+      <ProgramacionExamen id="asamblea" v-model="programacion" v-model:valida="programacionValida" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" />
+
+      <hr class="my-3">
+      <h6 class="fw-bold">Quiénes lo rinden</h6>
       <p class="text-muted small mb-3">
         Marcá los grupos que van a poder rendir este examen. Los desmarcados dejan de verlo en su panel.
       </p>
@@ -65,11 +71,27 @@
       </div>
 
       <hr class="my-3">
+      <div v-if="veNotas && examenesAnteriores.length" class="recuperar mb-3">
+        <label for="examen-origen" class="small fw-bold mb-1">Marcar a quienes tienen que recuperar</label>
+        <div class="d-flex flex-wrap gap-2">
+          <select id="examen-origen" v-model="idExamenOrigen" class="form-select form-select-sm shadow-none flex-grow-1 w-auto">
+            <option v-for="ex in examenesAnteriores" :key="ex.id" :value="ex.id">{{ ex.titulo }} ({{ ex.fecha_formateada }})</option>
+          </select>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-bold px-3" :disabled="marcando" @click="marcarParaRecuperar">
+            <span v-if="marcando" class="spinner-border spinner-border-sm me-1"></span>Marcar
+          </button>
+        </div>
+        <p class="small text-muted mb-0 mt-1">Desaprobaron, faltaron o no hicieron ese teórico, y no lo aprobaron después. Quien no tiene nada cargado no se marca.</p>
+      </div>
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <p class="text-muted small mb-0 fw-bold">
           Árbitros habilitados
           <span class="text-secondary fw-normal">({{ arrArbitrosSeleccionados.length }} seleccionados)</span>
         </p>
+        <div class="form-check form-switch mb-0 small">
+          <input id="solo-marcados" v-model="soloMarcados" class="form-check-input" type="checkbox" role="switch">
+          <label class="form-check-label" for="solo-marcados">Ver solo los marcados</label>
+        </div>
         <input aria-label="Buscar por apellido" v-model="busquedaArbitro" type="search" class="form-control form-control-sm buscador-arbitro"
                placeholder="BUSCAR POR APELLIDO...">
       </div>
@@ -101,11 +123,12 @@
           </tbody>
         </table>
       </div>
+      </template>
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column-reverse flex-sm-row justify-content-end gap-2 w-100">
           <button class="btn btn-light border rounded-pill px-4 w-100 w-sm-auto" @click="cerrar">Cancelar</button>
-          <button class="btn btn-danger rounded-pill px-4 fw-bold w-100 w-sm-auto" :disabled="guardando" @click="guardar">
+          <button class="btn btn-danger rounded-pill px-4 fw-bold w-100 w-sm-auto" :disabled="guardando || cargandoExamen || !programacionValida" @click="guardar">
             <span v-if="guardando" class="spinner-border spinner-border-sm me-2"></span>Guardar
           </button>
         </div>
@@ -148,21 +171,7 @@
             <span v-else class="text-danger small fst-italic">Esta reunión no tiene grupos asociados.</span>
           </div>
 
-          <div class="row g-3 mt-1">
-            <div class="col-6">
-              <label for="reunion-cantidad" class="form-label small fw-bold">Cantidad de preguntas *</label>
-              <input id="reunion-cantidad" v-model.number="programacion.cantidadPreguntas" type="number" min="1" max="100" class="form-control" :class="{ 'is-invalid': errorCantidad }">
-              <div class="invalid-feedback">{{ errorCantidad }}</div>
-            </div>
-            <div class="col-6">
-              <label for="reunion-tiempo" class="form-label small fw-bold">Tiempo (minutos) *</label>
-              <input id="reunion-tiempo" v-model.number="programacion.tiempoLimiteMin" type="number" min="1" max="180" class="form-control" :class="{ 'is-invalid': errorTiempo }">
-              <div class="invalid-feedback">{{ errorTiempo }}</div>
-            </div>
-            <div class="col-12">
-              <SelectorReglas id="reunion-reglas" v-model="programacion.reglas" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" requerido :invalido="!programacion.reglas.length" />
-            </div>
-          </div>
+          <ProgramacionExamen id="reunion" v-model="programacion" v-model:valida="programacionValida" class="mt-1" :reglas="reglasDisponibles" :excluidas="preguntasExcluidas" />
         </div>
       </div>
 
@@ -184,12 +193,16 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import SelectorReglas from '@/components/comunes/SelectorReglas.vue'
+import ProgramacionExamen from '@/components/comunes/examenes/ProgramacionExamen.vue'
 import TarjetaHabilitacion from '@/components/panel-admin/desarrollo-arbitral/TarjetaHabilitacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ReglasAprobacion from '@/components/panel-admin/examenes/ReglasAprobacion.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
-import { anioActual, conAnioActual } from '@/utils/anios'
+import { ANIO_INICIO_SISTEMA, anioActual, conAnioActual } from '@/utils/anios'
+import { fechaATimestamp } from '@/utils/fechas'
+import { arbitrosParaRecuperar, indiceAsistencias, indiceNotas } from '@/utils/examenesArbitros'
+import { usePermisos } from '@/composables/usePermisos'
+import { useReglasExamen } from '@/composables/useReglasExamen'
 import { normalizarTexto } from '@/utils/texto'
 import { normalizarRegla } from '@/utils/cuestionarios'
 import { useHead } from '@unhead/vue'
@@ -228,13 +241,20 @@ const habilitaciones = ref({ grupos: [], arbitros: [] })
 const arbitros = ref([])
 
 const modalAbierto = ref(false)
+const cargandoExamen = ref(false)
+
+// Cómo es el examen que se está habilitando (en una asamblea, un recuperatorio o una reunión)
+const reglasDisponibles = ref([])
+const preguntasExcluidas = ref([])
+const programacion = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
+const programacionValida = ref(false)
 const eventoSeleccionado = ref(null)
 const gruposElegidos = ref([])
 const arrArbitrosSeleccionados = ref([])
 const busquedaArbitro = ref('')
 const { hayCambios: hayCambiosHabilitacion } = useCambiosSinGuardar(
-  () => [[...gruposElegidos.value].sort(), [...arrArbitrosSeleccionados.value].sort()],
-  modalAbierto
+  () => [[...gruposElegidos.value].sort(), [...arrArbitrosSeleccionados.value].sort(), programacion.value],
+  () => modalAbierto.value && !cargandoExamen.value
 )
 
 const modalReunionAbierto = ref(false)
@@ -351,8 +371,9 @@ const secciones = computed(() => {
 
 const arbitrosFiltrados = computed(() => {
   const b = normalizarTexto(busquedaArbitro.value)
-  if (!b) return arbitros.value
-  return arbitros.value.filter(a => normalizarTexto(a.apellido).includes(b))
+  return arbitros.value.filter(a =>
+    (!b || normalizarTexto(a.apellido).includes(b)) &&
+    (!soloMarcados.value || arbitroDeshabilitado(a) || arrArbitrosSeleccionados.value.includes(a.id)))
 })
 
 function nombreGrupo(idGrupo) {
@@ -404,11 +425,26 @@ async function cargarTodo() {
   arbitros.value = listaArb
 }
 
-function abrirModal(idEvento) {
+async function abrirModal(idEvento) {
   eventoSeleccionado.value = idEvento
   gruposElegidos.value = [...(habilitadosPorEvento.value[idEvento] || [])]
   arrArbitrosSeleccionados.value = [...(arbitrosIdsHabilitadosPorEvento.value[idEvento] || [])]
+  soloMarcados.value = false
+  examenesAnteriores.value = []
+  cargandoExamen.value = true
   modalAbierto.value = true
+  const yaHabilitado = gruposElegidos.value.length + arrArbitrosSeleccionados.value.length > 0
+  try {
+    await Promise.all([
+      cargarProgramacion(yaHabilitado ? idEvento : null),
+      veNotas.value ? cargarExamenesAnteriores(eventoActual.value) : null,
+    ])
+  } catch {
+    toast({ titulo: 'Error', tipo: 'danger', mensaje: 'No se pudo cargar el examen' })
+    cerrarModal()
+  } finally {
+    cargandoExamen.value = false
+  }
 }
 
 function cerrarModal() {
@@ -419,32 +455,83 @@ function cerrarModal() {
   busquedaArbitro.value = ''
 }
 
-// Cómo es el examen de la reunión: el back lo exige para habilitarla
-const reglasDisponibles = ref([])
-const preguntasExcluidas = ref([])
-const programacion = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
-const entreValores = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
-const preguntasDisponibles = computed(() => reglasDisponibles.value
-  .filter(r => programacion.value.reglas.includes(r.codigo))
-  .reduce((total, r) => total + r.cantidad, 0))
-const errorCantidad = computed(() => {
-  if (!entreValores(programacion.value.cantidadPreguntas, 1, 100)) return 'Entre 1 y 100.'
-  const sobran = programacion.value.reglas.length && programacion.value.cantidadPreguntas > preguntasDisponibles.value
-  return sobran ? `Hay solo ${preguntasDisponibles.value} preguntas.` : ''
-})
-const errorTiempo = computed(() => (entreValores(programacion.value.tiempoLimiteMin, 1, 180) ? '' : 'Entre 1 y 180.'))
-const programacionValida = computed(() => programacion.value.reglas.length > 0 && !errorCantidad.value && !errorTiempo.value)
-
-const cargarProgramacion = async () => {
-  const res = await api.get({ entity: 'examenes_habilitaciones', action: 'obtenerReglasExamen', payload: {} })
-  if (!res?.ok) throw new Error(res?.message)
-  const { reglas = [], excluidas = [], defecto = {} } = res.payload || {}
+// Sin evento, la programación por defecto. Con evento, la que ya tiene guardada
+const cargarProgramacion = async (idEvento = null) => {
+  const pedir = async (action, payload) => {
+    const res = await api.get({ entity: 'examenes_habilitaciones', action, payload })
+    if (!res?.ok) throw new Error(res?.message)
+    return res.payload || {}
+  }
+  const [{ reglas = [], excluidas = [], defecto = {} }, guardada] = await Promise.all([
+    pedir('obtenerReglasExamen', {}),
+    idEvento ? pedir('obtenerProgramacion', { idEvento, todoElEvento: true }) : null,
+  ])
+  const actual = guardada || defecto
   preguntasExcluidas.value = excluidas
   reglasDisponibles.value = reglas.map(r => ({ codigo: normalizarRegla(r.codigo), cantidad: Number(r.cantidad) }))
+  const codigos = reglasDisponibles.value.map(r => r.codigo)
   programacion.value = {
-    cantidadPreguntas: Number(defecto.cantidadPreguntas) || 20,
-    tiempoLimiteMin: Number(defecto.tiempoLimiteMin) || 25,
-    reglas: (defecto.reglas || []).map(normalizarRegla),
+    cantidadPreguntas: Number(actual.cantidadPreguntas) || 20,
+    tiempoLimiteMin: Number(actual.tiempoLimiteMin) || 25,
+    reglas: (actual.reglas || []).map(normalizarRegla).filter(c => codigos.includes(c)),
+  }
+}
+
+// ─── Marcar a quienes tienen que recuperar ───────────────────────
+const { tienePermiso } = usePermisos()
+const { cargar: cargarReglasAprobacion, porcentajeTeorico } = useReglasExamen()
+const veNotas = computed(() => tienePermiso('planilla_arbitros')) // las notas salen de la planilla general
+const examenesAnteriores = ref([])
+const idExamenOrigen = ref(null)
+const marcando = ref(false)
+const soloMarcados = ref(false)
+
+// Asambleas y recuperatorios ya pasados, del año del evento y del anterior (el recuperatorio puede ser en enero)
+const cargarExamenesAnteriores = async (evento) => {
+  const limite = Math.min(fechaATimestamp(evento.fecha_evento), Date.now())
+  const anioEvento = Number(String(evento.fecha_evento).slice(0, 4))
+  const listas = await Promise.all([anioEvento, anioEvento - 1]
+    .filter(a => a >= ANIO_INICIO_SISTEMA)
+    .map(a => api.get({ entity: 'reuniones', action: 'obtenerAsambleas', payload: { anio: a } })))
+  examenesAnteriores.value = listas.flatMap(listaDe)
+    .filter(ex => ex.id !== evento.id && fechaATimestamp(ex.fecha_evento) < limite)
+    .sort((a, b) => fechaATimestamp(b.fecha_evento) - fechaATimestamp(a.fecha_evento))
+  idExamenOrigen.value = examenesAnteriores.value[0]?.id ?? null
+}
+
+const marcarParaRecuperar = async () => {
+  const origen = examenesAnteriores.value.find(ex => ex.id === idExamenOrigen.value)
+  if (!origen) return
+  marcando.value = true
+  try {
+    const anioOrigen = Number(String(origen.fecha_evento).slice(0, 4))
+    const [notas, asistencias, activos] = await Promise.all([
+      api.get({ entity: 'examenes', action: 'obtenerNotasPlanilla' }),
+      api.get({ entity: 'reuniones', action: 'obtenerAsistenciasPlanilla', payload: { anio: anioOrigen } }),
+      api.getCacheado({ entity: 'arbitros', action: 'getArbitrosBasico', payload: { soloActivos: true } }, { ttl: 60 * 1000 }),
+      cargarReglasAprobacion(),
+    ])
+    if (![notas, asistencias, activos].every(res => res?.ok)) throw new Error('No se pudieron leer las notas')
+    const conPorcentaje = (ex) => ({ id: ex.id, porcentaje: porcentajeTeorico('arbitros', fechaATimestamp(ex.fecha_evento)) })
+    const ids = arbitrosParaRecuperar(
+      { notas: indiceNotas(listaDe(notas)), asistencias: indiceAsistencias(listaDe(asistencias)) },
+      listaDe(activos),
+      conPorcentaje(origen),
+      examenesAnteriores.value.filter(ex => fechaATimestamp(ex.fecha_evento) > fechaATimestamp(origen.fecha_evento)).map(conPorcentaje)
+    )
+    const nuevos = ids.filter(id => !arrArbitrosSeleccionados.value.includes(id) &&
+      !arbitros.value.some(a => a.id === id && arbitroDeshabilitado(a)))
+    arrArbitrosSeleccionados.value.push(...nuevos)
+    busquedaArbitro.value = ''
+    if (nuevos.length) soloMarcados.value = true
+    toast({
+      tipo: ids.length ? 'success' : 'warning',
+      mensaje: ids.length ? `Tienen que recuperar ${ids.length}: se marcaron ${nuevos.length}. Revisá la lista y guardá.` : 'Nadie tiene que recuperar ese examen'
+    })
+  } catch (e) {
+    avisarError(e)
+  } finally {
+    marcando.value = false
   }
 }
 
@@ -557,7 +644,8 @@ async function guardar() {
     await enviarHabilitacion('guardarHabilitacion', {
       idEvento: eventoSeleccionado.value,
       idsGrupos: gruposElegidos.value,
-      arrArbitros: arrArbitrosSeleccionados.value
+      arrArbitros: arrArbitrosSeleccionados.value,
+      programacion: programacion.value
     })
     toast({ tipo: 'success', mensaje: 'Habilitación guardada' })
     cerrarModal()
@@ -608,6 +696,12 @@ onMounted(cargarPantalla)
   border-color: #dc2626;
   background: var(--o-rojo-fondo, #fff0f0);
   font-weight: 600;
+}
+
+.recuperar {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--o-chip, #f1f5f9);
 }
 
 .buscador-arbitro {

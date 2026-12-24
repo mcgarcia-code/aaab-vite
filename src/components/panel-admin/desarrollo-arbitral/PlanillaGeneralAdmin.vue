@@ -1,8 +1,8 @@
 <template>
-  <PlanillaGeneral modo="admin" />
+  <PlanillaUnificada modo="admin" />
 </template>
 
 <script setup>
-// Panel admin · Desarrollo arbitral: planilla general con notas editables (ver comunes/PlanillaGeneral.vue)
-import PlanillaGeneral from '@/components/comunes/PlanillaGeneral.vue'
+// Panel admin · Desarrollo arbitral: planilla general, con notas editables (ver comunes/PlanillaUnificada.vue)
+import PlanillaUnificada from '@/components/comunes/PlanillaUnificada.vue'
 </script>
