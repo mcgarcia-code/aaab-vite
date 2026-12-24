@@ -58,6 +58,22 @@
 
     <PestanasSeccion v-if="pestanas.length" :model-value="pestana" :pestanas="pestanas" llenar class="mb-2" @update:model-value="emit('update:pestana', $event)" />
 
+    <!-- Entre semana se abre en Notas; sábados y domingos, en Nivel -->
+    <div v-if="pestanas.length && pestana === 'merito'" class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Orden de mérito por">
+      <button
+        v-for="t in TIPOS_MERITO"
+        :key="t.clave"
+        type="button"
+        class="btn fw-bold"
+        :class="tipoMerito === t.clave ? 'btn-dark' : 'btn-outline-secondary'"
+        :aria-pressed="tipoMerito === t.clave"
+        @click="emit('update:tipoMerito', t.clave)"
+      >{{ t.etiqueta }}</button>
+    </div>
+    <p v-if="pestanas.length && pestana === 'merito' && tipoMerito === 'notas'" class="text-muted small mb-2">
+      {{ asamblea ? `Notas de ${asamblea} y su recuperatorio.` : 'No hay asambleas cargadas.' }}
+    </p>
+
     <!-- Al escribir se busca en todos los grupos -->
     <select
       v-if="grupos.length"
@@ -119,12 +135,15 @@
           <button type="button" class="boton-nombre flex-grow-1 text-start" @click="emit('asignar', f.arbitro)">
             <span v-if="f.puesto" class="puesto">{{ f.puesto }}°</span>
             {{ f.arbitro.apellido }}, {{ f.arbitro.nombre }}
+            <span v-if="f.enCancha" class="badge rounded-pill text-bg-success ms-1">Ya está en esta cancha</span>
+            <span v-if="f.tramo !== null && f.tramo !== undefined" class="detalle"><i class="bi bi-clipboard-check"></i> {{ TRAMOS_NOTAS[f.tramo].texto }}</span>
             <span v-if="f.pareja" class="detalle"><i class="bi bi-people-fill"></i> Pareja: {{ f.pareja }}</span>
             <span v-for="m in f.motivos" :key="m" class="detalle fw-bold">{{ m }}</span>
             <span v-for="n in f.notas" :key="n" class="detalle text-warning-emphasis">{{ n }}</span>
             <span v-for="(x, i) in f.partidos" :key="i" class="detalle">
               <i class="bi bi-clock"></i> {{ x.este ? 'Ya está en este partido' : [x.hora, x.cancha || 'sin cancha'].filter(Boolean).join(' · ') }}
             </span>
+            <span v-if="f.mes !== null" class="detalle"><i class="bi bi-calendar3"></i> {{ f.mes === 0 ? 'No dirige' : f.mes === 1 ? '1 partido' : `${f.mes} partidos` }} en {{ mes }}</span>
           </button>
           <span v-if="repeticionesDe(f.arbitro).length" class="d-inline-flex flex-wrap gap-1">
             <button
@@ -195,6 +214,9 @@ import { ref, computed, watch } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { TRAMOS_NOTAS } from '@/composables/useOrdenMerito'
+
+const TIPOS_MERITO = [{ clave: 'nivel', etiqueta: 'Nivel' }, { clave: 'notas', etiqueta: 'Notas' }]
 
 // Elegir árbitro (o persona de mesa / observador) para un partido.
 //  - v-model:busqueda: texto del buscador (el filtrado lo hace CargaPartidos)
@@ -211,6 +233,9 @@ const props = defineProps({
   pestana: { type: String, default: '' },
   grupos: { type: Array, default: () => [] },
   grupo: { type: String, default: '' },
+  tipoMerito: { type: String, default: 'nivel' },
+  mes: { type: String, default: '' },
+  asamblea: { type: String, default: '' },
   cargando: { type: Boolean, default: false },
   error: { type: String, default: '' },
   permiteSinArbitro: { type: Boolean, default: false },
@@ -232,7 +257,7 @@ const fechaLarga = (f) => (f ? String(f).slice(0, 10).split('-').reverse().join(
 watch(() => props.show, (visible) => { if (!visible) historial.value = null })
 
 const emit = defineEmits([
-  'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda', 'update:pestana', 'update:grupo',
+  'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda', 'update:pestana', 'update:grupo', 'update:tipoMerito',
   'segundo-delegado', 'delegado-principal', 'quitar-segundo-delegado'
 ])
 

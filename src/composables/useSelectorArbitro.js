@@ -1,9 +1,10 @@
-// Lista del selector de árbitros de Partidos: pestañas (menos partidos / orden de mérito), filtro por grupo
+// Lista del selector de árbitros de Partidos: pestañas (menos partidos / orden de mérito por nivel o notas), filtro por grupo
 // y quién no puede ese día. El armado de las secciones está en carga-partidos/ordenSelector.js
 import { ref, computed, watch } from 'vue'
 import { api } from '@/api/api'
 import { anioActual } from '@/utils/ordenMerito'
-import { partidosPorPersona, seccionesPorPartidos, seccionesPorMerito, nombreGrupo } from '@/components/panel-admin/designaciones/carga-partidos/ordenSelector'
+import { partidosPorPersona, seccionesPorPartidos, seccionesPorMerito, nombreGrupo, tipoMeritoDe } from '@/components/panel-admin/designaciones/carga-partidos/ordenSelector'
+import { parsearFecha } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 export const PESTANAS_SELECTOR = [
   { clave: 'partidos', etiqueta: 'Menos partidos', icono: 'bi-sort-numeric-down' },
@@ -12,11 +13,12 @@ export const PESTANAS_SELECTOR = [
 
 export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados, seleccionArbitro, busquedaArbitro, parejas }) {
   const pestanaSelector = ref('partidos') // queda la última elegida
+  const tipoMerito = ref('nivel') // al abrir, según el día del partido
   const grupoSelector = ref('')
   const cargandoSelector = ref(false)
   const errorSelector = ref('')
   const merito = ref(null)
-  const disponibles = ref({ impedimentos: {}, notas: {} })
+  const disponibles = ref({ impedimentos: {}, notas: {}, dirigidos: null })
 
   const partido = computed(() => seleccionArbitro.value?.partido || null)
   // El orden de mérito es solo para árbitro 1 y 2
@@ -26,7 +28,8 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
   const cargar = async (p) => {
     grupoSelector.value = ''
     errorSelector.value = ''
-    disponibles.value = { impedimentos: {}, notas: {} }
+    disponibles.value = { impedimentos: {}, notas: {}, dirigidos: null }
+    tipoMerito.value = tipoMeritoDe(p.fecha)
     cargandoSelector.value = true
     const [resDisponibles, resMerito] = await Promise.all([
       p.id ? api.get({ entity: 'designaciones', action: 'obtenerImpedimentosPartido', payload: { idPartido: p.id } }) : null,
@@ -53,8 +56,9 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
       ? arbitrosFiltrados.value.filter(a => String(a.id_grupo) === grupoSelector.value)
       : arbitrosFiltrados.value
     const datos = { partidos: partidosPorPersona(designaciones.value, partido.value), ...disponibles.value }
+    if (!conMerito.value) datos.dirigidos = null
     if (conMerito.value && pestanaSelector.value === 'merito' && merito.value) {
-      return seccionesPorMerito(lista, datos, { merito: merito.value, parejas: parejas.value, anio: anioActual() })
+      return seccionesPorMerito(lista, datos, { merito: merito.value, parejas: parejas.value, anio: anioActual(), tipo: tipoMerito.value })
     }
     return seccionesPorPartidos(lista, datos)
   })
@@ -62,5 +66,12 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
   // Sin los datos del orden de mérito no se ofrece la pestaña
   const pestanasSelector = computed(() => (conMerito.value && merito.value ? PESTANAS_SELECTOR : []))
 
-  return { pestanaSelector, pestanasSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector }
+  // "en diciembre", para los partidos que dirige en el mes
+  const mesSelector = computed(() => {
+    const fecha = parsearFecha(partido.value?.fecha)
+    return fecha ? new Date(fecha).toLocaleDateString('es-AR', { month: 'long' }) : ''
+  })
+  const asambleaSelector = computed(() => merito.value?.asamblea || '')
+
+  return { pestanaSelector, pestanasSelector, tipoMerito, mesSelector, asambleaSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector }
 }

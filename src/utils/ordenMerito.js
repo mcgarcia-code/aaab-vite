@@ -26,6 +26,44 @@ export const compararNivel = (a, b, anio) => {
 }
 
 /* ====================================================
+   NOTAS: vale el recuperatorio si aprobó ahí
+   ==================================================== */
+const numero = (valor) => {
+  const n = parseFloat(String(valor ?? '').replace(',', '.'))
+  return Number.isNaN(n) ? null : n
+}
+const rindio = (nota) => nota?.estado === 'aprobado' || nota?.estado === 'desaprobado'
+
+// { estado, nota, deRecuperatorio } con el resultado que cuenta para el orden
+export const resultadoExamen = (examen) => {
+  const { asamblea, recuperatorio } = examen || {}
+  if (asamblea?.estado === 'aprobado') return { estado: 'aprobado', nota: numero(asamblea.calificacion), deRecuperatorio: false }
+  if (rindio(recuperatorio)) return { estado: recuperatorio.estado, nota: numero(recuperatorio.calificacion), deRecuperatorio: true }
+  if (rindio(asamblea)) return { estado: asamblea.estado, nota: numero(asamblea.calificacion), deRecuperatorio: false }
+  return { estado: null, nota: null, deRecuperatorio: false }
+}
+
+export const tramoNotas = (a) => {
+  const t = resultadoExamen(a.teorico)
+  const f = resultadoExamen(a.fisico)
+  if (!t.estado && !f.estado) return 4
+  if (t.estado === 'aprobado' && f.estado === 'aprobado') return 0
+  if (t.estado === 'aprobado') return 1
+  if (f.estado === 'aprobado') return 2
+  return 3
+}
+
+// Orden automático por notas: tramo, nota del teórico, nota del físico y puesto por nivel
+export const compararNotas = (a, b, puestoNivel) => {
+  const ta = resultadoExamen(a.teorico), tb = resultadoExamen(b.teorico)
+  const fa = resultadoExamen(a.fisico), fb = resultadoExamen(b.fisico)
+  return tramoNotas(a) - tramoNotas(b) ||
+    (tb.nota ?? -1) - (ta.nota ?? -1) ||
+    (fb.nota ?? -1) - (fa.nota ?? -1) ||
+    puestoNivel(a.id) - puestoNivel(b.id)
+}
+
+/* ====================================================
    ORDEN GUARDADO Y PAREJAS (también los usa el selector de Partidos)
    ==================================================== */
 // Ajusta un orden guardado al grupo actual: saca a los que ya no están y suma al final a los nuevos

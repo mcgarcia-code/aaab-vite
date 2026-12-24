@@ -3,9 +3,9 @@
 import { ref, computed } from 'vue'
 import { api } from '@/api/api'
 import { fechaArg } from '@/utils/fechas'
-import { nombreArbitro, anioActual, resumenObservaciones, compararNivel, completarOrden, armarUnidades } from '@/utils/ordenMerito'
+import { nombreArbitro, anioActual, resumenObservaciones, resultadoExamen, tramoNotas, compararNivel, compararNotas, completarOrden, armarUnidades } from '@/utils/ordenMerito'
 
-export { nombreArbitro, anioActual, resumenObservaciones }
+export { nombreArbitro, anioActual, resumenObservaciones, resultadoExamen, tramoNotas }
 
 export const PESTANAS_MERITO = [
   { clave: 'nivel', etiqueta: 'Nivel', icono: 'bi-bar-chart-steps' },
@@ -35,34 +35,6 @@ export const TRAMOS_DISPONIBILIDAD = [
   { texto: 'Horario un día', clase: AMBAR },
   { texto: 'Sin disponibilidad', clase: GRIS }
 ]
-
-/* ====================================================
-   NOTAS: vale el recuperatorio si aprobó ahí
-   ==================================================== */
-const numero = (valor) => {
-  const n = parseFloat(String(valor ?? '').replace(',', '.'))
-  return Number.isNaN(n) ? null : n
-}
-const rindio = (nota) => nota?.estado === 'aprobado' || nota?.estado === 'desaprobado'
-
-// { estado, nota, deRecuperatorio } con el resultado que cuenta para el orden
-export const resultadoExamen = (examen) => {
-  const { asamblea, recuperatorio } = examen || {}
-  if (asamblea?.estado === 'aprobado') return { estado: 'aprobado', nota: numero(asamblea.calificacion), deRecuperatorio: false }
-  if (rindio(recuperatorio)) return { estado: recuperatorio.estado, nota: numero(recuperatorio.calificacion), deRecuperatorio: true }
-  if (rindio(asamblea)) return { estado: asamblea.estado, nota: numero(asamblea.calificacion), deRecuperatorio: false }
-  return { estado: null, nota: null, deRecuperatorio: false }
-}
-
-export const tramoNotas = (a) => {
-  const t = resultadoExamen(a.teorico)
-  const f = resultadoExamen(a.fisico)
-  if (!t.estado && !f.estado) return 4
-  if (t.estado === 'aprobado' && f.estado === 'aprobado') return 0
-  if (t.estado === 'aprobado') return 1
-  if (f.estado === 'aprobado') return 2
-  return 3
-}
 
 /* ====================================================
    DISPONIBILIDAD
@@ -191,14 +163,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
 
   const COMPARAR = {
     nivel: (a, b) => compararNivel(a, b, anioObservaciones.value),
-    notas: (a, b) => {
-      const ta = resultadoExamen(a.teorico), tb = resultadoExamen(b.teorico)
-      const fa = resultadoExamen(a.fisico), fb = resultadoExamen(b.fisico)
-      return tramoNotas(a) - tramoNotas(b) ||
-        (tb.nota ?? -1) - (ta.nota ?? -1) ||
-        (fb.nota ?? -1) - (fa.nota ?? -1) ||
-        puestoNivel(a.id) - puestoNivel(b.id)
-    },
+    notas: (a, b) => compararNotas(a, b, puestoNivel),
     disponibilidad: (a, b) =>
       tramoDisponibilidad(a) - tramoDisponibilidad(b) ||
       horasDisponibles(b) - horasDisponibles(a) ||

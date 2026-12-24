@@ -277,6 +277,7 @@
       v-model:busqueda="busquedaArbitro"
       v-model:pestana="pestanaSelector"
       v-model:grupo="grupoSelector"
+      v-model:tipo-merito="tipoMerito"
       :show="mostrarSelectorArbitro"
       :titulo="tituloSelector"
       :z-index="zIndexSelector"
@@ -284,6 +285,8 @@
       :secciones="seccionesSelector"
       :pestanas="pestanasSelector"
       :grupos="gruposSelector"
+      :mes="mesSelector"
+      :asamblea="asambleaSelector"
       :cargando="cargandoSelector"
       :error="errorSelector"
       :permite-sin-arbitro="permiteSinArbitro"
@@ -457,7 +460,7 @@ const {
 } = useDesignacionPartido({ carga, toast, notificar })
 
 const {
-  pestanaSelector, pestanasSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector
+  pestanaSelector, pestanasSelector, tipoMerito, mesSelector, asambleaSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector
 } = useSelectorArbitro({ designaciones, arbitros: carga.arbitros, arbitrosFiltrados, seleccionArbitro, busquedaArbitro, parejas })
 
 const {
