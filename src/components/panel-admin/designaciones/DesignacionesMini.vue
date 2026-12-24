@@ -9,7 +9,13 @@
               <option v-for="f in fechas" :key="f.id" :value="f.id">{{ fechaArg(f.fecha) }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarFechas()" />
-            <BotonHerramienta tipo="excel" texto="Descargar Excel" :cargando="descargando" :disabled="!mini" @click="descargar" />
+            <div class="dropdown">
+              <BotonHerramienta tipo="enlace" texto="Descargar" icono="bi-download" class="dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" :cargando="descargando" :disabled="!mini" />
+              <ul class="dropdown-menu dropdown-menu-end shadow">
+                <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" @click="descargarPdf"><i class="bi bi-file-earmark-pdf fs-6 text-danger"></i><span class="small fw-bold">PDF</span></button></li>
+                <li><button type="button" class="dropdown-item d-flex align-items-center gap-2" @click="descargar"><i class="bi bi-table fs-6 text-success"></i><span class="small fw-bold">Excel de la federación</span></button></li>
+              </ul>
+            </div>
             <BotonHerramienta tipo="nuevo" texto="Cargar Excel" icono="bi-upload" @click="abrirCarga" />
           </div>
         </div>
@@ -19,52 +25,47 @@
           <EstadoVacio v-else-if="!mini" :error="errorCarga" icono="bi-calendar-x" titulo="Todavía no hay fechas de mini" mensaje="Cargá el Excel que manda la federación." @reintentar="cargarFechas()" />
 
           <template v-else>
-            <div v-if="mini.sinPublicar" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3" role="status">
-              <span><i class="bi bi-exclamation-triangle-fill me-1"></i><strong>{{ mini.sinPublicar }} {{ mini.sinPublicar === 1 ? 'cambio' : 'cambios' }} sin publicar.</strong> Los árbitros todavía no lo saben.</span>
-              <button type="button" class="btn btn-sm btn-dark fw-bold rounded-pill px-3" :disabled="guardando" @click="publicar">Publicar</button>
+            <!-- Mismos carteles que en Partidos -->
+            <div v-if="sinDesignar" class="alert alert-danger small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
+              <i class="bi bi-exclamation-circle-fill"></i>
+              <span class="flex-grow-1">
+                <strong>{{ sinDesignar }} {{ sinDesignar === 1 ? 'sede' : 'sedes' }} sin designar.</strong>
+                {{ sinDesignar === 1 ? 'No tiene árbitro o hay un rechazo para reemplazar.' : 'No tienen árbitro o hay un rechazo para reemplazar.' }}
+              </span>
+              <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" title="Ver solo las sedes sin designar" @click="ver('designar')">Ver</button>
             </div>
-            <div v-if="sinArbitro.length" class="alert alert-danger d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 px-3" role="status">
-              <span><i class="bi bi-person-x-fill me-1"></i><strong>{{ sinArbitro.length }} {{ sinArbitro.length === 1 ? 'sede' : 'sedes' }} sin árbitro.</strong></span>
-              <button type="button" class="btn btn-sm btn-outline-danger fw-bold rounded-pill px-3" @click="soloSinArbitro = !soloSinArbitro">{{ soloSinArbitro ? 'Ver todas' : 'Ver solo esas' }}</button>
+            <div v-if="mini.sinPublicar" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
+              <i class="bi bi-cloud-slash-fill"></i>
+              <span class="flex-grow-1">
+                <strong>{{ mini.sinPublicar }} {{ mini.sinPublicar === 1 ? 'cambio' : 'cambios' }} sin publicar.</strong>
+                Hasta que {{ mini.sinPublicar === 1 ? 'lo' : 'los' }} publiques, los árbitros no {{ mini.sinPublicar === 1 ? 'lo' : 'los' }} ven en su panel.
+              </span>
+              <button v-if="mini.sedes.some(FILTROS_SEDE.publicar)" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" title="Ver solo las sedes sin publicar" @click="ver('publicar')">Ver</button>
+              <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" :disabled="guardando" @click="publicar">Publicar cambios</button>
             </div>
 
-            <ul class="list-group">
-              <li v-for="s in visibles" :key="s.id" class="list-group-item py-3" :class="{ suspendida: s.suspendida }">
-                <div class="row g-3">
-                  <div class="col-12 col-md-4">
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                      <span class="fw-bold text-dark text-break">{{ s.sede }}</span>
-                      <button type="button" class="btn btn-sm btn-light border flex-shrink-0" :aria-label="`Editar ${s.sede}`" title="Horario, cancha o suspender" @click="sedeEditada = s"><i class="bi bi-pencil"></i></button>
-                    </div>
-                    <span v-if="s.suspendida" class="estado-pill estado-rojo">Suspendida</span>
-                    <div class="small text-muted"><i class="bi bi-clock me-1"></i>{{ s.desde ? [s.desde, s.hasta].filter(Boolean).join(' a ') : 'Sin horario' }}</div>
-                    <div v-if="s.cancha" class="small text-muted text-break"><i class="bi bi-geo-alt me-1"></i>{{ [s.cancha, s.direccion].filter(Boolean).join(' · ') }}</div>
-                    <button v-else type="button" class="btn btn-link btn-sm p-0" @click="sedeEditada = s"><i class="bi bi-geo-alt me-1"></i>Elegir la cancha</button>
-                  </div>
+            <ResumenMini v-model:filtro="filtro" :fecha="mini.fecha" :sedes="mini.sedes" />
+            <div class="input-group my-3">
+              <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
+              <input v-model="buscado" type="search" class="form-control shadow-none" placeholder="Buscar sede, club o árbitro" aria-label="Buscar sede, club o árbitro">
+            </div>
 
-                  <div class="col-12 col-md-4 small">
-                    <div v-for="(e, i) in s.equipos" :key="i" class="text-break">{{ e.nombre }} <span class="text-muted">{{ ramasEquipo(e) }}</span><span v-if="e.sinClub" class="text-warning-emphasis" title="No se encontró en los clubes del sistema: no se revisa si el árbitro tiene vínculo"> · club sin identificar</span></div>
-                  </div>
-
-                  <div class="col-12 col-md-4">
-                    <div v-for="a in s.arbitros" :key="a.id" class="mb-2">
-                      <div class="d-flex align-items-center gap-1">
-                        <button type="button" class="btn btn-sm btn-light border text-start text-dark fw-semibold flex-grow-1 text-break" title="Cambiar" :disabled="guardando" @click="abrirSelector(s, a)">{{ a.nombre }}</button>
-                        <button type="button" class="btn btn-sm btn-light border" :aria-label="`Sacar a ${a.nombre}`" title="Sacar" :disabled="guardando" @click="sacar(s, a)"><i class="bi bi-x-lg"></i></button>
-                      </div>
-                      <span class="small" :class="estadoDe(a).clase"><i class="bi me-1" :class="estadoDe(a).icono"></i>{{ estadoDe(a).texto }}</span>
-                      <div v-for="t in a.avisos" :key="t" class="small text-danger">{{ t }}</div>
-                    </div>
-                    <button v-if="rechazadaDe(s)" type="button" class="btn btn-sm btn-outline-danger fw-bold w-100" :disabled="guardando" @click="abrirSelector(s, rechazadaDe(s))">
-                      <i class="bi bi-arrow-repeat me-1"></i>Reemplazar a {{ rechazadaDe(s).nombre }}
-                    </button>
-                    <button v-else type="button" class="btn btn-sm w-100" :class="s.arbitros.length ? 'btn-link' : 'btn-outline-danger fw-bold'" :disabled="guardando" @click="abrirSelector(s)">
-                      <i class="bi bi-person-plus me-1"></i>{{ s.arbitros.length ? 'Sumar otro' : 'Designar' }}
-                    </button>
-                  </div>
-                </div>
-              </li>
-            </ul>
+            <TransitionGroup v-if="visibles.length" name="lista" tag="ul" class="sedes">
+              <FilaSedeMini
+                v-for="s in visibles"
+                :key="s.id"
+                :sede="s"
+                :guardando="guardando"
+                :mostrar-equipos="tieneEquipo(s, textoBuscado)"
+                @editar="sedeEditada = s"
+                @designar="(a) => abrirSelector(s, a)"
+                @sacar="(a) => sacar(s, a)"
+              />
+            </TransitionGroup>
+            <p v-else class="text-center text-muted py-4 mb-0">
+              Ninguna sede coincide.
+              <button type="button" class="btn btn-link btn-sm align-baseline p-0" @click="limpiar">Ver todas</button>
+            </p>
             <div class="text-end mt-3">
               <button type="button" class="btn btn-sm btn-outline-danger" :disabled="guardando" @click="eliminar"><i class="bi bi-trash me-1"></i>Eliminar esta fecha</button>
             </div>
@@ -113,11 +114,13 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ModalSelectorArbitro from '@/components/panel-admin/designaciones/carga-partidos/ModalSelectorArbitro.vue'
+import FilaSedeMini from '@/components/panel-admin/designaciones/mini/FilaSedeMini.vue'
+import ResumenMini from '@/components/panel-admin/designaciones/mini/ResumenMini.vue'
 import ModalCargaMini from '@/components/panel-admin/designaciones/mini/ModalCargaMini.vue'
 import ModalSedeMini from '@/components/panel-admin/designaciones/mini/ModalSedeMini.vue'
 import { useDesignacionesMini } from '@/composables/useDesignacionesMini'
-import { ramasEquipo } from '@/utils/designacionesMini'
-import { etiquetaMotivo } from '@/utils/motivosRechazo'
+import { FILTROS_SEDE, cumpleFiltro, tieneEquipo, coincideSede } from '@/utils/sedesMini'
+import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'Designaciones de mini | AAAB' })
@@ -129,7 +132,7 @@ const {
   fechas, idFecha, mini, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
   mostrarCarga, leyendo, errorArchivo, leido, abrirCarga, leerArchivo, confirmarCarga,
   seleccion, busqueda, arbitrosFiltrados, selector, abrirSelector, cerrarSelector, asignar, sacar,
-  sedeEditada, guardarSede, publicar, eliminar, descargar, descargando
+  sedeEditada, guardarSede, publicar, eliminar, descargar, descargarPdf, descargando
 } = useDesignacionesMini({ toast, notificar })
 
 const {
@@ -137,21 +140,20 @@ const {
   grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector
 } = selector
 
-const soloSinArbitro = ref(false)
-const sinArbitro = computed(() => (mini.value?.sedes || []).filter(s => !s.suspendida && !s.arbitros.some(a => a.rechazo === null)))
-const visibles = computed(() => (soloSinArbitro.value && sinArbitro.value.length ? sinArbitro.value : mini.value?.sedes || []))
-watch(idFecha, () => { soloSinArbitro.value = false })
-
-const rechazadaDe = (s) => s.arbitros.find(a => a.rechazo !== null)
-
-const estadoDe = (a) => {
-  if (a.rechazo !== null) return { texto: `Rechazó: ${etiquetaMotivo(a.rechazo)}`, icono: 'bi-x-octagon-fill', clase: 'text-danger fw-bold' }
-  if (!a.publicada) return { texto: 'Sin publicar', icono: 'bi-pencil-square', clase: 'text-warning-emphasis' }
-  if (a.confirmado) return { texto: 'Confirmó', icono: 'bi-check-circle-fill', clase: 'text-success' }
-  return a.visto
-    ? { texto: 'La vio, sin confirmar', icono: 'bi-eye', clase: 'text-muted' }
-    : { texto: 'Publicada, no la vio', icono: 'bi-hourglass-split', clase: 'text-muted' }
+const filtro = ref('') // clave de FILTROS_SEDE
+const buscado = ref('')
+const textoBuscado = computed(() => normalizarTexto(buscado.value.trim()))
+const visibles = computed(() => (mini.value?.sedes || []).filter(s => cumpleFiltro(s, filtro.value) && coincideSede(s, textoBuscado.value)))
+const limpiar = () => {
+  filtro.value = ''
+  buscado.value = ''
 }
+const ver = (clave) => {
+  limpiar()
+  filtro.value = clave
+}
+const sinDesignar = computed(() => (mini.value?.sedes || []).filter(FILTROS_SEDE.designar).length)
+watch(idFecha, limpiar)
 
 // Desde Designaciones rechazadas ("Buscar reemplazo") se abre directo el selector de esa sede
 const route = useRoute()
@@ -165,5 +167,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.suspendida { opacity: 0.7; }
+.sedes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lista-move { transition: transform 0.25s; }
+@media (prefers-reduced-motion: reduce) {
+  .lista-move { transition: none; }
+}
 </style>

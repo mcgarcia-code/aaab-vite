@@ -33,7 +33,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { ramasEquipo } from '@/utils/designacionesMini'
+import { ramasEquipo } from '@/utils/sedesMini'
 import { etiquetaMotivo } from '@/utils/motivosRechazo'
 
 // Designación de mini en Mis designaciones (la tarjeta usa los estilos .timeline-card de esa pantalla)

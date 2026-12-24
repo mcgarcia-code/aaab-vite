@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { tieneCambiosSinPublicar, semanasAtrasDe, esSinMatch } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import { estaConfirmado, tieneCambiosSinPublicar, semanasAtrasDe, esSinMatch } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 describe('partidos con cambios sin publicar', () => {
   const hoy = new Date(2026, 11, 24).getTime()
@@ -23,6 +23,14 @@ describe('partidos con cambios sin publicar', () => {
     expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-24', fue_publicado: true }, hoy)).toBe(true)
     expect(tieneCambiosSinPublicar({ estado: 'a_designar', fecha: '2026-12-20', fue_publicado: true }, hoy)).toBe(false)
   })
+})
+
+it('confirmado: publicado y sin nadie pendiente', () => {
+  const p = (estado, ...estados) => ({ estado, id_arb1: 1, id_arb2: 2, confirmaciones: Object.fromEntries(estados.map((e, i) => [i + 1, { estado: e }])) })
+  expect(estaConfirmado(p('publicado', 'confirmado', 'confirmado'))).toBe(true)
+  expect(estaConfirmado(p('publicado', 'confirmado', 'visto'))).toBe(false)
+  expect(estaConfirmado(p('publicado'))).toBe(false)
+  expect(estaConfirmado(p('designado', 'confirmado', 'confirmado'))).toBe(false)
 })
 
 describe('semana de una fecha', () => {

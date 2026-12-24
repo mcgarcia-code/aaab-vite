@@ -1,7 +1,9 @@
 // Designaciones de mini: fechas cargadas desde el Excel de la federación, sedes, a quién se designa y publicación
 import { ref, computed } from 'vue'
 import { api, listaDe } from '@/api/api'
-import { cargarExcelJS } from '@/utils/librerias'
+import { cargarExcelJS, cargarHtml2pdf } from '@/utils/librerias'
+import logo from '@/assets/fotos/logo.png'
+import { htmlMini } from '@/utils/pdfMini'
 import { leerExcelMini, buscarPersona, escribirArbitros } from '@/utils/excelMini'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaDMA } from '@/utils/fechas'
@@ -257,10 +259,32 @@ export function useDesignacionesMini({ toast, notificar }) {
     }
   }
 
+  const descargarPdf = async () => {
+    descargando.value = true
+    try {
+      const contenedor = document.createElement('div')
+      contenedor.style.cssText = 'color:#111;font-family:Arial,Helvetica,sans-serif;'
+      contenedor.innerHTML = htmlMini(mini.value, logo)
+      await (await cargarHtml2pdf())().set({
+        margin: 10,
+        filename: `Mini ${mini.value.fecha}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' }
+      }).from(contenedor).save()
+    } catch (e) {
+      console.error('Error al generar el PDF de mini:', e)
+      toast({ titulo: 'No se pudo descargar', mensaje: 'No se pudo generar el PDF. Intentá de nuevo.', tipo: 'danger' })
+    } finally {
+      descargando.value = false
+    }
+  }
+
   return {
     fechas, idFecha, mini, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
     mostrarCarga, leyendo, errorArchivo, leido, abrirCarga, leerArchivo, confirmarCarga,
     seleccion, busqueda, arbitrosFiltrados, selector, abrirSelector, cerrarSelector, asignar, sacar,
-    sedeEditada, guardarSede, publicar, eliminar, descargar, descargando
+    sedeEditada, guardarSede, publicar, eliminar, descargar, descargarPdf, descargando
   }
 }

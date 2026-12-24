@@ -149,6 +149,15 @@
                   <i class="bi bi-hourglass-split text-warning"></i>
                   Sin confirmar
                 </button>
+                <button
+                  @click="toggleFiltroEstado('confirmado')"
+                  class="chip-estado"
+                  :class="{ 'chip-activo': filtroEstado === 'confirmado' }"
+                  title="Partidos publicados donde confirmaron todos"
+                >
+                  <i class="bi bi-check-circle-fill text-success"></i>
+                  Confirmado
+                </button>
                 <span class="small text-muted d-inline-flex flex-wrap align-items-center gap-2 ms-lg-2">
                   <span><i class="bi bi-check-circle-fill text-success"></i> confirmó</span>
                   <span><i class="bi bi-eye-fill text-info"></i> la vio</span>

@@ -244,6 +244,10 @@ export const confirmacionMesa = (p) => [confirmacionDe(p, 'planillero'), confirm
   .filter(Boolean)
   .sort((a, b) => ORDEN_CONFIRMACION[a.estado] - ORDEN_CONFIRMACION[b.estado])[0] || null
 
+// Publicado y con todos confirmados (los de afuera del padrón no confirman)
+export const estaConfirmado = (p) => estadoDesignacion(p) === 'publicado' && !faltaConfirmar(p) &&
+  Object.keys(COLUMNA_LUGAR).some(lugar => confirmacionDe(p, lugar)?.estado === 'confirmado')
+
 export const faltaConfirmar = (p) => Object.keys(COLUMNA_LUGAR).some(lugar => {
   const c = confirmacionDe(p, lugar)
   return c && c.estado !== 'confirmado'
