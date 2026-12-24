@@ -214,7 +214,7 @@ const materias = ref([
     title: 'Preparación Física',
     icon: 'bi-lightning-charge',
     description: 'Entrenamiento específico anual para alcanzar los estándares de rendimiento exigidos.',
-    details: 'Evaluación mediante Shuttle Run Test (Mujeres 8.5 / Hombres 9.5).'
+    details: 'Evaluación mediante Shuttle Run Test (Mujeres 8.5 / Hombres 9.5 / Hombres de 45 años o más 8.5).'
   },
   {
     title: 'Análisis de Video y Gestoformas',
@@ -299,7 +299,7 @@ const faqs = ref([
   { q: '¿Cuál es el régimen de asistencia requerido?', a: 'Se exige un mínimo del 75% de asistencia a las clases presenciales, entrenamientos y charlas obligatorias.', icon: 'bi-calendar-check' },
   { q: '¿Cuál es la política de cuotas?', a: 'Se abonan 8 cuotas de Abril a Noviembre. En caso de abandono, los pagos realizados no son reembolsables.', icon: 'bi-credit-card' },
   { q: '¿Cuándo se realizan las prácticas de arbitraje?', a: 'Se realizan encuentros de Mini Handball durante el ciclo lectivo y etapas de prácticas intensivas en partidos amistosos durante el receso invernal (julio) y la pretemporada (febrero).', icon: 'bi-arrow-right-circle'},
-  { q: '¿Cómo se evalúa la preparación física?', a: 'Se califica como Aprobado/Desaprobado mediante el Shuttle Run Test (Mujeres estadío 8.5 / Hombres estadío 9.5).', icon: 'bi-lightning-charge' },
+  { q: '¿Cómo se evalúa la preparación física?', a: 'Se califica como Aprobado/Desaprobado mediante el Shuttle Run Test (Mujeres estadío 8.5 / Hombres estadío 9.5 / Hombres de 45 años o más estadío 8.5).', icon: 'bi-lightning-charge' },
   { q: '¿Existe un compromiso ético al inscribirse?', a: 'Sí, el aspirante se compromete al respeto absoluto hacia el colectivo arbitral en ejercicio y al correcto manejo de su imagen en redes sociales.', icon: 'bi-shield-check' }
 ])
 

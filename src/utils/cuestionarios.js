@@ -1,8 +1,8 @@
 // Datos comunes a los cuestionarios sobre las reglas: exámenes online (asamblea y curso),
 // práctica del catálogo, catálogo público, planillas y la administración del catálogo.
 
-// Nota mínima (%) para aprobar el teórico. Tiene que coincidir con Cuestionario::UMBRAL_APROBADO del backend.
-// Los exámenes del curso guardan su propio porcentaje de aprobación; este es el que se propone por defecto.
+// Nota mínima (%) de las prácticas del catálogo (coincide con Cuestionario::UMBRAL_APROBADO del backend) y valor
+// por defecto de los exámenes: el de los teóricos se configura por fecha (useReglasExamen)
 export const UMBRAL_APROBADO = 75
 
 export const aprobado = (porcentaje) => Number(porcentaje) >= UMBRAL_APROBADO
@@ -21,12 +21,12 @@ export const notaNumerica = (calificacion) => {
 }
 
 // Estado efectivo del teórico de los árbitros (planilla general y Mi rendimiento): con nota, aprueba desde
-// UMBRAL_APROBADO; sin nota, o si está ausente / no lo hizo, queda el estado cargado
-export const estadoTeorico = (detalle) => {
+// el porcentaje que regía en la fecha del examen; sin nota, o si está ausente / no lo hizo, queda el estado cargado
+export const estadoTeorico = (detalle, porcentaje = UMBRAL_APROBADO) => {
   if (!detalle) return ''
   if (detalle.estado === 'no lo hizo' || detalle.estado === 'ausente') return detalle.estado
   const numero = notaNumerica(detalle.calificacion)
-  return numero === null ? detalle.estado : (numero >= UMBRAL_APROBADO ? 'aprobado' : 'desaprobado')
+  return numero === null ? detalle.estado : (numero >= porcentaje ? 'aprobado' : 'desaprobado')
 }
 
 // Reglas del reglamento: del 1 al 18 y algunas con nombre (ej. "SAR"). Orden: primero los números, después el resto

@@ -245,7 +245,7 @@
         <div v-if="esFisico" class="alert alert-light border small py-2 mb-0">
           <i class="bi bi-info-circle me-1"></i>
           <template v-if="esRecuperatorioFinal">Lo rinden solo quienes desaprobaron o estuvieron ausentes en el físico final.</template>
-          El nivel de cada aspirante se carga desde <strong>Exámenes → Físicos</strong>. {{ TEXTO_FISICO }}
+          El nivel de cada aspirante se carga desde <strong>Exámenes → Físicos</strong>. {{ textoFisico('curso', claseExamen?.fecha) }}.
         </div>
         <template v-else>
         <p class="small text-muted">
@@ -253,7 +253,7 @@
           <template v-else-if="esRecuperatorioParcialitos && formExamen.idRecuperatorioAnterior">Lo ven solo quienes desaprobaron o estuvieron ausentes en el recuperatorio elegido.</template>
           <template v-else-if="esRecuperatorioParcialitos">Lo rinden solo los aspirantes <strong>presentes</strong> en esta clase que tienen parcialitos desaprobados o ausentes.</template>
           <template v-else>Solo pueden rendirlo los aspirantes marcados como <strong>presentes</strong> en la clase.</template>
-          La nota y el PDF quedan en <strong>Exámenes</strong>. Se aprueba con el {{ PORCENTAJE_APROBACION_DEFECTO }}%.
+          La nota y el PDF quedan en <strong>Exámenes</strong>. Se aprueba con el {{ porcentajeTeorico('curso', claseExamen?.fecha) }}%.
         </p>
         <div class="row g-3">
           <div class="col-6">
@@ -311,8 +311,8 @@ import { conAnioActual, anioActual } from '@/utils/anios'
 import { fechaDMA } from '@/utils/fechas'
 import { normalizarRegla } from '@/utils/cuestionarios'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
-import { PORCENTAJE_APROBACION_DEFECTO } from '@/composables/useExamenesCurso'
 import { useCronogramaCurso, fechaLargaClase, horarioClase, esClasePasada, hoyIso } from '@/composables/useCronogramaCurso'
+import { useReglasExamen } from '@/composables/useReglasExamen'
 import PlanillaAsistenciaCurso from '@/components/panel-admin/curso-arbitros/PlanillaAsistenciaCurso.vue'
 
 useHead({ title: 'Clases y Asistencia | AAAB' })
@@ -530,7 +530,7 @@ const guardandoExamen = ref(false)
 const intentoExamen = ref(false)
 const reglasDisponibles = ref([])
 const configDefecto = ref({ cantidadPreguntas: 20, tiempoLimiteMin: 25, reglas: [] })
-const TEXTO_FISICO = 'Aprueba con 8.5 (femenino y masculino de 45 años o más) o 9.5 (masculino menor de 45).'
+const { cargar: cargarReglasAprobacion, textoFisico, porcentajeTeorico } = useReglasExamen()
 const MODOS_FISICO = [
   { valor: 'simulacro', etiqueta: 'Simulacro', ayuda: 'Para ver cómo están físicamente. No cuenta para el curso.' },
   { valor: 'final', etiqueta: 'Físico final', ayuda: 'Define el resultado del físico del curso.' },
@@ -739,7 +739,10 @@ const guardarExamen = async () => {
   }
 }
 
-onMounted(() => cargar(anio.value))
+onMounted(() => {
+  cargar(anio.value)
+  cargarReglasAprobacion()
+})
 </script>
 
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>

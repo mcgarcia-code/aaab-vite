@@ -127,7 +127,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'observaciones', to: '/panel-admin/desarrollo-arbitral/observaciones', title: 'Observaciones realizadas', icon: 'bi bi-clipboard-data-fill', desc: 'Seguimiento de las observaciones', pendiente: 'observaciones' },
       { modulo: 'reuniones_mensuales', to: '/panel-admin/desarrollo-arbitral/reuniones-mensuales', title: 'Reuniones mensuales', icon: 'bi bi-calendar-event', desc: 'Presentes y ausentes' },
       { modulo: 'planilla_arbitros', to: '/panel-admin/desarrollo-arbitral/resumen-arbitros', title: 'Planilla general de árbitros', icon: 'bi bi-table', desc: 'Asambleas, recuperatorios y reuniones' },
-      { modulo: 'habilitacion_examenes', to: '/panel-admin/desarrollo-arbitral/habilitacion-examenes', title: 'Habilitación de exámenes', icon: 'bi bi-shield-check', desc: 'Grupos habilitados para rendir' },
+      { modulo: 'habilitacion_examenes', to: '/panel-admin/desarrollo-arbitral/habilitacion-examenes', title: 'Habilitación de exámenes', icon: 'bi bi-shield-check', desc: 'Quiénes rinden y con qué se aprueban el teórico y el físico' },
       { modulo: 'planilla_observaciones', to: '/panel-admin/desarrollo-arbitral/planilla-general-observaciones', title: 'Planilla general de observaciones', icon: 'bi bi-clipboard2-data-fill', desc: 'Observaciones de todos los árbitros' },
       { modulo: 'aaab_tv', to: '/panel-admin/desarrollo-arbitral/aaab-tv', title: 'AAAB TV', icon: 'bi bi-camera-reels', desc: 'Clips pendientes y visibilidad', pendiente: 'clipsAaabTv' }
     ]
@@ -142,6 +142,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: ['clases_asistencia', 'encuentros_mini'], to: '/panel-admin/curso-arbitros/clases-mini', title: 'Clases y mini', icon: 'bi bi-calendar3-week', desc: 'Cronograma, asistencia y encuentros de mini', pendiente: 'clasesSinAsistencia' },
       { modulo: 'observaciones_curso', to: '/panel-admin/curso-arbitros/observaciones-curso', title: 'Observaciones del curso', icon: 'bi bi-clipboard-data-fill', desc: 'Observaciones de los aspirantes', pendiente: 'observacionesCurso' },
       { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/examenes-curso', title: 'Exámenes del curso', icon: 'bi bi-journal-check', desc: 'Exámenes y resultados' },
+      { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/configuracion-examenes', title: 'Configuración de exámenes', icon: 'bi bi-sliders', desc: 'Con qué se aprueban los teóricos y los físicos' },
       { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },
       { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' },
       { modulo: 'aptos_medicos_curso', to: '/panel-admin/curso-arbitros/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los alumnos', pendiente: 'aptosMedicosCurso' }

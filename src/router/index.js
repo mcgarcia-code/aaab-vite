@@ -254,6 +254,7 @@ const routes = [
       { path: 'curso-arbitros/encuentros-mini', redirect: to => ({ path: '/panel-admin/curso-arbitros/clases-mini', query: { ...to.query, pestana: 'mini' } }) },
       { path: 'curso-arbitros/cronograma', redirect: to => ({ path: '/panel-admin/curso-arbitros/clases-mini', query: { ...to.query, pestana: 'clases' } }) },
       { path: 'curso-arbitros/examenes-curso', name: 'ExamenesCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/ExamenesCursoAdmin.vue'), meta: { modulo: 'examenes_curso' }},
+      { path: 'curso-arbitros/configuracion-examenes', name: 'ConfiguracionExamenesCurso', component: () => import('@/components/panel-admin/curso-arbitros/ConfiguracionExamenesCurso.vue'), meta: { modulo: 'examenes_curso' }},
       { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'practicas_catalogo' }},
       { path: 'curso-arbitros/notificaciones-push', name: 'NotificacionesPushCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/NotificacionesPushCursoAdmin.vue'), meta: { modulo: 'notificaciones_curso' }},
       { path: 'curso-arbitros/aptos-medicos', name: 'AptosMedicosCursoAdmin', component: () => import('@/components/panel-admin/secretaria/AptosMedicosAdmin.vue'), props: { tipo: 'curso' }, meta: { modulo: 'aptos_medicos_curso' } },

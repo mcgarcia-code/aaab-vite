@@ -4,19 +4,28 @@
 
       <!-- Card Header -->
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-center align-items-md-center border-bottom gap-3 text-center text-md-start">
-        <p class="seccion-descripcion w-100 w-md-auto">Grupos habilitados para rendir · Elegí una asamblea o recuperatorio y qué grupos pueden rendir el teórico</p>
-        <BotonHerramienta tipo="enlace" texto="Habilitar en reuniones" icono="bi-calendar2-check" class="flex-shrink-0" @click="abrirModalReunion" />
+        <p class="seccion-descripcion w-100 w-md-auto">Quiénes rinden el teórico y con qué se aprueban el teórico y el físico de los árbitros</p>
+        <div v-if="pestana === 'habilitar'" class="d-flex gap-2 flex-shrink-0">
+          <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año" :disabled="cargandoInicial">
+            <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+          </select>
+          <BotonHerramienta tipo="enlace" texto="Habilitar en reuniones" icono="bi-calendar2-check" class="flex-shrink-0" @click="abrirModalReunion" />
+        </div>
       </div>
 
       <!-- Card Body -->
       <div class="card-body p-3 p-md-4">
 
+        <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" />
+
+        <ReglasAprobacion v-if="pestana !== 'habilitar'" :key="pestana" ambito="arbitros" :tipo="pestana" />
+
         <!-- Estado: Cargando -->
-        <EstadoCargando v-if="cargandoInicial" texto="Cargando" />
+        <EstadoCargando v-else-if="cargandoInicial" texto="Cargando" />
 
         <div v-else>
           <!-- Estado: Sin eventos -->
-          <EstadoVacio v-if="!eventos.length" :error="errorCarga" @reintentar="cargarTodo" icono="bi-calendar-x" titulo="No hay eventos de tipo asamblea o recuperatorio cargados" />
+          <EstadoVacio v-if="!eventos.length" :error="errorCarga" @reintentar="cargarTodo" icono="bi-calendar-x" :titulo="`No hay asambleas ni recuperatorios cargados en ${anio}`" />
 
           <!-- Estado: Lista de eventos -->
           <div v-else class="row g-3">
@@ -191,7 +200,10 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import { ref, computed, onMounted, inject } from 'vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import ReglasAprobacion from '@/components/panel-admin/examenes/ReglasAprobacion.vue'
+import { ref, computed, watch, onMounted, inject } from 'vue'
+import { anioActual, conAnioActual } from '@/utils/anios'
 import { normalizarTexto } from '@/utils/texto'
 import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
@@ -207,6 +219,17 @@ useHead({
 })
 
 const toast = inject('toast')
+
+const PESTANAS = [
+  { clave: 'habilitar', etiqueta: 'Habilitar teórico', icono: 'bi-shield-check' },
+  { clave: 'teorico', etiqueta: 'Aprobación del teórico', icono: 'bi-percent' },
+  { clave: 'fisico', etiqueta: 'Aprobación del físico', icono: 'bi-stopwatch' },
+]
+const pestana = ref('habilitar')
+
+// Incluye el año que viene: a fin de año ya se cargan sus asambleas
+const anio = ref(anioActual())
+const anios = conAnioActual([Number(anioActual()) + 1])
 
 const cargandoInicial = ref(true)
 const guardando = ref(false)
@@ -368,7 +391,7 @@ async function cargarTodo() {
     api.get({
       entity: 'reuniones',
       action: 'obtenerAsambleas',
-      payload: {}
+      payload: { anio: Number(anio.value) }
     }),
     api.getCacheado({
       entity: 'grupos',
@@ -505,10 +528,13 @@ async function guardar() {
   }
 }
 
-onMounted(async () => {
+const cargarPantalla = async () => {
+  cargandoInicial.value = true
   await cargarTodo()
   cargandoInicial.value = false
-})
+}
+watch(anio, cargarPantalla)
+onMounted(cargarPantalla)
 </script>
 
 <style scoped>

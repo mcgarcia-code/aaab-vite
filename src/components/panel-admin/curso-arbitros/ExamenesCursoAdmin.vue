@@ -163,7 +163,7 @@
           <div v-if="examenNotas" class="text-muted small mt-1">
             {{ TIPOS_EXAMEN[examenNotas.tipo]?.etiqueta }} · {{ examenNotas.titulo }} · {{ fechaDMA(examenNotas.fecha) }}
             <template v-if="examenNotas.tipo === 'teorico'"> · nota máx. {{ formatoNota(examenNotas.notaMaxima) }} · aprueba con {{ formatoNota(examenNotas.porcentajeAprobacion) }}%</template>
-            <template v-else-if="examenNotas.tipo === 'fisico'"> · {{ TEXTO_UMBRALES_FISICO }}</template>
+            <template v-else-if="examenNotas.tipo === 'fisico'"> · {{ textoFisico('curso', examenNotas.fecha) }}</template>
           </div>
         </div>
       </template>
@@ -268,6 +268,7 @@ import { fechaDMA, MESES_CORTOS } from '@/utils/fechas'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { formatoNota, PORCENTAJE_APROBACION_DEFECTO } from '@/composables/useExamenesCurso'
 import { useCronogramaCurso } from '@/composables/useCronogramaCurso'
+import { useReglasExamen } from '@/composables/useReglasExamen'
 import PlanillaNotasCurso from '@/components/panel-admin/curso-arbitros/PlanillaNotasCurso.vue'
 
 useHead({ title: 'Exámenes del Curso | AAAB' })
@@ -281,7 +282,7 @@ const TIPOS_EXAMEN = {
   practico: { etiqueta: 'Práctico', clase: 'bg-dark' },
   fisico: { etiqueta: 'Físico', clase: 'bg-secondary' },
 }
-const TEXTO_UMBRALES_FISICO = 'Aprueba con 8.5 (femenino y masculino de 45 años o más) o 9.5 (masculino menor de 45)'
+const { cargar: cargarReglasAprobacion, textoFisico } = useReglasExamen()
 
 const anio = ref(Number(anioActual()))
 const anios = computed(() => conAnioActual([String(Number(anioActual()) + 1)]).map(Number))
@@ -366,7 +367,7 @@ const porcentaje = (parte, total) => (total ? Math.round(parte / total * 100) : 
 const desaprobadosSinAusentes = (e) => Math.max(0, (e.desaprobados || 0) - (e.ausentes || 0))
 const criterio = (e) => {
   if (e.esRecuperatorioParcialitos) return 'Cada aspirante rinde las reglas de los parcialitos que debe · aprueba con ' + formatoNota(e.porcentajeAprobacion) + '%'
-  if (e.tipo === 'fisico') return TEXTO_UMBRALES_FISICO
+  if (e.tipo === 'fisico') return textoFisico('curso', e.fecha)
   if (e.tipo === 'practico') return 'Resultado: aprobado o desaprobado.'
   return `Nota máxima ${formatoNota(e.notaMaxima)} · aprueba con ${formatoNota(e.porcentajeAprobacion)}%`
 }
@@ -639,6 +640,7 @@ const enviarNotas = async () => {
 
 onMounted(() => {
   cargarExamenes()
+  cargarReglasAprobacion()
   cargarClases(anio.value)
 })
 

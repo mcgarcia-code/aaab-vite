@@ -145,11 +145,14 @@ import { api } from '@/api/api'
 import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
 import { notaNumerica, estadoTeorico } from '@/utils/cuestionarios'
+import { useReglasExamen } from '@/composables/useReglasExamen'
 
 useHead({
   title: 'Mi Rendimiento | AAAB',
   meta: [{ name: 'description', content: 'Historial personal de reuniones y exámenes.' }],
 })
+
+const { cargar: cargarReglasAprobacion, porcentajeTeorico } = useReglasExamen()
 
 // ═══════════ CONSTANTES ═══════════
 const TIPOS_EXAMEN = ['asamblea', 'recuperatorio']
@@ -184,7 +187,7 @@ const getDetalle = (ex, tipo) => {
 
 // Estado efectivo: el teórico se calcula con la nota (igual que en la Planilla General);
 // el físico y los estados especiales (ausente / no lo hizo) usan el estado tal cual viene
-const estadoEfectivo = (detalle, tipo) => (tipo === 'teorico' ? estadoTeorico(detalle) : (detalle?.estado ?? ''))
+const estadoEfectivo = (detalle, tipo) => (tipo === 'teorico' ? estadoTeorico(detalle, porcentajeTeorico('arbitros', detalle?.fecha)) : (detalle?.estado ?? ''))
 
 // Lógica para las tarjetas de Exámenes
 const formatEstadoExamen = (detalle, tipo) => {
@@ -288,6 +291,7 @@ const mapearFilasExamenes = (filas) => {
       id:           row.id,
       tipo:         row.tipo,
       calificacion: row.calificacion,
+      fecha:        row.fecha_examen,
       // Aplicamos el normalizador acá para asegurar que un '3' se convierta en 'no lo hizo'
       estado:       normalizarEstado(row.estado),
     })
@@ -354,6 +358,7 @@ const cargarDatos = async () => {
     const [resReuniones, resExamenes] = await Promise.all([
       api.get({ entity: 'reuniones', action: 'obtenerAsistenciasArbitro', payload: { idArbitro } }),
       api.get({ entity: 'examenes',  action: 'obtenerExamenesArbitro',    payload: { idArbitro } }),
+      cargarReglasAprobacion(),
     ])
     errorCarga.value = !(resReuniones.ok || resReuniones.success) || !(resExamenes.ok || resExamenes.success)
     if ((resReuniones.ok || resReuniones.success) && resReuniones.payload)
@@ -406,7 +411,7 @@ const statsGlobales = computed(() => {
     else if (estado === 'ausente')  r.ausentesReunion++
   }
 
-  // Exámenes (el teórico respeta UMBRAL_APROBADO, igual que el badge)
+  // Exámenes (el teórico respeta el porcentaje de su fecha, igual que el badge)
   for (const ex of examenesFiltrados.value) {
     for (const det of ex.detalles) {
       const est = estadoEfectivo(det, det.tipo)

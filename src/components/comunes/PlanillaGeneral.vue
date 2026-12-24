@@ -47,8 +47,8 @@
               <BotonHerramienta tipo="excel" :disabled="cargando" @click="descargarExcel" />
               <span class="text-muted text-nowrap">{{ arbitrosVisibles.length }} árbitros</span>
               <span class="leyenda-planilla ms-auto d-flex flex-wrap gap-3">
-                <span><span class="cuadrito bg-success-subtle border-success-subtle"></span> Aprobado / Teórico ≥ {{ UMBRAL_APROBADO }} / Presente</span>
-                <span><span class="cuadrito bg-danger-subtle border-danger-subtle"></span> Desaprobado / Teórico ≤ {{ UMBRAL_APROBADO - 1 }} / Ausente a reunión</span>
+                <span><span class="cuadrito bg-success-subtle border-success-subtle"></span> Aprobado / Teórico ≥ {{ textoPorcentajes }} / Presente</span>
+                <span><span class="cuadrito bg-danger-subtle border-danger-subtle"></span> Desaprobado / Teórico &lt; {{ textoPorcentajes }} / Ausente a reunión</span>
                 <span><span class="cuadrito bg-secondary-subtle border-secondary-subtle"></span> No lo hizo / Ausente (AUS)</span>
               </span>
             </div>
@@ -231,7 +231,8 @@ import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { UMBRAL_APROBADO, notaNumerica } from '@/utils/cuestionarios'
+import { notaNumerica } from '@/utils/cuestionarios'
+import { useReglasExamen } from '@/composables/useReglasExamen'
 
 // Actualización de Meta Tags
 // Planilla general de árbitros (asambleas, recuperatorios y reuniones), compartida por
@@ -399,11 +400,13 @@ const cargarAsistencias = async () => {
   } catch (e) { console.error('cargarAsistencias:', e) }
 }
 
+const { cargar: cargarReglasAprobacion, porcentajeTeorico } = useReglasExamen()
+
 const cargarTodo = async () => {
   cargando.value = true
   await Promise.all([
     cargarArbitros(), cargarGrupos(), cargarEventosExamen(),
-    cargarReuniones(), cargarNotas(), cargarAsistencias()
+    cargarReuniones(), cargarNotas(), cargarAsistencias(), cargarReglasAprobacion()
   ])
   if (!grupoActivo.value && gruposTabs.value.length > 0) grupoActivo.value = gruposTabs.value[0]
   cargando.value = false
@@ -520,6 +523,13 @@ const columnasGrupo = computed(() => {
   return [...examenes, ...reunionesCols]
 })
 
+// Porcentaje del teórico según la fecha de cada examen (dos valores si cambió durante el año)
+const porcentajeDe = (col) => porcentajeTeorico('arbitros', col?._ts)
+const textoPorcentajes = computed(() => {
+  const valores = new Set(columnasGrupo.value.filter(c => c.esExamen).map(porcentajeDe))
+  return valores.size ? [...valores].join(' o ') : porcentajeTeorico('arbitros', Date.now())
+})
+
 const totalColumnasFisicas = computed(() =>
   columnasGrupo.value.reduce((total, c) => total + (c.esExamen ? 2 : 1), 0)
 )
@@ -558,11 +568,11 @@ const claseCeldaExamen = (a, col, tipo) => {
   if (nota) {
     if (nota.estado === 'no lo hizo') return 'celda-gris'
     if (nota.estado === 'ausente') return 'celda-gris'
-    // Umbral SOLO para el teórico: verde con UMBRAL_APROBADO (75) o más, rojo con menos.
+    // Umbral SOLO para el teórico: verde desde el porcentaje de la fecha del examen, rojo con menos.
     // El físico se colorea siempre por su estado.
     if (tipo === 'teorico') {
       const num = notaNumerica(nota.calificacion)
-      if (num !== null) return num >= UMBRAL_APROBADO ? 'celda-verde' : 'celda-roja'
+      if (num !== null) return num >= porcentajeDe(col) ? 'celda-verde' : 'celda-roja'
     }
     if (nota.estado === 'aprobado') return 'celda-verde'
     if (nota.estado === 'desaprobado') return 'celda-roja'
@@ -611,6 +621,7 @@ const abrirEditor = async (a, col, tipo) => {
     idArbitro: a.id,
     idEvento: col.id,
     tipo,
+    porcentaje: porcentajeDe(col),
     calificacion: existente ? String(existente.calificacion ?? '') : '',
     estado: existente ? existente.estado : (estaAusente ? 'ausente' : 'aprobado'),
     guardando: false
@@ -623,13 +634,13 @@ const abrirEditor = async (a, col, tipo) => {
 
 const cerrarEditor = () => { editor.value = null }
 
-// En el teórico, al tipear la nota se autocompleta el estado por UMBRAL_APROBADO (75)
+// En el teórico, al tipear la nota se autocompleta el estado según el porcentaje del examen
 // (se puede cambiar a mano igual)
 const alTipearNota = () => {
   const e = editor.value
   if (!e || e.tipo !== 'teorico') return
   const num = notaNumerica(e.calificacion)
-  if (num !== null) e.estado = num >= UMBRAL_APROBADO ? 'aprobado' : 'desaprobado'
+  if (num !== null) e.estado = num >= e.porcentaje ? 'aprobado' : 'desaprobado'
 }
 
 // Guarda la ausencia de UN solo tipo (teórico o físico) en examenes_panel
