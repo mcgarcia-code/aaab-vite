@@ -7,9 +7,12 @@
       <div class="card-header bg-white p-0 border-bottom">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2">
           <p class="seccion-descripcion my-1">Partidos, horarios y canchas</p>
-          <button type="button" class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 d-inline-flex align-items-center gap-1 boton-calendario" @click="abrirCalendario">
-            <i class="bi bi-calendar-plus"></i> Agregar a mi calendario
-          </button>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarMisDesignaciones" />
+            <button type="button" class="btn btn-sm btn-outline-dark fw-bold rounded-pill px-3 d-inline-flex align-items-center gap-1 boton-calendario" @click="abrirCalendario">
+              <i class="bi bi-calendar-plus"></i> Agregar a mi calendario
+            </button>
+          </div>
         </div>
 
         <div
@@ -594,6 +597,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, watch, inject } from 'vue'

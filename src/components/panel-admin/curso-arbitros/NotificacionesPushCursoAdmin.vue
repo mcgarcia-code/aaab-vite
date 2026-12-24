@@ -114,7 +114,7 @@
           <BotonHerramienta tipo="actualizar" :cargando="cargandoHistorial" @click="cargarHistorial" />
         </div>
         <div class="card-body bg-white p-3 p-md-4">
-          <EstadoCargando v-if="cargandoHistorial && !historial.length" texto="Cargando historial" />
+          <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
           <EstadoVacio v-else-if="!historial.length" :error="errorCarga" @reintentar="cargarHistorial" icono="bi-megaphone" titulo="Todavía no se envió ninguna" />
           <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
             <li v-for="n in historial" :key="n.id" class="border rounded-3 p-3" :class="{ 'border-warning': n.estado === 'programada', 'opacity-75': n.estado === 'cancelada' }">

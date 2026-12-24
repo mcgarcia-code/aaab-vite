@@ -8,14 +8,14 @@
             Preguntas y respuestas que usan los exámenes online, la práctica y el catálogo público · {{ totalPreguntas }} preguntas
           </p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <BotonHerramienta tipo="actualizar" :cargando="cargandoReglas || cargandoPreguntas" @click="recargar" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargandoReglas || cargandoPreguntas" @click="actualizar" />
             <BotonHerramienta tipo="nuevo" texto="Nueva pregunta" @click="abrirModal(null)" />
           </div>
         </div>
 
         <!-- ============ REGLAS ============ -->
         <div v-if="!listaAbierta" class="card-body bg-white p-3">
-          <EstadoCargando v-if="cargandoReglas && !reglas.length" texto="Cargando reglas" />
+          <EstadoCargando v-if="actualizando || (cargandoReglas && !reglas.length)" texto="Cargando reglas" />
           <EstadoVacio v-else-if="!reglas.length" :error="errorCarga" @reintentar="recargar" icono="bi-ui-checks-grid" titulo="Todavía no hay preguntas cargadas" />
           <template v-else>
             <div v-if="totalSinCorrecta" class="alert alert-warning py-2 px-3 small fw-semibold mb-3">
@@ -70,7 +70,7 @@
             <span class="text-muted text-nowrap ms-auto">{{ filas.length }} de {{ preguntas.length }}</span>
           </div>
 
-          <EstadoCargando v-if="cargandoPreguntas && !preguntas.length" texto="Cargando preguntas" />
+          <EstadoCargando v-if="actualizando || (cargandoPreguntas && !preguntas.length)" texto="Cargando preguntas" />
           <EstadoVacio v-else-if="!filas.length" icono="bi-search" :titulo="preguntas.length ? 'Ninguna pregunta coincide con el filtro' : (verExcluidas ? 'No hay preguntas excluidas de los exámenes' : 'Esta regla no tiene preguntas')" />
 
           <template v-else>
@@ -243,6 +243,14 @@ watch(listaAbierta, () => {
   Object.assign(filtros, { texto: '', estado: '' })
   cargarPreguntasRegla()
 })
+
+// Desde el botón se muestra la carga; después de guardar una pregunta no, para no perder el lugar en la lista
+const actualizando = ref(false)
+const actualizar = async () => {
+  actualizando.value = true
+  await recargar()
+  actualizando.value = false
+}
 
 onMounted(recargar)
 

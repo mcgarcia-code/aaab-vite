@@ -355,6 +355,16 @@ export function useCargaPartidos({ toast }) {
 
   const guardarAhora = () => { ejecutarGuardado() }
 
+  // Botón Actualizar: primero guarda lo pendiente; si no se pudo guardar no recarga, para no perderlo
+  const actualizar = async () => {
+    if (!await ejecutarGuardado()) {
+      toast({ titulo: 'No se actualizó', mensaje: 'Hay cambios que no se pudieron guardar. Tocá «Reintentar» abajo.', tipo: 'warning' })
+      return
+    }
+    await Promise.all([cargarArbitros(), cargarDesignaciones()])
+    cargarAvisos()
+  }
+
   // Marca de cambio (solo para la asignación de árbitros): guarda enseguida. Devuelve si se pudo guardar
   const marcar = (p) => {
     p._dirty = true
@@ -559,7 +569,7 @@ export function useCargaPartidos({ toast }) {
   return {
     // datos de la semana
     designaciones, labelSemana, arbitros, camposJuego, cargando, semanaAtras, hayPosteriores,
-    iniciar, cargarDesignaciones, cargarAvisos, semanaAnterior, semanaSiguiente,
+    iniciar, actualizar, cargarDesignaciones, cargarAvisos, semanaAnterior, semanaSiguiente,
     // avisos
     avisosMap, totalConflictos, cantidadAvisosPorColor,
     mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,

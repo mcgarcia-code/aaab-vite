@@ -21,7 +21,7 @@
         </div>
 
         <div class="card-body bg-white p-3">
-          <EstadoCargando v-if="cargando && !mini" texto="Cargando mini" />
+          <EstadoCargando v-if="cargando" texto="Cargando mini" />
           <EstadoVacio v-else-if="!mini" :error="errorCarga" icono="bi-calendar-x" titulo="Todavía no hay fechas de mini" mensaje="Cargá el Excel que manda la federación." @reintentar="cargarFechas()" />
 
           <template v-else>
@@ -43,6 +43,8 @@
               <button v-if="mini.sedes.some(FILTROS_SEDE.publicar)" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" title="Ver solo las sedes sin publicar" @click="ver('publicar')">Ver</button>
               <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" :disabled="guardando" @click="publicar">Publicar cambios</button>
             </div>
+
+            <RecordarConfirmaciones :version="mini" />
 
             <ResumenMini v-model:filtro="filtro" :fecha="mini.fecha" :sedes="mini.sedes" />
             <div class="input-group my-3">
@@ -113,6 +115,7 @@ import { useHead } from '@unhead/vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import RecordarConfirmaciones from '@/components/panel-admin/designaciones/RecordarConfirmaciones.vue'
 import ModalSelectorArbitro from '@/components/panel-admin/designaciones/carga-partidos/ModalSelectorArbitro.vue'
 import FilaSedeMini from '@/components/panel-admin/designaciones/mini/FilaSedeMini.vue'
 import ResumenMini from '@/components/panel-admin/designaciones/mini/ResumenMini.vue'

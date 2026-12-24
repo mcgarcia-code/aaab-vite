@@ -14,7 +14,7 @@
         </div>
 
         <div class="card-body bg-white p-3 p-md-4">
-          <EstadoCargando v-if="cargando && !datos" texto="Cargando el tablero" />
+          <EstadoCargando v-if="cargando" texto="Cargando el tablero" />
           <EstadoVacio v-else-if="error" :error="true" @reintentar="cargarTodo" icono="bi-exclamation-triangle" :titulo="error" />
 
           <template v-else-if="datos">

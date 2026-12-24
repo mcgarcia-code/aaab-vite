@@ -55,7 +55,7 @@
       </button>
 
       <div v-if="cargando" class="cal-cargando">
-        <span class="spinner-border spinner-border-sm text-danger"></span>
+        <EstadoCargando texto="Cargando eventos" />
       </div>
     </div>
 
@@ -127,6 +127,7 @@
 </template>
 
 <script setup>
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { api } from '@/api/api'
 import { normalizarTexto } from '@/utils/texto'
@@ -402,8 +403,9 @@ defineExpose({ recargar, irAFecha, cargando })
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.9);
   border-radius: 8px;
+  z-index: 1;
 }
 .leyenda-item {
   display: inline-flex;

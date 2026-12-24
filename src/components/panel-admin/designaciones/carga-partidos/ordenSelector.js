@@ -1,5 +1,5 @@
 // Orden de la lista del selector de árbitros: por partidos del día o por orden de mérito (nivel o notas).
-// Funciones puras: arman secciones [{ clave, titulo, noPueden, filas: [{ arbitro, puesto, pareja, tramo, partidos, enCancha, mes, motivos, notas }] }]
+// Funciones puras: arman secciones [{ clave, titulo, noPueden, filas: [{ arbitro, puesto, pareja, tramo, partidos, enCancha, mes, rechazos, motivos, notas }] }]
 import { compararNivel, compararNotas, tramoNotas, completarOrden, armarUnidades, nombreArbitro } from '@/utils/ordenMerito'
 import { claveFecha, parsearFecha } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 import { normalizarTexto } from '@/utils/texto'
@@ -30,11 +30,13 @@ export const partidosPorPersona = (designaciones, partido) => {
 }
 
 // dirigidos: { id: partidos que dirige en el mes } o null si no corresponde mostrarlo
-const armarFila = (arbitro, { partidos, impedimentos, notas, dirigidos }, extra = {}) => ({
+// rechazos: { id: { total, injustificados } } del mes, de partidos y mini
+const armarFila = (arbitro, { partidos, impedimentos, notas, dirigidos, rechazos = {} }, extra = {}) => ({
   arbitro,
   partidos: partidos[arbitro.id] || [],
   enCancha: (partidos[arbitro.id] || []).some(x => x.mismaCancha),
   mes: dirigidos ? dirigidos[arbitro.id] || 0 : null,
+  rechazos: rechazos[arbitro.id] || null,
   motivos: impedimentos[arbitro.id] || [],
   notas: notas[arbitro.id] || [],
   ...extra

@@ -105,10 +105,7 @@
         </div>
 
         <div class="card-body p-0 p-md-3 bg-white">
-          <div v-if="cargandoInicial || cargandoDisertantes" class="text-center py-5">
-            <div class="spinner-border text-danger spinner-border-sm" role="status"></div>
-            <span class="ms-2 fw-bold text-muted">Cargando reuniones...</span>
-          </div>
+          <EstadoCargando v-if="cargandoInicial || cargandoDisertantes" texto="Cargando reuniones" />
 
           <div v-else-if="!filasDisertantesFiltradas.length" class="text-center py-5 text-muted">
             <i class="bi bi-calendar-x opacity-50 d-block mb-2" style="font-size: 36px;"></i>
@@ -198,6 +195,7 @@
 </template>
 
 <script setup>
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import TablaAsistenciaReunion from '@/components/comunes/reuniones/TablaAsistenciaReunion.vue'
 import ModalHistorialReuniones from '@/components/comunes/reuniones/ModalHistorialReuniones.vue'

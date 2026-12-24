@@ -17,6 +17,7 @@
               </template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
             <BotonHerramienta tipo="enlace" texto="Cargar Excel" icono="bi-file-earmark-arrow-up" @click="abrirModalCarga" />
 
             <BotonHerramienta tipo="nuevo" texto="Publicar" icono="bi-cloud-upload" :disabled="designaciones.length === 0" @click="abrirModalPublicar" />
@@ -99,6 +100,8 @@
                 <span v-if="publicando" class="spinner-border spinner-border-sm me-1"></span>Publicar cambios
               </button>
             </div>
+
+            <RecordarConfirmaciones />
 
             <!-- Pestañas por día (una sola línea, con scroll si no entran) -->
             <PestanasSeccion v-model="fechaSeleccionada" :pestanas="pestanasFechas" class="mb-3" />
@@ -401,6 +404,7 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import RecordarConfirmaciones from '@/components/panel-admin/designaciones/RecordarConfirmaciones.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { onMounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -444,7 +448,7 @@ const notificar = inject('notificar')
 const carga = useCargaPartidos({ toast })
 const {
   designaciones, labelSemana, cargando, semanaAtras, hayPosteriores, camposJuego,
-  iniciar, semanaAnterior, semanaSiguiente,
+  iniciar, actualizar, semanaAnterior, semanaSiguiente,
   avisosMap, totalConflictos, cantidadAvisosPorColor,
   mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
   pestanasFechas, fechaSeleccionada, filtroBusqueda, filtroEstado, toggleFiltroEstado, canchas,

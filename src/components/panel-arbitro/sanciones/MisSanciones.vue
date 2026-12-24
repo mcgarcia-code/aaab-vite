@@ -50,7 +50,7 @@
       </div>
 
       <div class="card-body bg-white p-0">
-        <EstadoCargando v-if="cargando" texto="Buscando en tu legajo" />
+        <EstadoCargando v-if="cargando" texto="Cargando tus sanciones" />
         <EstadoVacio v-else-if="sancionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerSancionesLocales" icono="bi-patch-check"
                      titulo="Sin resultados"
                      mensaje="No se encontraron medidas disciplinarias con los filtros aplicados." />

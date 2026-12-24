@@ -144,6 +144,7 @@
               <i class="bi bi-clock"></i> {{ x.este ? 'Ya está en este partido' : [x.hora, x.cancha || 'sin cancha'].filter(Boolean).join(' · ') }}
             </span>
             <span v-if="f.mes !== null" class="detalle"><i class="bi bi-calendar3"></i> {{ f.mes === 0 ? 'Ningún partido' : f.mes === 1 ? '1 partido' : `${f.mes} partidos` }} en {{ mes }}</span>
+            <span v-if="f.rechazos" class="detalle text-danger-emphasis"><i class="bi bi-x-circle"></i> {{ textoRechazos(f.rechazos) }}</span>
           </button>
           <span v-if="repeticionesDe(f.arbitro).length" class="d-inline-flex flex-wrap gap-1">
             <button
@@ -248,6 +249,8 @@ const props = defineProps({
   repeticiones: { type: Object, default: null }
 })
 
+const textoRechazos = ({ total, injustificados }) => `${total} ${total === 1 ? 'rechazo' : 'rechazos'} en ${props.mes}` +
+  (injustificados ? ` (${injustificados} ${injustificados === 1 ? 'injustificado' : 'injustificados'})` : '')
 const repeticionesDe = (a) => props.repeticiones?.porArbitro?.[a.id] || []
 // Historial abierto: { arbitro, equipo, cantidad, partidos }
 const historial = ref(null)

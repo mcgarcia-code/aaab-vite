@@ -1,14 +1,14 @@
 <template>
   <button
     type="button"
-    :class="['btn boton-herramienta shadow-sm', config.clase]"
-    :disabled="disabled || cargando"
+    :class="['btn boton-herramienta shadow-sm', config.clase, { 'boton-actualizar': tipo === 'actualizar' }]"
+    :disabled="disabled || cargando || ocupado"
     :title="textoFinal"
     :aria-label="textoFinal"
-    :aria-busy="cargando ? 'true' : null"
+    :aria-busy="ocupado ? 'true' : null"
   >
-    <span v-if="cargando && tipo !== 'actualizar'" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-    <i v-else :class="['bi', icono || config.icono, { girando: girando && tipo === 'actualizar' }]" aria-hidden="true"></i>
+    <span v-if="ocupado" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+    <i v-else :class="['bi', icono || config.icono]" aria-hidden="true"></i>
     <span :class="soloIconoEnCelular ? 'd-none d-md-inline' : ''">{{ textoFinal }}</span>
     <span v-if="cantidad > 0" :class="['badge rounded-pill', config.clase === 'btn-danger' ? 'text-bg-light' : 'text-bg-danger']">{{ cantidad }}</span>
   </button>
@@ -18,7 +18,7 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 
 // Botones de herramientas de las secciones del panel, siempre iguales:
-//  - actualizar: gris, el ícono gira mientras carga
+//  - actualizar: gris, spinner y "Cargando..." mientras carga
 //  - limpiar:    gris, se deshabilita si no hay filtros
 //  - filtros:    gris, solo en celular (abre el panel de filtros); muestra cuántos hay activos
 //  - excel:      verde, spinner mientras genera el archivo
@@ -49,26 +49,25 @@ const TIPOS = {
 
 const config = computed(() => TIPOS[props.tipo])
 
-// El ícono de Actualizar gira al menos una vuelta completa: si los datos
-// llegan muy rápido, igual se ve que se actualizó
-const VUELTA_MS = 800
-const girando = ref(props.cargando)
-let inicioGiro = props.cargando ? Date.now() : 0
+// Actualizar muestra "Cargando..." un mínimo de tiempo: si los datos llegan muy rápido, igual se ve que se actualizó
+const MINIMO_MS = 800
+const actualizando = ref(props.cargando)
+let inicio = props.cargando ? Date.now() : 0
 let temporizador = null
 
 watch(() => props.cargando, (cargandoAhora) => {
   clearTimeout(temporizador)
   if (cargandoAhora) {
-    inicioGiro = Date.now()
-    girando.value = true
+    inicio = Date.now()
+    actualizando.value = true
     return
   }
-  const restante = VUELTA_MS - ((Date.now() - inicioGiro) % VUELTA_MS)
-  temporizador = setTimeout(() => { girando.value = false }, restante)
+  temporizador = setTimeout(() => { actualizando.value = false }, Math.max(0, MINIMO_MS - (Date.now() - inicio)))
 })
 
 onBeforeUnmount(() => clearTimeout(temporizador))
-const textoFinal = computed(() => props.texto || config.value.texto)
+const ocupado = computed(() => (props.tipo === 'actualizar' ? actualizando.value : props.cargando))
+const textoFinal = computed(() => (props.tipo === 'actualizar' && ocupado.value ? 'Cargando...' : props.texto || config.value.texto))
 </script>
 
 <style scoped>
@@ -90,9 +89,8 @@ const textoFinal = computed(() => props.texto || config.value.texto)
 
 .btn-light.boton-herramienta { color: var(--o-texto, #0f172a); }
 
-.girando { animation: girar 0.8s linear infinite; }
-
-@keyframes girar {
-  to { transform: rotate(360deg); }
+/* Mismo ancho con "Actualizar" y con "Cargando...", para que no se corran los botones de al lado */
+@media (min-width: 768px) {
+  .boton-actualizar { min-width: 126px; }
 }
 </style>

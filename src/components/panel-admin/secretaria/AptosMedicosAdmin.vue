@@ -9,7 +9,7 @@
             <select v-model.number="temporada" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Temporada" @change="cargar">
               <option v-for="a in temporadas" :key="a" :value="a">{{ a }}</option>
             </select>
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
           </div>
         </div>
 
@@ -23,14 +23,14 @@
         </div>
 
         <div class="card-body bg-white p-3 pt-0">
-          <EstadoCargando v-if="cargando && !cargado" texto="Cargando aptos médicos" />
+          <EstadoCargando v-if="cargando && (actualizando || !cargado)" texto="Cargando aptos médicos" />
           <EstadoVacio v-else-if="!filas.length" :error="errorCarga" icono="bi-heart-pulse" :titulo="VACIO[pestana]" @reintentar="cargar" />
 
           <p v-else-if="pestana === 'sin_apto'" class="small text-muted">
             {{ esCurso ? `Alumnos del curso ${temporada} que siguen cursando` : 'Árbitros activos' }} sin el apto aprobado ni uno en revisión.
           </p>
 
-          <ul v-if="filas.length" class="list-group list-group-flush border rounded-3">
+          <ul v-if="filas.length && !actualizando" class="list-group list-group-flush border rounded-3">
             <li v-for="f in filas" :key="pestana === 'sin_apto' ? f.tipo + f.id_persona : f.id" class="list-group-item py-3">
               <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
                 <div class="flex-grow-1 min-w-0">
@@ -164,6 +164,13 @@ const aptos = ref([])
 const sinApto = ref([])
 const cargando = ref(false)
 const cargado = ref(false)
+// Desde el botón se muestra la carga; después de aprobar o rechazar no, para no perder el lugar en la lista
+const actualizando = ref(false)
+const actualizar = async () => {
+  actualizando.value = true
+  await cargar()
+  actualizando.value = false
+}
 const errorCarga = ref(false)
 const pestana = ref('pendiente')
 const busqueda = ref('')

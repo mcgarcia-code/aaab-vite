@@ -42,6 +42,7 @@
                 <option value="menos">Menos partidos primero</option>
                 <option value="mas">Más partidos primero</option>
                 <option value="apellido">Por apellido</option>
+                <option v-if="funcion === 'arbitro'" value="menosMini">Menos mini primero</option>
                 <option value="ultimo">Hace más que no dirige</option>
               </select>
             </div>
@@ -49,7 +50,7 @@
         </div>
 
         <div class="card-body bg-white p-3 pt-0">
-          <EstadoCargando v-if="cargando && !datos" texto="Calculando el reparto" />
+          <EstadoCargando v-if="cargando" texto="Cargando el reparto" />
           <EstadoVacio v-else-if="!filas.length" :error="errorCarga" icono="bi-bar-chart" :titulo="errorCarga ? 'No se pudo cargar' : 'No hay personas con partidos en este período'" @reintentar="cargar" />
 
           <template v-else>
@@ -61,6 +62,7 @@
                     <th>{{ ETIQUETA_PERSONA[funcion] }}</th>
                     <th>Grupo</th>
                     <th style="width: 26%;">Partidos</th>
+                    <th v-if="funcion === 'arbitro'" class="text-center" title="Encuentros de mini publicados: van aparte, no suman en Partidos">Mini</th>
                     <th>Categorías</th>
                     <th class="text-center" title="Ya publicados, de hoy en adelante">Próximos</th>
                     <th>Último jugado</th>
@@ -80,6 +82,7 @@
                         </div>
                       </div>
                     </td>
+                    <td v-if="funcion === 'arbitro'" class="text-center">{{ f.mini || '—' }}</td>
                     <td><CategoriasPersona :categorias="f.categorias" /></td>
                     <td class="text-center">{{ f.proximos || '—' }}</td>
                     <td class="text-muted">{{ f.ultimo ? fechaCorta(f.ultimo) : '—' }}</td>
@@ -104,14 +107,15 @@
                   <div class="barra-promedio" :style="{ left: anchoPromedio }"></div>
                 </div>
                 <CategoriasPersona v-if="f.categorias.length" :categorias="f.categorias" class="mt-2" />
-                <div v-if="f.proximos || f.rechazos" class="d-flex flex-wrap gap-1 mt-2">
+                <div v-if="f.mini || f.proximos || f.rechazos" class="d-flex flex-wrap gap-1 mt-2">
+                  <span v-if="f.mini" class="badge rounded-pill text-bg-light border">{{ f.mini }} mini</span>
                   <span v-if="f.proximos" class="badge rounded-pill text-bg-light border">{{ f.proximos }} {{ f.proximos === 1 ? 'próximo' : 'próximos' }}</span>
                   <span v-if="f.rechazos" class="estado-pill estado-rojo">{{ f.rechazos }} {{ f.rechazos === 1 ? 'rechazo' : 'rechazos' }}</span>
                 </div>
               </li>
             </ul>
             <p class="small text-muted mt-2 mb-0">
-              La línea vertical de cada barra es el promedio. Amarillo: menos de la mitad del promedio; rojo: más de una vez y media. Tocá una persona para ver su historial: dónde estuvo designada y sus rechazos.
+              <template v-if="funcion === 'arbitro'">Mini va aparte: no suma en Partidos ni en el promedio. </template>La línea vertical de cada barra es el promedio. Amarillo: menos de la mitad del promedio; rojo: más de una vez y media. Tocá una persona para ver su historial: dónde estuvo designada y sus rechazos.
             </p>
           </template>
         </div>
@@ -122,10 +126,10 @@
     <ModalBase :show="!!seleccionada" :titulo="seleccionada ? `${seleccionada.apellido}, ${seleccionada.nombre}` : ''" icono="bi-bar-chart" color-icono="bg-danger-subtle text-danger" max-width="620px" @close="seleccionada = null">
       <EstadoCargando v-if="cargandoDetalle" texto="Cargando sus partidos" />
       <template v-else-if="detalle">
-        <p class="small text-muted text-center">Historial · {{ seleccionada.partidos }} {{ seleccionada.partidos === 1 ? 'partido' : 'partidos' }} como {{ ETIQUETA_FUNCION[funcion] }} · {{ datos.periodo }}</p>
+        <p class="small text-muted text-center">Historial · {{ seleccionada.partidos }} {{ seleccionada.partidos === 1 ? 'partido' : 'partidos' }} como {{ ETIQUETA_FUNCION[funcion] }}<template v-if="seleccionada.mini"> · {{ seleccionada.mini }} mini</template> · {{ datos.periodo }}</p>
 
         <!-- BUSCADOR: club, equipo, categoría o cancha -->
-        <div v-if="detalle.partidos.length || detalle.rechazos.length" class="mb-3">
+        <div v-if="detalle.partidos.length || detalle.rechazos.length || detalle.minis?.length" class="mb-3">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
             <input v-model.trim="filtroHistorial" type="search" class="form-control shadow-none" placeholder="Club, equipo, categoría o cancha" aria-label="Buscar en el historial por club, equipo, categoría o cancha">
@@ -166,6 +170,16 @@
           </ul>
         </template>
         <p v-else class="text-center text-muted small mb-0">No tuvo partidos publicados en este período.</p>
+
+        <template v-if="minisFiltrados.length">
+          <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Mini ({{ minisFiltrados.length }})</h6>
+          <ul class="list-group list-group-flush border rounded-3 small">
+            <li v-for="m in minisFiltrados" :key="m.id" class="list-group-item">
+              <span class="fw-bold text-nowrap">{{ m.fecha }}{{ m.desde ? ` · ${m.desde}${m.hasta ? ' a ' + m.hasta : ''} hs` : '' }}</span> {{ m.sede }}
+              <div v-if="m.cancha" class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ m.cancha }}</div>
+            </li>
+          </ul>
+        </template>
 
         <template v-if="rechazosFiltrados.length">
           <h6 class="small fw-bold text-uppercase text-muted mt-3 mb-2">Rechazos ({{ rechazosFiltrados.length }})</h6>
@@ -238,6 +252,7 @@ const filas = computed(() => {
   const comparar = {
     menos: (a, b) => a.partidos - b.partidos || porApellido(a, b),
     mas: (a, b) => b.partidos - a.partidos || porApellido(a, b),
+    menosMini: (a, b) => a.mini - b.mini || a.partidos - b.partidos || porApellido(a, b),
     apellido: porApellido,
     ultimo: (a, b) => (a.ultimo || '').localeCompare(b.ultimo || '') || porApellido(a, b)
   }[orden.value]
@@ -287,6 +302,7 @@ const coincideHistorial = (texto) => {
 }
 const partidosFiltrados = computed(() => (detalle.value?.partidos || [])
   .filter(x => coincideHistorial(`${x.local} ${x.visitante} ${x.categoria} ${x.cancha}`)))
+const minisFiltrados = computed(() => (detalle.value?.minis || []).filter(m => coincideHistorial(`${m.sede} ${m.cancha || ''}`)))
 const rechazosFiltrados = computed(() => (detalle.value?.rechazos || [])
   .filter(r => coincideHistorial(`${r.local} ${r.visitante} ${r.categoria}`)))
 // Equipos que más dirigió (local o visitante), para filtrar con un toque
@@ -334,6 +350,7 @@ const exportarExcel = async () => {
       ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columnas.length } }
     }
     hoja('Reparto', [['Apellido', 'apellido', 20], ['Nombre', 'nombre', 20], ['Grupo', 'grupo', 14], ['Partidos', 'partidos', 10],
+      ...(funcion.value === 'arbitro' ? [['Mini', 'mini', 8]] : []),
       ['Próximos', 'proximos', 10], ['Último jugado', 'ultimo', 14], ['Rechazos', 'rechazos', 10], ['Categorías', 'categorias', 50]],
     filas.value.map(p => ({ ...p, ultimo: fechaCorta(p.ultimo), categorias: p.categorias.map(c => `${c.categoria} (${c.cantidad})`).join(', ') })))
     hoja('Partidos', [['Apellido', 'apellido', 20], ['Nombre', 'nombre', 20], ['Fecha', 'fecha', 12], ['Hora', 'horario', 8],
@@ -360,7 +377,10 @@ const exportarExcel = async () => {
   }
 }
 
-watch(funcion, cargar)
+watch(funcion, () => {
+  if (orden.value === 'menosMini') orden.value = 'menos'
+  cargar()
+})
 onMounted(cargar)
 </script>
 
