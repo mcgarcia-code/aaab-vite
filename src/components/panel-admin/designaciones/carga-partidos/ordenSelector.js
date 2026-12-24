@@ -15,14 +15,15 @@ export const tipoMeritoDe = (fecha) => ([0, 6].includes(new Date(parsearFecha(fe
 // este = es el partido que se está designando; mismaCancha = es otro partido, en la cancha del que se está designando
 export const partidosPorPersona = (designaciones, partido) => {
   const resultado = {}
-  const cancha = normalizarTexto(partido.cancha || '')
+  const nombreCancha = (p) => normalizarTexto(p.cancha || '').replace(/ \(mini\)$/, '')
+  const cancha = nombreCancha(partido)
   designaciones
     .filter(p => claveFecha(p) === claveFecha(partido) && !Number(p.suspendido) && p.estado !== 'borrado')
     .sort((a, b) => String(a.horario || '').localeCompare(String(b.horario || '')))
     .forEach(p => {
       const personas = new Set(COLUMNAS_PERSONAS.map(c => Number(p[c])).filter(id => id > 0))
       const este = p === partido || (!!p.id && p.id === partido.id)
-      const datos = { hora: String(p.horario || '').slice(0, 5), cancha: p.cancha || '', este, mismaCancha: !este && !!cancha && normalizarTexto(p.cancha || '') === cancha }
+      const datos = { hora: String(p.horario || '').slice(0, 5), cancha: p.cancha || '', este, mismaCancha: !este && !!cancha && nombreCancha(p) === cancha }
       personas.forEach(id => { resultado[id] = [...(resultado[id] || []), datos] })
     })
   return resultado

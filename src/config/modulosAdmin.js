@@ -36,7 +36,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'sanciones', modulo: 'etica', categoria: 'Tribunal de Ética', etiqueta: 'Listado de sanciones' },
   { clave: 'cargar_sancion', modulo: 'etica', categoria: 'Tribunal de Ética', etiqueta: 'Cargar sanción' },
   { clave: 'disponibilidad_licencias', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Disponibilidad y licencias' },
-  { clave: 'partidos', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Partidos' },
+  { clave: 'partidos', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Partidos y mini' },
   { clave: 'designaciones_rechazadas', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Designaciones rechazadas' },
   { clave: 'reparto_designaciones', modulo: 'designaciones', categoria: 'Designaciones Arbitrales', etiqueta: 'Reparto de designaciones' },
   { clave: 'orden_merito', modulo: 'orden_merito', categoria: 'Designaciones Arbitrales', etiqueta: 'Orden de mérito' },
@@ -106,6 +106,7 @@ export const CATEGORIAS_ADMIN = [
     items: [
       { modulo: 'disponibilidad_licencias', to: '/panel-admin/designaciones/disponibilidad-licencias', title: 'Disponibilidad y licencias', icon: 'bi bi-calendar-date-fill', desc: 'Quién puede dirigir cada fecha' },
       { modulo: 'partidos', to: '/panel-admin/designaciones/partidos', title: 'Partidos', icon: 'bi bi-clipboard2-data-fill', desc: 'Cargá y asigná partidos' },
+      { modulo: 'partidos', to: '/panel-admin/designaciones/mini', title: 'Mini', icon: 'bi bi-dribbble', desc: 'Designá las sedes de mini', pendiente: 'rechazosMini' },
       { modulo: 'designaciones_rechazadas', to: '/panel-admin/designaciones/designaciones-rechazadas', title: 'Designaciones rechazadas', icon: 'bi bi-x-octagon', desc: 'Rechazos de los árbitros', pendiente: 'rechazos' },
       { modulo: 'reparto_designaciones', to: '/panel-admin/designaciones/reparto', title: 'Reparto de designaciones', icon: 'bi bi-bar-chart', desc: 'Partidos por persona en el torneo' },
       { modulo: 'orden_merito', rolesAdmin: ['coordinador general'], to: '/panel-admin/designaciones/orden-merito', title: 'Orden de mérito', icon: 'bi bi-award-fill', desc: 'Por grupo: nivel, notas, disponibilidad y parejas' }

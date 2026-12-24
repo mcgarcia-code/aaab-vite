@@ -53,7 +53,7 @@
                 <span class="badge bg-danger rounded-pill px-3 py-2 shadow-sm text-wrap text-start">
                   <i class="bi bi-calendar-day me-1"></i> {{ etiquetaDia(dia.fecha) }}
                 </span>
-                <span class="text-muted small fw-bold">{{ dia.partidos.length }} {{ dia.partidos.length === 1 ? 'partido' : 'partidos' }}</span>
+                <span class="text-muted small fw-bold">{{ cantidadDelDia(dia.partidos) }}</span>
               </div>
 
               <div class="timeline">
@@ -61,7 +61,8 @@
                   <div class="timeline-hora">
                     <span class="hora-burbuja">{{ formatearHora(p.horario) }}</span>
                   </div>
-                  <div class="timeline-card shadow-sm" :class="{ 'card-rechazada': p.rechazada, 'card-suspendida': p.suspendido }">
+                  <TarjetaMini v-if="p.funcion === 'mini'" :mini="p" acciones :confirmando="confirmando === p.id" @confirmar="confirmar" @rechazar="abrirModalRechazo" />
+                  <div v-else class="timeline-card shadow-sm" :class="{ 'card-rechazada': p.rechazada, 'card-suspendida': p.suspendido }">
                     <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-1">
                       <span class="fw-bold text-dark text-uppercase text-break">{{ p.local }} <span class="text-muted fw-normal">vs</span> {{ p.visitante }}</span>
                       <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-wrap text-break text-start texto-065">{{ p.categoria_division }}</span>
@@ -240,7 +241,8 @@
                           <div class="timeline-hora">
                             <span class="hora-burbuja">{{ formatearHora(p.horario) }}</span>
                           </div>
-                          <div class="timeline-card shadow-sm" :class="{ 'card-rechazada': p.rechazada, 'card-suspendida': p.suspendido }">
+                          <TarjetaMini v-if="p.funcion === 'mini'" :mini="p" />
+                          <div v-else class="timeline-card shadow-sm" :class="{ 'card-rechazada': p.rechazada, 'card-suspendida': p.suspendido }">
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-1 mb-1">
                               <span class="fw-bold text-dark text-uppercase text-break">{{ p.local }} <span class="text-muted fw-normal">vs</span> {{ p.visitante }}</span>
                               <span class="badge bg-secondary-subtle text-secondary border text-wrap text-break text-start texto-065">{{ p.categoria_division }}</span>
@@ -346,9 +348,10 @@
       <div v-if="partidoRechazo" class="alert alert-danger small py-2 px-3 d-flex align-items-start gap-2 mb-3">
         <i class="bi bi-exclamation-triangle-fill mt-1"></i>
         <span>
-          Estás por rechazar el partido
+          <template v-if="partidoRechazo.funcion === 'mini'">Estás por rechazar el mini en <strong>{{ partidoRechazo.local }}</strong></template>
+          <template v-else>Estás por rechazar el partido
           <strong>{{ partidoRechazo.local }} vs {{ partidoRechazo.visitante }}</strong>
-          ({{ partidoRechazo.categoria_division }}) del {{ etiquetaDia(partidoRechazo.fecha) }}<template v-if="esDelegadoRechazo">, en tu función de <strong>Delegado Técnico</strong></template>.
+          ({{ partidoRechazo.categoria_division }})</template> del {{ etiquetaDia(partidoRechazo.fecha) }}<template v-if="esDelegadoRechazo">, en tu función de <strong>Delegado Técnico</strong></template>.
         </span>
       </div>
 
@@ -600,6 +603,9 @@ import { api } from '@/api/api'
 import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
+import TarjetaMini from '@/components/panel-arbitro/designaciones/TarjetaMini.vue'
+import { cargarMisMinis } from '@/utils/designacionesMini'
+import { MOTIVOS_RECHAZO as opcionesMotivo, etiquetaMotivo } from '@/utils/motivosRechazo'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
 useHead({
@@ -615,19 +621,10 @@ const toast = inject('toast')
 
 const MESES = MESES_LARGOS.map(m => m.toUpperCase())
 
-// Motivos de rechazo compartidos (mismo listado que usa la sección de admin)
-const opcionesMotivo = [
-  { valor: 'no_llego', etiqueta: 'No llego a jugar' },
-  { valor: 'club_vinculo', etiqueta: 'No puedo pitar ese club (jugué ahí o vínculo personal)' },
-  { valor: 'club_otra', etiqueta: 'No puedo pitar ese club (problema de otra índole)' },
-  { valor: 'licencia', etiqueta: 'Tengo licencia aprobada' },
-  { valor: 'fuera_horario', etiqueta: 'Estoy designado fuera de mi disponibilidad horaria' },
-  { valor: 'otro', etiqueta: 'Otro (escribir motivo)' }
-]
-
-const etiquetaMotivo = (valor) => {
-  const op = opcionesMotivo.find(o => o.valor === valor)
-  return op ? op.etiqueta : valor
+const cantidadDelDia = (lista) => {
+  const minis = lista.filter(p => p.funcion === 'mini').length
+  const partidos = lista.length - minis
+  return [partidos && `${partidos} ${partidos === 1 ? 'partido' : 'partidos'}`, minis && `${minis} mini`].filter(Boolean).join(' · ')
 }
 
 // Etiqueta visible para las funciones distintas de "arbitro" (delegado, observador, planillero, cronometrista)
@@ -684,15 +681,14 @@ const cargarMisDesignaciones = async () => {
   cargando.value = true
   errorCarga.value = false
   try {
-    const res = await api.get({
-      entity: 'designaciones',
-      action: 'obtenerDesignacionesArbitro',
-      // Esta pantalla muestra todas: quedan como vistas (lo ve el designador en Partidos)
-      payload: { marcarVistas: true }
-    })
+    // Esta pantalla muestra todas: quedan como vistas (lo ve el designador)
+    const [res, minis] = await Promise.all([
+      api.get({ entity: 'designaciones', action: 'obtenerDesignacionesArbitro', payload: { marcarVistas: true } }),
+      cargarMisMinis(true)
+    ])
     if (!(res.ok || res.success)) errorCarga.value = true
     if ((res.ok || res.success) && res.payload) {
-      partidos.value = (res.payload || []).map(normalizarRechazo)
+      partidos.value = [...res.payload, ...minis].map(normalizarRechazo)
 
       // Si no hay próximas pero sí historial, arrancamos en Anteriores
       if (proximas.value.length === 0 && anteriores.value.length > 0) {
@@ -953,7 +949,9 @@ const confirmando = ref(0)
 const confirmar = async (partido) => {
   if (confirmando.value) return
   confirmando.value = partido.id
-  const res = await api.post({ entity: 'designaciones', action: 'confirmarDesignacion', payload: { id: partido.id } })
+  const res = partido.funcion === 'mini'
+    ? await api.post({ entity: 'designaciones_mini', action: 'confirmarMini', payload: { id: partido.idMini } })
+    : await api.post({ entity: 'designaciones', action: 'confirmarDesignacion', payload: { id: partido.id } })
   confirmando.value = 0
   if (!res?.ok) {
     toast({ titulo: 'No se pudo confirmar', mensaje: res?.message || 'Intentá de nuevo.', tipo: 'danger' })
@@ -985,7 +983,11 @@ const confirmarRechazo = async () => {
 
   enviandoRechazo.value = true
   try {
-    const res = await api.post({
+    const res = await api.post(p.funcion === 'mini' ? {
+      entity: 'designaciones_mini',
+      action: 'rechazarMini',
+      payload: { id: p.idMini, motivo }
+    } : {
       entity: 'designaciones',
       action: 'rechazarDesignacion',
       payload: {
@@ -1005,7 +1007,7 @@ const confirmarRechazo = async () => {
       cerrarModalRechazo()
       toast({ titulo: 'Designación rechazada', mensaje: 'Se registró el rechazo. La asociación fue notificada.', tipo: 'success' })
     } else {
-      throw new Error((res.payload && res.payload.mensaje) ? res.payload.mensaje : 'Error del servidor')
+      throw new Error(res.payload?.mensaje || res.message || 'Error del servidor')
     }
   } catch (err) {
     console.error('Error al rechazar designación:', err)

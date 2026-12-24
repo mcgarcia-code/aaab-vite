@@ -13,6 +13,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'aptosMedicos', icono: 'bi-heart-pulse', to: '/panel-admin/secretaria/aptos-medicos', detalle: 'Aptos médicos', singular: 'apto médico para revisar', plural: 'aptos médicos para revisar' },
   { clave: 'reuniones', icono: 'bi-calendar-event', to: '/panel-admin/secretaria/eventos-notificaciones', detalle: 'Eventos', singular: 'reunión para aprobar', plural: 'reuniones para aprobar' },
   { clave: 'rechazos', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/designaciones-rechazadas?pendientes=1', detalle: 'Designaciones rechazadas', singular: 'designación rechazada sin resolver', plural: 'designaciones rechazadas sin resolver' },
+  { clave: 'rechazosMini', icono: 'bi-x-octagon', to: '/panel-admin/designaciones/mini', detalle: 'Mini', singular: 'designación de mini rechazada para reemplazar', plural: 'designaciones de mini rechazadas para reemplazar' },
   { clave: 'clipsAaabTv', icono: 'bi-camera-reels', to: '/panel-admin/desarrollo-arbitral/aaab-tv', detalle: 'AAAB TV · Autorizar', singular: 'clip de AAAB TV para autorizar', plural: 'clips de AAAB TV para autorizar' },
   { clave: 'observaciones', icono: 'bi-clipboard-data', to: '/panel-admin/desarrollo-arbitral/observaciones?pendientes=1', detalle: 'Observaciones realizadas', singular: 'observación para aprobar', plural: 'observaciones para aprobar' },
   { clave: 'respuestasObservaciones', icono: 'bi-chat-dots', to: '/panel-admin/desarrollo-arbitral/observaciones?respuestas=1', detalle: 'Observaciones realizadas', singular: 'observador respondió y espera tu respuesta', plural: 'observadores respondieron y esperan tu respuesta' },
@@ -48,8 +49,8 @@ const clipsAaabTvPendientes = computed(() => {
 // El admin ve todos menos los del curso (esos son solo del usuario del curso, en su Inicio y en el Tablero);
 // un cargo que no está en la lista (ej. facturación) no ve ninguno
 const PENDIENTES_POR_CARGO = {
-  'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'informes'],
-  'designador': ['rechazos', 'informes'],
+  'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes'],
+  'designador': ['rechazos', 'rechazosMini', 'informes'],
   'tesorero': ['pedidos'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],

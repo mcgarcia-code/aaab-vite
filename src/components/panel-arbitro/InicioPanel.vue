@@ -205,6 +205,7 @@ import { ref, onMounted, computed } from 'vue'
 import { fechaATimestamp } from '@/utils/fechas'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
+import { cargarMisMinis } from '@/utils/designacionesMini'
 import { textoPlano } from '@/utils/texto'
 import { auth } from '@/api/auth'
 import AccesosRapidos from '@/components/comunes/AccesosRapidos.vue'
@@ -321,17 +322,17 @@ const marcarVistasEnPantalla = () => {
   const proxima = designacionesActivas.value[0]
   if (!proxima) return
   const enCompu = window.matchMedia?.('(min-width: 992px)').matches
-  const ids = [proxima, ...(enCompu ? designacionesActivas.value.slice(1, 3) : [])].map(p => p.id)
-  api.post({ entity: 'designaciones', action: 'marcarDesignacionesVistas', payload: { ids } })
+  const ids = [proxima, ...(enCompu ? designacionesActivas.value.slice(1, 3) : [])].filter(p => p.funcion !== 'mini').map(p => p.id)
+  if (ids.length) api.post({ entity: 'designaciones', action: 'marcarDesignacionesVistas', payload: { ids } })
 }
 
 const cargarProximaDesignacion = async () => {
   try {
-    const res = await api.get({ entity: 'designaciones', action: 'obtenerDesignacionesArbitro' })
+    const [res, minis] = await Promise.all([api.get({ entity: 'designaciones', action: 'obtenerDesignacionesArbitro' }), cargarMisMinis()])
     if ((res.ok || res.success) && res.payload) {
       const hoy = new Date()
       hoy.setHours(0, 0, 0, 0)
-      designacionesFuturas.value = res.payload
+      designacionesFuturas.value = [...res.payload, ...minis]
         .filter(p => {
           if (esRechazada(p)) return false
           const t = fechaATimestamp(fechaLimpiaDesignacion(p.fecha))

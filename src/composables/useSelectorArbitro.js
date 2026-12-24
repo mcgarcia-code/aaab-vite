@@ -32,7 +32,9 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
     tipoMerito.value = tipoMeritoDe(p.fecha)
     cargandoSelector.value = true
     const [resDisponibles, resMerito] = await Promise.all([
-      p.id ? api.get({ entity: 'designaciones', action: 'obtenerImpedimentosPartido', payload: { idPartido: p.id } }) : null,
+      p.idSede
+        ? api.get({ entity: 'designaciones_mini', action: 'obtenerImpedimentosMini', payload: { idSede: p.idSede } })
+        : p.id ? api.get({ entity: 'designaciones', action: 'obtenerImpedimentosPartido', payload: { idPartido: p.id } }) : null,
       merito.value ? null : api.get({ entity: 'designaciones', action: 'obtenerOrdenNivel', payload: {} })
     ])
     if (resMerito?.ok) merito.value = resMerito.payload
@@ -55,7 +57,9 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
     const lista = grupoSelector.value && !busquedaArbitro.value.trim()
       ? arbitrosFiltrados.value.filter(a => String(a.id_grupo) === grupoSelector.value)
       : arbitrosFiltrados.value
-    const datos = { partidos: partidosPorPersona(designaciones.value, partido.value), ...disponibles.value }
+    // minis: las sedes de mini de ese día · partidos: los del día, solo cuando se designa un mini
+    const { minis = [], partidos: delDia = [], ...revisado } = disponibles.value
+    const datos = { ...revisado, partidos: partidosPorPersona([...designaciones.value, ...delDia, ...minis], partido.value) }
     if (!conMerito.value) datos.dirigidos = null
     if (conMerito.value && pestanaSelector.value === 'merito' && merito.value) {
       return seccionesPorMerito(lista, datos, { merito: merito.value, parejas: parejas.value, anio: anioActual(), tipo: tipoMerito.value })
@@ -73,5 +77,5 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
   })
   const asambleaSelector = computed(() => merito.value?.asamblea || '')
 
-  return { pestanaSelector, pestanasSelector, tipoMerito, mesSelector, asambleaSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector }
+  return { pestanaSelector, pestanasSelector, tipoMerito, mesSelector, asambleaSelector, grupoSelector, gruposSelector, seccionesSelector, cargandoSelector, errorSelector, disponibles }
 }
