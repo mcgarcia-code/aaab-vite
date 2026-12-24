@@ -143,7 +143,7 @@
             <span v-for="(x, i) in f.partidos" :key="i" class="detalle">
               <i class="bi bi-clock"></i> {{ x.este ? 'Ya está en este partido' : [x.hora, x.cancha || 'sin cancha'].filter(Boolean).join(' · ') }}
             </span>
-            <span v-if="f.mes !== null" class="detalle"><i class="bi bi-calendar3"></i> {{ f.mes === 0 ? 'No dirige' : f.mes === 1 ? '1 partido' : `${f.mes} partidos` }} en {{ mes }}</span>
+            <span v-if="f.mes !== null" class="detalle"><i class="bi bi-calendar3"></i> {{ f.mes === 0 ? 'Ningún partido' : f.mes === 1 ? '1 partido' : `${f.mes} partidos` }} en {{ mes }}</span>
           </button>
           <span v-if="repeticionesDe(f.arbitro).length" class="d-inline-flex flex-wrap gap-1">
             <button
