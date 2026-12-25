@@ -34,13 +34,38 @@ export const totalConBeca = (valores, desde, hasta, beca) => {
 
 export const debeDe = (cuotas, meses) => sumar(cuotas.filter(c => meses.includes(c.mes)).map(c => c.debe))
 
-// Lo primero que ve el alumno: qué debe hoy o cuándo vence lo próximo
-export const situacionCuotas = (cuotas, diaVence = DIA_VENCE) => {
+// Lo primero que se ve en la cuenta: qué debe hoy o cuándo vence lo próximo. esAlumno: se le habla a esa persona
+export const situacionCuotas = (cuotas, diaVence = DIA_VENCE, esAlumno = true) => {
   const vencidas = cuotas.filter(c => c.vencida)
-  if (vencidas.length) return { titulo: `Debés ${dinero(sumar(vencidas.map(c => c.debe)))}`, detalle: `Vencido: ${nombresMeses(vencidas.map(c => c.mes)).toLowerCase()}`, clase: 'text-danger' }
+  if (vencidas.length) return { titulo: `${esAlumno ? 'Debés' : 'Debe'} ${dinero(sumar(vencidas.map(c => c.debe)))}`, detalle: `Vencido: ${nombresMeses(vencidas.map(c => c.mes)).toLowerCase()}`, clase: 'text-danger' }
   const proxima = cuotas.find(c => c.debe > 0)
-  if (proxima) return { titulo: 'Estás al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${diaVence}/${proxima.mes}`, clase: 'text-success' }
-  return { titulo: 'No debés nada', detalle: 'No te quedan cuotas por pagar', clase: 'text-success' }
+  if (proxima) return { titulo: esAlumno ? 'Estás al día' : 'Al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${diaVence}/${proxima.mes}`, clase: 'text-success' }
+  return { titulo: esAlumno ? 'No debés nada' : 'No debe nada', detalle: 'No quedan cuotas por pagar', clase: 'text-success' }
+}
+
+// Resumen por cuota: a cobrar (con las becas ya descontadas), cobrado y lo que falta, vencido o todavía no
+export const resumenPorCuota = (alumnos, meses) => meses.map(mes => {
+  const cuotas = alumnos.flatMap(a => a.cuotas.filter(c => c.mes === mes && c.estado !== 'becada'))
+  const suma = (lista, campo) => sumar(lista.map(c => c[campo]))
+  return {
+    mes,
+    pagaron: cuotas.filter(c => c.estado === 'pagada').length,
+    alumnos: cuotas.length,
+    esperado: suma(cuotas, 'valor'),
+    cobrado: suma(cuotas, 'pagado'),
+    vencido: suma(cuotas.filter(c => c.vencida), 'debe'),
+    porVencer: suma(cuotas.filter(c => !c.vencida), 'debe')
+  }
+})
+
+// Lo que entró cada mes según la fecha del pago, sin los anulados: [{ mes: '2026-04', efectivo, transferencia, total }]
+export const ingresosPorMes = (pagos) => {
+  const validos = pagos.filter(p => p.estado !== 'anulado')
+  return [...new Set(validos.map(p => p.fecha.slice(0, 7)))].sort().map(mes => {
+    const delMes = validos.filter(p => p.fecha.startsWith(mes))
+    const total = (medio) => sumar(delMes.filter(p => !medio || p.medio === medio).map(p => p.monto))
+    return { mes, efectivo: total('efectivo'), transferencia: total('transferencia'), total: total() }
+  })
 }
 
 // El monto cubre las cuotas elegidas en orden: solo la última puede quedar paga en parte

@@ -22,8 +22,8 @@
               <option v-for="a in ANIOS" :key="a" :value="a">Curso {{ a }}</option>
             </select>
             <template v-if="pestana !== 'valores'">
-              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" :placeholder="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'" :aria-label="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'">
-              <select v-if="pestana === 'cuotas'" v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
+              <input v-if="pestana !== 'resumen'" v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" :placeholder="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'" :aria-label="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'">
+              <select v-if="pestana !== 'pagos'" v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
                 <option value="">Anual e intensivo</option>
                 <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
               </select>
@@ -65,6 +65,9 @@
             <BarraPaginacion v-model="paginaPagos" :total="totalPaginasPagos" class="mt-4 mb-3" />
           </template>
 
+          <!-- RESUMEN -->
+          <ResumenCuotas v-else-if="pestana === 'resumen'" :cuotas="porCuota" :ingresos="ingresos" />
+
           <!-- VALORES -->
           <ValoresCuotas v-else :valores="valores" :anio="anio" @guardado="cargar(false)" />
         </div>
@@ -90,13 +93,14 @@ import ModalCondicionCuota from '@/components/panel-admin/curso-arbitros/pagos/M
 import ModalPagoCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalPagoCuota.vue'
 import PagosRegistrados from '@/components/panel-admin/curso-arbitros/pagos/PagosRegistrados.vue'
 import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/PlanillaCuotas.vue'
+import ResumenCuotas from '@/components/panel-admin/curso-arbitros/pagos/ResumenCuotas.vue'
 import ValoresCuotas from '@/components/panel-admin/curso-arbitros/pagos/ValoresCuotas.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
-import { MEDIOS_PAGO, dinero, plural } from '@/utils/aportes'
-import { DIA_VENCE, esBecado, estadoCuota, nombreMedio, nombresMeses, sumar } from '@/utils/cuotasCurso'
+import { MEDIOS_PAGO, dinero, nombreMes, plural } from '@/utils/aportes'
+import { DIA_VENCE, esBecado, estadoCuota, ingresosPorMes, nombreMedio, nombresMeses, resumenPorCuota, sumar } from '@/utils/cuotasCurso'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { normalizarTexto } from '@/utils/texto'
@@ -107,6 +111,7 @@ useHead({ title: 'Pagos del curso | AAAB' })
 const PESTANAS = [
   { clave: 'cuotas', etiqueta: 'Cuotas', icono: 'bi-calendar-check' },
   { clave: 'pagos', etiqueta: 'Pagos', icono: 'bi-cash-stack' },
+  { clave: 'resumen', etiqueta: 'Resumen', icono: 'bi-bar-chart' },
   { clave: 'valores', etiqueta: 'Valores', icono: 'bi-currency-dollar' }
 ]
 const ANIOS = conAnioActual([Number(anioActual()) + 1]) // el año que viene, para preparar los valores
@@ -211,7 +216,18 @@ watch([filtros, anio], () => {
   paginaPagos.value = 1
 })
 
+/* ====================================================
+   RESUMEN
+   ==================================================== */
+const delCurso = computed(() => alumnos.value.filter(a => !filtros.modalidad || a.modalidad === filtros.modalidad))
+const porCuota = computed(() => resumenPorCuota(delCurso.value, meses.value).filter(c => c.alumnos))
+const ingresos = computed(() => {
+  const ids = new Set(delCurso.value.map(a => a.id))
+  return ingresosPorMes(filtros.modalidad ? pagos.value.filter(p => ids.has(Number(p.id_alumno))) : pagos.value)
+})
+
 const descripcion = computed(() => {
+  if (pestana.value === 'resumen') return `Cuánto se cobró y cuánto falta del curso ${anio.value}`
   if (pestana.value === 'valores') return `Valor de cada cuota · Se pagan del 1 al ${DIA_VENCE} de cada mes`
   if (pestana.value === 'pagos') return `Pagos del curso ${anio.value} · Total: ${plural(pagosFiltrados.value.length, 'pago', 'pagos')}`
   const bajas = alumnosFiltrados.value.filter(a => a.estado === 'baja').length
@@ -221,7 +237,22 @@ const descripcion = computed(() => {
 /* ====================================================
    EXCEL: lo que se ve en la pestaña, con sus filtros
    ==================================================== */
+const exportarResumen = async () => {
+  const { libro, hoja } = await crearPlanillaExcel('Resumen')
+  hoja.addRow(['Cuota', 'Pagaron', 'Alumnos', 'A cobrar', 'Cobrado', 'Vencido', 'Por vencer'])
+  porCuota.value.forEach(c => hoja.addRow([MESES[c.mes - 1], c.pagaron, c.alumnos, c.esperado, c.cobrado, c.vencido, c.porVencer]))
+  hoja.addRow([])
+  const titulos = hoja.addRow(['Lo que entró por mes', '', '', 'Efectivo', 'Transferencia', 'Total'])
+  titulos.font = { bold: true }
+  ingresos.value.forEach(i => hoja.addRow([nombreMes(i.mes), '', '', i.efectivo, i.transferencia, i.total]))
+  anchosColumnasExcel(hoja, [26, 12, 12, 18, 18, 18, 18])
+  ;[4, 5, 6, 7].forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibroExcel(libro, `resumen_curso_${anio.value}.xlsx`)
+}
+
 const exportarExcel = async () => {
+  if (pestana.value === 'resumen') return exportarResumen()
   const esCuotas = pestana.value === 'cuotas'
   const { libro, hoja } = await crearPlanillaExcel(esCuotas ? 'Cuotas' : 'Pagos')
   if (esCuotas) {

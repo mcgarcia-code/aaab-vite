@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debeDe, errorDePagoCuota, estadoCuota, situacionCuotas, sumar, totalConBeca } from '@/utils/cuotasCurso'
+import { debeDe, errorDePagoCuota, estadoCuota, ingresosPorMes, resumenPorCuota, situacionCuotas, sumar, totalConBeca } from '@/utils/cuotasCurso'
 
 const cuotas = [
   { mes: 4, debe: 0, estado: 'pagada', vencida: false },
@@ -27,6 +27,28 @@ describe('cuotas del curso', () => {
     expect(situacionCuotas(cuotas)).toMatchObject({ detalle: 'Vencido: mayo, junio', clase: 'text-danger' })
     expect(situacionCuotas(cuotas.slice(3))).toMatchObject({ titulo: 'Estás al día', detalle: expect.stringContaining('de julio, vence el 10/7') })
     expect(situacionCuotas(cuotas.slice(0, 1)).titulo).toBe('No debés nada')
+  })
+  it('resume lo cobrado y lo que falta de cada cuota', () => {
+    const c = (mes, valor, pagado, estado, vencida) => ({ mes, valor, pagado, debe: valor - pagado, estado, vencida })
+    const alumnos = [
+      { cuotas: [c(4, 100, 100, 'pagada', false), c(5, 100, 40, 'parcial', true)] },
+      { cuotas: [c(4, 100, 0, 'pendiente', true), c(5, 0, 0, 'becada', false)] },
+      { cuotas: [c(5, 100, 0, 'pendiente', false)] }
+    ]
+    expect(resumenPorCuota(alumnos, [4, 5])).toEqual([
+      { mes: 4, pagaron: 1, alumnos: 2, esperado: 200, cobrado: 100, vencido: 100, porVencer: 0 },
+      { mes: 5, pagaron: 0, alumnos: 2, esperado: 200, cobrado: 40, vencido: 60, porVencer: 100 }
+    ])
+  })
+  it('suma lo que entró por mes de pago, sin los anulados', () => {
+    const pagos = [
+      { fecha: '2026-05-02', medio: 'efectivo', monto: '100.50' }, { fecha: '2026-04-30', medio: 'transferencia', monto: '80' },
+      { fecha: '2026-05-09', medio: 'transferencia', monto: '20' }, { fecha: '2026-06-01', medio: 'efectivo', monto: '999', estado: 'anulado' }
+    ]
+    expect(ingresosPorMes(pagos)).toEqual([
+      { mes: '2026-04', efectivo: 0, transferencia: 80, total: 80 },
+      { mes: '2026-05', efectivo: 100.5, transferencia: 20, total: 120.5 }
+    ])
   })
   it('valida el pago', () => {
     expect(error({})).toBe('')

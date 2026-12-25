@@ -1,5 +1,5 @@
 <template>
-  <!-- Ficha del alumno: todo lo de un aspirante en un solo lugar (sin la cuota, que es de Tesorería) -->
+  <!-- Ficha del alumno: todo lo de un aspirante en un solo lugar. Las cuotas, solo con permiso de pagos del curso -->
   <ModalBase :show="!!idAlumno" @close="emit('close')" icono="badge" colorIcono="bg-danger-subtle text-danger" maxWidth="960px" :z-index="zIndex">
     <template #header>
       <div class="text-center w-100">
@@ -217,6 +217,9 @@
         <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Para revisarlas o editarlas: Observaciones del curso.</p>
       </div>
 
+      <!-- ── CUOTAS ── -->
+      <CuentaCuotasCurso v-else-if="pestana === 'cuotas'" :id-alumno="legajo.id" :z-index-visor="1080" />
+
       <!-- ── HISTORIAL ── -->
       <div v-else-if="pestana === 'historial'">
         <div class="row g-2 mb-3">
@@ -280,6 +283,8 @@ import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/Moda
 import ModalEstadoCurso from '@/components/panel-admin/curso-arbitros/ModalEstadoCurso.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import CuentaCuotasCurso from '@/components/comunes/cuotas-curso/CuentaCuotasCurso.vue'
+import { usePermisos } from '@/composables/usePermisos'
 import { ESTADOS_CURSO, MODALIDADES_CURSO, GENEROS_CURSO, textoDtClubes } from '@/composables/useCursoArbitro'
 import { RESULTADOS, NOTA_FINAL, ETIQUETAS_TIPO_EXAMEN, armarSeguimiento, notaFinalDeEstado, queDebe, aproboNota } from '@/composables/useSeguimientoCurso'
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
@@ -290,7 +295,7 @@ import { fechaArg, fechaHoraDMA } from '@/utils/fechas'
 const props = defineProps({
   // Id del alumno (registro_curso_arbitro); null = cerrada
   idAlumno: { type: Number, default: null },
-  // Pestaña con la que abre: resumen, examenes, asistencia, observaciones, historial, datos
+  // Pestaña con la que abre: resumen, examenes, asistencia, observaciones, cuotas, historial, datos
   pestanaInicial: { type: String, default: 'resumen' },
   zIndex: { type: [Number, String], default: undefined },
 })
@@ -368,12 +373,14 @@ const resultadosFinales = computed(() => (fila.value
 const examenesOtrosAnios = computed(() => (datos.value?.historial.examenes || []).filter(e => e.anio !== legajo.value?.anio_curso))
 const asistenciaOtrosAnios = computed(() => (datos.value?.historial.asistencia || []).filter(a => a.anio !== legajo.value?.anio_curso))
 
-
+const { tienePermiso } = usePermisos()
+const veCuotas = computed(() => tienePermiso('cuotas_curso') || tienePermiso('pagos_curso'))
 const pestanas = computed(() => [
   { clave: 'resumen', etiqueta: 'Resumen', icono: 'bi-person-vcard' },
   { clave: 'examenes', etiqueta: 'Exámenes', icono: 'bi-journal-check', cantidad: fila.value?.detalleExamenes.length ?? null },
   { clave: 'asistencia', etiqueta: 'Asistencia', icono: 'bi-calendar-check' },
   { clave: 'observaciones', etiqueta: 'Observaciones', icono: 'bi-eye', cantidad: datos.value?.observaciones.length ?? null },
+  ...(veCuotas.value ? [{ clave: 'cuotas', etiqueta: 'Cuotas', icono: 'bi-cash-coin' }] : []),
   { clave: 'historial', etiqueta: 'Historial', icono: 'bi-clock-history' },
   { clave: 'datos', etiqueta: 'Datos', icono: 'bi-person-lines-fill' },
 ])
