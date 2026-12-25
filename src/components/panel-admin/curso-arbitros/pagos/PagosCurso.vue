@@ -57,7 +57,7 @@
           </template>
 
           <!-- A VERIFICAR -->
-          <PagosAVerificar v-else-if="pestana === 'verificar'" :pendientes="informados.pendientes" :rechazados="informados.rechazados" @confirmar="aPagar = $event" @cambio="alRechazar" />
+          <PagosAVerificar v-else-if="pestana === 'verificar'" :pendientes="informados.pendientes" :rechazados="informados.rechazados" @confirmar="p => aPagar = { alumno: p.persona, cuotas: p.cuotas, informado: p }" @cambio="alRechazar" />
 
           <!-- PAGOS -->
           <template v-else-if="pestana === 'pagos'">
@@ -95,7 +95,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ModalCondicionCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalCondicionCuota.vue'
 import ModalPagoCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalPagoCuota.vue'
-import PagosAVerificar from '@/components/panel-admin/curso-arbitros/pagos/PagosAVerificar.vue'
+import PagosAVerificar from '@/components/comunes/pagos/PagosAVerificar.vue'
 import PagosRegistrados from '@/components/panel-admin/curso-arbitros/pagos/PagosRegistrados.vue'
 import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/PlanillaCuotas.vue'
 import ResumenCuotas from '@/components/panel-admin/curso-arbitros/pagos/ResumenCuotas.vue'

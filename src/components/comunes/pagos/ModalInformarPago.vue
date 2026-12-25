@@ -3,7 +3,7 @@
     <template #header>
       <div class="text-center">
         <span class="fw-bold fs-5">Informar un pago</span>
-        <div class="text-muted small mt-1">Curso {{ anio }}</div>
+        <div class="text-muted small mt-1">{{ esCurso ? `Curso ${anio}` : 'Aportes' }}</div>
       </div>
     </template>
 
@@ -12,7 +12,7 @@
       <DatosCuentaCobro :cuenta="cuenta" class="mb-3" />
 
       <h3 class="paso">2. Contanos qué pagaste</h3>
-      <fieldset class="mb-3">
+      <fieldset v-if="esCurso" class="mb-3">
         <legend class="small fw-bold mb-1">¿Qué cuotas pagaste? *</legend>
         <div class="d-flex flex-wrap gap-2">
           <button
@@ -29,11 +29,19 @@
           </button>
         </div>
       </fieldset>
+      <div v-else class="border rounded-3 p-3 mb-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div>
+          <span class="small text-muted d-block">Te falta pagar</span>
+          <strong class="text-danger">{{ dinero(saldo) }}</strong>
+        </div>
+        <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="form.monto = saldo">Pagué todo</button>
+      </div>
 
       <div class="row g-3">
         <div class="col-6">
           <label for="informadoMonto" class="small fw-bold mb-1">Monto *</label>
           <input id="informadoMonto" v-model="form.monto" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control shadow-none" placeholder="Ej: 80000">
+          <span v-if="!esCurso" class="small text-muted">Puede ser una parte</span>
         </div>
         <div class="col-6">
           <label for="informadoFecha" class="small fw-bold mb-1">Fecha *</label>
@@ -52,6 +60,7 @@
           <input id="informadoObservacion" v-model.trim="form.descripcion" maxlength="255" class="form-control shadow-none" placeholder="Opcional">
         </div>
       </div>
+      <p v-if="aFavor > 0" class="alert alert-warning small py-2 mt-3 mb-0">Es más de lo que debés: si entró ese monto, te quedan {{ dinero(aFavor) }} a favor.</p>
       <p class="small text-muted mt-3 mb-0">Queda en revisión hasta que verifiquemos que entró la transferencia. Te avisamos cuando esté confirmado.</p>
       <div v-if="error" class="alert alert-danger small py-2 mt-3 mb-0" role="alert">{{ error }}</div>
     </form>
@@ -68,23 +77,24 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, inject } from 'vue'
+import { ref, reactive, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
 import DatosCuentaCobro from '@/components/comunes/pagos/DatosCuentaCobro.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
-import { dinero } from '@/utils/aportes'
+import { dinero, errorDePago } from '@/utils/aportes'
 import { debeDe, errorDePagoCuota } from '@/utils/cuotasCurso'
 import { MESES } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
-// cuotas: las que debe y no están en revisión
+// Curso: cuotas (las que debe y no están en revisión) y anio. Aportes: saldo (lo que debe y no está en revisión)
 const props = defineProps({
   show: Boolean,
   cuenta: { type: Object, required: true },
-  cuotas: { type: Array, required: true },
-  anio: { type: Number, required: true }
+  cuotas: { type: Array, default: null },
+  anio: { type: Number, default: null },
+  saldo: { type: Number, default: 0 }
 })
 const emit = defineEmits(['close', 'informado'])
 const toast = inject('toast')
@@ -102,6 +112,9 @@ watch(() => props.show, (abierto) => {
 }, { immediate: true })
 watch([form, archivo, () => props.show], () => { error.value = '' })
 
+const esCurso = computed(() => !!props.cuotas)
+const aFavor = computed(() => (esCurso.value ? 0 : Math.round((Number(form.monto) - props.saldo) * 100) / 100))
+
 const alternar = (mes) => {
   form.meses = (form.meses.includes(mes) ? form.meses.filter(m => m !== mes) : [...form.meses, mes]).sort((a, b) => a - b)
   form.monto = debeDe(props.cuotas, form.meses) || ''
@@ -109,14 +122,20 @@ const alternar = (mes) => {
 
 const enviar = async () => {
   if (enviando.value) return
-  error.value = errorDePagoCuota({ ...form, medio: 'transferencia' }, props.cuotas, hoyISO()) || (archivo.value ? '' : 'Adjuntá el comprobante de la transferencia.')
+  const pago = { ...form, medio: 'transferencia' }
+  error.value = (esCurso.value ? errorDePagoCuota(pago, props.cuotas, hoyISO()) : errorDePago(pago, hoyISO())) || (archivo.value ? '' : 'Adjuntá el comprobante de la transferencia.')
   if (error.value) return
   enviando.value = true
   try {
     const datos = new FormData()
-    datos.append('payload', JSON.stringify({ ...form, monto: Number(form.monto), anio: props.anio }))
+    const { meses, ...comun } = form
+    datos.append('payload', JSON.stringify({ ...comun, monto: Number(form.monto), ...(esCurso.value ? { meses, anio: props.anio } : {}) }))
     datos.append('archivo', archivo.value)
-    const res = await api.postFile({ entity: 'pagos_informados', action: 'informarPagoCurso', payload: datos })
+    const res = await api.postFile({
+      entity: esCurso.value ? 'pagos_informados' : 'pagos_informados_aportes',
+      action: esCurso.value ? 'informarPagoCurso' : 'informarAporte',
+      payload: datos
+    })
     if (!res.ok) {
       error.value = res.message || 'No se pudo informar el pago.'
       return

@@ -2,7 +2,7 @@
   <ModalBase :show="!!persona" :hay-cambios="hayCambios" icono="account_balance_wallet" colorIcono="bg-success-subtle text-success" maxWidth="520px" @close="emit('close')">
     <template #header>
       <div class="text-center">
-        <span class="fw-bold fs-5">Registrar pago</span>
+        <span class="fw-bold fs-5">{{ informado ? 'Confirmar pago' : 'Registrar pago' }}</span>
         <div v-if="persona" class="text-muted small mt-1">{{ persona.arbitro }}</div>
       </div>
     </template>
@@ -18,7 +18,11 @@
       </div>
 
       <div class="row g-3">
-        <div class="col-12">
+        <div v-if="informado" class="col-12">
+          <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="verComprobante = true"><i class="bi bi-receipt me-1" aria-hidden="true"></i>Ver el comprobante</button>
+          <p class="small text-muted mt-2 mb-0">Informó {{ dinero(informado.monto) }}. Si entró otro monto, corregilo antes de confirmar.</p>
+        </div>
+        <div v-else class="col-12">
           <span class="small fw-bold mb-1 d-block">¿Cómo pagó? *</span>
           <div class="btn-group w-100" role="group" aria-label="Medio de pago">
             <button
@@ -46,14 +50,14 @@
           <label for="pagoComprobante" class="small fw-bold mb-1">N° de comprobante</label>
           <input id="pagoComprobante" v-model.trim="form.comprobante" maxlength="80" class="form-control shadow-none" placeholder="Opcional: recibo u operación">
         </div>
-        <div class="col-12">
+        <div v-if="!informado" class="col-12">
           <CampoArchivo v-model="archivo" etiqueta="Adjuntar comprobante" />
         </div>
         <div class="col-12">
           <label for="pagoObservacion" class="small fw-bold mb-1">Observación</label>
           <input id="pagoObservacion" v-model.trim="form.descripcion" maxlength="255" class="form-control shadow-none" placeholder="Opcional">
         </div>
-        <div class="col-12">
+        <div v-if="!informado" class="col-12">
           <div class="form-check form-switch mb-0">
             <input id="pagoNotificar" v-model="form.notificar" type="checkbox" class="form-check-input">
             <label for="pagoNotificar" class="form-check-label small fw-bold">Avisarle que se registró el pago</label>
@@ -64,6 +68,9 @@
       <p v-if="saldoFinal !== null" class="small text-muted mt-3 mb-0">
         Con este pago queda en <strong :class="estadoSaldo(saldoFinal).clase">{{ dinero(Math.abs(saldoFinal)) }}</strong> ({{ estadoSaldo(saldoFinal).texto.toLowerCase() }}).
       </p>
+      <div v-if="mesCerrado" class="alert alert-warning small py-2 mt-3 mb-0" role="status">
+        {{ mesCerrado }} ya está cerrado: el pago se carga con la fecha de hoy y queda anotado que transfirió el {{ fechaArg(form.fecha) }}.
+      </div>
       <div v-if="error" class="alert alert-danger small py-2 mt-3 mb-0" role="alert">{{ error }}</div>
       <div v-if="repetido" class="alert alert-warning small py-2 mt-3 mb-0" role="alert">
         Ya hay un pago igual: misma persona, fecha, monto y medio. Si es otro pago, tocá «Registrar igual».
@@ -79,6 +86,17 @@
       </div>
     </template>
   </ModalBase>
+  <VisorArchivo
+    :show="verComprobante && !!informado"
+    :id="informado?.id || 0"
+    entity="pagos_informados_aportes"
+    accion="verComprobanteAporteInformado"
+    icono="bi-receipt"
+    :titulo="`Comprobante de ${persona?.arbitro || ''}`"
+    :nombre="`comprobante-informado-${informado?.id || ''}`"
+    :z-index="1080"
+    @close="verComprobante = false"
+  />
 </template>
 
 <script setup>
@@ -86,11 +104,14 @@ import { ref, reactive, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
-import { MEDIOS_PAGO, dinero, errorDePago, estadoSaldo } from '@/utils/aportes'
+import { MEDIOS_PAGO, dinero, errorDePago, estadoSaldo, nombreMes } from '@/utils/aportes'
+import { fechaArg } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
-// persona: { id, arbitro, saldo } o null (cerrado). Emite "guardado" cuando el pago quedó registrado.
+// persona: { id, arbitro, saldo } o null (cerrado). Para confirmar una transferencia que informó el árbitro trae además
+// "informado" y "ultimoCierre" (último mes cerrado, "2026-11"). Emite "guardado" cuando el pago quedó registrado.
 const props = defineProps({ persona: { type: Object, default: null } })
 const emit = defineEmits(['close', 'guardado'])
 const toast = inject('toast')
@@ -98,6 +119,14 @@ const toast = inject('toast')
 const formVacio = () => ({ medio: '', monto: '', fecha: hoyISO(), comprobante: '', descripcion: '', notificar: true })
 const form = reactive(formVacio())
 const archivo = ref(null) // foto o PDF del comprobante
+const informado = computed(() => props.persona?.informado || null)
+const verComprobante = ref(false)
+const mesCerrado = computed(() => {
+  const mes = form.fecha.slice(0, 7)
+  if (!informado.value || !mes || !(mes <= (props.persona.ultimoCierre || ''))) return ''
+  const nombre = nombreMes(mes)
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1)
+})
 const error = ref('')
 const repetido = ref(false)
 const guardando = ref(false)
@@ -106,7 +135,12 @@ const { hayCambios } = useCambiosSinGuardar(() => ({ ...form, archivo: archivo.v
 
 watch(() => props.persona, () => {
   Object.assign(form, formVacio())
+  if (informado.value) {
+    const { monto, fecha, comprobante, descripcion } = informado.value
+    Object.assign(form, { medio: 'transferencia', monto: Number(monto), fecha, comprobante: comprobante || '', descripcion: descripcion || '' })
+  }
   archivo.value = null
+  verComprobante.value = false
   error.value = ''
   repetido.value = false
 })
@@ -119,8 +153,18 @@ watch(form, () => {
 const saldoFinal = computed(() => (Number(form.monto) > 0 ? props.persona.saldo - Number(form.monto) : null))
 const textoBoton = computed(() => {
   if (guardando.value) return 'Guardando...'
+  if (informado.value) return 'Confirmar pago'
   return repetido.value ? 'Registrar igual' : 'Registrar pago'
 })
+
+const enviar = (confirmado) => {
+  const payload = { ...form, monto: Number(form.monto) }
+  if (informado.value) return api.post({ entity: 'pagos_informados_aportes', action: 'confirmarAporteInformado', payload: { ...payload, id: informado.value.id } })
+  const datos = new FormData()
+  datos.append('payload', JSON.stringify({ ...payload, id_arbitro: props.persona.id, repetido: confirmado }))
+  if (archivo.value) datos.append('archivo', archivo.value)
+  return api.postFile({ entity: 'tesoreria', action: 'registrarPago', payload: datos })
+}
 
 const guardar = async (confirmado = false) => {
   if (guardando.value) return
@@ -129,12 +173,9 @@ const guardar = async (confirmado = false) => {
 
   guardando.value = true
   try {
-    const datos = new FormData()
-    datos.append('payload', JSON.stringify({ ...form, monto: Number(form.monto), id_arbitro: props.persona.id, repetido: confirmado }))
-    if (archivo.value) datos.append('archivo', archivo.value)
-    const res = await api.postFile({ entity: 'tesoreria', action: 'registrarPago', payload: datos })
+    const res = await enviar(confirmado)
     if (res.ok && res.payload?.success) {
-      toast({ titulo: 'Pago registrado', mensaje: `${props.persona.arbitro}: ${dinero(form.monto)}.`, tipo: 'success' })
+      toast({ titulo: informado.value ? 'Pago confirmado' : 'Pago registrado', mensaje: `${props.persona.arbitro}: ${dinero(form.monto)}.`, tipo: 'success' })
       emit('guardado')
     } else if (res.payload?.repetido) repetido.value = true
     else error.value = res.message || 'No se pudo registrar el pago.'

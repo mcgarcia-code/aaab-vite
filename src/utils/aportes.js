@@ -38,6 +38,12 @@ export const estadoSaldo = (saldo) => {
   return { texto: 'Al día', clase: 'text-muted' }
 }
 
+// Lo que le falta pagar sin contar las transferencias que ya informó y están en revisión (0 si no debe)
+export const saldoAInformar = (saldo, informados) => {
+  const enRevision = informados.filter(i => i.estado === 'pendiente').reduce((suma, i) => suma + Number(i.monto), 0)
+  return Math.max(0, Math.round((Number(saldo || 0) - enRevision) * 100) / 100)
+}
+
 export const MEDIOS_PAGO = [
   { clave: 'efectivo', etiqueta: 'Efectivo', icono: 'bi-cash' },
   { clave: 'transferencia', etiqueta: 'Transferencia', icono: 'bi-bank' }

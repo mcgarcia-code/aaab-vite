@@ -118,7 +118,7 @@ export const CATEGORIAS_ADMIN = [
     icono: 'bi bi-cash-stack',
     items: [
       { modulo: 'datos_personales', to: '/panel-admin/tesoreria/datos-personales', title: 'Datos personales', icon: 'bi bi-person-lines-fill', desc: 'Datos de los miembros' },
-      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres' },
+      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: 'transferenciasAportes' },
       { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
@@ -168,6 +168,7 @@ export const CATEGORIAS_ADMIN = [
 export const SUBSECCIONES_ADMIN = [
   { modulo: 'valores_aporte', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/valores', title: 'Valores y porcentaje', icon: 'bi bi-currency-dollar', desc: 'Valor por categoría, pagos y % de aporte' },
   { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cuenta', title: 'Cuenta para transferencias', icon: 'bi bi-bank', desc: 'Alias y CBU donde se reciben los pagos' },
+  { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/verificar', title: 'Pagos a verificar', icon: 'bi bi-check2-circle', desc: 'Transferencias que informaron los árbitros', pendiente: 'transferenciasAportes' },
   { modulo: 'recargos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/recargos', title: 'Recargos de porcentaje', icon: 'bi bi-graph-up-arrow', desc: 'Recargos individuales sobre el aporte' },
   { modulo: 'movimientos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/movimientos', title: 'Movimientos', icon: 'bi bi-list-check', desc: 'Aportes del período y ajustes' },
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cierres', title: 'Cierre mensual', icon: 'bi bi-calendar-check', desc: 'Cerrar el período e historial' },

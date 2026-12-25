@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje } from '@/utils/aportes'
+import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar } from '@/utils/aportes'
 
 describe('aportes', () => {
   it('muestra los montos en pesos, también los negativos', () => {
@@ -40,5 +40,13 @@ describe('aportes', () => {
     expect(errorDePago({ ...pago, monto: -5 }, '2026-12-25')).toContain('monto')
     expect(errorDePago({ ...pago, fecha: '' }, '2026-12-25')).toContain('fecha')
     expect(errorDePago({ ...pago, fecha: '2026-12-26' }, '2026-12-25')).toContain('futura')
+  })
+
+  it('lo que falta pagar descuenta lo que está en revisión', () => {
+    const informados = [{ estado: 'pendiente', monto: '1000.10' }, { estado: 'rechazado', monto: '500.00' }]
+    expect(saldoAInformar(3000.3, informados)).toBe(2000.2)
+    expect(saldoAInformar(900, informados)).toBe(0)
+    expect(saldoAInformar(-50, [])).toBe(0)
+    expect(saldoAInformar(undefined, [])).toBe(0)
   })
 })

@@ -29,11 +29,11 @@
 
             <template v-else-if="cuenta">
               <DatosCuentaCobro :cuenta="cuenta" />
-              <p class="small text-muted mt-2 mb-3">La ven los alumnos del curso al pagar una cuota por transferencia. Última modificación: {{ fechaArg(cuenta.actualizado_en) }}, {{ cuenta.responsable }}.</p>
+              <p class="small text-muted mt-2 mb-3">La ven los alumnos del curso y los árbitros al pagar por transferencia. Última modificación: {{ fechaArg(cuenta.actualizado_en) }}, {{ cuenta.responsable }}.</p>
               <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="editar">Cambiar cuenta</button>
             </template>
             <template v-else>
-              <p class="small text-muted mb-3">Todavía no hay una cuenta cargada. Hasta que la cargues, los alumnos del curso no pueden pagar por transferencia desde la web.</p>
+              <p class="small text-muted mb-3">Todavía no hay una cuenta cargada. Hasta que la cargues, nadie puede pagar por transferencia desde la web.</p>
               <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-4" @click="editar">Cargar cuenta</button>
             </template>
           </div>

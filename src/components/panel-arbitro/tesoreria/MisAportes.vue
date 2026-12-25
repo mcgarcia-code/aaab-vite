@@ -25,7 +25,11 @@
                 Débitos del mes: <span class="text-nowrap">{{ dinero(cuenta.debitos_pendientes) }}</span> ·
                 Créditos y pagos: <span class="text-nowrap">{{ dinero(cuenta.creditos_pendientes) }}</span>
               </p>
+              <button v-if="cuentaCobro && aInformar > 0" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 py-2 mt-3" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
             </div>
+
+            <PagosEnRevision tipo="aportes" :informados="informados" @cambio="cargarTodo" />
+            <ModalInformarPago v-if="cuentaCobro" :show="informando" :cuenta="cuentaCobro" :saldo="aInformar" @close="informando = false" @informado="alInformar" />
 
             <div v-for="r in recargosActivos" :key="r.id" class="alert alert-warning small mb-3" role="status">
               <strong>Tenés un recargo del {{ porcentaje(r.porcentaje) }}</strong> desde el {{ fechaArg(r.fecha_desde) }}{{ r.fecha_hasta ? ` hasta el ${fechaArg(r.fecha_hasta)}` : '' }}. Motivo: {{ r.motivo }}
@@ -82,8 +86,10 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
+import PagosEnRevision from '@/components/comunes/pagos/PagosEnRevision.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { dinero, estadoSaldo, nombreMes, porcentaje } from '@/utils/aportes'
+import { dinero, estadoSaldo, nombreMes, porcentaje, saldoAInformar } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
@@ -111,6 +117,16 @@ const recargos = ref([])
 const cargando = ref(true)
 const descargando = ref('')
 
+// Transferencias que informó y todavía no están confirmadas
+const cuentaCobro = ref(null) // null: todavía no se pueden informar pagos
+const informados = ref([])
+const informando = ref(false)
+const aInformar = computed(() => saldoAInformar(cuenta.value?.saldo_estimado_actual, informados.value))
+const alInformar = () => {
+  informando.value = false
+  cargarTodo()
+}
+
 const saldo = computed(() => estadoSaldo(cuenta.value?.saldo_estimado_actual))
 const movimientos = computed(() => cuenta.value?.movimientos_pendientes || [])
 const cierres = computed(() => (cuenta.value?.historial_cierres || []).map(c => ({ ...c, id: c.periodo })))
@@ -123,12 +139,15 @@ const recargosActivos = computed(() => {
 
 const cargarTodo = async () => {
   cargando.value = true
-  const [resCuenta, resRecargos] = await Promise.all([
+  const [resCuenta, resRecargos, resInformados] = await Promise.all([
     api.get({ entity: 'tesoreria', action: 'obtenerEstadoCuenta', payload: {} }),
-    api.get({ entity: 'tesoreria', action: 'obtenerOverridesPorcentaje', payload: {} })
+    api.get({ entity: 'tesoreria', action: 'obtenerOverridesPorcentaje', payload: {} }),
+    api.get({ entity: 'pagos_informados_aportes', action: 'obtenerMisAportesInformados', payload: {} })
   ])
   cuenta.value = resCuenta.ok ? resCuenta.payload : null
   recargos.value = listaDe(resRecargos)
+  cuentaCobro.value = resInformados.ok ? resInformados.payload.cuenta : null
+  informados.value = resInformados.ok ? resInformados.payload.informados : []
   paginaActual.value = 1
   cargando.value = false
 }

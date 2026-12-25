@@ -15,11 +15,11 @@
         {{ esAlumno ? 'Pagaste' : 'Pagó' }} <strong class="text-dark text-nowrap">{{ dinero(curso.pagado) }}</strong> de <span class="text-nowrap">{{ dinero(total) }}</span>
         <template v-if="curso.beca > 0"> · Beca del {{ porcentaje(curso.beca) }}</template>
       </p>
+      <button v-if="esAlumno && cuentaCobro && aInformar.length" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 py-2 mt-3" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
     </div>
 
     <template v-if="esAlumno">
       <PagosEnRevision :informados="informadosDelCurso" @cambio="cargar" />
-      <button v-if="cuentaCobro && aInformar.length" type="button" class="btn btn-danger rounded-pill fw-bold px-4 w-100 mb-4" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
       <ModalInformarPago v-if="cuentaCobro" :show="informando" :cuenta="cuentaCobro" :cuotas="aInformar" :anio="curso.anio" @close="informando = false" @informado="alInformar" />
     </template>
 
