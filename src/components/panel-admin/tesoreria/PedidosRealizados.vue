@@ -2,304 +2,70 @@
   <div class="full-screen-wrapper px-3 px-md-4">
     <div class="admin-panel animate__animated animate__fadeIn">
 
-      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-15 overflow-hidden">
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
-        <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Solicitudes y entregas · Total: {{ pedidosFiltrados.length }} pedidos</p>
+          <p class="seccion-descripcion">Solicitudes y entregas · Total: {{ comprasFiltradas.length }} {{ comprasFiltradas.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="deuda"> · Falta cobrar {{ pesos(deuda) }}</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerPedidos" />
-
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerPedidos()" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Pedidos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-md-3">
-              <input aria-label="Buscar árbitro" v-model="filtros.arbitro" class="form-control form-control-sm shadow-none" placeholder="BUSCAR ÁRBITRO...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Buscar prenda" v-model="filtros.prenda" class="form-control form-control-sm shadow-none" placeholder="BUSCAR PRENDA...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Fecha (dd/mm/yy)" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="FECHA (DD/MM/YY)">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="creado">CREADO</option>
-                <option value="en proceso">EN PROCESO</option>
-                <option value="aceptado">ACEPTADO</option>
-                <option value="entregado">ENTREGADO</option>
-                <option value="rechazado">RECHAZADO</option>
-                <option value="cancelado">CANCELADO</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
-                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
-
-          <!-- SPINNER DE CARGA -->
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando pedidos" />
 
           <template v-else>
-          <!-- TABLA (Solo Escritorio) -->
-          <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-            <table class="table table-hover align-middle mb-0 texto-075">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 ps-3 text-uppercase text-muted texto-075" style="width: 1px;">ID</th>
-                  <th class="py-3 text-center text-uppercase text-muted texto-075">Acciones</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Árbitro</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Prenda Solicitada</th>
-                  <th class="py-3 text-center text-uppercase text-muted texto-075">Cant.</th>
-                  <th class="py-3 text-center text-uppercase text-muted texto-075">Total</th>
-                  <th class="py-3 text-center text-uppercase text-muted texto-075">Fecha</th>
-                  <th class="py-3 text-center pe-3 text-uppercase text-muted texto-075">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="p in pedidosPaginados" :key="p.id">
-                  <td class="ps-3 text-muted fw-bold font-monospace">{{ p.id }}</td>
-                  <td class="text-center">
-                    <div class="d-flex justify-content-center gap-1">
-                      <button @click="abrirModalEstado(p)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Cambiar Estado">
-                        <i class="bi bi-pencil texto-16px"></i>
-                      </button>
-                      <button @click="verHistorial(p)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Ver pedidos de este árbitro">
-                        <i class="bi bi-search texto-16px"></i>
-                      </button>
-                    </div>
-                  </td>
-                  <td class="fw-bold text-uppercase text-dark">{{ p.apellido }}, {{ p.nombre }}</td>
-                  <td class="text-dark">{{ p.descripcion }} <span class="fw-bold text-danger ms-1">({{ p.talle }})</span></td>
-                  <td class="text-center fw-bold">{{ p.cantidad }}/{{ p.cantidad_encargada }}</td>
-                  <td class="text-center fw-bold text-success">${{ (p.cantidad+p.cantidad_encargada) * p.precioUnitario }}</td>
-                  <td class="text-center text-muted fw-bold">{{ p.fecha_creacion || 'S/F' }}</td>
-                  <td class="text-center pe-3">
-                    <span :class="['estado-pill', obtenerClaseEstado(p.estado)]">{{ (p.estado || 'N/A').toUpperCase() }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- CARDS (Solo Celular) -->
-          <div class="d-md-none p-3 bg-light">
-            <div v-for="p in pedidosPaginados" :key="'mob-'+p.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-              <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start">
-                <div class="text-uppercase text-dark fw-bold texto-105">
-                  {{ p.apellido }}, {{ p.nombre }}
-                </div>
-                <div class="small text-muted fw-bold font-monospace">
-                  #{{ p.id }}
-                </div>
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-md">
+                <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por árbitro, prenda, talle o número" aria-label="Buscar por árbitro, prenda, talle o número">
               </div>
-
-              <div class="card-body pt-0 px-3 pb-3">
-                <div class="mb-2">
-                  <span class="texto-07" :class="['estado-pill', obtenerClaseEstado(p.estado)]">{{ (p.estado || 'N/A').toUpperCase() }}</span>
-                  <span class="ms-2 text-muted small fw-bold">{{ p.fecha_creacion || 'S/F' }}</span>
-                </div>
-
-                <div class="bg-light p-2 rounded border mt-2">
-                  <p class="fw-bold m-0 text-dark">{{ p.descripcion }} <span class="text-danger">({{ p.talle }})</span></p>
-                  <div class="d-flex justify-content-between mt-1 border-top border-secondary-subtle pt-1">
-                    <span class="text-dark small">Cant: <strong>{{ p.cantidad }}/{{ p.cantidad_encargada }}</strong></span>
-                    <span class="text-success fw-bold small">Total: ${{ (p.cantidad+p.cantidad_encargada) * p.precioUnitario }}</span>
-                  </div>
-                </div>
-
-                <div class="d-flex gap-2 mt-3">
-                  <button @click="abrirModalEstado(p)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                    <i class="bi bi-pencil texto-16px"></i> ESTADO
-                  </button>
-                  <button @click="verHistorial(p)" class="btn btn-sm btn-outline-warning px-3 shadow-sm d-flex justify-content-center align-items-center" title="Ver sus pedidos">
-                    <i class="bi bi-search texto-18px"></i>
-                  </button>
-                </div>
+              <div class="col-12 col-md-auto">
+                <select v-model="anio" class="form-select shadow-none" aria-label="Filtrar por año">
+                  <option value="">Todos los años</option>
+                  <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+                </select>
               </div>
             </div>
-          </div>
 
-          <!-- EMPTY STATE -->
-          <EstadoVacio v-if="pedidosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerPedidos" icono="bi-cart-x" titulo="No hay ningún pedido registrado" />
+            <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
 
-          <!-- PAGINACIÓN -->
-          <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
+            <EstadoVacio v-if="!paginados.length" :error="errorCarga" icono="bi-cart-x" titulo="No hay pedidos con esos filtros" @reintentar="obtenerPedidos()" />
+            <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
+              <CompraIndumentaria
+                v-for="c in paginados" :key="c.id" :compra="c" :ocupado="procesando === c.id"
+                @ver-arbitro="verArbitro" @gestionar="enGestion = $event" @pago="cambiarPago" @avanzar="avanzar" @devuelto="marcarDevuelto"
+              />
+            </ul>
+
+            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
-
         </div>
       </div>
     </div>
 
-    <!-- ==============================================
-         MODALES
-         ============================================== -->
-
-    <!-- MODAL GESTIONAR ESTADO -->
-    <ModalBase
-      :show="mostrarModal"
-      @close="cerrarModal"
-      titulo="Gestionar Pedido"
-      icono="local_shipping"
-      colorIcono="bg-danger-subtle text-danger"
-      maxWidth="450px"
-    >
-      <div class="text-center mb-4">
-        <p class="text-muted small mt-1 mb-0">Pedido #{{ pedidoActual?.id }} — {{ pedidoActual?.apellido }}, {{ pedidoActual?.nombre }}</p>
-      </div>
-
-      <div class="text-start bg-light p-3 rounded border mb-4 border-secondary-subtle shadow-sm">
-        <p class="m-0 fw-bold small text-dark">{{ pedidoActual?.descripcion }} <span class="text-danger">({{ pedidoActual?.talle }})</span></p>
-        <div class="d-flex justify-content-between mt-2 pt-2 border-top border-secondary-subtle">
-          <span class="small text-muted">Fecha: <strong class="text-dark">{{ pedidoActual?.fecha_creacion || 'S/F' }}</strong></span>
-          <span class="small text-muted">Cant: <strong class="text-dark">{{ (pedidoActual?.cantidad || 0) + (pedidoActual?.cantidad_encargada || 0) }}</strong></span>
-          <span class="small text-muted">Total: <strong class="text-success">${{ ((pedidoActual?.cantidad || 0) + (pedidoActual?.cantidad_encargada || 0)) * (pedidoActual?.precioUnitario || 0) }}</strong></span>
-        </div>
-      </div>
-
-      <div class="text-start">
-        <label class="small fw-bold mb-2 text-dark text-uppercase">Actualizar Estado</label>
-        <select aria-label="Actualizar Estado" v-model="nuevoEstado" class="form-select shadow-sm border-secondary-subtle fw-bold py-2">
-          <option value="creado">CREADO (A PAGAR)</option>
-          <option value="en proceso">EN PROCESO</option>
-          <option value="aceptado">ACEPTADO (PREPARANDO)</option>
-          <option value="entregado">ENTREGADO</option>
-          <option value="rechazado">RECHAZADO (ADMIN)</option>
-          <option value="cancelado">CANCELADO (ÁRBITRO)</option>
-        </select>
-
-        <div class="bg-light p-3 rounded mt-3 border shadow-sm">
-          <p class="small text-muted m-0 lh-sm">
-            El stock se descuenta cuando el árbitro hace el pedido.<br>
-            * <strong class="text-dark">En proceso:</strong> estás revisando el pedido o el pago.<br>
-            * <strong class="text-dark">Aceptado:</strong> recibiste el pago. Se le avisa al árbitro.<br>
-            * <strong class="text-dark">Entregado:</strong> ya tiene la prenda. No cambia el stock.<br>
-            * <strong class="text-dark">Rechazado o cancelado:</strong> las prendas vuelven al stock. Si después lo reactivás, se descuentan de nuevo.
-          </p>
-        </div>
-      </div>
-
-      <template #footer>
-        <button @click="cerrarModal" class="btn btn-light border px-4 fw-bold rounded-pill w-100 mb-2 mb-sm-0">CANCELAR</button>
-        <button @click="guardarEstado" class="btn btn-danger px-4 fw-bold shadow-sm rounded-pill w-100" :disabled="cargando">
-          <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR ESTADO
-        </button>
-      </template>
-    </ModalBase>
-
-    <!-- MODAL HISTORIAL -->
-    <ModalBase
-      :show="mostrarModalHistorial"
-      @close="mostrarModalHistorial = false"
-      icono="history"
-      colorIcono="bg-warning-subtle text-warning"
-      maxWidth="650px"
-    >
-      <template #header>
-        <div class="d-flex align-items-center justify-content-center gap-2">
-          Historial de {{ arbitroHistorialNombre }}
-          <span class="badge bg-dark rounded-pill fs-6 d-flex align-items-center justify-content-center" style="min-width: 28px; min-height: 28px;">
-            {{ historialArbitro.length }}
-          </span>
-        </div>
-      </template>
-
-      <!-- Tabla (Solo Escritorio) -->
-      <div class="d-none d-md-block table-responsive border rounded shadow-sm m-0">
-        <table class="table table-sm table-hover align-middle m-0 texto-075">
-          <thead class="table-light">
-            <tr>
-              <th class="py-2 ps-3 fw-bold text-uppercase text-muted texto-075">Fecha</th>
-              <th class="py-2 fw-bold text-uppercase text-muted texto-075">Prenda</th>
-              <th class="text-center py-2 fw-bold text-uppercase text-muted texto-075">Cant</th>
-              <th class="text-end py-2 fw-bold text-uppercase text-muted texto-075">Total</th>
-              <th class="text-center py-2 pe-3 fw-bold text-uppercase text-muted texto-075">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="h in historialArbitro" :key="h.id">
-              <td class="text-nowrap text-muted fw-bold ps-3 py-3">{{ h.fecha_creacion || 'S/F' }}</td>
-              <td class="py-3 text-dark">{{ h.descripcion }} <span class="text-danger fw-bold">({{ h.talle }})</span></td>
-              <td class="text-center fw-bold py-3 text-dark">{{ h.cantidad }}/{{ h.cantidad_encargada }}</td>
-              <td class="text-end fw-bold text-success py-3">${{ (h.cantidad + h.cantidad_encargada )* h.precioUnitario }}</td>
-              <td class="text-center pe-3 py-3">
-                <span :class="['estado-pill', obtenerClaseEstado(h.estado)]">{{ (h.estado || 'N/A').toUpperCase() }}</span>
-              </td>
-            </tr>
-            <tr v-if="historialArbitro.length === 0">
-              <td colspan="5" class="text-center py-4 text-muted fw-bold">No hay registros en el historial.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Tarjetas (Solo Móvil) -->
-      <div class="d-md-none d-flex flex-column gap-2">
-        <div v-if="historialArbitro.length === 0" class="text-center py-4 text-muted bg-light border rounded">
-          No hay registros en el historial.
-        </div>
-
-        <div v-for="h in historialArbitro" :key="h.id" class="bg-white border rounded shadow-sm p-3">
-          <div class="d-flex justify-content-between align-items-start mb-2">
-            <h6 class="fw-bold text-dark m-0 lh-sm pe-2 texto-075">
-              {{ h.descripcion }} <span class="text-danger">({{ h.talle }})</span>
-            </h6>
-            <span :class="['estado-pill', obtenerClaseEstado(h.estado)]">
-              {{ (h.estado || 'N/A').toUpperCase() }}
-            </span>
-          </div>
-          <div class="d-flex justify-content-between text-muted small border-top border-secondary-subtle pt-2">
-            <span>{{ h.fecha_creacion || 'S/F' }}</span>
-            <span>Cant: <strong class="text-dark">{{ h.cantidad }}/{{ h.cantidad_encargada }}</strong></span>
-            <span class="text-success fw-bold">${{ (h.cantidad + h.cantidad_encargada )* h.precioUnitario }}</span>
-          </div>
-        </div>
-      </div>
-    </ModalBase>
-
+    <GestionarCompra :compra="enGestion" :guardando="!!procesando" @close="enGestion = null" @guardar="guardarGestion" />
   </div>
 </template>
 
 <script setup>
+import { ref, computed, inject, onMounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { anioActual, conAnioActual } from '@/utils/anios'
-import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import CompraIndumentaria from '@/components/panel-admin/tesoreria/CompraIndumentaria.vue'
+import GestionarCompra from '@/components/panel-admin/tesoreria/GestionarCompra.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
+import { anioActual, conAnioActual } from '@/utils/anios'
+import { PESTANAS_PEDIDOS, agruparCompras, coincideCompra, estadoPedido, pesos, siguientePaso } from '@/utils/indumentaria'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
-import ModalBase from '@/components/ModalBase.vue'
 
 useHead({
   title: 'Pedidos Realizados | AAAB',
@@ -307,164 +73,116 @@ useHead({
 })
 
 const toast = inject('toast')
+const notificar = inject('notificar')
 
-const pedidos = ref([])
+const compras = ref([])
 const cargando = ref(false)
-
-const filtros = reactive({ arbitro: '', prenda: '', estado: '', fecha: '', anio: anioActual() })
-const mostrarFiltrosMobile = ref(false)
-
-const paginaActual = ref(1)
-const registrosPorPagina = 10
-
-const mostrarModal = ref(false)
-const pedidoActual = ref({})
-const nuevoEstado = ref('')
-
-const mostrarModalHistorial = ref(false)
-const historialArbitro = ref([])
-const arbitroHistorialNombre = ref('')
-
-
-
-// Extrae el año a 4 dígitos desde fecha_creacion (formato DD/MM/YY o DD/MM/YYYY)
-const extraerAnio = (fecha) => {
-  if (!fecha) return ''
-  const partes = String(fecha).split('/')
-  if (partes.length !== 3) return ''
-  let anio = partes[2]
-  if (anio.length === 2) anio = '20' + anio
-  return anio
-}
-
-const aniosDisponibles = computed(() => {
-  const anios = new Set()
-  pedidos.value.forEach(p => {
-    const anio = extraerAnio(p.fecha_creacion)
-    if (anio) anios.add(anio)
-  })
-  return conAnioActual(anios)
-})
-
-const pedidosFiltrados = computed(() => {
-  return pedidos.value.filter(p => {
-    const nombreCompleto = `${p.apellido} ${p.nombre}`
-    const matchArb = normalizarTexto(nombreCompleto).includes(normalizarTexto(filtros.arbitro))
-    const matchPrenda = normalizarTexto(p.descripcion).includes(normalizarTexto(filtros.prenda))
-    const matchEst = filtros.estado === '' || (p.estado && p.estado.toLowerCase() === filtros.estado.toLowerCase())
-    const matchFecha = p.fecha_creacion && p.fecha_creacion.includes(filtros.fecha)
-    const matchAnio = !filtros.anio || extraerAnio(p.fecha_creacion) === filtros.anio
-
-    return matchArb && matchPrenda && matchEst && matchFecha && matchAnio
-  })
-})
-
-const { totalPaginas, paginados: pedidosPaginados } = usePaginacion(pedidosFiltrados, registrosPorPagina, paginaActual)
-
-
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
-
 const errorCarga = ref(false)
-const obtenerPedidos = async () => {
-  errorCarga.value = false
-  cargando.value = true
-  try {
-    const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidos' })
-    if (res.ok) {
-      pedidos.value = (res.payload || []).sort((a, b) => b.id - a.id)
-    } else {
-      errorCarga.value = true
-    }
-  } catch {
-    errorCarga.value = true
-  }
+const busqueda = ref('')
+const anio = ref(anioActual())
+const pestana = ref('todos')
+const paginaActual = ref(1)
+const procesando = ref(0) // id de la compra que se está guardando
+const enGestion = ref(null)
+
+// recargar: vuelve a pedir la lista sin taparla con "Cargando"
+const obtenerPedidos = async ({ recargar = false } = {}) => {
+  if (!recargar) cargando.value = true
+  const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidos' })
+  if (res.ok) compras.value = agruparCompras(res.payload || [])
+  errorCarga.value = !res.ok
   cargando.value = false
 }
 
-const abrirModalEstado = (pedido) => {
-  pedidoActual.value = { ...pedido }
-  nuevoEstado.value = pedido.estado.toLowerCase()
-  mostrarModal.value = true
-}
+const aniosDisponibles = computed(() => conAnioActual(compras.value.map(c => c.anio)))
+const coincidentes = computed(() => compras.value.filter(c => (!anio.value || c.anio === anio.value) && coincideCompra(c, busqueda.value)))
+const pestanas = computed(() => PESTANAS_PEDIDOS.map(p => ({ clave: p.clave, etiqueta: p.etiqueta, cantidad: coincidentes.value.filter(p.cumple).length })))
+const comprasFiltradas = computed(() => coincidentes.value.filter(PESTANAS_PEDIDOS.find(p => p.clave === pestana.value).cumple))
+const deuda = computed(() => comprasFiltradas.value.reduce((t, c) => t + c.debe, 0))
+const { totalPaginas, paginados } = usePaginacion(comprasFiltradas, 15, paginaActual)
+watch([busqueda, anio, pestana], () => { paginaActual.value = 1 })
 
-const cerrarModal = () => {
-  mostrarModal.value = false
-  cargando.value = false
-}
-
-const guardarEstado = async () => {
-  cargando.value = true
-  try {
-    const res = await api.post({
-      entity: 'indumentaria',
-      action: 'actualizarPedido',
-      payload: { id: pedidoActual.value.id, estado: nuevoEstado.value }
-    })
-
-    if (res.ok) {
-      toast({ titulo: 'Actualizado', mensaje: 'Estado del pedido modificado con éxito.', tipo: 'success' })
-      await obtenerPedidos()
-      cerrarModal()
-    } else {
-      toast({ titulo: 'Error', mensaje: res.message || 'No se pudo actualizar el estado.', tipo: 'danger' })
-    }
-  } catch (error) {
-    console.error(error)
-    // ACÁ ESTÁ EL CAMBIO DE LA NOTIFICACIÓN DE ERROR
-    toast({ titulo: 'Error de conexión', mensaje: 'Ocurrió un problema al intentar guardar los cambios.', tipo: 'danger' })
-  }
-  cargando.value = false
-}
-
-const verHistorial = (pedido) => {
-  arbitroHistorialNombre.value = `${pedido.apellido}, ${pedido.nombre}`
-  historialArbitro.value = pedidos.value
-    .filter(p => p.apellido === pedido.apellido && p.nombre === pedido.nombre)
-    .sort((a, b) => b.id - a.id)
-
-  mostrarModalHistorial.value = true
-}
-
+const hayFiltros = computed(() => !!busqueda.value.trim() || anio.value !== anioActual() || pestana.value !== 'todos')
 const limpiarFiltros = () => {
-  filtros.arbitro = ''
-  filtros.prenda = ''
-  filtros.estado = ''
-  filtros.fecha = ''
-  filtros.anio = anioActual()
+  busqueda.value = ''
+  anio.value = anioActual()
+  pestana.value = 'todos'
+}
+const verArbitro = (nombre) => {
+  busqueda.value = nombre
+  anio.value = ''
+  pestana.value = 'todos'
 }
 
-const obtenerClaseEstado = (estado) => {
-  if (!estado) return 'estado-gris'
-  switch (estado.toLowerCase()) {
-    case 'creado': return 'estado-gris'
-    case 'en proceso': return 'estado-en-proceso'
-    case 'aceptado': return 'estado-aceptado'
-    case 'entregado': return 'estado-entregado'
-    case 'rechazado': return 'estado-rechazado'
-    case 'cancelado': return 'estado-cancelado'
-    default: return 'estado-gris'
-  }
+const guardar = async (compra, action, payload, titulo) => {
+  if (procesando.value) return false
+  procesando.value = compra.id
+  const res = await api.post({ entity: 'indumentaria', action, payload })
+  if (res.ok) toast({ titulo, mensaje: `${compra.arbitro} · Pedido #${compra.id}`, tipo: 'success' })
+  else toast({ titulo: 'No se guardó', mensaje: res.message || 'No se pudo actualizar el pedido.', tipo: 'danger' })
+  await obtenerPedidos({ recargar: true })
+  procesando.value = 0
+  return res.ok
 }
+
+const idsDe = (prendas) => prendas.map(p => p.id)
+
+const avanzar = (compra) => {
+  const { estado, prendas } = siguientePaso(compra)
+  const hacer = () => guardar(compra, 'actualizarPedido', { ids: idsDe(prendas), estado }, estado === 'aceptado' ? 'Pedido aceptado' : 'Pedido entregado')
+  if (estado === 'entregado' && prendas.some(p => !p.pagado)) {
+    notificar({
+      titulo: 'Todavía no está pagado',
+      mensaje: `${compra.arbitro} debe ${pesos(compra.debe)}. ¿Lo marcás como entregado igual?`,
+      tipo: 'danger',
+      textoConfirmar: 'ENTREGAR',
+      alConfirmar: hacer
+    })
+    return
+  }
+  hacer()
+}
+
+const guardarGestion = async (cambios) => {
+  const ok = await guardar(enGestion.value, 'actualizarPedido', cambios, `Estado: ${estadoPedido(cambios.estado).etiqueta}`)
+  if (ok) enGestion.value = null
+}
+
+const cambiarPago = (compra) => {
+  if (compra.debe > 0) {
+    guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.activas.filter(p => !p.pagado)), pagado: true }, 'Pago registrado')
+    return
+  }
+  notificar({
+    titulo: '¿Quitar el pago?',
+    mensaje: `El pedido #${compra.id} de ${compra.arbitro} vuelve a figurar sin pagar.`,
+    tipo: 'danger',
+    textoConfirmar: 'QUITAR',
+    alConfirmar: () => guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.activas), pagado: false }, 'Pago quitado')
+  })
+}
+const marcarDevuelto = (compra) => guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.prendas.filter(p => p.pagado && !compra.activas.includes(p))), pagado: false }, 'Devolución registrada')
 
 const exportarExcel = async () => {
-  if (pedidosFiltrados.value.length === 0) {
+  const prendas = comprasFiltradas.value.flatMap(c => c.prendas.map(p => ({ ...p, id_compra: c.id })))
+  if (prendas.length === 0) {
     toast({ titulo: 'Tabla Vacía', mensaje: 'No hay datos para exportar.', tipo: 'warning' })
     return
   }
 
   // --- HOJA 1: RESUMEN PROVEEDOR (FABRICAR) ---
-  const pedidosAProducir = pedidosFiltrados.value.filter(p =>
-    p.estado.toLowerCase() !== 'rechazado' &&
-    p.estado.toLowerCase() !== 'cancelado' &&
+  // Lo entregado ya se fabricó
+  const pedidosAProducir = prendas.filter(p =>
+    !['rechazado', 'cancelado', 'entregado'].includes(p.estado) &&
     Number(p.cantidad_encargada) > 0
   )
 
   const mapaAgrupado = {}
   pedidosAProducir.forEach(p => {
-    const key = `${p.descripcion}_${p.talle}`
+    const key = `${p.nombre}_${p.talle}`
     if (!mapaAgrupado[key]) {
       mapaAgrupado[key] = {
-        'Prenda / Modelo': p.descripcion,
+        'Prenda / Modelo': p.nombre,
         'Talle': p.talle,
         'Cantidad a Fabricar': 0
       }
@@ -476,9 +194,8 @@ const exportarExcel = async () => {
     .sort((a, b) => a['Prenda / Modelo'].localeCompare(b['Prenda / Modelo']))
 
   // --- HOJA 2: DETALLE INDIVIDUAL A COBRAR ---
-  const pedidosActivosDetalle = pedidosFiltrados.value.filter(p =>
-    p.estado.toLowerCase() !== 'rechazado' &&
-    p.estado.toLowerCase() !== 'cancelado'
+  const pedidosActivosDetalle = prendas.filter(p =>
+    !['rechazado', 'cancelado'].includes(p.estado)
   )
 
   const datosHoja2 = pedidosActivosDetalle.map(p => {
@@ -488,11 +205,12 @@ const exportarExcel = async () => {
 
     return {
       'Árbitro': nombreArbitro,
-      'Detalle del Pedido': `${cantidadTotal}x ${p.descripcion} (Talle: ${p.talle})`,
+      'Detalle del Pedido': `${cantidadTotal}x ${p.nombre} (Talle: ${p.talle})`,
       'Prendas Totales': cantidadTotal,
       'Monto Total a Cobrar': `$${montoCalculado}`,
       'Estado(s)': p.estado.toUpperCase(),
-      'Nro(s) de Pedido': `#${p.id}`,
+      'Pagado': p.pagado ? 'SÍ' : 'NO',
+      'Nro(s) de Pedido': `#${p.id_compra}`,
       'Fecha de Registro': p.fecha_creacion || 'S/F'
     }
   })
@@ -529,19 +247,11 @@ const exportarExcel = async () => {
 
 const route = useRoute()
 onMounted(() => {
-  // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
-  if (route.query.pendientes) Object.assign(filtros, { estado: 'creado', anio: '' })
+  // Desde el pendiente del Inicio: los nuevos de cualquier año (el contador cuenta todos los años)
+  if (route.query.pendientes) {
+    pestana.value = 'nuevos'
+    anio.value = ''
+  }
   obtenerPedidos()
 })
 </script>
-
-<style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* ====================================================
-   UTILIDADES
-   ==================================================== */
-
-</style>

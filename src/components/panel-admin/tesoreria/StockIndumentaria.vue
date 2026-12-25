@@ -12,29 +12,9 @@
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="obtenerStock" />
 
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="nuevo" texto="Nuevo item" icono="bi-plus-square" @click="abrirModalNuevo" />
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
-          </div>
-        </div>
-
-        <!-- PANEL DE FILTROS (Acordeón en móvil) -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Inventario</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-          <div class="row g-2 align-items-center">
-            <div class="col-12 col-md-6">
-              <div class="input-group input-group-sm shadow-sm">
-                <span class="input-group-text bg-white border-end-0 text-muted ps-3"><i class="bi bi-search"></i></span>
-                <input aria-label="Buscar por nombre de modelo" v-model="filtros.modelo" type="text" class="form-control border-start-0 py-2" placeholder="BUSCAR POR NOMBRE DE MODELO...">
-              </div>
-            </div>
-            <div class="col-12 col-md-auto d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
           </div>
         </div>
 
@@ -44,6 +24,10 @@
           <EstadoCargando v-if="cargandoTabla" texto="Cargando inventario" />
 
           <template v-else>
+          <input v-model="busqueda" type="search" class="form-control shadow-none mb-3" placeholder="Buscar por nombre del modelo" aria-label="Buscar por nombre del modelo">
+          <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
+          <p v-if="pestana === 'poco'" class="small text-muted">Modelos con algún talle con menos de {{ STOCK_BAJO }} prendas.</p>
+
           <!-- GRILLA DE CARDS -->
           <div class="row g-3 g-md-4">
             <div v-for="modelo in stockPaginado" :key="modelo.id_item" class="col-12 col-sm-6 col-md-4 col-lg-3">
@@ -80,7 +64,7 @@
                   <!-- TALLES Y STOCK -->
                   <div class="d-flex flex-wrap justify-content-center gap-1 mb-3">
                     <span v-for="(item, k) in modelo.items" :key="k"
-                      :class="['badge-talle', item.cantidad < 5 ? 'bajo-stock' : '']">
+                      :class="['badge-talle', item.cantidad < STOCK_BAJO ? 'bajo-stock' : '']">
                       {{ item.talle }}: <b>{{ item.cantidad }}</b>
                     </span>
                   </div>
@@ -159,8 +143,9 @@
           </div>
         </div>
 
-        <div v-if="modoModal === 'editar'" class="col-12 mt-3">
-          <label class="small fw-bold text-muted text-uppercase mb-2 d-block border-bottom pb-1">Cantidades por Talle</label>
+        <div class="col-12 mt-3">
+          <span class="small fw-bold text-muted text-uppercase mb-2 d-block border-bottom pb-1">Cantidades por Talle</span>
+          <p class="small text-muted mb-2">Dejá vacíos los talles que no hay.<template v-if="formModal.admite_encargo"> Con 0, el talle se puede encargar.</template></p>
           <div class="row g-2">
             <div v-for="(t, index) in formModal.items" :key="index" class="col-6 col-md-4">
               <div class="d-flex align-items-center p-2 bg-light rounded border border-secondary-subtle shadow-sm">
@@ -190,7 +175,9 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, onMounted, onUnmounted, computed, reactive, inject, watch } from 'vue'
+import { ref, onMounted, onUnmounted, computed, inject, watch } from 'vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { PESTANAS_STOCK, STOCK_BAJO } from '@/utils/indumentaria'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -212,8 +199,8 @@ const listaStock = ref([])
 const cargando = ref(false)
 const cargandoTabla = ref(false)
 
-const filtros = reactive({ modelo: '' })
-const mostrarFiltrosMobile = ref(false)
+const busqueda = ref('')
+const pestana = ref('todos')
 
 const tallesEstandar = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', 'Único']
 const ordenTalles = { 'XXS': 1, 'XS': 2, 'S': 3, 'M': 4, 'L': 5, 'XL': 6, 'XXL': 7, '3XL': 8, '4XL': 9, 'Único': 10 }
@@ -237,14 +224,15 @@ const { hayCambios } = useCambiosSinGuardar(
 )
 
 
-const stockFiltrado = computed(() => {
-  return listaStock.value.filter(l => normalizarTexto(l.descripcion).includes(normalizarTexto(filtros.modelo)))
-})
+const coincidentes = computed(() => listaStock.value.filter(l => normalizarTexto(l.descripcion).includes(normalizarTexto(busqueda.value))))
+const pestanas = computed(() => PESTANAS_STOCK.map(p => ({ clave: p.clave, etiqueta: p.etiqueta, cantidad: coincidentes.value.filter(p.cumple).length })))
+const stockFiltrado = computed(() => coincidentes.value.filter(PESTANAS_STOCK.find(p => p.clave === pestana.value).cumple))
+const hayFiltros = computed(() => !!busqueda.value.trim() || pestana.value !== 'todos')
 
 const { totalPaginas, paginados: stockPaginado } = usePaginacion(stockFiltrado, registrosPorPagina, paginaActual)
 
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch([busqueda, pestana], () => { paginaActual.value = 1 })
 watch(totalPaginas, (nuevo) => {
   if (nuevo === 0) paginaActual.value = 1
   else if (paginaActual.value > nuevo) paginaActual.value = nuevo
@@ -288,7 +276,7 @@ const abrirModalNuevo = () => {
     descripcion: '',
     precioGeneral: 0, // Reinicia el precio general
     admite_encargo: false,
-    items: []
+    items: tallesEstandar.map(talle => ({ id: null, talle, cantidad: null }))
   }
   mostrarModal.value = true
 }
@@ -305,7 +293,7 @@ const abrirModalEdicion = (modelo) => {
 
   tallesEstandar.forEach(talle => {
     if (!tallesExistentes.includes(talle)) {
-      itemsCombinados.push({ id: null, talle: talle, cantidad: 0, precio_general: modelo.precio_general })
+      itemsCombinados.push({ id: null, talle: talle, cantidad: null, precio_general: modelo.precio_general })
     }
   })
 
@@ -376,14 +364,16 @@ const guardarCambios = async () => {
     toast({ titulo: 'Atención', mensaje: 'Debes ingresar un precio mayor a 0.', tipo: 'warning' })
     return
   }
-  const itemsTodos = modoModal.value === 'editar'
-    ? formModal.value.items.map(t => ({
-      id: t.id,
-      talle: t.talle,
-      cantidad: t.cantidad || 0,
-      cantidad_anterior: t.cantidad_anterior,
-    }))
-    : []
+  // Vacío: el talle no se ofrece (si antes tenía cantidad, pasa a 0)
+  const cantidadDe = (t) => {
+    if (typeof t.cantidad === 'number') return t.cantidad
+    return typeof t.cantidad_anterior === 'number' ? 0 : null
+  }
+  const itemsTodos = formModal.value.items.map(t => ({ id: t.id, talle: t.talle, cantidad: cantidadDe(t), cantidad_anterior: t.cantidad_anterior }))
+  if (itemsTodos.some(t => t.cantidad !== null && t.cantidad !== t.cantidad_anterior && (t.cantidad < 0 || !Number.isInteger(t.cantidad)))) {
+    toast({ titulo: 'Revisá las cantidades', mensaje: 'Tienen que ser números enteros, sin signo menos.', tipo: 'danger' })
+    return
+  }
   cargando.value = true
   let res
 
@@ -408,7 +398,7 @@ const guardarCambios = async () => {
       payload: formData
     })
   } else {
-    formData.append('items', JSON.stringify([]))
+    formData.append('items', JSON.stringify(itemsTodos))
     res = await api.postFile({
       entity: 'indumentaria',
       action: 'agregarItem',
@@ -432,7 +422,10 @@ const cerrarModal = () => {
   cargando.value = false
 }
 
-const limpiarFiltros = () => { filtros.modelo = '' }
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  pestana.value = 'todos'
+}
 
 const obtenerImagen = (item) => {
   const primeraFoto = item.archivo_imagen ? item.archivo_imagen.split(',')[0] : null
