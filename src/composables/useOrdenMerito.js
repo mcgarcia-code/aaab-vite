@@ -124,7 +124,10 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   const parejas = ref([])
   const pestana = ref('nivel')
   const vista = ref('individual')
-  const anioObservaciones = ref(anioActual())
+  // El que cuenta es el del año en curso; los anteriores son solo para consultar
+  const anio = ref(anioActual())
+  const aniosAsambleas = ref([])
+  const esAnioEnCurso = computed(() => anio.value === anioActual())
   // null = orden automático; array de ids = orden a mano
   const ordenes = ref({ nivel: null, notas: null, disponibilidad: null })
   const guardados = ref({ nivel: null, notas: null, disponibilidad: null })
@@ -143,17 +146,17 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
 
   const completar = (ids) => completarOrden(ids, delGrupo.value)
 
-  // Años con observaciones en el grupo (siempre incluye el actual), del más nuevo al más viejo
-  const aniosObservaciones = computed(() => {
-    const anios = new Set([anioActual()])
+  // Años con asambleas o con observaciones en el grupo (siempre incluye el actual), del más nuevo al más viejo
+  const anios = computed(() => {
+    const lista = new Set([anioActual(), anio.value, ...aniosAsambleas.value.map(String)])
     arbitros.value.forEach(a => (a.observaciones || []).forEach(o => {
-      const anio = String(o.fecha || '').slice(0, 4)
-      if (anio) anios.add(anio)
+      const anioObservacion = String(o.fecha || '').slice(0, 4)
+      if (anioObservacion) lista.add(anioObservacion)
     }))
-    return [...anios].sort().reverse()
+    return [...lista].sort().reverse()
   })
 
-  const resumenDe = (a) => resumenObservaciones(a, anioObservaciones.value)
+  const resumenDe = (a) => resumenObservaciones(a, anio.value)
 
   const ordenNivel = computed(() => ordenIndividual('nivel'))
   const puestoNivel = (id) => {
@@ -162,7 +165,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   }
 
   const COMPARAR = {
-    nivel: (a, b) => compararNivel(a, b, anioObservaciones.value),
+    nivel: (a, b) => compararNivel(a, b, anio.value),
     notas: (a, b) => compararNotas(a, b, puestoNivel),
     disponibilidad: (a, b) =>
       tramoDisponibilidad(a) - tramoDisponibilidad(b) ||
@@ -221,12 +224,13 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
       const resultado = await api.get({
         entity: 'orden_merito',
         action: modo === 'admin' ? 'obtenerOrdenMeritoAdmin' : 'obtenerOrdenMerito',
-        payload: { idGrupo: idGrupo.value, idAsamblea: idAsamblea.value }
+        payload: { idGrupo: idGrupo.value, idAsamblea: idAsamblea.value, anio: Number(anio.value) }
       })
       if (!resultado.ok) throw new Error(resultado.message || 'Error del servidor')
       const d = resultado.payload
       grupos.value = d.grupos || []
       idGrupo.value = d.idGrupo ?? null
+      aniosAsambleas.value = d.anios || []
       asambleas.value = d.asambleas || []
       idAsamblea.value = d.idAsamblea ?? null
       arbitros.value = d.arbitros || []
@@ -271,7 +275,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
   return {
     cargando, errorCarga, guardando, grupos, idGrupo, asambleas, idAsamblea, arbitros, parejas,
     pestana, vista, ordenes, infoGuardado, movidos,
-    anioObservaciones, aniosObservaciones, resumenDe,
+    anio, anios, esAnioEnCurso, resumenDe,
     porId, delGrupo, unidades, puestoNivel, companero,
     esAutomatico, hayCambios, hayCambiosSinGuardar,
     cargar, guardar, mover, volverAutomatico

@@ -11,7 +11,7 @@
 
           <div v-if="idGrupo" class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta
-              v-if="!esAutomatico(pestana)"
+              v-if="esAnioEnCurso && !esAutomatico(pestana)"
               tipo="enlace"
               texto="Orden automático"
               icono="bi-arrow-repeat"
@@ -20,6 +20,7 @@
             />
             <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
             <BotonHerramienta
+              v-if="esAnioEnCurso"
               tipo="nuevo"
               texto="Guardar orden"
               icono="bi-floppy"
@@ -67,25 +68,25 @@
             />
 
             <template v-else>
-            <PestanasSeccion v-model="pestana" :pestanas="PESTANAS_MERITO" llenar class="mb-3" />
+            <PestanasSeccion v-model="pestana" :pestanas="pestanasVisibles" llenar class="mb-3" />
 
             <div class="row g-2 align-items-end mb-3">
-              <div v-if="!esAdmin" class="col-12 col-md-4">
+              <div v-if="!esAdmin" class="col-12 col-md-3">
                 <label for="merito-grupo" class="form-label small fw-bold text-muted mb-1">Grupo</label>
                 <select id="merito-grupo" class="form-select campo-filtro shadow-none" :value="idGrupo" :disabled="cargando" @change="cambiarFiltro('grupo', Number($event.target.value), $event)">
                   <option v-for="g in grupos" :key="g.id" :value="g.id">{{ nombreGrupo(g) }}</option>
                 </select>
               </div>
-              <div v-if="pestana === 'nivel'" class="col-12 col-md-3">
-                <label for="merito-anio" class="form-label small fw-bold text-muted mb-1">Observaciones de</label>
-                <select id="merito-anio" v-model="anioObservaciones" class="form-select form-select-sm shadow-none">
-                  <option v-for="anio in aniosObservaciones" :key="anio" :value="anio">{{ anio }}</option>
+              <div class="col-12 col-md-2">
+                <label for="merito-anio" class="form-label small fw-bold text-muted mb-1">Año</label>
+                <select id="merito-anio" class="form-select campo-filtro shadow-none" :value="anio" :disabled="cargando" @change="cambiarFiltro('anio', $event.target.value, $event)">
+                  <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
                 </select>
               </div>
-              <div v-if="pestana === 'notas'" class="col-12 col-md-5">
+              <div v-if="pestana === 'notas'" class="col-12 col-md-4">
                 <label for="merito-asamblea" class="form-label small fw-bold text-muted mb-1">Notas de</label>
                 <select id="merito-asamblea" class="form-select campo-filtro shadow-none" :value="idAsamblea" :disabled="cargando || !asambleas.length" @change="cambiarFiltro('asamblea', Number($event.target.value), $event)">
-                  <option v-if="!asambleas.length" :value="null">No hay asambleas cargadas</option>
+                  <option v-if="!asambleas.length" :value="null">No hay asambleas en {{ anio }}</option>
                   <option v-for="a in asambleas" :key="a.id" :value="a.id">{{ a.titulo }} ({{ fechaArg(a.fecha) }}) y su recuperatorio</option>
                 </select>
               </div>
@@ -98,14 +99,18 @@
                     <i class="bi bi-people me-1"></i>Parejas
                   </button>
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-danger fw-bold text-nowrap" @click="mostrarModalParejas = true">
+                <button v-if="esAnioEnCurso" type="button" class="btn btn-sm btn-outline-danger fw-bold text-nowrap" @click="mostrarModalParejas = true">
                   <i class="bi bi-pencil me-1"></i>Editar parejas
                 </button>
               </div>
             </div>
 
+            <p v-if="!esAnioEnCurso" class="alert alert-warning small py-2 mb-3" role="status">
+              <i class="bi bi-archive me-1"></i><strong>Orden de {{ anio }}, solo para consultar.</strong> El que cuenta es el del año en curso. Se muestra con los árbitros y las parejas que tiene hoy el grupo.
+            </p>
+
             <!-- Árbitros del grupo sin pareja asignada -->
-            <section v-if="!cargando && delGrupo.length" class="border rounded-3 p-3 mb-3 small" :class="sinPareja.length ? 'sueltos' : 'sueltos-ok'" aria-labelledby="titulo-sueltos">
+            <section v-if="esAnioEnCurso && !cargando && delGrupo.length" class="border rounded-3 p-3 mb-3 small" :class="sinPareja.length ? 'sueltos' : 'sueltos-ok'" aria-labelledby="titulo-sueltos">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2 id="titulo-sueltos" class="h6 fw-bold mb-0 d-flex align-items-center gap-2">
                   <template v-if="sinPareja.length">
@@ -145,10 +150,12 @@
                 </ol>
                 <p v-if="explicacion.desempate" class="mb-0"><strong>Desempate:</strong> {{ explicacion.desempate }}</p>
                 <ul class="mb-0 ps-3 text-muted d-flex flex-column gap-1">
-                  <li v-if="esAutomatico(pestana)">Podés ajustar el orden con las flechas y guardarlo.</li>
+                  <li v-if="!esAnioEnCurso">{{ esAutomatico(pestana) ? 'Es el orden automático.' : 'Es el orden que se guardó a mano ese año.' }}</li>
+                  <li v-else-if="esAutomatico(pestana)">Podés ajustar el orden con las flechas y guardarlo.</li>
                   <li v-else class="text-body"><strong>Este orden está ajustado a mano.</strong> Si cambian los datos, no se mueve. Con «Orden automático» volvés al cálculo.</li>
-                  <li v-if="esAdmin">Los cambios que guardes acá los ve también el coordinador del grupo.</li>
+                  <li v-if="esAdmin && esAnioEnCurso">Los cambios que guardes acá los ve también el coordinador del grupo.</li>
                   <li>En «Parejas», cada pareja ocupa un puesto y se mueve junta. En el orden automático va según el integrante que queda más abajo.</li>
+                  <li v-if="esAnioEnCurso">Cada año empieza de cero: también el orden guardado a mano. Este es el que se usa para designar en Partidos.</li>
                   <li>Las marcas de licencia y suspensión son avisos: no cambian el orden.</li>
                 </ul>
               </div>
@@ -200,7 +207,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="d-flex flex-column gap-1">
+                  <div v-if="esAnioEnCurso" class="d-flex flex-column gap-1">
                     <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === 0" :aria-label="'Subir a ' + nombreUnidad(u)" @click="mover(i, -1)"><i class="bi bi-chevron-up"></i></button>
                     <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === unidades.length - 1" :aria-label="'Bajar a ' + nombreUnidad(u)" @click="mover(i, 1)"><i class="bi bi-chevron-down"></i></button>
                   </div>
@@ -234,7 +241,7 @@
                       <th v-if="pestana !== 'nivel'" class="text-uppercase text-muted text-center" title="Puesto del árbitro en la pestaña Nivel. Desempata cuando dos árbitros quedan iguales.">
                         Puesto nivel <i class="bi bi-question-circle"></i>
                       </th>
-                      <th class="text-uppercase text-muted text-center" style="width: 90px;">Mover</th>
+                      <th v-if="esAnioEnCurso" class="text-uppercase text-muted text-center" style="width: 90px;">Mover</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -272,7 +279,7 @@
                         </template>
                         <td v-if="pestana === 'disponibilidad'" class="text-center">{{ Math.round(horasDisponibles(porId[id])) }} h</td>
                         <td v-if="pestana !== 'nivel'" class="text-center">{{ porId[id].externo ? '—' : puestoNivel(id) + 1 }}</td>
-                        <td v-if="k === 0" :rowspan="u.length" class="text-center">
+                        <td v-if="k === 0 && esAnioEnCurso" :rowspan="u.length" class="text-center">
                           <div class="d-inline-flex gap-1">
                             <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === 0" :aria-label="'Subir a ' + nombreUnidad(u)" @click="mover(i, -1)"><i class="bi bi-chevron-up"></i></button>
                             <button type="button" class="btn btn-sm btn-light border btn-flecha" :disabled="i === unidades.length - 1" :aria-label="'Bajar a ' + nombreUnidad(u)" @click="mover(i, 1)"><i class="bi bi-chevron-down"></i></button>
@@ -344,13 +351,16 @@ const router = useRouter()
 const {
   cargando, errorCarga, guardando, grupos, idGrupo, asambleas, idAsamblea, parejas,
   pestana, vista, infoGuardado, movidos,
-  anioObservaciones, aniosObservaciones, resumenDe,
+  anio, anios, esAnioEnCurso, resumenDe,
   porId, delGrupo, unidades, puestoNivel, companero,
   esAutomatico, hayCambios, hayCambiosSinGuardar,
   cargar, guardar, mover, volverAutomatico
 } = useOrdenMerito({ toast, modo: props.modo })
 
 const mostrarModalParejas = ref(false)
+
+// La disponibilidad es la de hoy: no tiene historial
+const pestanasVisibles = computed(() => (esAnioEnCurso.value ? PESTANAS_MERITO : PESTANAS_MERITO.filter(p => p.clave !== 'disponibilidad')))
 
 // Árbitros del grupo que no tienen pareja asignada, por apellido
 const sinPareja = computed(() => delGrupo.value
@@ -403,7 +413,7 @@ const DESCRIPCION_TRAMOS = {
 const explicacion = computed(() => {
   if (pestana.value === 'nivel') {
     return {
-      intro: `Se usa el puntaje final de las observaciones aprobadas de ${anioObservaciones.value} (las pendientes, rechazadas y anuladas no cuentan). Cada observación cuenta para los dos árbitros del partido.`,
+      intro: `Se usa el puntaje final de las observaciones aprobadas de ${anio.value} (las pendientes, rechazadas y anuladas no cuentan). Cada observación cuenta para los dos árbitros del partido.`,
       criterios: [
         { texto: 'Primero los que tienen observaciones ese año, del mayor promedio al menor.' },
         { texto: 'Al final, los que no tienen observaciones aprobadas ese año.' }
@@ -432,15 +442,19 @@ const textoGuardado = computed(() => {
   return `Guardado el ${fechaHoraArg(info.fecha)} por ${info.por || '—'}`
 })
 
-// Cambiar de grupo o de asamblea recarga y descarta lo que no se guardó
+// Cambiar de grupo, de año o de asamblea recarga y descarta lo que no se guardó
 const cambiarFiltro = (campo, valor, evento) => {
   const aplicar = () => {
     if (campo === 'grupo') idGrupo.value = valor
-    else idAsamblea.value = valor
+    else if (campo === 'anio') {
+      anio.value = valor
+      idAsamblea.value = null
+      if (!pestanasVisibles.value.some(p => p.clave === pestana.value)) pestana.value = 'nivel'
+    } else idAsamblea.value = valor
     cargar()
   }
   if (!hayCambiosSinGuardar.value) return aplicar()
-  evento.target.value = campo === 'grupo' ? idGrupo.value : idAsamblea.value
+  evento.target.value = { grupo: idGrupo, anio, asamblea: idAsamblea }[campo].value
   notificar({
     titulo: '¿Descartar los cambios?',
     mensaje: 'Hay un orden sin guardar. Si seguís, se pierde.',
@@ -469,7 +483,7 @@ onBeforeRouteLeave((to) => {
 const exportarExcel = async () => {
   const etiqueta = PESTANAS_MERITO.find(p => p.clave === pestana.value)?.etiqueta || ''
   const { libro, hoja } = await crearPlanillaExcel(`Orden ${etiqueta}`)
-  hoja.addRow(['Puesto', 'Árbitro', 'Grupo', 'Pareja', 'Tramo', `Promedio obs. ${anioObservaciones.value}`, 'Observaciones', 'Teórico', 'Físico', 'Sábado', 'Domingo', 'Licencia', 'Suspensión'])
+  hoja.addRow(['Puesto', 'Árbitro', 'Grupo', 'Pareja', 'Tramo', `Promedio obs. ${anio.value}`, 'Observaciones', 'Teórico', 'Físico', 'Sábado', 'Domingo', 'Licencia', 'Suspensión'])
   pintarCabeceraExcel(hoja, 30)
   unidades.value.forEach((u, i) => {
     u.forEach(id => {
@@ -489,7 +503,7 @@ const exportarExcel = async () => {
   })
   anchosColumnasExcel(hoja, [8, 30, 18, 30, 20, 16, 14, 28, 28, 14, 14, 30, 30])
   const grupo = grupos.value.find(g => g.id === idGrupo.value)
-  await descargarLibroExcel(libro, `Orden_merito_${etiqueta}_${grupo ? nombreGrupo(grupo).replace(/\W+/g, '_') : 'grupo'}.xlsx`)
+  await descargarLibroExcel(libro, `Orden_merito_${etiqueta}_${grupo ? nombreGrupo(grupo).replace(/\W+/g, '_') : 'grupo'}_${anio.value}.xlsx`)
 }
 
 onMounted(() => cargar())

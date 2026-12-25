@@ -71,7 +71,7 @@
       >{{ t.etiqueta }}</button>
     </div>
     <p v-if="pestanas.length && pestana === 'merito' && tipoMerito === 'notas'" class="text-muted small mb-2">
-      {{ asamblea ? `Notas de ${asamblea} y su recuperatorio.` : 'No hay asambleas cargadas.' }}
+      {{ asamblea ? `Notas de ${asamblea} y su recuperatorio.` : 'Todavía no hay asambleas este año.' }}
     </p>
 
     <!-- Al escribir se busca en todos los grupos -->
