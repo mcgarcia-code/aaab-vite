@@ -119,7 +119,7 @@ export const CATEGORIAS_ADMIN = [
     items: [
       { modulo: 'datos_personales', to: '/panel-admin/tesoreria/datos-personales', title: 'Datos personales', icon: 'bi bi-person-lines-fill', desc: 'Datos de los miembros' },
       { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres' },
-      { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos' },
+      { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
   },
@@ -148,7 +148,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },
       { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' },
       { modulo: 'aptos_medicos_curso', to: '/panel-admin/curso-arbitros/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los alumnos', pendiente: 'aptosMedicosCurso' },
-      { modulo: 'cuotas_curso', to: '/panel-admin/curso-arbitros/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-cash-coin', desc: 'Cuotas, pagos y becas de los alumnos' }
+      { modulo: 'cuotas_curso', to: '/panel-admin/curso-arbitros/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-cash-coin', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferenciasCurso' }
     ]
   },
   {

@@ -23,7 +23,9 @@ const TIPOS_PENDIENTE = [
   { clave: 'inscripcionesCurso', icono: 'bi-person-plus', to: '/panel-admin/curso-arbitros/alumnos?pestana=inscripciones', detalle: 'Curso · Alumnos', singular: 'inscripción nueva al curso', plural: 'inscripciones nuevas al curso' },
   { clave: 'observacionesCurso', icono: 'bi-clipboard-check', to: '/panel-admin/curso-arbitros/observaciones-curso?pendientes=1', detalle: 'Curso · Observaciones', singular: 'observación del curso para revisar', plural: 'observaciones del curso para revisar' },
   { clave: 'aptosMedicosCurso', icono: 'bi-heart-pulse', to: '/panel-admin/curso-arbitros/aptos-medicos', detalle: 'Curso · Aptos médicos', singular: 'apto médico del curso para revisar', plural: 'aptos médicos del curso para revisar' },
-  { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' }
+  { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' },
+  { clave: 'transferencias', icono: 'bi-bank', to: '/panel-admin/tesoreria/pagos-curso?pestana=verificar', detalle: 'Pagos del curso · A verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' },
+  { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' }
 ]
 
 // Estado compartido entre componentes
@@ -51,11 +53,11 @@ const clipsAaabTvPendientes = computed(() => {
 const PENDIENTES_POR_CARGO = {
   'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes'],
   'designador': ['rechazos', 'rechazosMini', 'informes'],
-  'tesorero': ['pedidos'],
+  'tesorero': ['pedidos', 'transferencias'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
   'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
-  'curso': ['inscripcionesCurso', 'observacionesCurso', 'aptosMedicosCurso', 'clasesSinAsistencia'],
+  'curso': ['inscripcionesCurso', 'observacionesCurso', 'aptosMedicosCurso', 'clasesSinAsistencia', 'transferenciasCurso'],
   'informes': ['informes']
 }
 

@@ -17,6 +17,12 @@
       </p>
     </div>
 
+    <template v-if="esAlumno">
+      <PagosEnRevision :informados="informadosDelCurso" @cambio="cargar" />
+      <button v-if="cuentaCobro && aInformar.length" type="button" class="btn btn-danger rounded-pill fw-bold px-4 w-100 mb-4" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
+      <ModalInformarPago v-if="cuentaCobro" :show="informando" :cuenta="cuentaCobro" :cuotas="aInformar" :anio="curso.anio" @close="informando = false" @informado="alInformar" />
+    </template>
+
     <h2 class="titulo-bloque">{{ curso.cuotas.length === 1 ? 'Cuota única' : 'Cuotas' }}</h2>
     <ul class="list-unstyled border rounded-3 mb-4">
       <li v-for="c in curso.cuotas" :key="c.mes" class="fila d-flex justify-content-between align-items-center gap-3 p-3">
@@ -24,7 +30,8 @@
           <span class="fw-bold d-block">{{ MESES[c.mes - 1] }}</span>
           <span class="small text-muted">{{ detalleCuota(c) }}</span>
         </div>
-        <span class="estado-pill flex-shrink-0" :class="estadoCuota(c).pildora">{{ estadoCuota(c).etiqueta }}</span>
+        <span v-if="enRevision.has(c.mes) && c.debe > 0" class="estado-pill estado-ambar flex-shrink-0">En revisión</span>
+        <span v-else class="estado-pill flex-shrink-0" :class="estadoCuota(c).pildora">{{ estadoCuota(c).etiqueta }}</span>
       </li>
     </ul>
 
@@ -64,6 +71,8 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
+import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
+import PagosEnRevision from '@/components/comunes/pagos/PagosEnRevision.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { dinero, porcentaje } from '@/utils/aportes'
 import { DIA_VENCE, estadoCuota, nombreMedio, nombresMeses, situacionCuotas, sumar } from '@/utils/cuotasCurso'
@@ -91,13 +100,26 @@ const cargando = ref(true)
 const errorCarga = ref(false)
 const visto = ref(null)
 
+// Transferencias informadas desde la web (solo en el panel del alumno)
+const cuentaCobro = ref(null) // null: todavía no se puede informar pagos
+const informados = ref([])
+const informando = ref(false)
+const alInformar = () => {
+  informando.value = false
+  cargar()
+}
+
 const cargar = async () => {
   const id = props.idAlumno
   cargando.value = true
+  const pedidoInformados = esAlumno.value ? api.get({ entity: 'pagos_informados', action: 'obtenerMisPagosInformados', payload: {} }) : null
   const res = esAlumno.value
     ? await api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerMiCuotaCurso', payload: {} })
     : await api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerCuentaAlumnoCurso', payload: { idAlumno: id } })
+  const resInformados = await pedidoInformados
   if (id !== props.idAlumno) return // se abrió otra ficha mientras cargaba
+  cuentaCobro.value = resInformados?.ok ? resInformados.payload.cuenta : null
+  informados.value = resInformados?.ok ? resInformados.payload.informados : []
   errorCarga.value = !res.ok
   if (res.ok) {
     cursos.value = res.payload.cursos
@@ -111,6 +133,9 @@ defineExpose({ cargar, cargando })
 
 const pestanasAnios = computed(() => cursos.value.map(c => ({ clave: String(c.anio), etiqueta: `Curso ${c.anio}` })))
 const curso = computed(() => cursos.value.find(c => String(c.anio) === anio.value))
+const informadosDelCurso = computed(() => informados.value.filter(i => i.anio === curso.value.anio))
+const enRevision = computed(() => new Set(informadosDelCurso.value.filter(i => i.estado === 'pendiente').flatMap(i => i.meses)))
+const aInformar = computed(() => curso.value.cuotas.filter(c => c.debe > 0 && !enRevision.value.has(c.mes)))
 const total = computed(() => sumar(curso.value.cuotas.map(c => c.valor)))
 const situacion = computed(() => situacionCuotas(curso.value.cuotas, diaVence.value, esAlumno.value))
 

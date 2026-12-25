@@ -1,5 +1,6 @@
 <template>
   <div>
+    <CuentaCobro />
     <p class="small text-muted">Cargá cuánto sale la cuota en cada mes. Los meses vacíos no se cobran. Si cambia el valor, lo que ya está pago no se modifica.</p>
     <div class="row g-3">
       <div v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" class="col-lg-6">
@@ -42,6 +43,7 @@
 <script setup>
 import { ref, reactive, watch, inject } from 'vue'
 import { api } from '@/api/api'
+import CuentaCobro from '@/components/panel-admin/curso-arbitros/pagos/CuentaCobro.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { MESES } from '@/utils/fechas'
 

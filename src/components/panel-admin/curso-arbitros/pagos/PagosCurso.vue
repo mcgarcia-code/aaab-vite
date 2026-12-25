@@ -6,22 +6,22 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">{{ descripcion }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <template v-if="pestana !== 'valores'">
+            <template v-if="conFiltros">
               <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             </template>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-            <BotonHerramienta v-if="pestana !== 'valores'" tipo="excel" :disabled="cargando" @click="exportarExcel" />
+            <BotonHerramienta v-if="conFiltros" tipo="excel" :disabled="cargando" @click="exportarExcel" />
           </div>
         </div>
 
         <div class="card-body p-3 bg-white">
-          <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" />
+          <PestanasSeccion v-model="pestana" :pestanas="pestanas" llenar class="mb-3" />
 
-          <div class="barra-filtros mb-3">
+          <div v-if="pestana !== 'verificar'" class="barra-filtros mb-3">
             <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Año del curso">
               <option v-for="a in ANIOS" :key="a" :value="a">Curso {{ a }}</option>
             </select>
-            <template v-if="pestana !== 'valores'">
+            <template v-if="conFiltros">
               <input v-if="pestana !== 'resumen'" v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" :placeholder="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'" :aria-label="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'">
               <select v-if="pestana !== 'pagos'" v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
                 <option value="">Anual e intensivo</option>
@@ -56,6 +56,9 @@
             </template>
           </template>
 
+          <!-- A VERIFICAR -->
+          <PagosAVerificar v-else-if="pestana === 'verificar'" :pendientes="informados.pendientes" :rechazados="informados.rechazados" @confirmar="aPagar = $event" @cambio="alRechazar" />
+
           <!-- PAGOS -->
           <template v-else-if="pestana === 'pagos'">
             <p class="small text-muted mb-3">
@@ -81,6 +84,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -91,12 +95,14 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ModalCondicionCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalCondicionCuota.vue'
 import ModalPagoCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalPagoCuota.vue'
+import PagosAVerificar from '@/components/panel-admin/curso-arbitros/pagos/PagosAVerificar.vue'
 import PagosRegistrados from '@/components/panel-admin/curso-arbitros/pagos/PagosRegistrados.vue'
 import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/PlanillaCuotas.vue'
 import ResumenCuotas from '@/components/panel-admin/curso-arbitros/pagos/ResumenCuotas.vue'
 import ValoresCuotas from '@/components/panel-admin/curso-arbitros/pagos/ValoresCuotas.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { MEDIOS_PAGO, dinero, nombreMes, plural } from '@/utils/aportes'
@@ -111,12 +117,16 @@ useHead({ title: 'Pagos del curso | AAAB' })
 const PESTANAS = [
   { clave: 'cuotas', etiqueta: 'Cuotas', icono: 'bi-calendar-check' },
   { clave: 'pagos', etiqueta: 'Pagos', icono: 'bi-cash-stack' },
+  { clave: 'verificar', etiqueta: 'A verificar', icono: 'bi-check2-circle' },
   { clave: 'resumen', etiqueta: 'Resumen', icono: 'bi-bar-chart' },
   { clave: 'valores', etiqueta: 'Valores', icono: 'bi-currency-dollar' }
 ]
 const ANIOS = conAnioActual([Number(anioActual()) + 1]) // el año que viene, para preparar los valores
 
-const pestana = ref('cuotas')
+const route = useRoute()
+const pestana = ref(PESTANAS.some(p => p.clave === route.query.pestana) ? route.query.pestana : 'cuotas')
+const conFiltros = computed(() => !['valores', 'verificar'].includes(pestana.value))
+const pestanas = computed(() => PESTANAS.map(p => (p.clave === 'verificar' ? { ...p, cantidad: informados.value.pendientes.length || null } : p)))
 const anio = ref(anioActual())
 const filtrosVacios = () => ({ busqueda: '', modalidad: '', situacion: '', mes: '', medio: '' })
 const filtros = reactive(filtrosVacios())
@@ -130,6 +140,7 @@ watch(pestana, limpiarFiltros)
 const valores = ref({})
 const alumnos = ref([])
 const pagos = ref([])
+const informados = ref({ pendientes: [], rechazados: [] }) // transferencias que informaron los alumnos, de cualquier año
 const cargando = ref(true)
 const errorCarga = ref(false)
 let ultimoPedido = 0
@@ -143,18 +154,20 @@ const cargar = async (conSpinner = true) => {
   try {
     resultados = await Promise.all([
       api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerCuotasCurso', payload }),
-      api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerPagosCurso', payload })
+      api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerPagosCurso', payload }),
+      api.get({ entity: 'pagos_informados', action: 'obtenerPagosInformados', payload: {} })
     ])
   } catch (err) {
     console.error('Error al cargar los pagos del curso:', err)
   }
   if (pedido !== ultimoPedido) return // se cambió de año mientras cargaba
-  const [resCuotas, resPagos] = resultados
-  errorCarga.value = !resCuotas?.ok || !resPagos?.ok
+  const [resCuotas, resPagos, resInformados] = resultados
+  errorCarga.value = !resCuotas?.ok || !resPagos?.ok || !resInformados?.ok
   if (!errorCarga.value) {
     valores.value = resCuotas.payload.valores
     alumnos.value = resCuotas.payload.alumnos
     pagos.value = listaDe(resPagos)
+    informados.value = resInformados.payload
   }
   cargando.value = false
 }
@@ -164,9 +177,15 @@ onMounted(cargar)
 /* ====================================================
    CUOTAS
    ==================================================== */
+const { cargarPendientes } = useModulosAdmin()
 const aPagar = ref(null)
 const aCondicionar = ref(null)
+const alRechazar = () => {
+  cargarPendientes()
+  cargar(false)
+}
 const alGuardar = () => {
+  if (aPagar.value?.informado) cargarPendientes() // el contador del menú
   aPagar.value = null
   aCondicionar.value = null
   cargar(false)
@@ -228,6 +247,7 @@ const ingresos = computed(() => {
 
 const descripcion = computed(() => {
   if (pestana.value === 'resumen') return `Cuánto se cobró y cuánto falta del curso ${anio.value}`
+  if (pestana.value === 'verificar') return `${plural(informados.value.pendientes.length, 'pago', 'pagos')} para verificar`
   if (pestana.value === 'valores') return `Valor de cada cuota · Se pagan del 1 al ${DIA_VENCE} de cada mes`
   if (pestana.value === 'pagos') return `Pagos del curso ${anio.value} · Total: ${plural(pagosFiltrados.value.length, 'pago', 'pagos')}`
   const bajas = alumnosFiltrados.value.filter(a => a.estado === 'baja').length

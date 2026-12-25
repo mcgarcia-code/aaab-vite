@@ -11,7 +11,7 @@
       <button type="button" class="btn btn-light btn-sm border rounded-pill px-3" @click="emit('update:modelValue', null)">Quitar</button>
     </div>
     <p v-if="error" class="small text-danger mt-1 mb-0" role="alert">{{ error }}</p>
-    <p v-else-if="!modelValue" class="small text-muted mt-1 mb-0">Opcional: una foto o un PDF de hasta 5 MB.</p>
+    <p v-else-if="!modelValue" class="small text-muted mt-1 mb-0">{{ obligatorio ? 'Una' : 'Opcional: una' }} foto o un PDF de hasta 5 MB.</p>
   </div>
 </template>
 
@@ -22,7 +22,8 @@ import { prepararArchivo } from '@/utils/imagenes'
 // v-model: el archivo elegido (File, la foto ya achicada) o null
 defineProps({
   modelValue: { type: Object, default: null },
-  etiqueta: { type: String, default: 'Adjuntar archivo' }
+  etiqueta: { type: String, default: 'Adjuntar archivo' },
+  obligatorio: { type: Boolean, default: false } // solo cambia el texto: lo valida el formulario
 })
 const emit = defineEmits(['update:modelValue'])
 
