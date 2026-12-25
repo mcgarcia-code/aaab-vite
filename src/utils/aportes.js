@@ -14,6 +14,9 @@ export const nombreMes = (periodo) => {
   return nombre ? `${nombre.toLowerCase()} de ${anio}` : String(periodo || '')
 }
 
+// "12.50" → "12,5 %"
+export const porcentaje = (valor) => `${Number(valor || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 })} %`
+
 export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`
 
 const NOMBRES_VALORES = { valor_observador: 'Observador', valor_mesa_arbitral: 'Mesa arbitral', valor_delegado: 'Delegado televisado' }

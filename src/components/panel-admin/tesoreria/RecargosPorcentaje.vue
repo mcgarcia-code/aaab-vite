@@ -5,118 +5,35 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Recargos individuales sobre el aporte · Total: {{ recargosFiltrados.length }} recargos</p>
+          <p class="seccion-descripcion">Recargos individuales sobre el aporte · Total: {{ plural(recargosFiltrados.length, 'recargo', 'recargos') }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerRecargos" />
-
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-
             <BotonHerramienta tipo="nuevo" texto="Nuevo recargo" icono="bi-plus-circle" @click="abrirModalNuevo" />
           </div>
         </div>
 
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Recargos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-          <div class="row g-2">
-            <div class="col-6 col-md-4">
-              <input aria-label="Buscar árbitro o motivo" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="BUSCAR ÁRBITRO O MOTIVO...">
-            </div>
-            <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="activo">ACTIVO</option>
-                <option value="finalizado">FINALIZADO</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando recargos" />
 
           <template v-else>
-            <!-- TABLA ESCRITORIO -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0 texto-08">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-center text-uppercase text-muted" style="width: 1px;">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted">Árbitro</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Porcentaje</th>
-                    <th class="py-3 text-uppercase text-muted">Motivo</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Desde</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Hasta</th>
-                    <th class="py-3 pe-3 text-center text-uppercase text-muted">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="r in recargosPaginados" :key="r.id">
-                    <td class="ps-3 text-center">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalEditar(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button v-if="estaActivo(r)" @click="confirmarFinalizar(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Finalizar">
-                          <i class="bi bi-slash-circle texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="fw-bold text-dark text-uppercase">{{ r.arbitro }}</td>
-                    <td class="text-center fw-bold text-danger">{{ r.porcentaje }} %</td>
-                    <td class="text-muted"><div class="text-truncate" style="max-width: 320px;" :title="r.motivo">{{ r.motivo }}</div></td>
-                    <td class="text-center">{{ r.fecha_desde }}</td>
-                    <td class="text-center">{{ r.fecha_hasta || '-' }}</td>
-                    <td class="pe-3 text-center">
-                      <span :class="['estado-pill', estaActivo(r) ? 'estado-vigente' : 'estado-gris']">{{ estaActivo(r) ? 'ACTIVO' : 'FINALIZADO' }}</span>
-                    </td>
-                  </tr>
-                  <tr v-if="recargosPaginados.length === 0">
-                    <td colspan="7" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-search d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">No se encontraron recargos.</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanasEstado" class="mb-3" />
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro o motivo" aria-label="Buscar por árbitro o motivo">
             </div>
 
-            <!-- CARDS MOBILE -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="r in recargosPaginados" :key="'mob-'+r.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase" style="font-size: 1rem;">{{ r.arbitro }}</div>
-                  <span :class="['estado-pill', estaActivo(r) ? 'estado-vigente' : 'estado-gris']">{{ estaActivo(r) ? 'ACTIVO' : 'FINALIZADO' }}</span>
-                </div>
-                <div class="card-body pt-1 px-3 pb-3">
-                  <div class="fw-bold text-danger fs-6 mb-2">{{ r.porcentaje }} %</div>
-                  <p class="text-muted small mb-3">{{ r.motivo }}</p>
-                  <div class="bg-light p-2 rounded border d-flex justify-content-between align-items-center mb-3">
-                    <span class="small text-muted">Desde: <strong class="text-dark">{{ r.fecha_desde }}</strong></span>
-                    <span class="small text-muted">Hasta: <strong class="text-dark">{{ r.fecha_hasta || '-' }}</strong></span>
-                  </div>
-                  <div class="d-flex gap-2">
-                    <button @click="abrirModalEditar(r)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button v-if="estaActivo(r)" @click="confirmarFinalizar(r)" class="btn btn-sm btn-outline-danger flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-slash-circle texto-16px"></i> Finalizar
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div v-if="recargosPaginados.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border mt-3">
-                <p class="text-muted m-0 fw-bold">No se encontraron recargos.</p>
-              </div>
-            </div>
+            <ListaRegistros :filas="recargosPaginados" :columnas="COLUMNAS" icono="bi-percent" :error="errorCarga" :vacio="recargos.length ? 'No hay recargos con esos filtros' : 'Todavía no hay recargos'" @reintentar="obtenerRecargos">
+              <template #arbitro="{ fila: r }"><span class="fw-bold">{{ r.arbitro }}</span></template>
+              <template #porcentaje="{ fila: r }"><strong>{{ porcentaje(r.porcentaje) }}</strong></template>
+              <template #motivo="{ fila: r }">{{ r.motivo }}</template>
+              <template #vigencia="{ fila: r }">Desde el {{ fechaArg(r.fecha_desde) }}{{ r.fecha_hasta ? ` hasta el ${fechaArg(r.fecha_hasta)}` : '' }}</template>
+              <template #estado="{ fila: r }"><span :class="['estado-pill', estaActivo(r) ? 'estado-vigente' : 'estado-gris']">{{ estaActivo(r) ? 'Activo' : 'Finalizado' }}</span></template>
+              <template #acciones="{ fila: r }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el recargo de ${r.arbitro}`" @click="abrirModalEditar(r)">Editar</button>
+                <button v-if="estaActivo(r)" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Finalizar el recargo de ${r.arbitro}`" @click="confirmarFinalizar(r)">Finalizar</button>
+              </template>
+            </ListaRegistros>
 
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
@@ -127,7 +44,7 @@
     <!-- MODAL NUEVO / EDITAR -->
     <ModalBase :show="mostrarModal" :hay-cambios="hayCambios" @close="mostrarModal = false" :icono="modoModal === 'editar' ? 'edit' : 'graph_up_arrow'" :colorIcono="modoModal === 'editar' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success'" maxWidth="550px">
       <template #header>
-        <span class="fw-bold fs-5">{{ modoModal === 'editar' ? 'Editar Recargo de Porcentaje' : 'Nuevo Recargo de Porcentaje' }}</span>
+        <span class="fw-bold fs-5">{{ modoModal === 'editar' ? 'Editar recargo' : 'Nuevo recargo' }}</span>
       </template>
 
       <form id="formRecargo" @submit.prevent="confirmarGuardado" class="text-start">
@@ -135,37 +52,34 @@
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Árbitro *</label>
             <!-- En edición el árbitro no se cambia -->
-            <div v-if="modoModal === 'editar'" class="form-control bg-light border-secondary-subtle text-uppercase fw-bold">{{ recargoEnEdicion?.arbitro }}</div>
-            <select aria-label="Árbitro" v-else v-model="form.id_arbitro" class="form-select shadow-none border-secondary-subtle" required>
-              <option value="" disabled>Seleccione un árbitro...</option>
-              <option v-for="a in arbitros" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
-            </select>
+            <div v-if="modoModal === 'editar'" class="form-control bg-light fw-bold">{{ recargoEnEdicion?.arbitro }}</div>
+            <SelectBuscador v-else v-model="form.id_arbitro" :opciones="opcionesArbitros" placeholder="Elegí un árbitro" placeholder-busqueda="Buscar por apellido o nombre" />
           </div>
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Porcentaje (%) *</label>
-            <input aria-label="Porcentaje (%)" v-model.number="form.porcentaje" type="number" step="0.01" min="0" class="form-control shadow-none border-secondary-subtle" required>
+            <input aria-label="Porcentaje (%)" v-model.number="form.porcentaje" type="number" step="0.01" min="0" class="form-control shadow-none" required>
           </div>
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Motivo *</label>
-            <textarea aria-label="Motivo" v-model="form.motivo" rows="2" class="form-control shadow-none border-secondary-subtle" placeholder="Deuda acumulada, decisión administrativa, etc." required></textarea>
+            <textarea aria-label="Motivo" v-model="form.motivo" rows="2" class="form-control shadow-none" placeholder="Deuda acumulada, decisión administrativa, etc." required></textarea>
           </div>
           <div class="col-6">
             <label class="small fw-bold text-dark mb-1">Desde</label>
-            <input aria-label="Desde" v-model="form.fecha_desde" type="date" class="form-control shadow-none border-secondary-subtle">
+            <input aria-label="Desde" v-model="form.fecha_desde" type="date" class="form-control shadow-none">
           </div>
           <div class="col-6">
             <label class="small fw-bold text-dark mb-1">Hasta (opcional)</label>
-            <input aria-label="Hasta (opcional)" v-model="form.fecha_hasta" type="date" class="form-control shadow-none border-secondary-subtle">
+            <input aria-label="Hasta (opcional)" v-model="form.fecha_hasta" type="date" class="form-control shadow-none">
             <span class="text-muted small">Vacío = indefinido</span>
           </div>
         </div>
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formRecargo" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : (modoModal === 'editar' ? 'GUARDAR CAMBIOS' : 'CREAR RECARGO') }}
+          {{ procesando ? 'Guardando...' : (modoModal === 'editar' ? 'Guardar cambios' : 'Crear recargo') }}
         </button>
       </template>
     </ModalBase>
@@ -179,13 +93,31 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
+import { plural, porcentaje } from '@/utils/aportes'
+import { fechaArg } from '@/utils/fechas'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
-useHead({ title: 'Recargos de Porcentaje | AAAB' })
+useHead({ title: 'Recargos de porcentaje | AAAB' })
+
+const COLUMNAS = [
+  { clave: 'arbitro', titulo: 'Árbitro' },
+  { clave: 'porcentaje', titulo: 'Porcentaje' },
+  { clave: 'motivo', titulo: 'Motivo' },
+  { clave: 'vigencia', titulo: 'Vigencia' }
+]
+const ESTADOS = [
+  { clave: 'activo', etiqueta: 'Activos' },
+  { clave: 'finalizado', etiqueta: 'Finalizados' }
+]
 
 const notificar = inject('notificar')
 const toast = inject('toast')
@@ -195,34 +127,31 @@ const procesando = ref(false)
 const recargos = ref([])
 const arbitros = ref([])
 
-const mostrarFiltrosMobile = ref(false)
 const filtros = reactive({ busqueda: '', estado: '' })
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const paginaActual = ref(1)
-const registrosPorPagina = 10
+const registrosPorPagina = 20
 
 const mostrarModal = ref(false)
 const modoModal = ref('nuevo')
 const recargoEnEdicion = ref(null)
-const formBase = () => ({ id_arbitro: '', porcentaje: null, motivo: '', fecha_desde: new Date().toISOString().slice(0, 10), fecha_hasta: '' })
+const formBase = () => ({ id_arbitro: '', porcentaje: null, motivo: '', fecha_desde: hoyISO(), fecha_hasta: '' })
 const form = reactive(formBase())
 const { hayCambios } = useCambiosSinGuardar(form, mostrarModal)
 
 
 const estaActivo = (r) => {
   if (!r.activo || Number(r.activo) === 0) return false
-  if (!r.fecha_hasta) return true
-  return new Date(r.fecha_hasta) >= new Date(new Date().toISOString().slice(0, 10))
+  return !r.fecha_hasta || String(r.fecha_hasta).slice(0, 10) >= hoyISO()
 }
 
-const recargosFiltrados = computed(() => {
-  return recargos.value.filter(r => {
-    const matchBusqueda = normalizarTexto(`${r.arbitro} ${r.motivo}`).includes(normalizarTexto(filtros.busqueda))
-    let matchEstado = true
-    if (filtros.estado === 'activo') matchEstado = estaActivo(r)
-    if (filtros.estado === 'finalizado') matchEstado = !estaActivo(r)
-    return matchBusqueda && matchEstado
-  }).sort((a, b) => b.id - a.id)
+const buscados = computed(() => {
+  const texto = normalizarTexto(filtros.busqueda)
+  return recargos.value.filter(r => normalizarTexto(`${r.arbitro} ${r.motivo}`).includes(texto)).sort((a, b) => b.id - a.id)
 })
+const estaEn = (r, estado) => estaActivo(r) === (estado === 'activo')
+const pestanasEstado = computed(() => pestanasPorEstado(ESTADOS, buscados.value, estaEn, filtros.estado, 'Todos'))
+const recargosFiltrados = computed(() => buscados.value.filter(r => !filtros.estado || estaEn(r, filtros.estado)))
 
 const { totalPaginas, paginados: recargosPaginados } = usePaginacion(recargosFiltrados, registrosPorPagina, paginaActual)
 
@@ -231,10 +160,13 @@ watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 const limpiarFiltros = () => { filtros.busqueda = ''; filtros.estado = '' }
 
+const errorCarga = ref(false)
 const obtenerRecargos = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'tesoreria', action: 'obtenerOverridesPorcentaje', payload: {} })
+    errorCarga.value = !res.ok
     if (res.ok) recargos.value = Array.isArray(res.payload) ? res.payload : []
   } finally {
     cargando.value = false
@@ -275,7 +207,13 @@ const abrirModalEditar = (r) => {
   mostrarModal.value = true
 }
 
+const opcionesArbitros = computed(() => arbitros.value.map(a => ({ valor: a.id, etiqueta: `${a.apellido}, ${a.nombre}` })))
+
 const confirmarGuardado = () => {
+  if (modoModal.value !== 'editar' && !form.id_arbitro) {
+    toast({ titulo: 'Falta completar', mensaje: 'Elegí un árbitro.', tipo: 'danger' })
+    return
+  }
   if (form.fecha_desde && form.fecha_hasta && form.fecha_hasta < form.fecha_desde) {
     toast({ titulo: 'Error', mensaje: 'La fecha "Hasta" no puede ser anterior a "Desde".', tipo: 'danger' })
     return
@@ -344,10 +282,12 @@ const confirmarFinalizar = (r) => {
 
 const finalizar = async (id) => {
   const res = await api.post({ entity: 'tesoreria', action: 'finalizarOverridePorcentaje', payload: { id } })
-  if (res.ok) {
-    obtenerRecargos()
-    toast({ titulo: 'Finalizado', mensaje: 'El recargo fue dado de baja.', tipo: 'success' })
+  if (!res.ok) {
+    toast({ titulo: 'Error', mensaje: res.message || 'No se pudo finalizar el recargo.', tipo: 'danger' })
+    return
   }
+  obtenerRecargos()
+  toast({ titulo: 'Finalizado', mensaje: 'El recargo fue dado de baja.', tipo: 'success' })
 }
 
 onMounted(() => {

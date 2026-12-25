@@ -5,160 +5,72 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Aportes del período y ajustes · Total: {{ movimientosFiltrados.length }} movimientos</p>
+          <p class="seccion-descripcion">{{ alcance }} · Total: {{ plural(movimientosFiltrados.length, 'movimiento', 'movimientos') }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerMovimientos" />
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-            <BotonHerramienta tipo="nuevo" texto="Ajuste manual" icono="bi-plus-circle" @click="abrirModalManual" />
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonHerramienta tipo="nuevo" texto="Ajuste manual" icono="bi-plus-circle" @click="abrirModalManual" />
           </div>
         </div>
 
-        <!-- GENERAR APORTES DEL PERIODO -->
-        <div class="bg-light p-3 border-bottom">
-          <div class="row g-2 align-items-end">
-            <div class="col-6 col-md-3">
-              <label class="small fw-bold text-dark mb-1 d-block">Período</label>
-              <input aria-label="Período" type="month" v-model="periodoGenerar" class="form-control form-control-sm shadow-none">
+        <div class="card-body p-3 bg-white">
+          <!-- GENERAR APORTES DEL MES -->
+          <div class="border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
+              <div class="flex-grow-1">
+                <strong class="d-block">Calcular los aportes de un mes</strong>
+                <span class="small text-muted">Los pone al día según los partidos publicados. Se puede repetir hasta que el mes se cierre.</span>
+              </div>
+              <div class="d-flex gap-2">
+                <input v-model="periodoGenerar" type="month" class="form-control campo-filtro campo-calcular shadow-none" aria-label="Mes a calcular">
+                <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 text-nowrap" :disabled="!periodoGenerar || generando" @click="confirmarGenerar">
+                  <span v-if="generando" class="spinner-border spinner-border-sm me-1"></span>{{ generando ? 'Calculando...' : 'Calcular' }}
+                </button>
+              </div>
             </div>
-            <div class="col-6 col-md-3">
-              <button @click="confirmarGenerar" :disabled="!periodoGenerar || generando" class="btn btn-danger rounded-pill btn-sm w-100 fw-bold shadow-sm">
-                <span v-if="generando" class="spinner-border spinner-border-sm me-1"></span>
-                Generar Aportes del Período
-              </button>
+            <div v-if="alertasGeneracion.length" class="alert alert-warning small mt-3 mb-0" role="status">
+              <strong>Revisá antes de cerrar {{ nombreMes(periodoGenerado) }}:</strong>
+              <ul class="mb-0 ps-3">
+                <li v-for="a in alertasGeneracion" :key="a">{{ a }}</li>
+              </ul>
             </div>
           </div>
-          <div v-if="alertasGeneracion.length" class="alert alert-warning small mt-3 mb-0" role="status">
-            <strong>Revisá antes de cerrar {{ periodoGenerado }}:</strong>
-            <ul class="mb-0 ps-3">
-              <li v-for="a in alertasGeneracion" :key="a">{{ a }}</li>
-            </ul>
-          </div>
-        </div>
 
-        <!-- FILTROS -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Movimientos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-          <div class="row g-2">
-            <div class="col-6 col-md-3">
-              <input aria-label="Buscar árbitro" v-model="filtros.arbitro" class="form-control form-control-sm shadow-none" placeholder="BUSCAR ÁRBITRO...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Filtrar por período" type="month" v-model="filtros.periodo" class="form-control form-control-sm shadow-none">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por concepto" v-model="filtros.concepto" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">CONCEPTO</option>
-                <option v-for="t in tiposMovimiento" :key="t.clave" :value="t.clave">{{ t.etiqueta }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="cerrado">CERRADO</option>
-                <option value="anulado">ANULADO</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando movimientos" />
 
           <template v-else>
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0 texto-08">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 text-uppercase text-muted">Fecha</th>
-                    <th class="py-3 text-uppercase text-muted">Árbitro</th>
-                    <th class="py-3 text-uppercase text-muted">Concepto</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Tipo</th>
-                    <th class="py-3 text-end text-uppercase text-muted">Monto</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Estado</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="m in movimientosPaginados" :key="m.id">
-                    <td>{{ m.fecha_generacion }}</td>
-                    <td class="fw-bold text-dark text-uppercase">{{ m.arbitro }}</td>
-                    <td>
-                      <div>{{ m.concepto_etiqueta }}</div>
-                      <span v-if="m.partido_categoria" class="badge bg-danger-subtle text-danger border border-danger-subtle text-wrap text-break text-start texto-065">{{ m.partido_categoria }}</span>
-                      <div v-if="m.descripcion" class="text-muted small text-wrap" style="max-width: 260px;">{{ m.descripcion }}</div>
-                    </td>
-                    <td class="text-center">
-                      <span :class="['estado-pill', m.tipo === 'debito' ? 'estado-rojo' : 'estado-verde']">{{ m.tipo === 'debito' ? 'DÉBITO' : 'CRÉDITO' }}</span>
-                    </td>
-                    <td class="text-end fw-bold">{{ formatearMonto(m.monto) }}</td>
-                    <td class="text-center">
-                      <span :class="['estado-pill', claseEstadoMovimiento(m.estado)]">{{ m.estado.toUpperCase() }}</span>
-                    </td>
-                    <td class="text-center">
-                      <div v-if="m.concepto === 'ajuste_manual' && m.estado === 'pendiente'" class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalEditarManual(m)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="confirmarAnular(m)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Anular">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                      <span v-else class="text-muted small">—</span>
-                    </td>
-                  </tr>
-                  <tr v-if="movimientosPaginados.length === 0">
-                    <td colspan="7" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-search d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">No se encontraron movimientos.</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanasEstado" class="mb-3" />
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.arbitro" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro" aria-label="Buscar por árbitro">
+              <input v-model="filtros.periodo" type="month" class="form-control campo-filtro campo-mes shadow-none" aria-label="Filtrar por mes">
+              <select v-model="filtros.concepto" class="form-select campo-filtro shadow-none" aria-label="Filtrar por concepto">
+                <option value="">Todos los conceptos</option>
+                <option v-for="t in tiposMovimiento" :key="t.clave" :value="t.clave">{{ t.etiqueta }}</option>
+              </select>
             </div>
 
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="m in movimientosPaginados" :key="'mob-'+m.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase" style="font-size: 0.9rem;">{{ m.arbitro }}</div>
-                  <span :class="['estado-pill', claseEstadoMovimiento(m.estado)]">{{ m.estado.toUpperCase() }}</span>
-                </div>
-                <div class="card-body pt-1 px-3 pb-3">
-                  <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small text-muted">
-                      {{ m.concepto_etiqueta }}
-                      · {{ m.fecha_generacion }}
-                    </span>
-                    <span :class="['estado-pill', m.tipo === 'debito' ? 'estado-rojo' : 'estado-verde']">{{ m.tipo === 'debito' ? 'DÉBITO' : 'CRÉDITO' }}</span>
-                  </div>
-                  <div v-if="m.partido_categoria" class="mb-2">
-                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle text-wrap text-break text-start texto-065">{{ m.partido_categoria }}</span>
-                  </div>
-                  <div class="fw-bold fs-6 mb-2">{{ formatearMonto(m.monto) }}</div>
-                  <p v-if="m.descripcion" class="text-muted small mb-2">{{ m.descripcion }}</p>
-                  <div v-if="m.concepto === 'ajuste_manual' && m.estado === 'pendiente'" class="d-flex gap-2">
-                    <button @click="abrirModalEditarManual(m)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold">
-                      Editar
-                    </button>
-                    <button @click="confirmarAnular(m)" class="btn btn-sm btn-outline-danger flex-fill fw-bold">
-                      Anular
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <div v-if="movimientosPaginados.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border mt-3">
-                <p class="text-muted m-0 fw-bold">No se encontraron movimientos.</p>
-              </div>
-            </div>
+            <ListaRegistros :filas="movimientosPaginados" :columnas="COLUMNAS" icono="bi-receipt" :error="errorCarga" :vacio="movimientos.length ? 'No hay movimientos con esos filtros' : 'No hay movimientos en ese mes'" @reintentar="obtenerMovimientos">
+              <template #arbitro="{ fila: m }"><span class="fw-bold">{{ m.arbitro }}</span></template>
+              <template #fecha="{ fila: m }"><span class="text-nowrap">{{ fechaArg(m.fecha_generacion) }}</span></template>
+              <template #concepto="{ fila: m }">
+                <div>{{ m.concepto_etiqueta }}</div>
+                <div v-if="m.partido_categoria" class="text-muted small">{{ m.partido_categoria }}</div>
+                <div v-if="m.descripcion" class="text-muted small">{{ m.descripcion }}</div>
+              </template>
+              <template #monto="{ fila: m }">
+                <strong class="text-nowrap" :class="m.tipo === 'debito' ? 'text-danger' : 'text-success'">{{ dinero(m.monto) }}</strong>
+                <span class="small text-muted ms-1">{{ m.tipo === 'debito' ? 'Débito' : 'Crédito' }}</span>
+              </template>
+              <template #estado="{ fila: m }"><span :class="['estado-pill', claseEstadoMovimiento(m.estado)]">{{ ESTADOS.find(e => e.clave === m.estado)?.uno || m.estado }}</span></template>
+              <template #acciones="{ fila: m }">
+                <template v-if="m.concepto === 'ajuste_manual' && m.estado === 'pendiente'">
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el ajuste de ${m.arbitro}`" @click="abrirModalEditarManual(m)">Editar</button>
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular el ajuste de ${m.arbitro}`" @click="confirmarAnular(m)">Anular</button>
+                </template>
+              </template>
+            </ListaRegistros>
 
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
@@ -169,8 +81,8 @@
     <ModalBase :show="mostrarModalEditar" :hay-cambios="hayCambiosEditar" @close="mostrarModalEditar = false" icono="edit" colorIcono="bg-danger-subtle text-danger" maxWidth="500px">
       <template #header>
         <div class="text-center">
-          <span class="fw-bold fs-5">Editar Ajuste Manual</span>
-          <div class="text-muted small text-uppercase">{{ formEditar.arbitro }}</div>
+          <span class="fw-bold fs-5">Editar ajuste manual</span>
+          <div class="text-muted small">{{ formEditar.arbitro }}</div>
         </div>
       </template>
 
@@ -186,11 +98,11 @@
         </div>
 
         <div v-if="formEditar.opcion === 'item'">
-          <select aria-label="Ítem" v-model="formEditar.item" @change="formEditar.monto = valorDeItem(formEditar.item)" class="form-select form-select-sm shadow-none border-secondary-subtle">
-            <option value="" disabled>Seleccione un ítem...</option>
+          <select aria-label="Ítem" v-model="formEditar.item" @change="formEditar.monto = valorDeItem(formEditar.item)" class="form-select form-select-sm shadow-none">
+            <option value="" disabled>Elegí un ítem</option>
             <optgroup v-for="g in itemsAgrupados" :key="g.grupo" :label="g.grupo">
               <option v-for="i in g.items" :key="i.clave" :value="i.clave">
-                {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + formatearMonto(valorDeItem(i.clave)) : ' — sin definir' }}
+                {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + dinero(valorDeItem(i.clave)) : ' — sin definir' }}
               </option>
             </optgroup>
           </select>
@@ -199,33 +111,33 @@
         <div class="row g-2">
           <div class="col-12 col-sm-6">
             <label class="small fw-bold text-dark mb-1">Monto ($)</label>
-            <input aria-label="Monto ($)" v-model.number="formEditar.monto" type="number" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none border-secondary-subtle" required>
+            <input aria-label="Monto ($)" v-model.number="formEditar.monto" type="number" step="0.01" min="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none" required>
           </div>
           <div class="col-12 col-sm-6">
             <label class="small fw-bold text-dark mb-1">Fecha</label>
-            <input aria-label="Fecha" v-model="formEditar.fecha" type="date" class="form-control form-control-sm shadow-none border-secondary-subtle" required>
+            <input aria-label="Fecha" v-model="formEditar.fecha" type="date" class="form-control form-control-sm shadow-none" required>
           </div>
         </div>
 
         <div>
           <label class="small fw-bold text-dark mb-1">Descripción</label>
-          <input aria-label="Descripción" v-model="formEditar.descripcion" type="text" maxlength="255" class="form-control form-control-sm shadow-none border-secondary-subtle" placeholder="Opcional">
+          <input aria-label="Descripción" v-model="formEditar.descripcion" type="text" maxlength="255" class="form-control form-control-sm shadow-none" placeholder="Opcional">
         </div>
       </form>
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button type="submit" form="formEditarManual" :disabled="procesando" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="procesando" class="spinner-border spinner-border-sm"></span>
-            {{ procesando ? 'GUARDANDO...' : 'GUARDAR CAMBIOS' }}
+            {{ procesando ? 'Guardando...' : 'Guardar cambios' }}
           </button>
         </div>
       </template>
     </ModalBase>
 
     <ModalBase :show="mostrarModalManual" :hay-cambios="hayCambiosManual" @close="mostrarModalManual = false" icono="add_circle" colorIcono="bg-success-subtle text-success" maxWidth="600px">
-      <template #header><span class="fw-bold fs-5">Nuevo Ajuste Manual</span></template>
+      <template #header><span class="fw-bold fs-5">Nuevo ajuste manual</span></template>
 
       <form id="formManual" @submit.prevent="confirmarGuardarManual" class="text-start">
         <div class="row g-3">
@@ -233,14 +145,11 @@
           <!-- 1. ÁRBITRO Y FECHA (valen para todos los movimientos de la lista) -->
           <div class="col-12 col-sm-7">
             <label class="small fw-bold text-dark mb-1">Árbitro *</label>
-            <select aria-label="Árbitro" v-model="formManual.id_arbitro" class="form-select shadow-none border-secondary-subtle" required>
-              <option value="" disabled>Seleccione un árbitro...</option>
-              <option v-for="a in arbitros" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
-            </select>
+            <SelectBuscador v-model="formManual.id_arbitro" :opciones="opcionesArbitros" placeholder="Elegí un árbitro" placeholder-busqueda="Buscar por apellido o nombre" />
           </div>
           <div class="col-12 col-sm-5">
             <label class="small fw-bold text-dark mb-1">Fecha</label>
-            <input aria-label="Fecha" v-model="formManual.fecha" type="date" class="form-control shadow-none border-secondary-subtle">
+            <input aria-label="Fecha" v-model="formManual.fecha" type="date" class="form-control shadow-none">
           </div>
 
           <!-- 2. ARMAR UN MOVIMIENTO -->
@@ -273,11 +182,11 @@
               <div class="row g-2">
                 <!-- Ítem -->
                 <div v-if="linea.opcion === 'item'" class="col-12">
-                  <select aria-label="Ítem" v-model="linea.item" @change="alElegirItem" class="form-select form-select-sm shadow-none border-secondary-subtle">
-                    <option value="" disabled>Seleccione un ítem...</option>
+                  <select aria-label="Ítem" v-model="linea.item" @change="alElegirItem" class="form-select form-select-sm shadow-none">
+                    <option value="" disabled>Elegí un ítem</option>
                     <optgroup v-for="g in itemsAgrupados" :key="g.grupo" :label="g.grupo">
                       <option v-for="i in g.items" :key="i.clave" :value="i.clave">
-                        {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + formatearMonto(valorDeItem(i.clave)) : ' — sin definir' }}
+                        {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + dinero(valorDeItem(i.clave)) : ' — sin definir' }}
                       </option>
                     </optgroup>
                   </select>
@@ -297,12 +206,12 @@
                   <div class="col-8 col-sm-4">
                     <label class="small text-muted mb-1">Valor unitario ($)</label>
                     <input aria-label="Valor unitario ($)" v-model.number="linea.monto" type="number" step="0.01" min="0.01" inputmode="decimal"
-                           class="form-control form-control-sm shadow-none border-secondary-subtle" placeholder="Valor ($)">
+                           class="form-control form-control-sm shadow-none" placeholder="Valor ($)">
                   </div>
                   <div class="col-12 col-sm-5 d-flex align-items-end">
                     <div class="w-100 bg-white border rounded px-2 py-1 small d-flex justify-content-between align-items-center" style="min-height: 31px;">
                       <span class="text-muted">Total</span>
-                      <strong class="text-success">{{ formatearMonto(totalLinea) }}</strong>
+                      <strong class="text-success">{{ dinero(totalLinea) }}</strong>
                     </div>
                   </div>
                 </template>
@@ -310,13 +219,13 @@
                 <!-- Débito / Crédito: monto libre -->
                 <div v-else class="col-12 col-sm-5">
                   <input aria-label="Monto ($)" v-model.number="linea.monto" type="number" step="0.01" min="0.01" inputmode="decimal"
-                         class="form-control form-control-sm shadow-none border-secondary-subtle" placeholder="Monto ($)">
+                         class="form-control form-control-sm shadow-none" placeholder="Monto ($)">
                 </div>
 
                 <!-- Descripción -->
                 <div class="col-12" :class="{ 'col-sm-7': linea.opcion !== 'item' }">
                   <input aria-label="Descripción (opcional)" v-model="linea.descripcion" type="text" maxlength="255"
-                         class="form-control form-control-sm shadow-none border-secondary-subtle" placeholder="Descripción (opcional)">
+                         class="form-control form-control-sm shadow-none" placeholder="Descripción (opcional)">
                 </div>
 
                 <div class="col-12">
@@ -341,14 +250,14 @@
             <div v-else class="border rounded">
               <div v-for="(l, i) in lineas" :key="l.uid"
                    class="d-flex align-items-center gap-2 p-2" :class="{ 'border-bottom': i < lineas.length - 1 }">
-                <span :class="['estado-pill', l.tipo === 'debito' ? 'estado-rojo' : 'estado-verde']">{{ l.tipo === 'debito' ? 'DÉB' : 'CRÉD' }}</span>
+                <span :class="['estado-pill', l.tipo === 'debito' ? 'estado-rojo' : 'estado-verde']">{{ l.tipo === 'debito' ? 'Débito' : 'Crédito' }}</span>
                 <div class="flex-grow-1 small text-truncate">
                   <span class="fw-bold text-dark">{{ l.item ? etiquetaItem(l.item) : (l.tipo === 'debito' ? 'Débito' : 'Crédito') }}</span>
-                  <span v-if="l.cantidad > 1" class="text-muted"> × {{ l.cantidad }} ({{ formatearMonto(l.unitario) }} c/u)</span>
+                  <span v-if="l.cantidad > 1" class="text-muted"> × {{ l.cantidad }} ({{ dinero(l.unitario) }} c/u)</span>
                   <span v-if="l.descripcion" class="text-muted"> · {{ l.descripcion }}</span>
                 </div>
                 <span class="fw-bold small text-nowrap" :class="l.tipo === 'debito' ? 'text-danger' : 'text-success'">
-                  {{ l.tipo === 'debito' ? '-' : '+' }} {{ formatearMonto(l.monto) }}
+                  {{ l.tipo === 'debito' ? '-' : '+' }} {{ dinero(l.monto) }}
                 </span>
                 <button type="button" @click="quitarLinea(i)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Quitar">
                   <i class="bi bi-trash texto-16px"></i>
@@ -357,9 +266,9 @@
 
               <!-- Totales -->
               <div class="bg-light border-top p-2 small d-flex flex-wrap justify-content-between gap-2">
-                <span>Débitos: <strong class="text-danger">{{ formatearMonto(totales.debitos) }}</strong></span>
-                <span>Créditos: <strong class="text-success">{{ formatearMonto(totales.creditos) }}</strong></span>
-                <span>Neto: <strong :class="totales.neto > 0 ? 'text-danger' : 'text-success'">{{ formatearMonto(Math.abs(totales.neto)) }} {{ totales.neto > 0 ? 'a pagar' : 'a favor' }}</strong></span>
+                <span>Débitos: <strong class="text-danger">{{ dinero(totales.debitos) }}</strong></span>
+                <span>Créditos: <strong class="text-success">{{ dinero(totales.creditos) }}</strong></span>
+                <span>Neto: <strong :class="totales.neto > 0 ? 'text-danger' : 'text-success'">{{ dinero(Math.abs(totales.neto)) }} {{ totales.neto > 0 ? 'a pagar' : 'a favor' }}</strong></span>
               </div>
             </div>
           </div>
@@ -367,10 +276,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formManual" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : (lineas.length > 1 ? `GUARDAR ${lineas.length} MOVIMIENTOS` : 'CREAR AJUSTE') }}
+          {{ procesando ? 'Guardando...' : (lineas.length > 1 ? `Guardar ${lineas.length} movimientos` : 'Crear ajuste') }}
         </button>
       </template>
     </ModalBase>
@@ -384,15 +293,33 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { cargarExcelJS } from '@/utils/librerias'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
-import { alertasDeAportes } from '@/utils/aportes'
+import { alertasDeAportes, dinero, nombreMes, plural } from '@/utils/aportes'
+import { fechaArg } from '@/utils/fechas'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { useRoute } from 'vue-router'
-useHead({ title: 'Movimientos de Tesorería | AAAB' })
+useHead({ title: 'Movimientos de tesorería | AAAB' })
+
+const COLUMNAS = [
+  { clave: 'arbitro', titulo: 'Árbitro' },
+  { clave: 'fecha', titulo: 'Fecha' },
+  { clave: 'concepto', titulo: 'Concepto' },
+  { clave: 'monto', titulo: 'Monto' }
+]
+const ESTADOS = [
+  { clave: 'pendiente', etiqueta: 'Pendientes', uno: 'Pendiente' },
+  { clave: 'cerrado', etiqueta: 'Cerrados', uno: 'Cerrado' },
+  { clave: 'anulado', etiqueta: 'Anulados', uno: 'Anulado' }
+]
 
 const route = useRoute()
 const notificar = inject('notificar')
@@ -404,12 +331,20 @@ const procesando = ref(false)
 const movimientos = ref([])
 const arbitros = ref([])
 
-const periodoGenerar = ref(new Date().toISOString().slice(0, 7))
+const mesActual = hoyISO().slice(0, 7)
+const periodoGenerar = ref(mesActual)
 
-const mostrarFiltrosMobile = ref(false)
-const filtros = reactive({ arbitro: '', periodo: '', concepto: '', estado: '' })
+// Se piden los movimientos de un mes. Desde Estado de cuenta (?id_arbitro=) se piden todos los de esa persona
+const idArbitro = ref(route.query.id_arbitro || '')
+const filtrosVacios = () => ({ arbitro: '', periodo: mesActual, concepto: '', estado: '' })
+const filtros = reactive({ ...filtrosVacios(), periodo: idArbitro.value ? '' : mesActual })
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { periodo: mesActual }))
+const alcance = computed(() => {
+  if (filtros.periodo) return `Movimientos de ${nombreMes(filtros.periodo)}`
+  return idArbitro.value ? 'Movimientos de una persona' : 'Movimientos de todos los meses'
+})
 const paginaActual = ref(1)
-const registrosPorPagina = 10
+const registrosPorPagina = 20
 
 // ----------------------------------------------------
 //  CONCEPTOS (tabla tesoreria_conceptos, vienen del back)
@@ -436,6 +371,7 @@ const itemsAjusteManual = computed(() => {
 const etiquetaItem = (clave) => conceptos.value.find(c => c.clave === clave)?.etiqueta || clave
 
 const tiposMovimiento = ref([])
+const opcionesArbitros = computed(() => arbitros.value.map(a => ({ valor: a.id, etiqueta: `${a.apellido}, ${a.nombre}` })))
 
 const cargarTiposMovimiento = async () => {
   try {
@@ -455,35 +391,43 @@ const cargarConceptos = async () => {
   }
 }
 
-
-const formatearMonto = (v) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(v)
-
-const movimientosFiltrados = computed(() => {
+const buscados = computed(() => {
   return movimientos.value.filter(m => {
     const matchArbitro = normalizarTexto(m.arbitro).includes(normalizarTexto(filtros.arbitro))
-    const matchPeriodo = !filtros.periodo || (m.fecha_generacion || '').startsWith(filtros.periodo)
-    const matchConcepto = !filtros.concepto || m.concepto === filtros.concepto
-    const matchEstado = !filtros.estado || m.estado === filtros.estado
-    return matchArbitro && matchPeriodo && matchConcepto && matchEstado
+    return matchArbitro && (!filtros.concepto || m.concepto === filtros.concepto)
   }).sort((a, b) => b.id - a.id)
 })
+const estaEn = (m, estado) => m.estado === estado
+const pestanasEstado = computed(() => pestanasPorEstado(ESTADOS, buscados.value, estaEn, filtros.estado, 'Todos'))
+const movimientosFiltrados = computed(() => buscados.value.filter(m => !filtros.estado || estaEn(m, filtros.estado)))
 
 const { totalPaginas, paginados: movimientosPaginados } = usePaginacion(movimientosFiltrados, registrosPorPagina, paginaActual)
 
 watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 
-const limpiarFiltros = () => { filtros.arbitro = ''; filtros.periodo = ''; filtros.concepto = ''; filtros.estado = '' }
-
-const obtenerMovimientos = async () => {
-  cargando.value = true
-  try {
-    const res = await api.get({ entity: 'tesoreria', action: 'obtenerMovimientos', payload: {} })
-    if (res.ok) movimientos.value = Array.isArray(res.payload) ? res.payload : []
-  } finally {
-    cargando.value = false
-  }
+const limpiarFiltros = () => {
+  idArbitro.value = ''
+  Object.assign(filtros, filtrosVacios())
 }
+
+// Si se cambia de mes antes de que termine, solo vale la última respuesta
+const errorCarga = ref(false)
+let pedido = 0
+const obtenerMovimientos = async () => {
+  const esteMio = ++pedido
+  cargando.value = true
+  errorCarga.value = false
+  const payload = {}
+  if (filtros.periodo) payload.periodo = filtros.periodo
+  if (idArbitro.value) payload.id_arbitro = idArbitro.value
+  const res = await api.get({ entity: 'tesoreria', action: 'obtenerMovimientos', payload })
+  if (esteMio !== pedido) return
+  errorCarga.value = !res.ok
+  movimientos.value = res.ok && Array.isArray(res.payload) ? res.payload : []
+  cargando.value = false
+}
+watch(() => [filtros.periodo, idArbitro.value], obtenerMovimientos)
 
 const cargarArbitros = async () => {
   try {
@@ -491,13 +435,6 @@ const cargarArbitros = async () => {
     let lista = Array.isArray(res) ? res : (res.payload ?? [])
     lista.sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`))
     arbitros.value = lista
-
-    // Preselección desde "Ver detalle" en Estado de Cuenta General.
-    const idPreseleccionado = route.query.id_arbitro
-    if (idPreseleccionado) {
-      const arbitro = lista.find(a => String(a.id) === String(idPreseleccionado))
-      if (arbitro) filtros.arbitro = `${arbitro.apellido} ${arbitro.nombre}`
-    }
   } catch (err) {
     console.error('Error cargando árbitros:', err)
   }
@@ -508,8 +445,8 @@ const periodoGenerado = ref('')
 const alertasGeneracion = ref([])
 const confirmarGenerar = () => {
   notificar({
-    titulo: 'Generar aportes del período?',
-    mensaje: `Se calculan los aportes de los partidos publicados de ${periodoGenerar.value}. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
+    titulo: `¿Calcular los aportes de ${nombreMes(periodoGenerar.value)}?`,
+    mensaje: `Se calculan los aportes de los partidos publicados de ese mes. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
     tipo: 'success',
     alConfirmar: generarAportes
   })
@@ -522,7 +459,11 @@ const generarAportes = async () => {
     if (res.ok) {
       periodoGenerado.value = periodoGenerar.value
       alertasGeneracion.value = alertasDeAportes(res.payload)
-      await obtenerMovimientos()
+      if (filtros.periodo === periodoGenerar.value) await obtenerMovimientos()
+      else {
+        idArbitro.value = ''
+        filtros.periodo = periodoGenerar.value
+      }
       toast({ titulo: 'Aportes calculados', mensaje: `Generados: ${res.payload.generados} · Actualizados: ${res.payload.actualizados} · Anulados: ${res.payload.anulados} · Sin cambios: ${res.payload.sin_cambios} · Exentos: ${res.payload.exentos}`, tipo: 'success' })
     } else {
       toast({ titulo: 'Error', mensaje: res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
@@ -536,7 +477,7 @@ const generarAportes = async () => {
 
 const mostrarModalManual = ref(false)
 // Árbitro y fecha: valen para todos los movimientos de la lista
-const formManualBase = () => ({ id_arbitro: '', fecha: new Date().toISOString().slice(0, 10) })
+const formManualBase = () => ({ id_arbitro: '', fecha: hoyISO() })
 const formManual = reactive(formManualBase())
 
 // Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem siempre va como crédito)
@@ -753,7 +694,7 @@ const confirmarGuardarManual = () => {
 // Si se cargó más de una unidad, el detalle queda en la descripción: "6 x $ 15.000,00 · texto"
 const descripcionConCantidad = (l) => {
   const partes = []
-  if (l.cantidad > 1) partes.push(`${l.cantidad} x ${formatearMonto(l.unitario)}`)
+  if (l.cantidad > 1) partes.push(`${l.cantidad} x ${dinero(l.unitario)}`)
   if (l.descripcion) partes.push(l.descripcion)
   return partes.length ? partes.join(' · ').slice(0, 255) : null
 }
@@ -793,8 +734,8 @@ const guardarManual = async () => {
 
 const confirmarAnular = (m) => {
   notificar({
-    titulo: 'Anular movimiento?',
-    mensaje: `Se anulará el ajuste manual de ${m.arbitro} por ${formatearMonto(m.monto)}.`,
+    titulo: '¿Anular el ajuste?',
+    mensaje: `Se anulará el ajuste manual de ${m.arbitro} por ${dinero(m.monto)}.`,
     tipo: 'danger',
     alConfirmar: () => anular(m.id)
   })
@@ -811,31 +752,21 @@ const anular = async (id) => {
 }
 
 const exportarExcel = async () => {
-  const data = movimientosFiltrados.value.map(m => ({
-    Fecha: m.fecha_generacion,
-    Árbitro: m.arbitro,
-    Concepto: m.concepto_etiqueta + (m.partido_categoria ? ` (${m.partido_categoria})` : ''),
-    Tipo: m.tipo === 'debito' ? 'Débito' : 'Crédito',
-    Monto: Number(m.monto),
-    Estado: m.estado,
-    Descripción: m.descripcion || ''
-  }))
-
-  const wb = new (await cargarExcelJS()).Workbook()
-  const ws = wb.addWorksheet('Movimientos')
-  const claves = Object.keys(data[0] || {})
-  ws.columns = claves.map(clave => ({ header: clave, key: clave, width: 18 }))
-  data.forEach(fila => ws.addRow(fila))
-  if (claves.length) ws.getRow(1).font = { bold: true }
-
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Movimientos_Tesoreria_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  const { libro, hoja } = await crearPlanillaExcel('Movimientos')
+  hoja.addRow(['Árbitro', 'Fecha', 'Concepto', 'Tipo', 'Monto', 'Estado', 'Descripción'])
+  movimientosFiltrados.value.forEach(m => hoja.addRow([
+    m.arbitro,
+    fechaArg(m.fecha_generacion),
+    m.concepto_etiqueta + (m.partido_categoria ? ` (${m.partido_categoria})` : ''),
+    m.tipo === 'debito' ? 'Débito' : 'Crédito',
+    Number(m.monto),
+    ESTADOS.find(e => e.clave === m.estado)?.uno || m.estado,
+    m.descripcion || ''
+  ]))
+  anchosColumnasExcel(hoja, [36, 14, 44, 12, 16, 14, 40])
+  hoja.getColumn(5).numFmt = '#,##0.00'
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibroExcel(libro, `movimientos_aportes${filtros.periodo ? `_${filtros.periodo}` : ''}.xlsx`)
 }
 
 onMounted(() => {
@@ -850,5 +781,6 @@ const claseEstadoMovimiento = (estado) => (estado === 'cerrado' ? 'estado-verde'
 </script>
 
 <style scoped>
-
+.campo-calcular { min-width: 0; }
+.campo-mes { flex: 0 1 auto; width: auto; }
 </style>

@@ -4,303 +4,61 @@
 
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
-        <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Valor por categoría, pagos y % de aporte · Total: {{ filasFiltradas.length }} de {{ filas.length }} conceptos · Editar abre un nuevo período de vigencia</p>
-
+          <p class="seccion-descripcion">Cuánto se cobra y se paga por cada concepto</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Actualizar -->
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarTodo" />
-
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
-            <!-- Botón Limpiar filtros -->
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-
-            <!-- Botón Nuevo Concepto -->
             <BotonHerramienta tipo="nuevo" texto="Nuevo concepto" icono="bi-plus-circle" @click="abrirModalNuevo" />
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Valores</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <!-- Concepto / Categoría -->
-            <div class="col-12 col-md-4">
-              <input aria-label="Concepto o categoría" v-model="filtros.texto" type="text" class="form-control form-control-sm shadow-none" placeholder="CONCEPTO O CATEGORÍA...">
-            </div>
-
-            <!-- Tipo -->
-            <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por tipo" v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">TIPO</option>
-                <option value="fijo">OTROS CONCEPTOS</option>
-                <option value="partido">VALOR DE PARTIDO</option>
-              </select>
-            </div>
-
-            <!-- Estado -->
-            <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="definido">DEFINIDO</option>
-                <option value="sin_definir">SIN DEFINIR</option>
-                <option value="exenta">EXENTA</option>
-              </select>
-            </div>
-
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
-
-          <!-- SPINNER DE CARGA -->
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando valores" />
 
           <template v-else>
-
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap texto-075">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-center text-uppercase text-muted texto-075" style="width: 1px;">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Concepto</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Tipo</th>
-                    <th class="py-3 text-end text-uppercase text-muted texto-075">Valor vigente</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted texto-075">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <template v-for="f in filasPaginadas" :key="f.key">
-                  <tr v-if="!f.esGrupo">
-                    <td class="ps-3 text-center">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalEditar(f.clave, f.idCategoria, f.etiqueta)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="abrirModalHistorial(f.clave, f.idCategoria, f.etiqueta)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-secondary" title="Historial">
-                          <i class="bi bi-clock-history texto-16px"></i>
-                        </button>
-                        <button v-if="f.admiteSubconceptos" @click.stop="abrirModalSub(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Agregar subconcepto">
-                          <i class="bi bi-journal-plus texto-16px"></i>
-                        </button>
-                        <button v-if="f.editable" @click.stop="abrirModalRenombrar(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Renombrar">
-                          <i class="bi bi-pencil-square texto-16px"></i>
-                        </button>
-                        <button v-if="f.editable" @click.stop="confirmarEliminarConcepto(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-dark fw-bold">
-                      <div class="d-flex align-items-center gap-2">
-                        <i :class="f.icono" class="text-danger"></i>
-                        <span>{{ f.etiqueta }}</span>
-                      </div>
-                    </td>
-                    <td class="text-muted">
-                      <span v-if="f.tipo === 'partido'" class="badge bg-secondary-subtle text-secondary-emphasis border">Valor de partido</span>
-                      <span v-else class="badge bg-danger-subtle text-danger border">Otro concepto</span>
-                    </td>
-                    <td class="text-end fw-bold" :class="f.estado === 'definido' ? 'text-dark' : 'text-muted'">
-                      {{ textoValor(f) }}
-                    </td>
-                    <td class="text-center pe-3">
-                      <span class="badge" :class="claseEstado(f.estado)">{{ etiquetaEstado(f.estado) }}</span>
-                    </td>
-                  </tr>
-
-                  <!-- GRUPO (ej: Valor por Observación) -->
-                  <template v-else>
-                    <tr class="fila-grupo cursor-pointer" @click="toggleGrupo(f)">
-                      <td class="ps-3 text-center">
-                        <div class="d-flex justify-content-center gap-1">
-                          <button type="button" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" :title="estaExpandido(f) ? 'Contraer' : 'Desplegar'">
-                            <i class="texto-16px" :class="['bi', estaExpandido(f) ? 'bi-chevron-up' : 'bi-chevron-down']"></i>
-                          </button>
-                          <button v-if="f.admiteSubconceptos" @click.stop="abrirModalSub(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Agregar subconcepto">
-                          <i class="bi bi-journal-plus texto-16px"></i>
-                        </button>
-                        <button v-if="f.editable" @click.stop="abrirModalRenombrar(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Renombrar">
-                          <i class="bi bi-pencil-square texto-16px"></i>
-                        </button>
-                        <button v-if="f.editable" @click.stop="confirmarEliminarConcepto(f)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                        </div>
-                      </td>
-                      <td class="text-dark fw-bold">
-                        <div class="d-flex align-items-center gap-2">
-                          <i :class="f.icono" class="text-danger"></i>
-                          <span>{{ f.etiqueta }}</span>
-                        </div>
-                      </td>
-                      <td class="text-muted">
-                        <span v-if="f.tipo === 'partido'" class="badge bg-secondary-subtle text-secondary-emphasis border">Valor de partido</span>
-                        <span v-else class="badge bg-danger-subtle text-danger border">Otro concepto</span>
-                      </td>
-                      <td class="text-end text-muted fw-bold">{{ f.hijos.length }} {{ f.tipo === 'partido' ? 'categorías' : 'ítems' }}</td>
-                      <td class="text-center pe-3">
-                        <span class="badge" :class="claseEstado(f.estado)">{{ f.definidos }}/{{ f.hijos.length }} DEFINIDOS</span>
-                      </td>
-                    </tr>
-                    <template v-if="estaExpandido(f)">
-                      <tr v-for="h in f.hijosVisibles" :key="h.key" class="fila-hijo">
-                        <td class="ps-3 text-center">
-                          <div class="d-flex justify-content-center gap-1">
-                            <button @click="abrirModalEditar(h.clave, h.idCategoria, h.etiqueta)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
-                              <i class="bi bi-pencil texto-16px"></i>
-                            </button>
-                            <button @click="abrirModalHistorial(h.clave, h.idCategoria, h.etiqueta)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-secondary" title="Historial">
-                              <i class="bi bi-clock-history texto-16px"></i>
-                            </button>
-                            <button v-if="h.editable" @click.stop="abrirModalRenombrar(h)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Renombrar">
-                          <i class="bi bi-pencil-square texto-16px"></i>
-                        </button>
-                        <button v-if="h.editable" @click.stop="confirmarEliminarConcepto(h)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                          </div>
-                        </td>
-                        <td class="text-dark">
-                          <div class="d-flex align-items-center gap-2 ps-4">
-                            <i class="bi bi-arrow-return-right text-muted texto-16px"></i>
-                            <span>{{ h.etiqueta }}</span>
-                          </div>
-                        </td>
-                        <td class="text-muted">
-                          <span class="badge bg-light text-dark border">{{ f.subtipo }}</span>
-                        </td>
-                        <td class="text-end fw-bold" :class="h.estado === 'definido' ? 'text-dark' : 'text-muted'">
-                          {{ textoValor(h) }}
-                        </td>
-                        <td class="text-center pe-3">
-                          <span class="badge" :class="claseEstado(h.estado)">{{ etiquetaEstado(h.estado) }}</span>
-                        </td>
-                      </tr>
-                    </template>
-                  </template>
-                  </template>
-                  <tr v-if="filasPaginadas.length === 0">
-                    <td colspan="5" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-inbox d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">{{ hayFiltrosActivos ? 'No hay valores que coincidan con los filtros.' : 'No hay valores cargados.' }}</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <PestanasSeccion v-model="tipo" :pestanas="TIPOS" llenar class="mb-3" />
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.texto" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por concepto o categoría" aria-label="Buscar por concepto o categoría">
+              <select v-model="filtros.estado" class="form-select campo-filtro shadow-none" aria-label="Filtrar por estado">
+                <option value="">Todos los estados</option>
+                <option value="definido">Con valor</option>
+                <option value="sin_definir">Sin valor</option>
+                <option value="exenta">Exentas</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <template v-for="f in filasPaginadas" :key="'mob-'+f.key">
-              <div v-if="!f.esGrupo" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-2 px-3 pt-3 rounded-top-3 d-flex justify-content-between align-items-start">
-                  <div class="text-dark fw-bold d-flex align-items-center gap-2" style="font-size: 1rem;">
-                    <i :class="f.icono" class="text-danger"></i>
-                    <div>{{ f.etiqueta }}</div>
-                  </div>
-                  <span class="badge" :class="claseEstado(f.estado)">{{ etiquetaEstado(f.estado) }}</span>
-                </div>
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex flex-column gap-2 bg-light p-2 rounded border mb-2 border-light-subtle">
-                    <span class="text-dark small">
-                      <strong>Tipo:</strong> {{ f.tipo === 'partido' ? 'Valor de partido' : 'Otro concepto' }}
-                    </span>
-                    <span class="text-dark small">
-                      <strong>Valor vigente:</strong> {{ textoValor(f) }}
-                    </span>
-                  </div>
-                  <!-- En el celular los botones de ícono bajan de renglón si no entran -->
-                  <div class="d-flex flex-wrap gap-2">
-                    <button @click="abrirModalEditar(f.clave, f.idCategoria, f.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button @click="abrirModalHistorial(f.clave, f.idCategoria, f.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-clock-history texto-16px"></i> Historial
-                    </button>
-                    <button v-if="f.admiteSubconceptos" @click="abrirModalSub(f)" class="btn btn-sm btn-outline-success px-2" aria-label="Agregar subconcepto">
-                      <i class="bi bi-journal-plus texto-16px"></i>
-                    </button>
-                    <button v-if="f.editable" @click="abrirModalRenombrar(f)" class="btn btn-sm btn-outline-secondary px-2" aria-label="Renombrar">
-                      <i class="bi bi-pencil-square texto-16px"></i>
-                    </button>
-                    <button v-if="f.editable" @click="confirmarEliminarConcepto(f)" class="btn btn-sm btn-outline-danger px-2" aria-label="Eliminar">
-                      <i class="bi bi-trash texto-16px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
+            <EstadoVacio v-if="!filasFiltradas.length" :error="errorCarga" icono="bi-cash-coin" :titulo="hayFiltros ? 'No hay conceptos con esos filtros' : 'Todavía no hay conceptos cargados'" @reintentar="cargarTodo" />
 
-              <!-- GRUPO (Celular) -->
-              <div v-else class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div @click="toggleGrupo(f)" @keydown.enter.prevent="toggleGrupo(f)" @keydown.space.prevent="toggleGrupo(f)" role="button" tabindex="0" :aria-expanded="estaExpandido(f)" class="card-header bg-white border-bottom-0 pb-2 px-3 pt-3 rounded-top-3 d-flex justify-content-between align-items-start cursor-pointer">
-                  <div class="text-dark fw-bold d-flex align-items-center gap-2" style="font-size: 1rem;">
-                    <i :class="f.icono" class="text-danger"></i>
-                    <div>
-                      <div>{{ f.etiqueta }}</div>
-                      <div class="text-muted small fw-normal">{{ f.hijos.length }} {{ f.tipo === 'partido' ? 'categorías' : 'ítems' }}</div>
-                    </div>
-                  </div>
-                  <div class="d-flex align-items-center gap-1">
-                    <button v-if="f.admiteSubconceptos" @click.stop="abrirModalSub(f)" class="btn btn-sm btn-light border p-1 text-success" aria-label="Agregar subconcepto">
-                      <i class="bi bi-journal-plus texto-16px"></i>
-                    </button>
-                    <button v-if="f.editable" @click.stop="abrirModalRenombrar(f)" class="btn btn-sm btn-light border p-1 text-dark" aria-label="Renombrar">
-                      <i class="bi bi-pencil-square texto-16px"></i>
-                    </button>
-                    <button v-if="f.editable" @click.stop="confirmarEliminarConcepto(f)" class="btn btn-sm btn-light border p-1 text-danger" aria-label="Eliminar">
-                      <i class="bi bi-trash texto-16px"></i>
-                    </button>
-                    <span class="badge" :class="claseEstado(f.estado)">{{ f.definidos }}/{{ f.hijos.length }}</span>
-                    <i :class="['bi text-muted', estaExpandido(f) ? 'bi-chevron-up' : 'bi-chevron-down']" style="font-size:20px;"></i>
-                  </div>
-                </div>
-                <div v-if="estaExpandido(f)" class="card-body pt-0 px-3 pb-3 d-flex flex-column gap-2">
-                  <div v-for="h in f.hijosVisibles" :key="'mob-'+h.key" class="bg-light p-2 rounded border border-light-subtle">
-                    <div class="d-flex justify-content-between align-items-start mb-2">
-                      <div>
-                        <div class="text-dark small fw-bold">{{ h.etiqueta }}</div>
-                        <div class="small" :class="h.estado === 'definido' ? 'text-dark' : 'text-muted'">{{ textoValor(h) }}</div>
-                      </div>
-                      <span class="badge" :class="claseEstado(h.estado)">{{ etiquetaEstado(h.estado) }}</span>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2">
-                      <button @click="abrirModalEditar(h.clave, h.idCategoria, h.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                        <i class="bi bi-pencil texto-16px"></i> Editar
-                      </button>
-                      <button @click="abrirModalHistorial(h.clave, h.idCategoria, h.etiqueta)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                        <i class="bi bi-clock-history texto-16px"></i> Historial
-                      </button>
-                      <button v-if="h.editable" @click="abrirModalRenombrar(h)" class="btn btn-sm btn-outline-secondary px-2" aria-label="Renombrar">
-                        <i class="bi bi-pencil-square texto-16px"></i>
-                      </button>
-                      <button v-if="h.editable" @click="confirmarEliminarConcepto(h)" class="btn btn-sm btn-outline-danger px-2" aria-label="Eliminar">
-                        <i class="bi bi-trash texto-16px"></i>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              </template>
-              <div v-if="filasPaginadas.length === 0" class="text-center py-5 text-muted">
-                <i class="bi bi-inbox d-block fs-1 mb-2"></i>
-                <p class="m-0 fw-bold">{{ hayFiltrosActivos ? 'No hay valores que coincidan con los filtros.' : 'No hay valores cargados.' }}</p>
-              </div>
-            </div>
+            <ul v-else class="list-unstyled d-flex flex-column gap-2 mb-0">
+              <li v-for="f in filasFiltradas" :key="f.key" class="border rounded-3 bg-white overflow-hidden">
+                <FilaValor v-if="!f.esGrupo" :fila="f" @editar="abrirModalEditar" @historial="abrirModalHistorial">
+                  <template #mas><AccionesConcepto :fila="f" @sub="abrirModalSub" @renombrar="abrirModalRenombrar" @eliminar="confirmarEliminarConcepto" /></template>
+                </FilaValor>
 
-            <!-- PAGINACIÓN -->
-            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
+                <!-- Grupo: división o concepto con subconceptos -->
+                <template v-else>
+                  <div class="d-flex flex-wrap align-items-center gap-2 pe-3">
+                    <button type="button" class="btn border-0 text-start d-flex align-items-center gap-2 cabecera-grupo px-3 py-2 rounded-0" :aria-expanded="estaExpandido(f)" @click="toggleGrupo(f)">
+                      <i class="bi" :class="estaExpandido(f) ? 'bi-chevron-up' : 'bi-chevron-down'" aria-hidden="true"></i>
+                      <span class="min-w-0">
+                        <span class="fw-bold d-block text-break">{{ f.etiqueta }}</span>
+                        <span class="small text-muted">{{ f.tipo === 'partido' ? plural(f.hijos.length, 'categoría', 'categorías') : plural(f.hijos.length, 'ítem', 'ítems') }}</span>
+                      </span>
+                    </button>
+                    <span v-if="f.definidos < f.hijos.length" class="estado-pill estado-ambar flex-shrink-0">{{ f.hijos.length - f.definidos }} sin valor</span>
+                    <div v-if="f.editable" class="acciones-grupo d-flex gap-2">
+                      <AccionesConcepto :fila="f" @sub="abrirModalSub" @renombrar="abrirModalRenombrar" @eliminar="confirmarEliminarConcepto" />
+                    </div>
+                  </div>
+                  <div v-if="estaExpandido(f)" class="border-top bg-body-tertiary">
+                    <FilaValor v-for="h in f.hijosVisibles" :key="h.key" :fila="h" class="fila-hijo" @editar="abrirModalEditar" @historial="abrirModalHistorial">
+                      <template #mas><AccionesConcepto :fila="h" @sub="abrirModalSub" @renombrar="abrirModalRenombrar" @eliminar="confirmarEliminarConcepto" /></template>
+                    </FilaValor>
+                  </div>
+                </template>
+              </li>
+            </ul>
           </template>
         </div>
       </div>
@@ -310,7 +68,7 @@
     <ModalBase :show="mostrarModalEditar" :hay-cambios="hayCambiosEditar" @close="mostrarModalEditar = false" icono="edit" colorIcono="bg-danger-subtle text-danger" maxWidth="500px">
       <template #header>
         <div class="text-center">
-          <span class="fw-bold fs-5">Editar Valor</span>
+          <span class="fw-bold fs-5">Editar valor</span>
         </div>
       </template>
 
@@ -318,7 +76,7 @@
 
         <!-- CONCEPTO -->
         <div>
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">Concepto</label>
+          <label class="form-label fw-bold small mb-2">Concepto</label>
           <div class="bg-light border rounded p-2 small fw-bold text-dark">{{ formEdicion.etiqueta }}</div>
         </div>
 
@@ -327,7 +85,7 @@
           <div class="form-check border-bottom pb-2">
             <input class="form-check-input shadow-none" type="checkbox" v-model="formEdicion.exento" id="checkExento">
             <label class="form-check-label small fw-bold text-danger cursor-pointer" for="checkExento">
-              Categoría EXENTA de aporte
+              Categoría exenta de aporte
             </label>
           </div>
           <span class="text-muted texto-075">No genera débito de arbitraje.</span>
@@ -335,7 +93,7 @@
 
         <!-- VALOR -->
         <div v-if="!(formEdicion.concepto === 'valor_partido' && formEdicion.exento)">
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">
+          <label class="form-label fw-bold small mb-2">
             {{ formEdicion.concepto === 'porcentaje_aporte' ? 'Porcentaje (%)' : 'Monto ($)' }} <span class="text-danger">*</span>
           </label>
           <input :aria-label="formEdicion.concepto === 'porcentaje_aporte' ? 'Porcentaje (%)' : 'Monto ($)'" v-model.number="formEdicion.valor" type="number" step="0.01" min="0" class="form-control form-control-sm shadow-none" required>
@@ -345,10 +103,10 @@
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button type="submit" form="formValor" :disabled="procesando" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="procesando" class="spinner-border spinner-border-sm"></span>
-            {{ procesando ? 'GUARDANDO...' : 'GUARDAR VALOR' }}
+            {{ procesando ? 'Guardando...' : 'Guardar valor' }}
           </button>
         </div>
       </template>
@@ -358,7 +116,7 @@
     <ModalBase :show="mostrarModalNuevo" :hay-cambios="hayCambiosNuevo" @close="mostrarModalNuevo = false" icono="add_circle" colorIcono="bg-success-subtle text-success" maxWidth="600px">
       <template #header>
         <div class="text-center">
-          <span class="fw-bold fs-5">Nuevo Concepto</span>
+          <span class="fw-bold fs-5">Nuevo concepto</span>
         </div>
       </template>
 
@@ -366,7 +124,7 @@
 
         <!-- CONCEPTO -->
         <div>
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">
+          <label class="form-label fw-bold small mb-2">
             Concepto <span class="text-danger">*</span>
           </label>
           <input aria-label="Concepto" v-model="formNuevo.etiqueta" type="text" maxlength="120" class="form-control form-control-sm shadow-none" placeholder="Ej: Designaciones" required>
@@ -374,7 +132,7 @@
 
         <!-- TIPO -->
         <div>
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">Tipo</label>
+          <label class="form-label fw-bold small mb-2">Tipo</label>
           <div class="d-flex flex-column flex-sm-row gap-2">
             <button type="button" class="btn btn-sm flex-fill"
                     :class="formNuevo.tipo === 'fijo' ? 'btn-danger text-white shadow-sm' : 'btn-light border'"
@@ -404,14 +162,14 @@
 
         <!-- SIN SUBCONCEPTOS: VALOR DEL CONCEPTO -->
         <div v-if="!formNuevo.conSubconceptos">
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">Valor ($)</label>
+          <label class="form-label fw-bold small mb-2">Valor ($)</label>
           <input aria-label="Valor ($)" v-model.number="formNuevo.valor" type="number" step="0.01" min="0" class="form-control form-control-sm shadow-none" placeholder="Opcional">
           <span class="text-muted texto-075">Si lo dejás vacío, queda "Sin definir" y lo cargás después con Editar.</span>
         </div>
 
         <!-- CON SUBCONCEPTOS: LISTA -->
         <div v-else>
-          <label class="form-label fw-bold small text-uppercase text-muted mb-2">
+          <label class="form-label fw-bold small mb-2">
             Subconceptos <span class="text-danger">*</span>
           </label>
 
@@ -437,10 +195,10 @@
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button type="submit" form="formNuevoConcepto" :disabled="guardandoConcepto" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="guardandoConcepto" class="spinner-border spinner-border-sm"></span>
-            {{ guardandoConcepto ? 'GUARDANDO...' : 'CREAR CONCEPTO' }}
+            {{ guardandoConcepto ? 'Guardando...' : 'Crear concepto' }}
           </button>
         </div>
       </template>
@@ -450,13 +208,13 @@
     <ModalBase :show="mostrarModalSub" :hay-cambios="hayCambiosSub" @close="mostrarModalSub = false" icono="playlist_add" colorIcono="bg-success-subtle text-success" maxWidth="600px">
       <template #header>
         <div class="text-center">
-          <span class="fw-bold fs-5">Agregar Subconceptos</span>
+          <span class="fw-bold fs-5">Agregar subconceptos</span>
           <div class="text-muted small">{{ formSub.etiqueta }}</div>
         </div>
       </template>
 
       <form id="formSubconceptos" @submit.prevent="confirmarAgregarSub" class="d-flex flex-column gap-2 text-start">
-        <label class="form-label fw-bold small text-uppercase text-muted mb-0">
+        <label class="form-label fw-bold small mb-0">
           Subconceptos <span class="text-danger">*</span>
         </label>
         <div v-if="formSub.cierraValor" class="alert alert-warning py-2 small mb-1">
@@ -484,10 +242,10 @@
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button type="submit" form="formSubconceptos" :disabled="procesando" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="procesando" class="spinner-border spinner-border-sm"></span>
-            {{ procesando ? 'GUARDANDO...' : 'AGREGAR' }}
+            {{ procesando ? 'Guardando...' : 'Agregar' }}
           </button>
         </div>
       </template>
@@ -497,12 +255,12 @@
     <ModalBase :show="mostrarModalRenombrar" @close="mostrarModalRenombrar = false" icono="drive_file_rename_outline" colorIcono="bg-danger-subtle text-danger" maxWidth="500px">
       <template #header>
         <div class="text-center">
-          <span class="fw-bold fs-5">Renombrar Concepto</span>
+          <span class="fw-bold fs-5">Cambiar el nombre</span>
         </div>
       </template>
 
       <form id="formRenombrar" @submit.prevent="guardarRenombrado" class="d-flex flex-column gap-2 text-start">
-        <label class="form-label fw-bold small text-uppercase text-muted mb-0">
+        <label class="form-label fw-bold small mb-0">
           Nombre <span class="text-danger">*</span>
         </label>
         <input aria-label="Nombre" v-model="formRenombrar.etiqueta" type="text" maxlength="120" class="form-control form-control-sm shadow-none" required>
@@ -510,10 +268,10 @@
 
       <template #footer>
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button type="button" @click="mostrarModalRenombrar = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button type="button" @click="mostrarModalRenombrar = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button type="submit" form="formRenombrar" :disabled="procesando" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="procesando" class="spinner-border spinner-border-sm"></span>
-            {{ procesando ? 'GUARDANDO...' : 'GUARDAR NOMBRE' }}
+            {{ procesando ? 'Guardando...' : 'Guardar nombre' }}
           </button>
         </div>
       </template>
@@ -530,37 +288,19 @@
 
       <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
       <EstadoVacio v-else-if="historial.length === 0" icono="bi-inbox" titulo="Sin registros previos" />
-      <div v-else class="table-responsive border rounded shadow-sm tabla-sin-lineas">
-        <table class="table table-hover align-middle mb-0 text-nowrap texto-075">
-          <thead class="table-light">
-            <tr>
-              <th class="py-3 ps-3 text-uppercase text-muted texto-075">Valor</th>
-              <th class="py-3 text-uppercase text-muted texto-075">Vigencia</th>
-              <th class="py-3 pe-3 text-center text-uppercase text-muted texto-075">Estado</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="h in historial" :key="h.id">
-              <td class="ps-3 fw-bold text-dark">
-                <span v-if="h.concepto === 'valor_partido' && Number(h.exento) === 1" class="badge estado-pill estado-borrado">EXENTA</span>
-                <span v-else>{{ h.concepto === 'porcentaje_aporte' ? h.valor + ' %' : formatearMonto(h.valor) }}</span>
-              </td>
-              <td class="text-muted small">
-                <div>{{ formatearFecha(h.fecha_desde) }}</div>
-                <div class="text-secondary">→ {{ h.fecha_hasta ? formatearFecha(h.fecha_hasta) : 'Actualidad' }}</div>
-              </td>
-              <td class="text-center pe-3">
-                <span v-if="!h.fecha_hasta" class="badge estado-pill estado-vigente">VIGENTE</span>
-                <span v-else class="badge estado-pill estado-cumplida">FINALIZADO</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ul v-else class="list-unstyled border rounded-3 mb-0">
+        <li v-for="h in historial" :key="h.id" class="fila-historial d-flex justify-content-between align-items-center gap-3 px-3 py-2">
+          <div>
+            <strong>{{ textoHistorial(h) }}</strong>
+            <div class="small text-muted">Desde el {{ fechaArg(h.fecha_desde) }}{{ h.fecha_hasta ? ` hasta el ${fechaArg(h.fecha_hasta)}` : '' }}</div>
+          </div>
+          <span v-if="!h.fecha_hasta" class="estado-pill estado-vigente">Vigente</span>
+        </li>
+      </ul>
 
       <template #footer>
         <div class="d-flex justify-content-center w-100">
-          <button @click="mostrarModalHistorial = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CERRAR</button>
+          <button @click="mostrarModalHistorial = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cerrar</button>
         </div>
       </template>
     </ModalBase>
@@ -572,10 +312,13 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
-import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
-import { usePaginacion } from '@/composables/usePaginacion'
+import { ref, reactive, computed, onMounted, inject } from 'vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import FilaValor from '@/components/panel-admin/tesoreria/valores/FilaValor.vue'
+import AccionesConcepto from '@/components/panel-admin/tesoreria/valores/AccionesConcepto.vue'
+import { dinero, plural, porcentaje } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -583,7 +326,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
 useHead({
-  title: 'Valores y Porcentaje de Aporte | AAAB',
+  title: 'Valores y porcentaje de aporte | AAAB',
   meta: [{ name: 'description', content: 'Gestión de valores y porcentaje de aporte de la AAAB.' }],
 })
 
@@ -610,28 +353,18 @@ const categorias = ref([])
 const valoresVigentes = ref([])
 const conceptos = ref([]) // tabla tesoreria_conceptos (viene del back)
 
-const mostrarFiltrosMobile = ref(false)
-const paginaActual = ref(1)
-const registrosPorPagina = 10
-
 // ----------------------------------------------------
 //  FILTROS
 // ----------------------------------------------------
-const filtros = reactive({
-  texto: '',
-  tipo: '',
-  estado: '',
-})
-
-const limpiarFiltros = () => {
-  filtros.texto = ''
-  filtros.tipo = ''
-  filtros.estado = ''
-}
-
-const hayFiltrosActivos = computed(() =>
-  Object.values(filtros).some(v => String(v || '').trim() !== '')
-)
+const TIPOS = [
+  { clave: 'partido', etiqueta: 'Partidos', icono: 'bi-trophy' },
+  { clave: 'fijo', etiqueta: 'Otros conceptos', icono: 'bi-tags' }
+]
+const tipo = ref('partido')
+const filtrosVacios = () => ({ texto: '', estado: '' })
+const filtros = reactive(filtrosVacios())
+const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 
 // ====================================================
 //  HELPERS
@@ -640,29 +373,9 @@ function buscarRegistro(concepto, idCategoria) {
   return valoresVigentes.value.find(v => v.concepto === concepto && Number(v.id_categoria) === Number(idCategoria || 0)) || null
 }
 
-const formatearMonto = (valor) => {
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 2 }).format(valor)
-}
-
-const formatearFecha = (fecha) => fechaArg(fecha, '-')
-
-const textoValor = (f) => {
-  if (f.estado === 'exenta') return 'Exenta'
-  if (f.estado === 'sin_definir') return 'Sin definir'
-  return f.clave === 'porcentaje_aporte' ? `${f.valor} %` : formatearMonto(f.valor)
-}
-
-const etiquetaEstado = (estado) => {
-  if (estado === 'definido') return 'DEFINIDO'
-  if (estado === 'exenta') return 'EXENTA'
-  return 'SIN DEFINIR'
-}
-
-const claseEstado = (estado) => {
-  if (estado === 'definido') return 'estado-pill estado-cumplida'
-  if (estado === 'exenta') return 'estado-pill estado-borrado'
-  if (estado === 'sin_definir') return 'estado-pill estado-ambar'
-  return 'estado-pill estado-default'
+const textoHistorial = (h) => {
+  if (h.concepto === 'valor_partido' && Number(h.exento) === 1) return 'Exenta'
+  return h.concepto === 'porcentaje_aporte' ? porcentaje(h.valor) : dinero(h.valor)
 }
 
 const calcularEstado = (valor, exento) => {
@@ -674,13 +387,6 @@ const calcularEstado = (valor, exento) => {
 // ====================================================
 //  COMPUTED
 // ====================================================
-// La tabla no guarda íconos: se eligen acá.
-// Concepto con subconceptos (grupo) -> carpeta; concepto suelto -> etiqueta; porcentaje -> %.
-const iconoConcepto = (c, tieneHijos) => {
-  if (c.clave === 'porcentaje_aporte') return 'bi bi-percent'
-  return tieneHijos ? 'bi bi-collection' : 'bi bi-tag'
-}
-
 // Conceptos de primer nivel (sin padre), cada uno con sus subconceptos, ordenados
 const arbolConceptos = computed(() => {
   const porOrden = (a, b) => (Number(a.orden) - Number(b.orden)) || (Number(a.id) - Number(b.id))
@@ -690,12 +396,12 @@ const arbolConceptos = computed(() => {
     .sort(porOrden)
     .map(c => {
       const hijos = todos.filter(h => Number(h.id_padre) === Number(c.id)).sort(porOrden)
-      return { ...c, hijos, icono: iconoConcepto(c, hijos.length > 0) }
+      return { ...c, hijos }
     })
 })
 
 // Fila de un concepto editable (fijo, ítem de grupo o valor de partido)
-const filaConcepto = ({ clave, etiqueta, icono, idCategoria = null, tipo = 'fijo', esHijo = false, idConcepto = null, sistema = false }) => {
+const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHijo = false, idConcepto = null, sistema = false }) => {
   const registro = buscarRegistro(clave, idCategoria)
   const valor = registro ? Number(registro.valor) : null
   const exento = clave === 'valor_partido' && registro ? Number(registro.exento) === 1 : false
@@ -705,7 +411,6 @@ const filaConcepto = ({ clave, etiqueta, icono, idCategoria = null, tipo = 'fijo
     clave,
     idCategoria,
     etiqueta,
-    icono,
     valor,
     exento,
     esHijo,
@@ -718,18 +423,15 @@ const filaConcepto = ({ clave, etiqueta, icono, idCategoria = null, tipo = 'fijo
 }
 
 // Fila agrupadora que contiene ítems editables (ya construidos con filaConcepto)
-const filaGrupo = ({ key, tipo, etiqueta, icono, hijos, subtipo, abiertoPorDefecto = false, idConcepto = null, sistema = false }) => {
+const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = false }) => {
   const definidos = hijos.filter(h => h.estado !== 'sin_definir').length
   return {
     key,
     tipo,
     esGrupo: true,
     etiqueta,
-    icono,
     hijos,
-    subtipo,
     definidos,
-    abiertoPorDefecto,
     idConcepto,
     editable: !!idConcepto && !sistema,
     admiteSubconceptos: !!idConcepto && !sistema,
@@ -741,16 +443,14 @@ const filaGrupo = ({ key, tipo, etiqueta, icono, hijos, subtipo, abiertoPorDefec
 const filaDesdeConcepto = (c) => {
   const tipo = c.tipo === 'partido' ? 'partido' : 'fijo'
   const sistema = Number(c.sistema) === 1
-  if (!c.hijos.length) return filaConcepto({ clave: c.clave, etiqueta: c.etiqueta, icono: c.icono, tipo, idConcepto: c.id, sistema })
+  if (!c.hijos.length) return filaConcepto({ clave: c.clave, etiqueta: c.etiqueta, tipo, idConcepto: c.id, sistema })
   return filaGrupo({
     key: 'grupo-' + c.clave,
     tipo,
     etiqueta: c.etiqueta,
-    icono: c.icono,
-    subtipo: c.etiqueta.replace(/^Valor (por )?/i, ''),
     idConcepto: c.id,
     sistema,
-    hijos: c.hijos.map(h => filaConcepto({ clave: h.clave, etiqueta: h.etiqueta, icono: c.icono, tipo, esHijo: true, idConcepto: h.id, sistema: Number(h.sistema) === 1 })),
+    hijos: c.hijos.map(h => filaConcepto({ clave: h.clave, etiqueta: h.etiqueta, tipo, esHijo: true, idConcepto: h.id, sistema: Number(h.sistema) === 1 })),
   })
 }
 
@@ -785,7 +485,6 @@ const filas = computed(() => {
     porDivision[div].push(filaConcepto({
       clave: 'valor_partido',
       etiqueta: cat.nombre_completo,
-      icono: 'bi bi-tag',
       idCategoria: cat.id,
       tipo: 'partido',
       esHijo: true,
@@ -798,10 +497,7 @@ const filas = computed(() => {
       key: 'division-' + d.clave,
       tipo: 'partido',
       etiqueta: d.etiqueta,
-      icono: 'bi bi-tags',
-      subtipo: d.etiqueta,
       hijos: porDivision[d.clave],
-      abiertoPorDefecto: false,
     }))
 
   return [...fijos, ...partidos, ...conceptosPartido]
@@ -809,7 +505,6 @@ const filas = computed(() => {
 
 const cumpleFiltros = (f, fTexto, ignorarTexto = false) => {
   if (!ignorarTexto && fTexto && !normalizarTexto(f.etiqueta).includes(fTexto)) return false
-  if (filtros.tipo && f.tipo !== filtros.tipo) return false
   if (filtros.estado && f.estado !== filtros.estado) return false
   return true
 }
@@ -819,7 +514,7 @@ const cumpleFiltros = (f, fTexto, ignorarTexto = false) => {
 const filasFiltradas = computed(() => {
   const fTexto = normalizarTexto(filtros.texto)
   const resultado = []
-  filas.value.forEach(f => {
+  filas.value.filter(f => f.tipo === tipo.value).forEach(f => {
     if (!f.esGrupo) {
       if (cumpleFiltros(f, fTexto)) resultado.push(f)
       return
@@ -832,21 +527,13 @@ const filasFiltradas = computed(() => {
 })
 
 // Grupos desplegables: todos cerrados por defecto.
-// Se abren solos solo al buscar por texto o filtrar por estado (el filtro de tipo los deja cerrados).
+// Se abren solos al buscar por texto o filtrar por estado.
 const expandidos = ref({})
 const filtroAbreGrupos = computed(() => filtros.texto.trim() !== '' || filtros.estado !== '')
-const estaExpandido = (f) => filtroAbreGrupos.value || (expandidos.value[f.key] ?? f.abiertoPorDefecto)
+const estaExpandido = (f) => filtroAbreGrupos.value || !!expandidos.value[f.key]
 const toggleGrupo = (f) => {
   expandidos.value[f.key] = !estaExpandido(f)
 }
-
-const { totalPaginas, paginados: filasPaginadas } = usePaginacion(filasFiltradas, registrosPorPagina, paginaActual)
-
-
-watch(filtros, () => {
-  paginaActual.value = 1
-})
-
 
 // ====================================================
 //  CARGA DE DATOS
@@ -861,8 +548,10 @@ const cargarValores = async () => {
   if (res.ok) valoresVigentes.value = Array.isArray(res.payload) ? res.payload : []
 }
 
+const errorCarga = ref(false)
 const cargarConceptos = async () => {
   const res = await api.get({ entity: 'tesoreria', action: 'obtenerConceptos', payload: {} })
+  errorCarga.value = !res.ok
   if (res.ok) conceptos.value = Array.isArray(res.payload) ? res.payload : []
   else mostrarToast(res.message || 'No se pudieron cargar los conceptos', 'danger')
 }
@@ -886,7 +575,7 @@ const mostrarModalEditar = ref(false)
 const formEdicion = reactive({ concepto: '', id_categoria: null, etiqueta: '', valor: null, exento: false })
 const { hayCambios: hayCambiosEditar } = useCambiosSinGuardar(formEdicion, mostrarModalEditar)
 
-const abrirModalEditar = (concepto, idCategoria, etiqueta) => {
+const abrirModalEditar = ({ clave: concepto, idCategoria, etiqueta }) => {
   const registro = buscarRegistro(concepto, idCategoria)
   formEdicion.concepto = concepto
   formEdicion.id_categoria = idCategoria
@@ -1172,7 +861,7 @@ const mostrarModalHistorial = ref(false)
 const historial = ref([])
 const historialEtiqueta = ref('')
 
-const abrirModalHistorial = async (concepto, idCategoria, etiqueta) => {
+const abrirModalHistorial = async ({ clave: concepto, idCategoria, etiqueta }) => {
   historialEtiqueta.value = etiqueta
   mostrarModalHistorial.value = true
   cargandoHistorial.value = true
@@ -1193,31 +882,19 @@ const abrirModalHistorial = async (concepto, idCategoria, etiqueta) => {
 }
 
 // ====================================================
-//  PAGINACIÓN
-
-// ====================================================
 //  INIT
 // ====================================================
 onMounted(cargarTodo)
 </script>
 
 <style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* ====================================================
-   TABLA SIN LÍNEAS
-   ==================================================== */
-
-/* ====================================================
-   FILAS DE GRUPO
-   ==================================================== */
-.fila-grupo td {
-  background-color: #f8f9fb;
+.min-w-0 { min-width: 0; }
+.cabecera-grupo { flex: 1 1 0; min-width: 0; }
+/* Celular: los botones del grupo van en su propio renglón */
+@media (max-width: 767.98px) {
+  .acciones-grupo { width: 100%; padding: 0 1rem 0.75rem; }
 }
-.fila-hijo td:first-child {
-  border-left: 3px solid var(--o-rojo-borde, #f5c2cb) !important;
-}
-
+.fila-hijo + .fila-hijo,
+.fila-historial + .fila-historial { border-top: 1px solid var(--bs-border-color); }
+.fila-hijo { padding-left: 2.4rem !important; }
 </style>

@@ -1,11 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago } from '@/utils/aportes'
+import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje } from '@/utils/aportes'
 
 describe('aportes', () => {
   it('muestra los montos en pesos, también los negativos', () => {
     expect(dinero(1234.5)).toBe('$1.234,50')
     expect(dinero('-1000')).toBe('-$1.000,00')
     expect(dinero(null)).toBe('$0,00')
+  })
+  it('muestra los porcentajes con coma', () => {
+    expect(porcentaje('12.50')).toBe('12,5 %')
+    expect(porcentaje('10.00')).toBe('10 %')
   })
   it('nombra el mes', () => {
     expect(nombreMes('2026-10')).toBe('octubre de 2026')
