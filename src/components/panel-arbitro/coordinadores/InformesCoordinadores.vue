@@ -69,6 +69,7 @@
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando informes" />
+          <EstadoError v-else-if="errorCarga" @reintentar="obtenerInformes" />
 
           <template v-else>
             <!-- TABLA (Solo Escritorio) -->
@@ -249,6 +250,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
@@ -281,6 +283,7 @@ const opcionesTorneo = OPCIONES_TORNEO
    ==================================================== */
 const informes = ref([])
 const cargando = ref(false)
+const errorCarga = ref(false)
 const procesando = ref(false)
 
 const filtros = reactive({ fecha: '', anio: anioActual(), estado: '', encuentro: '', arbitros: '', implicado: '', torneo: '' })
@@ -333,16 +336,17 @@ watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
    ==================================================== */
 const obtenerInformes = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'informes', action: 'obtenerInformesCoordinador' })
     if ((res && res.ok) || (res && res.success)) {
       informes.value = (res.payload || []).sort((a, b) => b.id - a.id)
     } else {
       informes.value = []
-      toast({ titulo: 'Sin datos', mensaje: 'No se pudieron cargar los informes.', tipo: 'warning' })
+      errorCarga.value = true
     }
   } catch {
-    toast({ titulo: 'Error', mensaje: 'Problema al cargar los informes.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

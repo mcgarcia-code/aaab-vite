@@ -132,7 +132,7 @@
           </button>
         </div>
 
-        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia">
+        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" @reintentar="recargar">
           <!-- Columna del teórico: nota del examen habilitado para la reunión -->
           <template #encabezado-extra>
             <th class="py-3 text-center text-uppercase text-muted">Teórico</th>

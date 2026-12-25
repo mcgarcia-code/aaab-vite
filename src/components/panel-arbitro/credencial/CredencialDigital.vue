@@ -3,6 +3,8 @@
 
     <EstadoCargando v-if="cargando" texto="Generando credencial oficial" class="w-100" style="max-width: 750px;" />
 
+    <div v-else-if="!arbitro.id" class="card border-0 shadow w-100" style="max-width: 750px;"><EstadoError titulo="No se pudo cargar tu credencial" @reintentar="cargarDatos" /></div>
+
     <div v-else class="w-100 d-flex flex-column gap-4" style="max-width: 750px;">
 
       <!-- Contenedor Principal del Carnet -->
@@ -65,8 +67,8 @@
             </div>
 
             <div class="d-flex flex-column flex-md-row align-items-center justify-content-md-between gap-3 mt-4 mt-md-auto pt-4">
-              <div class="bg-white p-1 border rounded shadow-sm">
-                <qrcode-vue :value="`https://arbitroshandball.com.ar/perfil/${arbitro.dni}`" :size="70" level="H" />
+              <div v-if="arbitro.codigo_credencial" class="bg-white p-2 border rounded shadow-sm">
+                <qrcode-vue :value="`https://arbitroshandball.com.ar/credencial/${arbitro.codigo_credencial}`" :size="90" level="M" />
               </div>
               <div class="text-center text-md-start fw-bold texto-065 lh-12" style="color: #444;">
                 ASOCIACIÓN ARGENTINA<br>DE ÁRBITROS DE HANDBALL
@@ -95,9 +97,10 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, onMounted } from 'vue'
 import { cargarHtml2canvas } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { cargarPerfilArbitro } from '@/composables/usePerfilArbitro'
 import { FOTO_SIN_FOTO_ROJA } from '@/utils/fotoPorDefecto'
 import QrcodeVue from 'qrcode.vue'
 import { useHead } from '@unhead/vue'
@@ -129,15 +132,9 @@ const arbitro = ref({
 const añoActual = new Date().getFullYear()
 
 const cargarDatos = async () => {
+  cargando.value = true
   try {
-    const res = await api.get({
-      entity: 'datos_personales',
-      action: 'obtenerPerfil',
-    })
-
-    if (res.ok && res.payload) {
-      arbitro.value = res.payload
-    }
+    arbitro.value = await cargarPerfilArbitro()
   } catch (error) {
     console.error("Error al conectar con la API:", error)
   } finally {

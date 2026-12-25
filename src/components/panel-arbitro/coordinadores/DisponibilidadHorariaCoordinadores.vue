@@ -190,7 +190,8 @@
                     <div v-if="a.observaciones" class="observacion-tooltip">{{ a.observaciones }}</div>
                   </td>
                 </tr>
-                <tr v-if="!cargando && arbitrosPaginados.length === 0">
+                <tr v-if="!cargando && errorCarga"><td colspan="21"><EstadoError @reintentar="cargarDatos" /></td></tr>
+                <tr v-else-if="!cargando && arbitrosPaginados.length === 0">
                   <td colspan="21" class="text-center py-5 text-muted">
                     <i class="bi bi-search d-block mb-2 texto-40px"></i>
                     <p class="m-0 fw-bold">No se encontraron registros.</p>
@@ -247,7 +248,8 @@
                 </div>
               </div>
 
-              <div v-if="arbitrosPaginados.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border mt-3">
+              <div v-if="errorCarga" class="bg-white rounded-3 shadow-sm border mt-3"><EstadoError @reintentar="cargarDatos" /></div>
+              <div v-else-if="arbitrosPaginados.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border mt-3">
                 <i class="bi bi-search text-muted opacity-50 d-block mb-2 texto-40px"></i>
                 <p class="text-muted m-0 fw-bold">No se encontraron registros.</p>
               </div>
@@ -300,7 +302,8 @@
 
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
+import { ref, onMounted, computed, reactive, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
@@ -316,11 +319,11 @@ useHead({
   meta: [{ name: 'description', content: 'Datos personales del grupo coordinado.' }],
 })
 
-const toast = inject('toast')
 
 // ─── Estado ──────────────────────────────────────────────────────
 const arbitros             = ref([])
 const cargando             = ref(true)
+const errorCarga           = ref(false)
 const mostrarFiltrosMobile = ref(false)
 const mostrarModalExcel    = ref(false)
 const paginaActual         = ref(1)
@@ -403,11 +406,13 @@ const obtenerClaseFila = (a) => {
 // ← ÚNICO CAMBIO vs. base de datos admin: getArbitrosCoordinador
 const cargarDatos = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
-    const { payload } = await api.get({
+    const { ok, payload } = await api.get({
       entity: 'arbitros',
       action: 'getArbitrosCoordinador',
     })
+    if (!ok) throw new Error('No se pudieron cargar los árbitros')
 
     let sancionesPayload = []
     try {
@@ -443,7 +448,7 @@ const cargarDatos = async () => {
       : []
   } catch (err) {
     console.error('Error al cargar datos:', err)
-    toast({ titulo: 'Error', mensaje: 'No se pudieron cargar los datos de la tabla.', tipo: 'danger' })
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

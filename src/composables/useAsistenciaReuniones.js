@@ -125,13 +125,19 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
   }
 
   // Admin ve TODOS los árbitros; el coordinador, solo los de sus grupos.
+  const errorArbitros = ref(false)
   const cargarArbitros = async () => {
+    errorArbitros.value = false
     try {
       const res = accionArbitros === 'grupos'
         ? await api.get({ entity: 'arbitros', action: 'obtenerArbitrosFiltradosPorGrupo', payload: { soloActivos: soloActivos.value } })
         : await api.getCacheado({ entity: 'arbitros', action: 'getArbitrosBasico', payload: { soloActivos: soloActivos.value } }, { ttl: 60 * 1000 })
       if ((res.ok || res.success) && res.payload) arbitros.value = res.payload
-    } catch (e) { console.error('cargarArbitros:', e) }
+      else errorArbitros.value = true
+    } catch (e) {
+      console.error('cargarArbitros:', e)
+      errorArbitros.value = true
+    }
   }
 
   // Un solo request con los totales de presentes/ausentes por árbitro
@@ -212,7 +218,7 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
   watch(modoReunion,  () => { paginaActual.value = 1 })
 
   return {
-    arbitros, arbitrosReunion, grupos, reunionSeleccionada, soloActivos,
+    arbitros, errorArbitros, arbitrosReunion, grupos, reunionSeleccionada, soloActivos,
     registrosExistentes, asistencias, guardando, guardadoOk,
     cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile, filtros,
     GRUPOS, SUBGRUPOS, nombreGrupo, modoReunion, resumenReunionActual, resumenAsistencia,

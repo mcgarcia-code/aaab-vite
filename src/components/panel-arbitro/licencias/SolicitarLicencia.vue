@@ -7,7 +7,7 @@
         <div class="card shadow p-3 p-md-4 border-0 h-100 radio-15">
           <p class="seccion-descripcion mb-3">Avisá tus inasistencias</p>
           <p class="text-muted small mb-4">
-            Las licencias particulares deben solicitarse con un mínimo de <strong>7 días</strong> de antelación. Las mismas son por día completo, no hay licencias parciales.
+            Las licencias particulares deben solicitarse con un mínimo de <strong>{{ DIAS_ANTICIPACION }} días</strong> de antelación, y se pueden anular hasta {{ DIAS_ANTICIPACION }} días antes. Las mismas son por día completo, no hay licencias parciales.
           </p>
 
           <div class="mb-3">
@@ -64,6 +64,11 @@
             </div>
           </div>
 
+          <div v-if="seVaARechazar" class="alert alert-warning small py-2 px-3 mb-3 border-0" style="border-radius: 8px;" role="status">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Faltan menos de <strong>{{ DIAS_ANTICIPACION }} días</strong> para esa fecha: si la enviás, va a quedar <strong>Rechazada</strong>. Si es urgente, escribí a <strong>licencias@arbitroshandball.com.ar</strong>.
+          </div>
+
           <div class="mb-4">
             <div class="form-check">
               <input v-model="tiempoIndeterminado" @change="onToggleTiempoIndeterminado" class="form-check-input" type="checkbox" id="chkTiempoIndeterminadoArb" :disabled="cargando">
@@ -99,7 +104,8 @@
 
           <div class="card-body p-0 bg-white flex-grow-1">
 
-            <EstadoVacio v-if="licencias.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-calendar"
+            <EstadoCargando v-if="cargandoHistorial" texto="Cargando tus licencias" />
+            <EstadoVacio v-else-if="licencias.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-calendar"
                          titulo="No tenés licencias registradas" />
 
             <!-- LISTA RESPONSIVA (Reemplaza a la etiqueta table) -->
@@ -179,6 +185,7 @@
 
 <script setup>
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, onMounted, inject, computed, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -211,6 +218,14 @@ watch(fechaDesde, (desde) => {
 })
 const motivoSeleccionado = ref('particular')
 const tiempoIndeterminado = ref(false)
+// Misma regla que el servidor (licencias.php): para pedir una particular y para anular
+const DIAS_ANTICIPACION = 7
+const seVaARechazar = computed(() => {
+  if (tiempoIndeterminado.value || motivoSeleccionado.value !== 'particular' || !fechaDesde.value) return false
+  const limite = new Date()
+  limite.setDate(limite.getDate() + DIAS_ANTICIPACION)
+  return fechaDesde.value < aISOlocal(limite)
+})
 const cargando = ref(false)
 const licencias = ref([])
 
@@ -256,6 +271,7 @@ const parseFecha = (fechaStr) => {
 }
 
 const errorCarga = ref(false)
+const cargandoHistorial = ref(true)
 const obtenerLicencias = async () => {
   errorCarga.value = false
   try {
@@ -271,6 +287,8 @@ const obtenerLicencias = async () => {
   } catch (err) {
     console.error("Error al cargar historial:", err)
     errorCarga.value = true
+  } finally {
+    cargandoHistorial.value = false
   }
 }
 
@@ -424,7 +442,7 @@ const anularLicencia = (lic) => {
   if (!lic.puede_anular) {
     toast({
       titulo: 'No se puede anular',
-      mensaje: 'Faltan menos de 6 días para la fecha. Por favor, enviá un e-mail a licencias@arbitroshandball.com.ar',
+      mensaje: `Faltan menos de ${DIAS_ANTICIPACION} días para la fecha. Por favor, enviá un e-mail a licencias@arbitroshandball.com.ar`,
       tipo: 'danger'
     })
     return

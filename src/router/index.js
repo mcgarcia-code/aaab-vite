@@ -15,7 +15,7 @@ const rutaPanel = (user) => {
 }
 
 // Páginas sin login que sí se usan dentro de la app instalada (el resto del sitio público no)
-const PUBLICAS_EN_APP = ['LoginArbitro', 'OlvidePassword', 'RestablecerPassword', 'RegistroArbitro', 'RegistroArbitroCurso']
+const PUBLICAS_EN_APP = ['LoginArbitro', 'OlvidePassword', 'RestablecerPassword', 'RegistroArbitro', 'RegistroArbitroCurso', 'CredencialArbitro']
 
 // --- PUBLIC ---
 const routes = [
@@ -28,6 +28,9 @@ const routes = [
   { path: '/sanciones', name: 'sanciones', component: () => import('@/views/public/SancionesView.vue') },
   { path: '/catalogo', name: 'catalogoOnline', component: () => import('@/views/public/CatalogoOnlineView.vue') },
   { path: '/glosario', name: 'glosario', component: () => import('@/views/public/GlosarioView.vue') },
+  // QR de la credencial del árbitro. /perfil/<dni> es el de las credenciales viejas: avisa que hay que renovarla
+  { path: '/credencial/:codigo', name: 'CredencialArbitro', component: () => import('@/views/public/CredencialArbitroView.vue') },
+  { path: '/perfil/:anterior', redirect: '/credencial/anterior' },
   // Muestran datos de los árbitros: piden iniciar sesión (antes eran públicas)
   { path: '/contactos-celulares', name: 'ContactosCelulares', component: () => import('@/views/public/ContactosCelularesView.vue'), meta: { requiresAuth: true } },
   { path: '/coordinadores-base', name: 'CoordinadoresBase', component: () => import('@/views/public/CoordinadoresDatosView.vue'), meta: { requiresAuth: true } },

@@ -64,6 +64,8 @@
           <p v-if="evento?.titulo" class="small m-0 mt-1">{{ evento.titulo }}<span v-if="evento.fecha"> · {{ evento.fecha }}</span></p>
         </div>
 
+        <EstadoError v-else-if="estado === 'error'" titulo="No pudimos consultar si tenés un examen habilitado" @reintentar="reintentarHabilitacion" />
+
         <!-- Estado: Sin permiso -->
         <div v-else class="text-center py-4 px-3 text-muted bg-light rounded-3 mb-4">
           <i class="bi bi-lock opacity-50 d-block mb-2 texto-40px"></i>
@@ -98,6 +100,8 @@
           <span class="spinner-border spinner-border-sm text-secondary"></span>
           <p class="text-muted mt-2 m-0 fw-bold small">Cargando historial...</p>
         </div>
+
+        <EstadoError v-else-if="errorHistorial" @reintentar="cargarHistorial" />
 
         <div v-else-if="!porTipo[pestana].length" class="text-center py-5 px-3 text-muted bg-light rounded-3">
           <i class="bi bi-clock-history opacity-50 d-block mb-2 texto-40px"></i>
@@ -154,6 +158,7 @@
 </template>
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -162,13 +167,14 @@ import { api, listaDe } from '@/api/api'
 import ExamenOnlineRunner from '@/components/comunes/examenes/ExamenOnlineRunner.vue'
 
 // Estado de la habilitación actual:
-// 'cargando' | 'sin-permiso' | 'habilitado' | 'finalizado' | 'rindiendo'
+// 'cargando' | 'error' | 'sin-permiso' | 'ausente' | 'habilitado' | 'finalizado' | 'rindiendo'
 const estado = ref('cargando')
 const evento = ref(null)
 
 // Historial de exámenes finalizados
 const historial = ref([])
 const cargandoHistorial = ref(true)
+const errorHistorial = ref(false)
 
 // Historial separado por tipo de evento y filtrado por año (arranca en el año en curso)
 const TIPOS = [
@@ -199,7 +205,7 @@ const errorPdf = ref('')
 async function cargarHabilitacion() {
   try {
     const res = await api.get({ entity: 'examenes_habilitaciones', action: 'miExamenHabilitado' })
-    if (res?.ok === false) throw new Error(res.message)
+    if (!res?.ok) throw new Error(res.message)
     const data = res?.payload ?? null
     if (data?.ausente) {
       evento.value = data
@@ -213,17 +219,25 @@ async function cargarHabilitacion() {
     }
   } catch {
     evento.value = null
-    estado.value = 'sin-permiso'
+    estado.value = 'error'
   }
+}
+
+const reintentarHabilitacion = () => {
+  estado.value = 'cargando'
+  cargarHabilitacion()
 }
 
 async function cargarHistorial() {
   cargandoHistorial.value = true
+  errorHistorial.value = false
   try {
     const res = await api.get({ entity: 'examen_online', action: 'misExamenesOnline' })
     historial.value = listaDe(res)
+    errorHistorial.value = !res?.ok
   } catch {
     historial.value = []
+    errorHistorial.value = true
   } finally {
     cargandoHistorial.value = false
   }

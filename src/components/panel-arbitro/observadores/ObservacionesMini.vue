@@ -24,6 +24,7 @@
 
         <!-- SPINNER DE CARGA -->
         <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
+        <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
 
         <template v-else>
           <!-- FILTRO DE BÚSQUEDA -->
@@ -190,6 +191,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -213,6 +215,7 @@ const anio = ref(Number(anioActual()))
 const anios = computed(() => conAnioActual().map(Number))
 const observaciones = ref([])
 const cargando = ref(false)
+const errorCarga = ref(false)
 const busqueda = ref('')
 const detalle = ref(null)
 const mostrarModal = ref(false)
@@ -237,13 +240,14 @@ watch(busqueda, () => { paginaActual.value = 1 })
 
 const cargar = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'observaciones_curso_arbitro', action: 'obtenerMisObservacionesRealizadasCurso', payload: { anio: anio.value } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar tus observaciones')
     observaciones.value = res.payload || []
     paginaActual.value = 1
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

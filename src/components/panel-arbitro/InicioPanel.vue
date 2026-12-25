@@ -94,6 +94,10 @@
         </div>
       </div>
 
+      <div v-else-if="errorDesignacion" class="tarjeta-hero">
+        <EstadoError titulo="No se pudieron cargar tus designaciones" @reintentar="cargarProximaDesignacion" />
+      </div>
+
       <div v-else class="tarjeta-hero d-flex align-items-center gap-3">
         <div class="bloque-fecha bloque-fecha-vacio">
           <i class="bi bi-calendar-x fs-3"></i>
@@ -121,6 +125,8 @@
           </div>
         </div>
 
+        <EstadoError v-if="errorAvisos" titulo="No se pudieron cargar los avisos" @reintentar="cargarAvisos" />
+        <template v-else>
         <div class="tabs-avisos" role="tablist">
           <button
             v-for="tab in tabs"
@@ -193,6 +199,7 @@
           </div>
 
         </div>
+        </template>
       </div>
     </aside>
 
@@ -210,6 +217,7 @@ import { textoPlano } from '@/utils/texto'
 import { auth } from '@/api/auth'
 import AccesosRapidos from '@/components/comunes/AccesosRapidos.vue'
 import BotonVerTodos from '@/components/comunes/BotonVerTodos.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { useModulosArbitro } from '@/composables/useModulosArbitro'
 
 useHead({ title: 'Panel de Inicio | AAAB' })
@@ -253,14 +261,20 @@ const tabs = computed(() => [
   { clave: 'recordatorios', etiqueta: 'Recordatorios', cantidad: (avisos.value.recordatorio || []).length }
 ])
 
+const errorAvisos = ref(false)
 const cargarAvisos = async () => {
+  cargando.value = true
+  errorAvisos.value = false
   try {
     const res = await api.get({ entity: 'eventos', action: 'obtenerDashboardAvisos' })
     if (res.ok || res.success) {
       avisos.value = res.payload
       tabActiva.value = elegirTabInicial()
-    }
-  } catch (e) { console.error(e) } finally { cargando.value = false }
+    } else errorAvisos.value = true
+  } catch (e) {
+    console.error(e)
+    errorAvisos.value = true
+  } finally { cargando.value = false }
 }
 
 // Si alguien cumple hoy se abre Cumples; si no, la primera pestaña con contenido
@@ -326,7 +340,10 @@ const marcarVistasEnPantalla = () => {
   if (ids.length) api.post({ entity: 'designaciones', action: 'marcarDesignacionesVistas', payload: { ids } })
 }
 
+const errorDesignacion = ref(false)
 const cargarProximaDesignacion = async () => {
+  cargandoDesignacion.value = true
+  errorDesignacion.value = false
   try {
     const [res, minis] = await Promise.all([api.get({ entity: 'designaciones', action: 'obtenerDesignacionesArbitro' }), cargarMisMinis()])
     if ((res.ok || res.success) && res.payload) {
@@ -344,9 +361,10 @@ const cargarProximaDesignacion = async () => {
           return String(a.horario || '').localeCompare(String(b.horario || ''))
         })
       marcarVistasEnPantalla()
-    }
+    } else errorDesignacion.value = true
   } catch (e) {
     console.error(e)
+    errorDesignacion.value = true
   } finally {
     cargandoDesignacion.value = false
   }

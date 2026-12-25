@@ -20,6 +20,7 @@
 
         <!-- SPINNER DE CARGA -->
         <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
+        <EstadoError v-else-if="errorCarga" @reintentar="obtenerObservaciones" />
 
         <template v-else>
           <!-- FILTRO DE BÚSQUEDA -->
@@ -284,6 +285,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -327,6 +329,7 @@ const actualizarConversacion = (id, { cantidad, ultimoEmisor, cerrada }) => {
   })
 }
 const cargando = ref(false)
+const errorCarga = ref(false)
 
 // Torneos: se resuelve id -> nombre (reemplaza la competencia que venía del Excel)
 const torneos = ref([])
@@ -514,10 +517,13 @@ const confirmarAnular = async () => {
 // -------------------- CARGA --------------------
 const obtenerObservaciones = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const resultado = await api.get({ entity: 'observaciones', action: 'obtenerEvaluaciones' })
-    observaciones.value = Array.isArray(resultado.payload) ? resultado.payload : []
+    errorCarga.value = !resultado?.ok
+    observaciones.value = resultado?.ok && Array.isArray(resultado.payload) ? resultado.payload : []
   } catch (error) {
+    errorCarga.value = true
     console.error('Error al obtener observaciones:', error)
   } finally {
     cargando.value = false

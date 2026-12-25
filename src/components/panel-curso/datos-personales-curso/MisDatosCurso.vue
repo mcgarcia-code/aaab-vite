@@ -7,6 +7,7 @@
       </div>
 
       <EstadoCargando v-if="cargando" texto="Cargando tus datos" />
+      <EstadoError v-else-if="!perfil" @reintentar="cargar" />
 
       <div v-else-if="perfil" class="card-body p-3 p-md-4">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-4 pb-3 border-bottom">
@@ -125,6 +126,7 @@
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, reactive, computed, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
@@ -173,7 +175,8 @@ const textoJugador = computed(() => {
   return `${perfil.value.club_jugador}: ${categorias}`
 })
 
-onMounted(async () => {
+const cargar = async () => {
+  cargando.value = true
   try {
     const [, resUbicacion] = await Promise.all([
       asegurarPerfil(),
@@ -182,11 +185,14 @@ onMounted(async () => {
     provincias.value = resUbicacion?.payload?.provincias ?? []
     localidades.value = resUbicacion?.payload?.localidades ?? []
   } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+    // Sin perfil se muestra el error con Reintentar
+    console.error('MisDatosCurso:', e)
   } finally {
     cargando.value = false
   }
-})
+}
+
+onMounted(cargar)
 
 // ─── Edición de contacto ─────────────────────────────────────────
 const editando = ref(false)

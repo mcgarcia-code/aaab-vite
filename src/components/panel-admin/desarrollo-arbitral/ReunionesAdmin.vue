@@ -66,7 +66,7 @@
         </div>
 
 
-        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" />
+        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" @reintentar="recargar" />
       </div>
 
       <!-- ¿Quién dio la reunión? -->

@@ -44,6 +44,10 @@
         </RouterLink>
       </div>
 
+      <div v-else-if="errorCarga" class="tarjeta-hero">
+        <EstadoError titulo="No se pudo cargar tu inicio" @reintentar="cargarInicio" />
+      </div>
+
       <div v-else class="tarjeta-hero d-flex align-items-center gap-3">
         <div class="bloque-fecha bloque-fecha-vacio">
           <i class="bi bi-calendar-x fs-3"></i>
@@ -77,7 +81,7 @@
     </section>
 
     <!-- ============ AVISOS Y EVENTOS ============ -->
-    <aside class="area-avisos">
+    <aside v-if="!errorCarga" class="area-avisos">
       <div class="tarjeta-avisos">
         <h2 class="titulo-avisos mb-3">Avisos y eventos</h2>
 
@@ -151,6 +155,7 @@ import { CLAVE_PRECARGA_REGISTRO, precargaRegistroArbitro } from '@/composables/
 import { horarioClase } from '@/composables/useCronogramaCurso'
 import { useModulosCurso, ITEM_REGISTRO_ARBITRO } from '@/composables/useModulosCurso'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonVerTodos from '@/components/comunes/BotonVerTodos.vue'
 import MiCursoInicio from '@/components/panel-curso/MiCursoInicio.vue'
 
@@ -231,7 +236,10 @@ const textoRelativoCumple = (dia) => {
 }
 
 // ─── Datos del inicio ────────────────────────────────────────────
+const errorCarga = ref(false)
 const cargarInicio = async () => {
+  cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerInicioCurso', payload: {} })
     if (!res?.ok) throw new Error(res?.message)
@@ -247,6 +255,7 @@ const cargarInicio = async () => {
     }
   } catch (e) {
     console.error('cargarInicio:', e)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

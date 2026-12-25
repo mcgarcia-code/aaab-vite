@@ -5,7 +5,7 @@
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion">Cargá tus días y horarios</p>
 
-        <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+        <div v-if="perfilCargado" class="d-flex flex-wrap gap-2 justify-content-md-end">
           <span v-if="edicionAbierta" class="estado-pill estado-verde px-3 py-2 d-inline-flex align-items-center w-auto">
             <i class="bi bi-pencil-square me-1"></i> Edición Abierta
           </span>
@@ -15,25 +15,28 @@
         </div>
       </div>
 
-      <div class="card-body p-3 p-md-4">
+      <EstadoCargando v-if="cargandoPerfil" texto="Cargando tu disponibilidad" />
+      <EstadoError v-else-if="!perfilCargado" @reintentar="cargarPerfil" />
+
+      <div v-else class="card-body p-3 p-md-4">
         <h6 class="text-danger fw-bold text-uppercase mb-3 small espaciado-1">Movilidad</h6>
         <div class="row mb-4 border-bottom pb-3">
           <div class="col-12 d-flex flex-wrap gap-3 gap-md-4">
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="auto" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
-              <label class="form-check-label">Auto</label>
+              <input id="disp-mov-auto" class="form-check-input" type="checkbox" value="auto" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
+              <label class="form-check-label" for="disp-mov-auto">Auto</label>
             </div>
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="moto" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
-              <label class="form-check-label">Moto</label>
+              <input id="disp-mov-moto" class="form-check-input" type="checkbox" value="moto" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
+              <label class="form-check-label" for="disp-mov-moto">Moto</label>
             </div>
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="transporte publico" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
-              <label class="form-check-label">Transporte Público</label>
+              <input id="disp-mov-transporte" class="form-check-input" type="checkbox" value="transporte publico" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
+              <label class="form-check-label" for="disp-mov-transporte">Transporte Público</label>
             </div>
             <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="bici" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
-              <label class="form-check-label">Bici</label>
+              <input id="disp-mov-bici" class="form-check-input" type="checkbox" value="bici" v-model="movilidadSeleccionada" :disabled="!edicionAbierta">
+              <label class="form-check-label" for="disp-mov-bici">Bici</label>
             </div>
           </div>
         </div>
@@ -128,7 +131,10 @@
 
         <h6 class="text-danger fw-bold text-uppercase mb-3 small border-top pt-4 espaciado-1">Familiares o DT en clubes</h6>
         <div class="mb-4">
+          <div v-if="cargandoFamiliares" class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span> Cargando...</div>
+          <EstadoError v-else-if="!familiaresCargados" @reintentar="cargarFamiliares" />
           <SeccionFamiliares
+            v-else
             v-model:tiene="tieneFamiliares"
             v-model:familiares="familiares"
             :editable="edicionAbierta"
@@ -142,7 +148,8 @@
 
         <h6 class="text-danger fw-bold text-uppercase mb-3 small border-top pt-4 espaciado-1">Ex-jugador o club con el que te identificás</h6>
         <div class="mb-4">
-          <div v-if="!vinculosCargados" class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span> Cargando...</div>
+          <div v-if="cargandoVinculos" class="small text-muted"><span class="spinner-border spinner-border-sm me-1"></span> Cargando...</div>
+          <EstadoError v-else-if="!vinculosCargados" @reintentar="cargarVinculos" />
           <SeccionClubesVinculados
             v-else
             v-model="vinculos"
@@ -218,6 +225,7 @@
                     </div>
                 </div>
 
+                <EstadoError v-else-if="errorHistorial" @reintentar="obtenerHistorialRectificaciones" />
                 <div v-else class="text-center py-5 text-muted small bg-light">
                     <i class="bi bi-clock-history opacity-50 d-block mb-2" style="font-size: 32px;"></i>
                     Sin solicitudes previas de disponibilidad.
@@ -225,7 +233,7 @@
             </div>
         </div>
 
-        <div v-if="!edicionAbierta" class="mt-4">
+        <div v-if="perfilCargado && !edicionAbierta" class="mt-4">
             <div class="alert alert-info border-0 shadow-sm mb-3 d-flex align-items-center p-3" style="background-color: var(--o-azul-fondo, #e0f7fa); color: var(--o-azul-texto, #006064); border-radius: 12px;">
                 <i class="bi bi-info-circle-fill me-3 fs-5 d-none d-md-block"></i>
                 <div class="small">
@@ -249,6 +257,9 @@
 <script setup>
 import { ref, computed, onMounted, watch, inject } from 'vue'
 import { auth } from '@/api/auth'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
+import { cargarPerfilArbitro, elegirCampos, validarHorarios, CAMPOS_DISPONIBILIDAD } from '@/composables/usePerfilArbitro'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import { useOpcionesHandball, separarCategorias, unirCategorias, MAX_LARGO_CATEGORIAS } from '@/composables/useOpcionesHandball'
@@ -267,18 +278,36 @@ useHead({
 
 // Inyección del notificador global
 const toast = inject('toast')
-const arbitro = ref(auth.getUser() || {})
+// Empieza vacío: se llena con lo que hay hoy en el servidor (no con los datos del último inicio de sesión)
+const arbitro = ref({})
+const cargandoPerfil = ref(true)
+const perfilCargado = ref(false)
 const solicitudCambio = ref('')
 const historialRectificaciones = ref([])
 const cargando = ref(false)
 const movilidadSeleccionada = ref([])
-const edicionAbierta = ref(arbitro.value.permitir_edicion == 1)
+const edicionAbierta = computed(() => arbitro.value.permitir_edicion == 1)
 
-// La columna juega_handball es enum('SI','NO'): la base la devuelve en mayúscula
-// y el formulario trabaja con 'si' / 'no'.
-arbitro.value.juega_handball = String(arbitro.value.juega_handball || 'no').toLowerCase() === 'si' ? 'si' : 'no'
-arbitro.value.donde_juega = arbitro.value.donde_juega || null
-arbitro.value.categoria_handball = arbitro.value.categoria_handball || null
+const cargarPerfil = async () => {
+  cargandoPerfil.value = true
+  try {
+    const perfil = await cargarPerfilArbitro()
+    movilidadSeleccionada.value = perfil.movilidad ? perfil.movilidad.split(',') : []
+    arbitro.value = {
+      ...perfil,
+      // La columna juega_handball es enum('SI','NO'): la base la devuelve en mayúscula
+      // y el formulario trabaja con 'si' / 'no'.
+      juega_handball: String(perfil.juega_handball || 'no').toLowerCase() === 'si' ? 'si' : 'no',
+      donde_juega: perfil.donde_juega || null,
+      categoria_handball: perfil.categoria_handball || null,
+    }
+    perfilCargado.value = true
+  } catch (e) {
+    console.error('cargarPerfil:', e)
+  } finally {
+    cargandoPerfil.value = false
+  }
+}
 
 // ─── Clubes y categorías (mismo origen que el registro de árbitros) ──
 const {
@@ -316,7 +345,9 @@ const validarActividadDeportiva = () => {
   return true
 }
 
+const errorHistorial = ref(false)
 const obtenerHistorialRectificaciones = async () => {
+    errorHistorial.value = false
     try {
         const res = await api.get({
             entity: 'datos_personales',
@@ -324,19 +355,19 @@ const obtenerHistorialRectificaciones = async () => {
             payload: { tipo: "disponibilidad" }
         })
 
+        errorHistorial.value = !res?.ok
         historialRectificaciones.value = res.payload || []
     } catch (error) {
+        errorHistorial.value = true
         console.error("Error al cargar el historial de rectificaciones", error)
     }
 }
 
 onMounted(() => {
+  cargarPerfil()
   obtenerHistorialRectificaciones()
   cargarFamiliares()
   cargarVinculos()
-  if (arbitro.value.movilidad) {
-    movilidadSeleccionada.value = arbitro.value.movilidad.split(',')
-  }
 })
 
 watch(movilidadSeleccionada, (nuevo) => {
@@ -380,8 +411,10 @@ watch(
 // Si no se pudo cargar, al guardar no se manda (para no borrar lo que ya estaba)
 const vinculos = ref(clubesVinculadosVacios())
 const vinculosCargados = ref(false)
+const cargandoVinculos = ref(true)
 
 const cargarVinculos = async () => {
+  cargandoVinculos.value = true
   try {
     const res = await api.get({ entity: 'clubes_vinculados', action: 'obtenerMisClubesVinculados', payload: {} })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar los clubes')
@@ -389,6 +422,8 @@ const cargarVinculos = async () => {
     vinculosCargados.value = true
   } catch (e) {
     console.error('cargarVinculos:', e)
+  } finally {
+    cargandoVinculos.value = false
   }
 }
 
@@ -403,23 +438,31 @@ const guardarVinculos = async () => {
 }
 
 // ─── Familiares en clubes (registro_arbitro.familiares) ────────────
+// Igual que los clubes vinculados: si no se pudieron cargar, al guardar no se mandan
+const familiaresCargados = ref(false)
+const cargandoFamiliares = ref(true)
 const tieneFamiliares = ref('no')
 const familiares = ref([])
 const intentoGuardar = ref(false)
 
 const cargarFamiliares = async () => {
+  cargandoFamiliares.value = true
   try {
     const res = await api.get({ entity: 'familiares', action: 'obtenerMisFamiliares', payload: {} })
     if (!res?.ok) throw new Error(res?.message)
     const datos = familiaresDesdeServidor(res.payload)
     tieneFamiliares.value = datos.tiene
     familiares.value = datos.familiares
+    familiaresCargados.value = true
   } catch (e) {
     console.error('cargarFamiliares:', e)
+  } finally {
+    cargandoFamiliares.value = false
   }
 }
 
 const guardarFamiliares = async () => {
+  if (!familiaresCargados.value) return
   const res = await api.post({
     entity: 'familiares',
     action: 'guardarMisFamiliares',
@@ -433,13 +476,18 @@ const guardarFamiliares = async () => {
 
 const guardarCambios = async () => {
     intentoGuardar.value = true
+    const errorHorarios = validarHorarios(arbitro.value)
+    if (errorHorarios) {
+      toast({ titulo: 'Revisá los horarios', mensaje: errorHorarios, tipo: 'danger' })
+      return
+    }
     if (!validarActividadDeportiva()) return
-    const errorFamiliares = validarFamiliares(tieneFamiliares.value, familiares.value)
+    const errorFamiliares = familiaresCargados.value ? validarFamiliares(tieneFamiliares.value, familiares.value) : ''
     if (errorFamiliares) {
       toast({ titulo: 'Revisá familiares / DT', mensaje: errorFamiliares, tipo: 'danger' })
       return
     }
-    const errorVinculos = validarClubesVinculados(vinculos.value)
+    const errorVinculos = vinculosCargados.value ? validarClubesVinculados(vinculos.value) : ''
     if (errorVinculos) {
       toast({ titulo: 'Revisá ex-jugador / club', mensaje: errorVinculos, tipo: 'danger' })
       return
@@ -450,7 +498,7 @@ const guardarCambios = async () => {
             entity: 'datos_personales',
             action: 'actualizarDatos',
             payload: {
-                arbitro: arbitro.value
+                arbitro: elegirCampos(arbitro.value, CAMPOS_DISPONIBILIDAD)
             }
         })
         // El api devuelve { ok, payload }: el resultado real del PHP viene en res.payload
@@ -471,7 +519,9 @@ const guardarCambios = async () => {
             intentoGuardar.value = false
             toast({
               titulo: '¡Perfil Actualizado!',
-              mensaje: 'Tus datos se guardaron correctamente en el legajo.',
+              mensaje: familiaresCargados.value && vinculosCargados.value
+                ? 'Tus datos se guardaron correctamente en el legajo.'
+                : 'Se guardó tu disponibilidad. Los familiares o clubes que no se pudieron cargar quedaron como estaban.',
               tipo: 'success'
             })
         } else {

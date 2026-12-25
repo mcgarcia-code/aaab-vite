@@ -98,7 +98,7 @@
             </tr>
             <tr v-else-if="!arbitrosPaginados.length">
               <td :colspan="columnas" class="border-0">
-                <EstadoVacio icono="bi-search" titulo="No se encontraron árbitros" />
+                <EstadoVacio :error="errorArbitros" @reintentar="$emit('reintentar')" icono="bi-search" titulo="No se encontraron árbitros" />
               </td>
             </tr>
             <tr
@@ -238,7 +238,7 @@
             </div>
           </div>
 
-          <EstadoVacio v-if="!arbitrosPaginados.length" icono="bi-search" titulo="No se encontraron árbitros" />
+          <EstadoVacio v-if="!arbitrosPaginados.length" :error="errorArbitros" @reintentar="$emit('reintentar')" icono="bi-search" titulo="No se encontraron árbitros" />
         </template>
       </div>
 
@@ -258,11 +258,11 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 // la asistencia de esa reunión para marcar.
 // El estado viene de useAsistenciaReuniones, que la pantalla comparte con provide('asistenciaReuniones').
 // Slots para una columna extra en modo reunión: encabezado-extra, celda-extra y tarjeta-extra ({ arbitro }).
-const emit = defineEmits(['ver-historial', 'guardar'])
+const emit = defineEmits(['ver-historial', 'guardar', 'reintentar'])
 
 const {
   filtros, mostrarFiltrosMobile, GRUPOS, SUBGRUPOS, modoReunion,
-  cargandoInicial, cargandoArbitros, arbitrosPaginados, asistencias, guardando, guardadoOk,
+  cargandoInicial, cargandoArbitros, errorArbitros, arbitrosPaginados, asistencias, guardando, guardadoOk,
   resumenAsistencia, paginaActual, totalPaginas
 } = inject('asistenciaReuniones')
 

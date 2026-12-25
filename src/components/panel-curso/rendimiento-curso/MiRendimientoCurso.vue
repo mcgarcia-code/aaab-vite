@@ -9,6 +9,7 @@
       <PestanasGrupo />
 
       <EstadoCargando v-if="cargando" texto="Cargando tu rendimiento" />
+      <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
 
       <div v-else class="card-body p-3 p-md-4">
         <!-- ESTADO FINAL DEL CURSO (único lugar donde se muestra el resultado) -->
@@ -109,8 +110,9 @@
 <script setup>
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonCertificadoCurso from '@/components/panel-curso/BotonCertificadoCurso.vue'
-import { ref, computed, onMounted, inject } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { fechaLargaClase } from '@/composables/useCronogramaCurso'
@@ -119,10 +121,9 @@ import { porcentajeAsistencia, ASISTENCIA_MINIMA } from '@/composables/useAsiste
 
 useHead({ title: 'Mi Rendimiento | Curso AAAB' })
 
-const toast = inject('toast')
-
 const datos = ref({ anio: new Date().getFullYear(), modalidad: '', clases: [], mini: [], examenes: [] })
 const cargando = ref(true)
+const errorCarga = ref(false)
 const clasesAbiertas = ref(false)
 
 const esAnual = computed(() => datos.value.modalidad === 'anual')
@@ -171,17 +172,21 @@ const promedio = computed(() => {
 const textoAsistencia = (a) => (a === 'presente' ? 'Presente' : a === 'ausente' ? 'Ausente' : 'Sin registro')
 const claseAsistencia = (a) => (a === 'presente' ? 'bg-success' : a === 'ausente' ? 'bg-secondary' : 'bg-light text-muted border')
 
-onMounted(async () => {
+const cargar = async () => {
+  cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerMiRendimientoCurso', payload: {} })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo cargar tu rendimiento')
     datos.value = res.payload
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
+  } catch {
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }
-})
+}
+
+onMounted(cargar)
 </script>
 
 <style scoped src="@/assets/css/acordeon-curso.css"></style>

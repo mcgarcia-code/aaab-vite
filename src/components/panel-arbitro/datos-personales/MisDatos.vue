@@ -5,7 +5,7 @@
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion">Modificá tus datos personales</p>
 
-        <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+        <div v-if="perfilCargado" class="d-flex flex-wrap gap-2 justify-content-md-end">
             <span v-if="edicionAbierta" class="estado-pill estado-verde px-3 py-2 d-inline-flex align-items-center w-auto">
                 <i class="bi bi-pencil-square me-1"></i> Edición Abierta
             </span>
@@ -15,7 +15,10 @@
         </div>
       </div>
 
-      <div class="card-body p-3 p-md-4">
+      <EstadoCargando v-if="cargandoPerfil" texto="Cargando tus datos" />
+      <EstadoError v-else-if="!perfilCargado" @reintentar="cargarPerfil" />
+
+      <div v-else class="card-body p-3 p-md-4">
         <div class="row g-4 mb-4 border-bottom pb-4">
             <div class="col-12 col-md-4">
                 <label class="d-block small text-muted mb-1 text-uppercase fw-bold">Nombre y Apellido</label>
@@ -56,12 +59,12 @@
             </div>
             <div class="col-12 col-md-5">
                 <label class="small text-muted mb-1 d-block">Email</label>
-                <input aria-label="Email" v-if="edicionAbierta" v-model="arbitro.email" type="email" class="form-control form-control-sm">
+                <input aria-label="Email" v-if="edicionAbierta" v-model.trim="arbitro.email" type="email" maxlength="100" class="form-control form-control-sm">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded text-break">{{ arbitro.email }}</span>
             </div>
             <div class="col-12 col-md-4">
                 <label class="small text-muted mb-1 d-block">Celular</label>
-                <input aria-label="Celular" v-if="edicionAbierta" v-model="arbitro.celular" type="text" class="form-control form-control-sm">
+                <input aria-label="Celular" v-if="edicionAbierta" v-model.trim="arbitro.celular" type="tel" maxlength="30" class="form-control form-control-sm">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.celular }}</span>
             </div>
             <div class="col-12 col-md-6">
@@ -119,9 +122,13 @@
 
         <h6 class="text-danger fw-bold text-uppercase mb-3 mt-4 texto-08 espaciado-1">Seguridad</h6>
         <div class="row g-3 align-items-end">
-            <div class="col-12 col-md-8">
-                <label class="small text-muted mb-1 d-block">Nueva Contraseña</label>
-                <InputPassword id="mis-datos-password" v-model="nuevaPassword" aria-label="Nueva Contraseña" autocomplete="new-password" class="form-control form-control-sm py-2" placeholder="Escribí tu nueva clave aquí" />
+            <div class="col-12 col-md-4">
+                <label for="mis-datos-password" class="small text-muted mb-1 d-block">Nueva Contraseña</label>
+                <InputPassword id="mis-datos-password" v-model="nuevaPassword" autocomplete="new-password" maxlength="72" class="form-control form-control-sm py-2" :placeholder="`Mínimo ${LARGO_MINIMO_PASSWORD} caracteres`" />
+            </div>
+            <div class="col-12 col-md-4">
+                <label for="mis-datos-password-repetida" class="small text-muted mb-1 d-block">Repetir Nueva Contraseña</label>
+                <InputPassword id="mis-datos-password-repetida" v-model="passwordRepetida" autocomplete="new-password" maxlength="72" class="form-control form-control-sm py-2" />
             </div>
             <div class="col-12 col-md-4">
                 <button @click="cambiarPassword" class="btn btn-light border btn-sm w-100 fw-bold py-2 shadow-sm" :disabled="cargando || !nuevaPassword">
@@ -189,6 +196,7 @@
                 </div>
             </div>
 
+            <EstadoError v-else-if="errorHistorial" @reintentar="obtenerHistorialRectificaciones" />
             <div v-else class="text-center py-5 text-muted small bg-light">
                 <i class="bi bi-clock-history opacity-50 d-block mb-2" style="font-size: 32px;"></i>
                 Sin solicitudes de rectificación previas.
@@ -196,7 +204,7 @@
         </div>
     </div>
 
-    <div v-if="!edicionAbierta" class="manual-section p-0 mx-auto mt-4 w-100" style="background: transparent; box-shadow: none;">
+    <div v-if="perfilCargado && !edicionAbierta" class="manual-section p-0 mx-auto mt-4 w-100" style="background: transparent; box-shadow: none;">
         <div class="text-center text-white-50 sobre-fondo mb-3 small">
             <i class="bi bi-info-circle-fill me-1"></i>
             La edición directa está cerrada. Podés enviar una solicitud formal aquí.
@@ -228,11 +236,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch, inject } from 'vue'
+import { ref, computed, onMounted, watch, inject } from 'vue'
 import { fechaDMA } from '@/utils/fechas'
 import { api } from '@/api/api'
 import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
+import { cargarPerfilArbitro, elegirCampos, validarContacto, validarPassword, CAMPOS_CONTACTO, LARGO_MINIMO_PASSWORD } from '@/composables/usePerfilArbitro'
 import InputPassword from '@/components/comunes/InputPassword.vue'
 import TarjetaAptoMedico from '@/components/comunes/apto-medico/TarjetaAptoMedico.vue'
 
@@ -247,14 +258,15 @@ useHead({
 
 // Inyectamos el notificador global
 const toast = inject('toast')
-const arbitro = ref(auth.getUser() || {})
+// Empieza vacío: se llena con lo que hay hoy en el servidor (no con los datos del último inicio de sesión)
+const arbitro = ref({})
+const cargandoPerfil = ref(true)
+const perfilCargado = ref(false)
 
 // Los <input type="date"> solo aceptan 'YYYY-MM-DD'. Si la fecha viene con hora
 // (ej: '1990-05-15 00:00:00') el input queda en blanco y podría perderse al guardar.
 // Recortamos a los primeros 10 caracteres para que se muestre y edite bien.
 const soloFecha = (f) => (f ? String(f).slice(0, 10) : '')
-arbitro.value.fecha_nacimiento = soloFecha(arbitro.value.fecha_nacimiento)
-arbitro.value.fecha_ingreso = soloFecha(arbitro.value.fecha_ingreso)
 
 const opciones = ref({ provincias: [], localidades: [] })
 const localidadesFiltradas = ref([])
@@ -262,7 +274,8 @@ const cargando = ref(false)
 const solicitudCambio = ref('')
 const historialRectificaciones = ref([])
 const nuevaPassword = ref('')
-const edicionAbierta = ref(arbitro.value.permitir_edicion == 1)
+const passwordRepetida = ref('')
+const edicionAbierta = computed(() => arbitro.value.permitir_edicion == 1)
 
 const mostrarFechaArg = (fecha) => fechaDMA(fecha)
 
@@ -271,21 +284,34 @@ const generoLabel = (genero) => {
     return labels[genero] || '-'
 }
 
+const errorHistorial = ref(false)
 const obtenerHistorialRectificaciones = async () => {
+    errorHistorial.value = false
     try {
         const res = await api.get({
             entity: 'datos_personales',
             action: 'obtenerHistorial',
             payload: { tipo: "datos_personales" }
         })
+        errorHistorial.value = !res?.ok
         historialRectificaciones.value = res.payload || []
     } catch (error) {
+        errorHistorial.value = true
         console.error("Error al cargar el historial de rectificaciones", error)
     }
 }
 
-onMounted(async () => {
-    obtenerHistorialRectificaciones()
+const cargarPerfil = async () => {
+    cargandoPerfil.value = true
+    try {
+        const perfil = await cargarPerfilArbitro()
+        arbitro.value = { ...perfil, fecha_nacimiento: soloFecha(perfil.fecha_nacimiento), fecha_ingreso: soloFecha(perfil.fecha_ingreso) }
+        perfilCargado.value = true
+    } catch (e) {
+        console.error('cargarPerfil:', e)
+    } finally {
+        cargandoPerfil.value = false
+    }
 
     if (edicionAbierta.value) {
         try {
@@ -303,6 +329,11 @@ onMounted(async () => {
             console.error("Error al cargar provincias/localidades", error)
         }
     }
+}
+
+onMounted(() => {
+    cargarPerfil()
+    obtenerHistorialRectificaciones()
 })
 
 const filtrarLocalidades = (provId) => {
@@ -320,13 +351,18 @@ watch(() => arbitro.value.provincia, (nuevoId) => {
 })
 
 const guardarCambios = async () => {
+    const errorContacto = validarContacto(arbitro.value)
+    if (errorContacto) {
+        toast({ titulo: 'Revisá los datos', mensaje: errorContacto, tipo: 'danger' })
+        return
+    }
     cargando.value = true
     try {
         const res = await api.post({
             entity: 'datos_personales',
             action: 'actualizarDatos',
             payload: {
-                arbitro: arbitro.value
+                arbitro: elegirCampos(arbitro.value, CAMPOS_CONTACTO)
             }
         })
         // El api devuelve { ok, payload }: el resultado real del PHP viene en res.payload
@@ -356,12 +392,9 @@ const guardarCambios = async () => {
 }
 
 const cambiarPassword = async () => {
-    if (nuevaPassword.value.length < 6) {
-        toast({
-          titulo: 'Clave demasiado corta',
-          mensaje: 'La contraseña debe tener al menos 6 caracteres.',
-          tipo: 'danger'
-        })
+    const errorPassword = validarPassword(nuevaPassword.value, passwordRepetida.value)
+    if (errorPassword) {
+        toast({ titulo: 'Revisá la contraseña', mensaje: errorPassword, tipo: 'danger' })
         return
     }
 
@@ -381,10 +414,11 @@ const cambiarPassword = async () => {
               tipo: 'success'
             })
             nuevaPassword.value = ''
+            passwordRepetida.value = ''
         } else {
             toast({
               titulo: 'Error',
-              mensaje: res.payload?.message || 'No se pudo cambiar la contraseña.',
+              mensaje: res.message || 'No se pudo cambiar la contraseña.',
               tipo: 'danger'
             })
         }

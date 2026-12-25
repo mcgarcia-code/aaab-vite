@@ -1,6 +1,7 @@
 <template>
   <div class="container-fluid py-4 d-flex justify-content-center animate__animated animate__fadeIn">
     <EstadoCargando v-if="cargando" texto="Generando credencial" />
+    <div v-else-if="!perfil" class="card border-0 shadow w-100" style="max-width: 750px;"><EstadoError titulo="No se pudo cargar tu credencial" @reintentar="cargar" /></div>
 
     <div v-else-if="perfil" class="w-100 d-flex flex-column gap-4" style="max-width: 750px;">
       <div ref="credencialRef" class="card border-0 shadow-lg position-relative overflow-hidden mx-auto w-100" style="border-radius: 16px;">
@@ -72,6 +73,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue'
 import { cargarHtml2canvas } from '@/utils/librerias'
 import { useHead } from '@unhead/vue'
@@ -114,15 +116,15 @@ const descargar = async () => {
   }
 }
 
-onMounted(async () => {
+const cargar = async () => {
+  cargando.value = true
+  await asegurarPerfil().catch(() => null)
+  cargando.value = false
+}
+
+onMounted(() => {
   window.addEventListener('foto-curso-actualizada', refrescarFoto)
-  try {
-    await asegurarPerfil()
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
-  } finally {
-    cargando.value = false
-  }
+  cargar()
 })
 
 onBeforeUnmount(() => window.removeEventListener('foto-curso-actualizada', refrescarFoto))

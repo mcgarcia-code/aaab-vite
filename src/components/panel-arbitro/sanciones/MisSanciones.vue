@@ -171,6 +171,7 @@
 
       <div class="chat-container bg-light border rounded p-3 mb-3 overflow-y-auto" style="height: 300px;">
         <div v-if="cargandoDescargos" class="text-center mt-4"><span class="spinner-border text-danger"></span></div>
+        <EstadoError v-else-if="errorDescargos" @reintentar="cargarDescargos(sancionActiva.id)" />
         <div v-else-if="historialDescargos.length === 0" class="text-center text-muted mt-4">
           {{ sancionActiva?.estado_dinamico == 3 ? 'No hay mensajes aún. Enviá tu descargo inicial.' : 'No se registraron descargos durante el proceso.' }}
         </div>
@@ -274,6 +275,7 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, reactive, computed, onMounted, watch, inject } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -298,6 +300,7 @@ const mostrarModalDescargo = ref(false)
 const sancionActiva = ref(null)
 const historialDescargos = ref([])
 const cargandoDescargos = ref(false)
+const errorDescargos = ref(false)
 const nuevoMensaje = ref('')
 const enviandoDescargo = ref(false)
 const fileInput = ref(null)
@@ -391,11 +394,14 @@ const abrirDescargo = async (sancion) => {
 
 const cargarDescargos = async (id_sancion) => {
   cargandoDescargos.value = true
+  errorDescargos.value = false
   try {
     const res = await api.get({ entity: 'sanciones', action: 'obtenerDescargos', payload: { id_sancion } })
     historialDescargos.value = listaDe(res)
+    errorDescargos.value = !res?.ok
   } catch (error) {
     console.error(error)
+    errorDescargos.value = true
   } finally {
     cargandoDescargos.value = false
   }
@@ -418,33 +424,22 @@ const enviarDescargo = async () => {
   }
 
   enviandoDescargo.value = true
-
-  let archivosConvertidos = []
-  if (fileInput.value && fileInput.value.files.length > 0) {
-    for (let i = 0; i < fileInput.value.files.length; i++) {
-      const base64Data = await convertirABase64(fileInput.value.files[i])
-      archivosConvertidos.push(base64Data)
-    }
-  }
-
-  const payload = {
-    id_sancion: sancionActiva.value.id,
-    emisor_tipo: 'arbitro',
-    emisor_id: idEmisor,
-    mensaje: nuevoMensaje.value,
-    archivos: archivosConvertidos
-  }
-
   try {
-    const res = await api.post({ entity: 'sanciones', action: 'enviarDescargo', payload })
-    if (res?.success !== false) {
-      nuevoMensaje.value = ''
-      if (fileInput.value) fileInput.value.value = ''
-      adjuntosDescargo.value = 0
-      await cargarDescargos(sancionActiva.value.id)
-    }
+    const archivos = await Promise.all([...(fileInput.value?.files || [])].map(convertirABase64))
+    const res = await api.post({
+      entity: 'sanciones',
+      action: 'enviarDescargo',
+      payload: { id_sancion: sancionActiva.value.id, emisor_tipo: 'arbitro', emisor_id: idEmisor, mensaje: nuevoMensaje.value, archivos }
+    })
+    // El texto y los adjuntos se borran solo si el servidor confirmó que los guardó
+    if (!res?.ok || res.payload?.success === false) throw new Error(res?.payload?.message || res?.message || '')
+    nuevoMensaje.value = ''
+    if (fileInput.value) fileInput.value.value = ''
+    adjuntosDescargo.value = 0
+    toast({ tipo: 'success', titulo: 'Descargo enviado', mensaje: 'El Tribunal de Ética ya lo recibió.' })
+    await cargarDescargos(sancionActiva.value.id)
   } catch (error) {
-    console.error("Error al enviar", error)
+    toast({ tipo: 'danger', titulo: 'No se envió el descargo', mensaje: [error?.message?.replace(/\.$/, ''), 'Lo que escribiste sigue acá: probá de nuevo.'].filter(Boolean).join('. ') })
   } finally {
     enviandoDescargo.value = false
   }
