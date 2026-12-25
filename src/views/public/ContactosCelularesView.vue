@@ -4,127 +4,57 @@
 
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
-        <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
+        <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center border-bottom gap-2">
           <!-- Dentro del panel el título ya está en el header del panel -->
-          <p v-if="enPanel" class="seccion-descripcion">Celulares de árbitros · Total: {{ arbitrosFiltrados.length }} personas encontradas</p>
+          <p v-if="enPanel" class="seccion-descripcion">Celulares de árbitros · {{ arbitrosFiltrados.length }} {{ arbitrosFiltrados.length === 1 ? 'contacto' : 'contactos' }}</p>
           <div v-else class="border-start border-danger border-5 ps-3">
             <h4 class="text-danger fw-bold m-0 d-flex align-items-center gap-2 fs-5">
               <i class="bi bi-person-badge-fill me-1"></i> Contactos
             </h4>
-            <span class="text-muted small d-block mt-1">Celulares de árbitros · Total: {{ arbitrosFiltrados.length }} personas encontradas</span>
+            <span class="text-muted small d-block mt-1">Celulares de árbitros · {{ arbitrosFiltrados.length }} {{ arbitrosFiltrados.length === 1 ? 'contacto' : 'contactos' }}</span>
           </div>
 
-          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
+          <div class="d-flex flex-wrap gap-2 align-items-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
           </div>
         </div>
 
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Contactos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-md-3">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="Grupo...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Subgrupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="Subgrupo...">
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
+        <div class="filtros-contactos bg-light p-3 border-bottom">
+          <input v-model="filtros.busqueda" type="search" aria-label="Buscar contacto" class="form-control control-barra shadow-none" placeholder="Buscar por nombre, apellido o grupo...">
+          <select v-model="filtros.grupo" aria-label="Filtrar por grupo" class="form-select control-barra shadow-none">
+            <option value="">Todos los grupos</option>
+            <template v-for="g in grupos" :key="g.nombre">
+              <option :value="claveGrupo(g.nombre)">{{ g.nombre }}</option>
+              <option v-for="s in g.subgrupos" :key="s" :value="claveGrupo(g.nombre, s)">{{ g.nombre }} · {{ s }}</option>
+            </template>
+          </select>
         </div>
 
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-0 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando contactos" />
           <template v-else>
 
-          <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-            <table class="table table-hover align-middle mb-0 text-nowrap texto-085 tabla-layout-fijo">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 ps-3 text-uppercase text-muted border-bottom-0" style="width: 25%;">Apellido</th>
-                  <th class="py-3 text-uppercase text-muted border-bottom-0" style="width: 25%;">Nombre</th>
-                  <th class="py-3 text-center text-uppercase text-muted border-bottom-0" style="width: 15%;">Grupo</th>
-                  <th class="py-3 text-center text-uppercase text-muted border-bottom-0" style="width: 15%;">Sub-Grupo</th>
-                  <th class="py-3 text-center text-uppercase text-muted border-bottom-0" style="width: 20%;">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="a in arbitrosPaginados" :key="a.id" :class="{'bg-danger-subtle': a.es_activo == 0}">
-                  <td class="ps-3 text-dark fw-bold text-uppercase">{{ a.apellido }}</td>
-                  <td class="text-dark fw-bold text-uppercase">{{ a.nombre }}</td>
-                  <td class="text-center text-dark">{{ a.grupo || '-' }}</td>
-                  <td class="text-center text-dark">{{ a.subgrupo || '-' }}</td>
-                  <td class="text-center">
-                    <div class="d-flex justify-content-center gap-2">
-                      <template v-if="a.celular">
-                        <button @click="abrirWhatsApp(a.celular)" class="btn btn-success btn-sm p-1 lh-1 rounded-circle shadow-sm" title="Enviar WhatsApp" style="background-color: #25d366; border-color: #25d366;">
-                          <i class="bi bi-whatsapp texto-16px"></i>
-                        </button>
-                        <button @click="copiarAlPortapapeles(a.celular)" class="btn btn-light btn-sm p-1 lh-1 rounded-circle shadow-sm border" title="Copiar Número">
-                          <i class="bi bi-copy text-dark texto-16px"></i>
-                        </button>
-                      </template>
-                      <span v-else class="text-muted small font-italic">Sin número</span>
-                    </div>
-                  </td>
-                </tr>
+          <EstadoVacio v-if="!arbitrosPaginados.length" icono="bi-search" titulo="No se encontraron contactos" :error="errorCarga" @reintentar="cargarDatos" />
 
-                <tr v-if="arbitrosPaginados.length === 0">
-                  <td colspan="5" class="border-0 bg-white">
-                    <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" :error="errorCarga" @reintentar="cargarDatos" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div class="d-md-none p-3 bg-light">
-            <div v-for="a in arbitrosPaginados" :key="'mob-'+a.id" class="card shadow-sm mb-3 border-light-subtle rounded-3" :class="{'bg-danger-subtle': a.es_activo == 0}">
-
-              <div class="card-header bg-transparent border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start">
-                <div class="text-dark fw-bold text-uppercase texto-105">
+          <ul v-else class="lista-contactos">
+            <li v-for="a in arbitrosPaginados" :key="a.id" class="contacto">
+              <div class="contacto-datos">
+                <span class="contacto-nombre">
                   {{ a.apellido }}, {{ a.nombre }}
-                </div>
+                  <span v-if="a.es_activo == 0" class="estado-pill estado-gris ms-1">INACTIVO</span>
+                </span>
+                <span class="contacto-grupo">{{ [a.grupo, a.subgrupo].filter(Boolean).join(' · ') || 'Sin grupo' }}</span>
               </div>
-
-              <div class="card-body pt-0 px-3 pb-3">
-                <div class="mb-3">
-                  <span class="small text-dark"><strong>Grupo:</strong> {{ a.grupo || '-' }} | <strong>Sub:</strong> {{ a.subgrupo || '-' }}</span>
-                </div>
-
-                <div class="d-flex gap-2" v-if="a.celular">
-                  <button @click="copiarAlPortapapeles(a.celular)" class="btn btn-light flex-grow-1 shadow-sm border d-flex align-items-center justify-content-center gap-2 fw-bold texto-085">
-                    <i class="bi bi-copy texto-18px"></i> Copiar
-                  </button>
-                  <button @click="abrirWhatsApp(a.celular)" class="btn flex-grow-1 shadow-sm d-flex align-items-center justify-content-center gap-2 text-white fw-bold texto-085" style="background-color: #25d366;">
-                    <i class="bi bi-whatsapp texto-18px"></i> WhatsApp
-                  </button>
-                </div>
-                <div v-else class="text-center mt-2 bg-white p-2 rounded border border-light-subtle">
-                  <span class="text-muted small fst-italic">Sin número registrado</span>
-                </div>
+              <span class="contacto-numero">{{ a.celular || 'Sin número' }}</span>
+              <div v-if="a.celular" class="contacto-acciones">
+                <a :href="`tel:${soloNumero(a.celular)}`" class="boton-contacto" title="Llamar" :aria-label="`Llamar a ${a.nombre} ${a.apellido}`"><i class="bi bi-telephone"></i></a>
+                <button type="button" class="boton-contacto" title="Copiar número" :aria-label="`Copiar el número de ${a.nombre} ${a.apellido}`" @click="copiarAlPortapapeles(a.celular)"><i class="bi bi-copy"></i></button>
+                <button type="button" class="boton-contacto boton-whatsapp" title="Enviar WhatsApp" :aria-label="`Escribirle por WhatsApp a ${a.nombre} ${a.apellido}`" @click="abrirWhatsApp(a.celular)"><i class="bi bi-whatsapp"></i></button>
               </div>
-            </div>
-
-            <div v-if="arbitrosPaginados.length === 0" class="bg-white rounded-3 shadow-sm border mt-3">
-              <EstadoVacio icono="bi-search" titulo="No se encontraron contactos" :error="errorCarga" @reintentar="cargarDatos" />
-            </div>
-          </div>
+            </li>
+          </ul>
 
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
 
@@ -144,7 +74,7 @@ import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { abrirWhatsApp } from '@/utils/whatsapp'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import { useRoute } from 'vue-router'
@@ -164,15 +94,15 @@ useHead({
 })
 
 const arbitros = ref([])
-const mostrarFiltrosMobile = ref(false)
 
-const filtros = reactive({
-  apellido: '', nombre: '', grupo: '', subgrupo: ''
-})
+const filtros = reactive({ busqueda: '', grupo: '' })
+
+// Valor del selector: grupo solo, o grupo y subgrupo
+const claveGrupo = (grupo, subgrupo = null) => JSON.stringify(subgrupo === null ? [grupo] : [grupo, subgrupo])
 
 // --- VARIABLES DE PAGINACIÓN ---
 const paginaActual = ref(1)
-const registrosPorPagina = 8
+const registrosPorPagina = 20
 
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => filtros[k] = '')
@@ -203,6 +133,9 @@ const cargarDatos = async () => {
 
 
 
+// Para el enlace tel: solo dígitos y el + inicial
+const soloNumero = (numero) => String(numero).replace(/[^\d+]/g, '')
+
 const copiarAlPortapapeles = async (numero) => {
   if (!numero) return
   try {
@@ -210,17 +143,28 @@ const copiarAlPortapapeles = async (numero) => {
     toast({ mensaje: `Número copiado: ${numero}`, tipo: 'success', duracion: 2000 })
   } catch (err) {
     console.error('Error al copiar:', err)
+    toast({ mensaje: `No se pudo copiar. El número es ${numero}`, tipo: 'warning' })
   }
 }
 
 
+// Grupos con sus subgrupos, para el selector (salen de los contactos cargados)
+const grupos = computed(() => {
+  const mapa = new Map()
+  for (const a of arbitros.value) {
+    if (!a.grupo) continue
+    if (!mapa.has(a.grupo)) mapa.set(a.grupo, new Set())
+    if (a.subgrupo) mapa.get(a.grupo).add(a.subgrupo)
+  }
+  const ordenar = (lista) => lista.sort((x, y) => x.localeCompare(y, 'es', { numeric: true }))
+  return ordenar([...mapa.keys()]).map(nombre => ({ nombre, subgrupos: ordenar([...mapa.get(nombre)]) }))
+})
+
 const arbitrosFiltrados = computed(() => {
-  const filtrados = arbitros.value.filter(a => {
-    return Object.keys(filtros).every(key => {
-      if (!filtros[key]) return true
-      return normalizarTexto(a[key]).includes(normalizarTexto(filtros[key]))
-    })
-  })
+  const [grupo, subgrupo] = filtros.grupo ? JSON.parse(filtros.grupo) : []
+  const filtrados = arbitros.value.filter(a =>
+    (!grupo || a.grupo === grupo) && (!subgrupo || a.subgrupo === subgrupo) &&
+    coincideEnTexto([a.apellido, a.nombre, a.grupo, a.subgrupo], filtros.busqueda))
 
   return filtrados.sort((a, b) => {
     const compApellido = (a.apellido || '').localeCompare(b.apellido || '')
@@ -267,7 +211,82 @@ onMounted(cargarDatos)
 }
 
 /* ====================================================
-   TABLA SIN LÍNEAS VERTICALES
+   BUSCADOR Y LISTA
    ==================================================== */
+.filtros-contactos {
+  display: grid;
+  gap: 8px;
+}
 
+.control-barra {
+  height: 40px;
+  font-size: 0.85rem;
+}
+
+.lista-contactos {
+  list-style: none;
+  margin: 0;
+  padding: 0 16px;
+}
+
+.contacto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--o-borde, #e2e8f0);
+}
+.contacto:last-child { border-bottom: 0; }
+
+.contacto-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contacto-nombre {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--o-texto, #0f172a);
+  text-transform: uppercase;
+}
+
+.contacto-grupo,
+.contacto-numero {
+  font-size: 0.8rem;
+  color: var(--o-texto-medio, #475569);
+}
+.contacto-numero { grid-column: 1; }
+
+.contacto-acciones {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  gap: 6px;
+}
+
+.boton-contacto {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--o-borde, #e2e8f0);
+  border-radius: 12px;
+  background: var(--o-chip, #f1f5f9);
+  color: var(--o-texto, #0f172a);
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+.boton-contacto:hover { border-color: var(--o-texto-medio, #475569); }
+.boton-contacto:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
+.boton-whatsapp { background: #25d366; border-color: #25d366; color: #fff; }
+
+@media (min-width: 768px) {
+  .filtros-contactos { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .contacto { grid-template-columns: minmax(0, 1fr) 180px 132px; }
+  .contacto-numero { grid-column: 2; font-size: 0.9rem; }
+  .contacto-acciones { grid-column: 3; grid-row: 1; }
+}
 </style>
