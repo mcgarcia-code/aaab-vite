@@ -1,0 +1,252 @@
+<template>
+  <div class="full-screen-wrapper px-3 px-md-4">
+    <div class="admin-panel animate__animated animate__fadeIn">
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
+
+        <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
+          <p class="seccion-descripcion">{{ descripcion }}</p>
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <template v-if="pestana !== 'valores'">
+              <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            </template>
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
+            <BotonHerramienta v-if="pestana !== 'valores'" tipo="excel" :disabled="cargando" @click="exportarExcel" />
+          </div>
+        </div>
+
+        <div class="card-body p-3 bg-white">
+          <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" />
+
+          <div class="barra-filtros mb-3">
+            <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Año del curso">
+              <option v-for="a in ANIOS" :key="a" :value="a">Curso {{ a }}</option>
+            </select>
+            <template v-if="pestana !== 'valores'">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" :placeholder="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'" :aria-label="pestana === 'cuotas' ? 'Buscar por alumno o DNI' : 'Buscar por alumno o comprobante'">
+              <select v-if="pestana === 'cuotas'" v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
+                <option value="">Anual e intensivo</option>
+                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
+              </select>
+              <template v-else>
+                <select v-model="filtros.mes" class="form-select campo-filtro shadow-none" aria-label="Filtrar por mes en que pagó">
+                  <option value="">Pagados en cualquier mes</option>
+                  <option v-for="(m, i) in MESES" :key="m" :value="String(i + 1).padStart(2, '0')">Pagados en {{ m.toLowerCase() }}</option>
+                </select>
+                <select v-model="filtros.medio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por medio de pago">
+                  <option value="">Todos los medios</option>
+                  <option v-for="m in MEDIOS_PAGO" :key="m.clave" :value="m.clave">{{ m.etiqueta }}</option>
+                </select>
+              </template>
+            </template>
+          </div>
+
+          <EstadoCargando v-if="cargando" texto="Cargando pagos del curso" />
+          <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
+
+          <!-- CUOTAS -->
+          <template v-else-if="pestana === 'cuotas'">
+            <div v-if="!meses.length" class="alert alert-warning small" role="status">
+              Todavía no hay valores cargados para {{ anio }}. <button type="button" class="btn btn-link btn-sm p-0 align-baseline fw-bold" @click="pestana = 'valores'">Cargar valores</button>
+            </div>
+            <template v-else>
+              <PestanasSeccion v-model="filtros.situacion" :pestanas="situaciones" class="mb-3" />
+              <EstadoVacio v-if="!alumnosFiltrados.length" icono="bi-people" :titulo="alumnos.length ? 'Ningún alumno coincide con esos filtros' : `No hay alumnos en el curso ${anio}`" />
+              <PlanillaCuotas v-else :alumnos="alumnosPagina" :meses="meses" @pagar="aPagar = $event" @condicion="aCondicionar = $event" />
+              <BarraPaginacion v-model="paginaAlumnos" :total="totalPaginasAlumnos" class="mt-4 mb-3" />
+            </template>
+          </template>
+
+          <!-- PAGOS -->
+          <template v-else-if="pestana === 'pagos'">
+            <p class="small text-muted mb-3">
+              <template v-for="(t, i) in totalesPagos" :key="t.clave"><template v-if="i"> · </template>{{ t.etiqueta }}: <strong class="text-dark text-nowrap">{{ dinero(t.total) }}</strong></template>
+            </p>
+            <PagosRegistrados :pagos="pagosPagina" :vacio="pagos.length ? 'No hay pagos con esos filtros' : `No hay pagos registrados del curso ${anio}`" @cambio="cargar" />
+            <BarraPaginacion v-model="paginaPagos" :total="totalPaginasPagos" class="mt-4 mb-3" />
+          </template>
+
+          <!-- VALORES -->
+          <ValoresCuotas v-else :valores="valores" :anio="anio" @guardado="cargar(false)" />
+        </div>
+      </div>
+    </div>
+
+    <ModalPagoCuota :alumno="aPagar" :anio="anio" @close="aPagar = null" @guardado="alGuardar" />
+    <ModalCondicionCuota :alumno="aCondicionar" :anio="anio" @close="aCondicionar = null" @guardado="alGuardar" />
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
+import { api, listaDe } from '@/api/api'
+import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import ModalCondicionCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalCondicionCuota.vue'
+import ModalPagoCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalPagoCuota.vue'
+import PagosRegistrados from '@/components/panel-admin/curso-arbitros/pagos/PagosRegistrados.vue'
+import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/PlanillaCuotas.vue'
+import ValoresCuotas from '@/components/panel-admin/curso-arbitros/pagos/ValoresCuotas.vue'
+import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { usePaginacion } from '@/composables/usePaginacion'
+import { anioActual, conAnioActual } from '@/utils/anios'
+import { MEDIOS_PAGO, dinero, plural } from '@/utils/aportes'
+import { DIA_VENCE, esBecado, estadoCuota, nombreMedio, nombresMeses, sumar } from '@/utils/cuotasCurso'
+import { MESES, fechaArg } from '@/utils/fechas'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import { normalizarTexto } from '@/utils/texto'
+
+// La misma pantalla se abre desde Tesorería y desde Curso de Árbitros
+useHead({ title: 'Pagos del curso | AAAB' })
+
+const PESTANAS = [
+  { clave: 'cuotas', etiqueta: 'Cuotas', icono: 'bi-calendar-check' },
+  { clave: 'pagos', etiqueta: 'Pagos', icono: 'bi-cash-stack' },
+  { clave: 'valores', etiqueta: 'Valores', icono: 'bi-currency-dollar' }
+]
+const ANIOS = conAnioActual([Number(anioActual()) + 1]) // el año que viene, para preparar los valores
+
+const pestana = ref('cuotas')
+const anio = ref(anioActual())
+const filtrosVacios = () => ({ busqueda: '', modalidad: '', situacion: '', mes: '', medio: '' })
+const filtros = reactive(filtrosVacios())
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
+const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
+watch(pestana, limpiarFiltros)
+
+/* ====================================================
+   CARGA
+   ==================================================== */
+const valores = ref({})
+const alumnos = ref([])
+const pagos = ref([])
+const cargando = ref(true)
+const errorCarga = ref(false)
+let ultimoPedido = 0
+
+// conSpinner = false: recarga sin sacar la pantalla (al guardar valores no se pierde lo escrito)
+const cargar = async (conSpinner = true) => {
+  const pedido = ++ultimoPedido
+  if (conSpinner !== false) cargando.value = true
+  const payload = { anio: Number(anio.value) }
+  let resultados = []
+  try {
+    resultados = await Promise.all([
+      api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerCuotasCurso', payload }),
+      api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerPagosCurso', payload })
+    ])
+  } catch (err) {
+    console.error('Error al cargar los pagos del curso:', err)
+  }
+  if (pedido !== ultimoPedido) return // se cambió de año mientras cargaba
+  const [resCuotas, resPagos] = resultados
+  errorCarga.value = !resCuotas?.ok || !resPagos?.ok
+  if (!errorCarga.value) {
+    valores.value = resCuotas.payload.valores
+    alumnos.value = resCuotas.payload.alumnos
+    pagos.value = listaDe(resPagos)
+  }
+  cargando.value = false
+}
+watch(anio, cargar)
+onMounted(cargar)
+
+/* ====================================================
+   CUOTAS
+   ==================================================== */
+const aPagar = ref(null)
+const aCondicionar = ref(null)
+const alGuardar = () => {
+  aPagar.value = null
+  aCondicionar.value = null
+  cargar(false)
+}
+
+// Meses que se cobran en alguno de los dos cursos
+const meses = computed(() => [...new Set(Object.values(valores.value).flatMap(v => Object.keys(v).map(Number)))].sort((a, b) => a - b))
+
+const SITUACIONES = [
+  { clave: 'debe', etiqueta: 'Con cuotas vencidas' },
+  { clave: 'aldia', etiqueta: 'Al día' },
+  { clave: 'becado', etiqueta: 'Becados' }
+]
+const estaEn = (a, situacion) => {
+  if (situacion === 'becado') return esBecado(a)
+  return situacion === 'debe' ? a.vencido > 0 : !esBecado(a) && !(a.vencido > 0)
+}
+const buscados = computed(() => {
+  const texto = normalizarTexto(filtros.busqueda)
+  return alumnos.value.filter(a => normalizarTexto(`${a.alumno} ${a.dni}`).includes(texto) && (!filtros.modalidad || a.modalidad === filtros.modalidad))
+})
+const situaciones = computed(() => pestanasPorEstado(SITUACIONES, buscados.value, estaEn, filtros.situacion, 'Todos'))
+const alumnosFiltrados = computed(() => buscados.value.filter(a => !filtros.situacion || estaEn(a, filtros.situacion)))
+const { paginaActual: paginaAlumnos, totalPaginas: totalPaginasAlumnos, paginados: alumnosPagina } = usePaginacion(alumnosFiltrados, 20)
+
+/* ====================================================
+   PAGOS
+   ==================================================== */
+const pagosFiltrados = computed(() => {
+  const texto = normalizarTexto(filtros.busqueda)
+  return pagos.value.filter(p =>
+    normalizarTexto(`${p.alumno} ${p.comprobante || ''}`).includes(texto) &&
+    (!filtros.mes || p.fecha.slice(5, 7) === filtros.mes) &&
+    (!filtros.medio || p.medio === filtros.medio))
+})
+const { paginaActual: paginaPagos, totalPaginas: totalPaginasPagos, paginados: pagosPagina } = usePaginacion(pagosFiltrados, 20)
+
+// Los anulados no suman
+const totalesPagos = computed(() => {
+  const validos = pagosFiltrados.value.filter(p => p.estado !== 'anulado')
+  return [...MEDIOS_PAGO, { clave: '', etiqueta: 'Total' }].map(m => ({ ...m, total: sumar(validos.filter(p => !m.clave || p.medio === m.clave).map(p => p.monto)) }))
+})
+watch([filtros, anio], () => {
+  paginaAlumnos.value = 1
+  paginaPagos.value = 1
+})
+
+const descripcion = computed(() => {
+  if (pestana.value === 'valores') return `Valor de cada cuota · Se pagan del 1 al ${DIA_VENCE} de cada mes`
+  if (pestana.value === 'pagos') return `Pagos del curso ${anio.value} · Total: ${plural(pagosFiltrados.value.length, 'pago', 'pagos')}`
+  return `${plural(alumnosFiltrados.value.length, 'alumno', 'alumnos')} · Vencido: ${dinero(sumar(alumnosFiltrados.value.map(a => a.vencido)))}`
+})
+
+/* ====================================================
+   EXCEL: lo que se ve en la pestaña, con sus filtros
+   ==================================================== */
+const exportarExcel = async () => {
+  const esCuotas = pestana.value === 'cuotas'
+  const { libro, hoja } = await crearPlanillaExcel(esCuotas ? 'Cuotas' : 'Pagos')
+  if (esCuotas) {
+    hoja.addRow(['Alumno', 'DNI', 'Curso', 'Beca %', ...meses.value.map(m => MESES[m - 1]), 'Pagado', 'Vencido'])
+    alumnosFiltrados.value.forEach(a => hoja.addRow([
+      a.alumno, a.dni, MODALIDADES_CURSO[a.modalidad]?.corta || '', a.beca,
+      ...meses.value.map(m => {
+        const cuota = a.cuotas.find(c => c.mes === m)
+        return cuota ? estadoCuota(cuota).etiqueta : '-'
+      }),
+      a.pagado, a.vencido
+    ]))
+    anchosColumnasExcel(hoja, [36, 14, 12, 10, ...meses.value.map(() => 15), 16, 16])
+    const montos = 5 + meses.value.length
+    ;[montos, montos + 1].forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
+  } else {
+    hoja.addRow(['Alumno', 'Cuotas', 'Fecha', 'Medio', 'Monto', 'Comprobante', 'Observación', 'Registrado por', 'Estado'])
+    pagosFiltrados.value.forEach(p => hoja.addRow([
+      p.alumno, nombresMeses(p.meses), fechaArg(p.fecha), nombreMedio(p.medio), Number(p.monto), p.comprobante || '', p.descripcion || '', p.registrado_por || '',
+      p.estado === 'anulado' ? `Anulado: ${p.motivo_anulacion || ''}` : 'Registrado'
+    ]))
+    anchosColumnasExcel(hoja, [36, 24, 14, 16, 16, 22, 36, 24, 28])
+    hoja.getColumn(5).numFmt = '#,##0.00'
+  }
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibroExcel(libro, `${esCuotas ? 'cuotas' : 'pagos'}_curso_${anio.value}.xlsx`)
+}
+</script>
+
+<style scoped>
+</style>

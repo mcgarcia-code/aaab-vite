@@ -64,6 +64,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'practicas_catalogo', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Práctica del catálogo' },
   { clave: 'notificaciones_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Notificaciones push (mensajes a los alumnos)' },
   { clave: 'aptos_medicos_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Aptos médicos de los alumnos' },
+  { clave: 'cuotas_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Pagos del curso (valores, cuotas y pagos)' },
   { clave: 'facturacion', modulo: 'facturacion', categoria: 'Herramientas', etiqueta: 'Facturación' },
   { clave: 'informes', modulo: 'informes', categoria: 'Herramientas', etiqueta: 'Informes' },
   { clave: 'catalogo_preguntas', modulo: 'catalogo_preguntas', categoria: 'Herramientas', etiqueta: 'Catálogo de preguntas' },
@@ -118,6 +119,7 @@ export const CATEGORIAS_ADMIN = [
     items: [
       { modulo: 'datos_personales', to: '/panel-admin/tesoreria/datos-personales', title: 'Datos personales', icon: 'bi bi-person-lines-fill', desc: 'Datos de los miembros' },
       { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres' },
+      { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
   },
@@ -145,7 +147,8 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'examenes_curso', to: '/panel-admin/curso-arbitros/configuracion-examenes', title: 'Configuración de exámenes', icon: 'bi bi-sliders', desc: 'Con qué se aprueban los teóricos y los físicos' },
       { modulo: 'practicas_catalogo', to: '/panel-admin/curso-arbitros/practicas-catalogo', title: 'Práctica del catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Prácticas y seguimiento de exámenes' },
       { modulo: 'notificaciones_curso', to: '/panel-admin/curso-arbitros/notificaciones-push', title: 'Notificaciones push', icon: 'bi bi-megaphone', desc: 'Mensajes a los alumnos del curso' },
-      { modulo: 'aptos_medicos_curso', to: '/panel-admin/curso-arbitros/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los alumnos', pendiente: 'aptosMedicosCurso' }
+      { modulo: 'aptos_medicos_curso', to: '/panel-admin/curso-arbitros/aptos-medicos', title: 'Aptos médicos', icon: 'bi bi-heart-pulse', desc: 'Revisar los aptos que suben los alumnos', pendiente: 'aptosMedicosCurso' },
+      { modulo: 'cuotas_curso', to: '/panel-admin/curso-arbitros/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-cash-coin', desc: 'Cuotas, pagos y becas de los alumnos' }
     ]
   },
   {
@@ -169,8 +172,7 @@ export const SUBSECCIONES_ADMIN = [
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cierres', title: 'Cierre mensual', icon: 'bi bi-calendar-check', desc: 'Cerrar el período e historial' },
   { modulo: 'estado_cuenta', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/estado-cuenta', title: 'Estado de cuenta general', icon: 'bi bi-people', desc: 'Saldo de todos los árbitros' },
   { modulo: 'indumentaria_stock', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/stock', title: 'Stock', icon: 'bi bi-box-seam', desc: 'Talles, ingresos y cantidades' },
-  { modulo: 'indumentaria_pedidos', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/pedidos', title: 'Pedidos', icon: 'bi bi-list-check', desc: 'Solicitudes y entregas', pendiente: 'pedidos' },
-  { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Pagos de los aspirantes' }
+  { modulo: 'indumentaria_pedidos', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/pedidos', title: 'Pedidos', icon: 'bi bi-list-check', desc: 'Solicitudes y entregas', pendiente: 'pedidos' }
 ]
 
 // Título y descripción de la sección actual (para el header y la descripción)

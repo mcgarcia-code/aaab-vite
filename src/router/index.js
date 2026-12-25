@@ -223,7 +223,7 @@ const routes = [
       { path: 'tesoreria/indumentaria', name: 'TesoreriaIndumentaria', component: () => import('@/components/panel-admin/tesoreria/IndumentariaAdmin.vue'), meta: { modulo: PERMISOS_INDUMENTARIA } },
       { path: 'tesoreria/indumentaria/stock', name: 'IndumentariaStock', component: () => import('@/components/panel-admin/tesoreria/StockIndumentaria.vue'), meta: { modulo: 'indumentaria_stock' } },
       { path: 'tesoreria/indumentaria/pedidos', name: 'IndumentariaPedidos', component: () => import('@/components/panel-admin/tesoreria/PedidosRealizados.vue'), meta: { modulo: 'indumentaria_pedidos' } },
-      { path: 'tesoreria/pagos-curso', name: 'PagosCurso', component: () => import('@/components/panel-admin/tesoreria/PagosCurso.vue'), meta: { modulo: 'pagos_curso' } },
+      { path: 'tesoreria/pagos-curso', name: 'PagosCurso', component: () => import('@/components/panel-admin/curso-arbitros/pagos/PagosCurso.vue'), meta: { modulo: 'pagos_curso' } },
 
       // --- HERRAMIENTAS ---
       { path: 'facturacion', name: 'InstitucionesCuitAdmin', component: () => import('@/components/panel-admin/facturacion/InstitucionesCuitAdmin.vue'), meta: { modulo: 'facturacion' } },
@@ -262,6 +262,7 @@ const routes = [
       { path: 'curso-arbitros/practicas-catalogo', name: 'PracticasCatalogoCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/PracticasCatalogoCursoAdmin.vue'), meta: { modulo: 'practicas_catalogo' }},
       { path: 'curso-arbitros/notificaciones-push', name: 'NotificacionesPushCursoAdmin', component: () => import('@/components/panel-admin/curso-arbitros/NotificacionesPushCursoAdmin.vue'), meta: { modulo: 'notificaciones_curso' }},
       { path: 'curso-arbitros/aptos-medicos', name: 'AptosMedicosCursoAdmin', component: () => import('@/components/panel-admin/secretaria/AptosMedicosAdmin.vue'), props: { tipo: 'curso' }, meta: { modulo: 'aptos_medicos_curso' } },
+      { path: 'curso-arbitros/pagos-curso', name: 'PagosCursoArbitros', component: () => import('@/components/panel-admin/curso-arbitros/pagos/PagosCurso.vue'), meta: { modulo: 'cuotas_curso' } },
 
 
     ]
