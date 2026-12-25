@@ -147,7 +147,7 @@ const categorias = ref([
       },
       {
         question: "¿Cómo solicito una licencia?",
-        answer: "Deben pedirse a través de la plataforma, ingresando con tu usuario y contraseña. Las mismas se solicitan con <strong>10 días de anticipación</strong>. Son por día completo y no existen licencias parciales."
+        answer: "Deben pedirse a través de la plataforma, ingresando con tu usuario y contraseña. Las mismas se solicitan con <strong>7 días de anticipación</strong>. Son por día completo y no existen licencias parciales."
       },
       {
         question: "¿Qué pasa si llego tarde a un partido de Infantiles?",

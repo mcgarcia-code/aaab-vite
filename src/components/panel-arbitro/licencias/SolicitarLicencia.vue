@@ -7,7 +7,7 @@
         <div class="card shadow p-3 p-md-4 border-0 h-100 radio-15">
           <p class="seccion-descripcion mb-3">Avisá tus inasistencias</p>
           <p class="text-muted small mb-4">
-            Las licencias particulares deben solicitarse con un mínimo de <strong>10 días</strong> de antelación. Las mismas son por día completo, no hay licencias parciales.
+            Las licencias particulares deben solicitarse con un mínimo de <strong>7 días</strong> de antelación. Las mismas son por día completo, no hay licencias parciales.
           </p>
 
           <div class="mb-3">
@@ -138,6 +138,10 @@
                   </div>
                   <div class="col-md-3 d-none d-md-block text-muted small text-truncate pe-2">
                     {{ etiquetaMotivo(lic.motivo) }}
+                  </div>
+
+                  <div v-if="lic.estado === 'rechazada' && lic.motivo_rechazo" class="col-12 order-md-last text-muted small ps-md-3 pb-2 pb-md-0 text-break">
+                    <strong>Motivo del rechazo:</strong> {{ lic.motivo_rechazo }}
                   </div>
 
                   <!-- ESTADO Y ACCIÓN (Ambos, en celular se parten mitad y mitad) -->
@@ -301,7 +305,7 @@ const solicitarLicencia = async () => {
         tipoNotificacion = 'success'
       } else if (estadoServidor === 'rechazada') {
         tituloNotificacion = 'Licencia rechazada'
-        mensajeNotificacion = 'Tu solicitud ha sido rechazada.'
+        mensajeNotificacion = ['Tu solicitud ha sido rechazada.', res.payload.motivo_rechazo].filter(Boolean).join(' ')
         tipoNotificacion = 'danger'
       } else if (estadoServidor === 'pendiente') {
         tituloNotificacion = 'Licencia Pendiente'

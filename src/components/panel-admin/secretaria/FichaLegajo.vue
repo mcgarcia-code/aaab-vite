@@ -47,6 +47,7 @@
           <div>
             <div class="fw-semibold">{{ fechasLicencia(l) }}</div>
             <div class="small text-muted">{{ MOTIVOS[l.motivo] || 'Particular' }} · Solicitada el {{ fechaArg(l.fecha_solicitud, '-') }}</div>
+            <div v-if="l.estado === 'rechazada' && l.motivo_rechazo" class="small motivo texto-pre-line text-break"><strong>Motivo del rechazo:</strong> {{ l.motivo_rechazo }}</div>
           </div>
           <span v-if="pideAnular(l)" class="estado-pill estado-ambar">PIDIÓ VOLVER A DIRIGIR</span>
           <span v-else class="estado-pill" :class="`estado-${l.estado}`">{{ l.estado.toUpperCase() }}</span>

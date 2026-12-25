@@ -214,15 +214,20 @@
             </select>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div v-if="modoModal === 'editar'" class="col-12 col-md-6">
             <label class="small fw-bold text-dark mb-1">Estado</label>
             <select aria-label="Estado" v-model="formModal.estado" class="form-select shadow-none border-secondary-subtle">
               <option value="pendiente">Pendiente</option>
               <option value="aprobada">{{ editandoAnulacion ? 'Aprobada (sigue de licencia)' : 'Aprobada' }}</option>
               <option v-if="!editandoAnulacion" value="rechazada">Rechazada</option>
-              <option v-if="modoModal === 'editar'" value="anulada">{{ editandoAnulacion ? 'Anulada (vuelve a dirigir)' : 'Anulada' }}</option>
+              <option value="anulada">{{ editandoAnulacion ? 'Anulada (vuelve a dirigir)' : 'Anulada' }}</option>
             </select>
             <div v-if="editandoAnulacion" class="form-text small">Pidió volver a dirigir. Hasta que respondas, sigue de licencia.</div>
+          </div>
+
+          <div v-if="formModal.estado === 'rechazada'" class="col-12">
+            <label for="licAdminMotivoRechazo" class="small fw-bold text-dark mb-1">Motivo del rechazo *</label>
+            <textarea id="licAdminMotivoRechazo" v-model="formModal.motivo_rechazo" rows="2" maxlength="300" class="form-control shadow-none border-secondary-subtle"></textarea>
           </div>
 
           <div class="col-12 col-md-6">
@@ -270,6 +275,8 @@
       </template>
     </ModalBase>
 
+    <RechazarLicencia :licencia="licenciaARechazar" :fechas="licenciaARechazar ? formatearFechaAusencia(licenciaARechazar) : ''" :guardando="!!procesando" @close="licenciaARechazar = null" @confirmar="confirmarRechazo" />
+
     <!-- Modal Historial -->
     <ModalBase
       :show="mostrarModalHistorial"
@@ -300,7 +307,7 @@
             <thead class="table-light">
               <tr>
                 <th class="py-2 ps-3 fw-bold text-uppercase text-muted texto-075" style="width: 130px;">F. Solicitud</th>
-                <th class="py-2 fw-bold text-uppercase text-muted texto-075" style="width: 130px;">F. Ausencia</th>
+                <th class="py-2 fw-bold text-uppercase text-muted texto-075" style="width: 175px;">F. Ausencia</th>
                 <th class="py-2 fw-bold text-uppercase text-muted texto-075">Motivo</th>
                 <th class="text-center py-2 pe-3 fw-bold text-uppercase text-muted texto-075" style="width: 120px;">Estado</th>
               </tr>
@@ -311,6 +318,7 @@
                 <td class="text-nowrap text-danger fw-bold py-3">{{ formatearFechaAusencia(h) }}</td>
                 <td class="text-muted py-3 text-wrap" style="word-wrap: break-word;">
                   {{ etiquetaMotivo(h.motivo, true) }}
+                  <div v-if="h.estado === 'rechazada' && h.motivo_rechazo" class="small text-muted text-wrap text-break"><strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}</div>
                 </td>
                 <td class="text-center py-3 pe-3">
                   <span :class="['estado-pill', 'estado-' + h.estado]">{{ h.estado.toUpperCase() }}</span>
@@ -331,6 +339,7 @@
               <span><strong>Solicitada:</strong> {{ formatearFechaVista(h.fecha_solicitud) }}</span>
               <span>{{ etiquetaMotivo(h.motivo, true) }}</span>
             </div>
+            <div v-if="h.estado === 'rechazada' && h.motivo_rechazo" class="small text-muted text-wrap text-break"><strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}</div>
           </div>
         </div>
       </div>
@@ -354,6 +363,7 @@ import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import LicenciasPendientes from '@/components/panel-admin/secretaria/LicenciasPendientes.vue'
+import RechazarLicencia from '@/components/panel-admin/secretaria/RechazarLicencia.vue'
 import DesignacionesEnFechas from '@/components/panel-admin/secretaria/DesignacionesEnFechas.vue'
 import { obtenerDesignacionesEnFechas } from '@/api/licencias'
 import { textoDesignacionesEnFechas } from '@/utils/avisoLicencias'
@@ -472,9 +482,9 @@ const licenciasPendientes = computed(() => licencias.value
   .filter(l => l.estado === 'pendiente')
   .sort((a, b) => (a.fecha_licencia || '').localeCompare(b.fecha_licencia || '')))
 
-const responderPendiente = async (lic, estado, titulo = estado === 'aprobada' ? 'Licencia aprobada' : 'Licencia rechazada') => {
+const responderPendiente = async (lic, estado, titulo, motivoRechazo) => {
   procesando.value = lic.id
-  const res = await api.post({ entity: 'licencias', action: 'actualizarLicencia', payload: { id: lic.id, estado } })
+  const res = await api.post({ entity: 'licencias', action: 'actualizarLicencia', payload: { id: lic.id, estado, ...(motivoRechazo ? { motivo_rechazo: motivoRechazo } : {}) } })
   procesando.value = 0
   if (!res?.ok || res.payload?.success === false) {
     toast({ titulo: 'Error', mensaje: res?.message || res?.payload?.message || 'No se pudo guardar.', tipo: 'danger' })
@@ -482,7 +492,9 @@ const responderPendiente = async (lic, estado, titulo = estado === 'aprobada' ? 
   }
   toast({ titulo, mensaje: `Se le avisó a ${lic.nombre} ${lic.apellido}.`, tipo: 'success' })
   lic.estado = estado
+  lic.motivo_rechazo = motivoRechazo || null
   cargarPendientes()
+  return true
 }
 
 const aprobarPendiente = async (lic) => {
@@ -497,18 +509,17 @@ const aprobarPendiente = async (lic) => {
     mensaje: `${lic.apellido}, ${lic.nombre} · ${formatearFechaAusencia(lic)}\n${textoDesignacionesEnFechas(designaciones)}`,
     tipo: designaciones?.length === 0 ? 'success' : 'warning',
     textoConfirmar: 'APROBAR',
-    alConfirmar: () => responderPendiente(lic, 'aprobada')
+    alConfirmar: () => responderPendiente(lic, 'aprobada', 'Licencia aprobada')
   })
 }
 
+const licenciaARechazar = ref(null)
 const rechazarPendiente = (lic) => {
-  notificar({
-    titulo: '¿Rechazar la licencia?',
-    mensaje: `${lic.apellido}, ${lic.nombre} · ${formatearFechaAusencia(lic)}. Le llega un aviso en el panel y por email.`,
-    tipo: 'danger',
-    textoConfirmar: 'RECHAZAR',
-    alConfirmar: () => responderPendiente(lic, 'rechazada')
-  })
+  if (!procesando.value) licenciaARechazar.value = lic
+}
+const confirmarRechazo = async (motivo) => {
+  if (procesando.value) return
+  if (await responderPendiente(licenciaARechazar.value, 'rechazada', 'Licencia rechazada', motivo)) licenciaARechazar.value = null
 }
 
 // Pidió anular su licencia por tiempo indeterminado
@@ -607,20 +618,29 @@ const confirmarAlta = async () => {
   if (res.ok) {
     mostrarModal.value = false
     obtenerLicencias()
-    toast({ titulo: 'Éxito', mensaje: 'Licencia registrada correctamente.', tipo: 'success' })
+    toast({ titulo: 'Éxito', mensaje: 'Licencia registrada. Se le avisó al árbitro.', tipo: 'success' })
   } else {
     toast({ titulo: 'Error', mensaje: res.message || 'No se pudo registrar la licencia.', tipo: 'danger' })
   }
 }
 
 const confirmarEdicion = async () => {
+  const { id, estado } = formModal.value
+  const motivoRechazo = (formModal.value.motivo_rechazo || '').trim()
+  // Las rechazadas de antes pueden no tener motivo: se pide solo al rechazar
+  const yaRechazada = licencias.value.some(l => l.id === id && l.estado === 'rechazada')
+  if (estado === 'rechazada' && !yaRechazada && motivoRechazo.length < 5) {
+    toast({ titulo: 'Falta el motivo', mensaje: 'Escribí por qué se rechaza (al menos 5 letras).', tipo: 'danger' })
+    return
+  }
   cargando.value = true
   const res = await api.post({
     entity: 'licencias',
     action: 'actualizarLicencia',
     payload: {
-      id: formModal.value.id,
-      estado: formModal.value.estado,
+      id,
+      estado,
+      ...(estado === 'rechazada' ? { motivo_rechazo: motivoRechazo } : {}),
       fecha_licencia: formModal.value.tiempo_indeterminado ? null : formModal.value.fecha_licencia,
       fecha_hasta: formModal.value.tiempo_indeterminado ? null : (formModal.value.fecha_hasta || formModal.value.fecha_licencia),
       fecha_solicitud: formModal.value.fecha_solicitud,
@@ -643,7 +663,7 @@ const confirmarEdicion = async () => {
 const eliminarLicencia = (id) => {
   notificar({
     titulo: '¿Eliminar Licencia?',
-    mensaje: 'Esta acción es irreversible. El registro será borrado permanentemente.',
+    mensaje: 'Esta acción es irreversible. Si está aprobada o pendiente y todavía no pasó, se le avisa al árbitro en el panel y por email.',
     tipo: 'danger',
     alConfirmar: async () => {
       const res = await api.post({
@@ -687,6 +707,7 @@ const exportarExcel = async () => {
     'Nombre': l.nombre,
     'Estado': l.estado.toUpperCase(),
     'Motivo': etiquetaMotivo(l.motivo),
+    'Motivo del rechazo': l.estado === 'rechazada' ? l.motivo_rechazo || '' : '',
     'Fecha Solicitud': formatearFechaVista(l.fecha_solicitud),
     'Fecha Licencia': formatearFechaAusencia(l)
   }))
