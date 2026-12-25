@@ -167,6 +167,7 @@ export const CATEGORIAS_ADMIN = [
 // También las usan esos menús, así título y descripción coinciden.
 export const SUBSECCIONES_ADMIN = [
   { modulo: 'valores_aporte', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/valores', title: 'Valores y porcentaje', icon: 'bi bi-currency-dollar', desc: 'Valor por categoría, pagos y % de aporte' },
+  { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cuenta', title: 'Cuenta para transferencias', icon: 'bi bi-bank', desc: 'Alias y CBU donde se reciben los pagos' },
   { modulo: 'recargos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/recargos', title: 'Recargos de porcentaje', icon: 'bi bi-graph-up-arrow', desc: 'Recargos individuales sobre el aporte' },
   { modulo: 'movimientos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/movimientos', title: 'Movimientos', icon: 'bi bi-list-check', desc: 'Aportes del período y ajustes' },
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cierres', title: 'Cierre mensual', icon: 'bi bi-calendar-check', desc: 'Cerrar el período e historial' },
