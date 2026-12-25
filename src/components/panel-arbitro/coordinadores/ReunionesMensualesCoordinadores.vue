@@ -965,7 +965,7 @@ onMounted(async () => {
 
 <style scoped>
 
-.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: 520px; }
+.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: min(520px, 100%); }
 .texto-creacion { font-size: 0.75rem; }
 
 </style>

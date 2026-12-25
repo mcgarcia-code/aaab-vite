@@ -115,7 +115,7 @@
                 <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
                   <div class="text-dark fw-bold text-uppercase d-flex align-items-center gap-2 texto-105">
                     <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
-                    {{ a.apellido }}, {{ a.nombre }} ({{ a.edad }} años)
+                    {{ a.apellido }}, {{ a.nombre }} <template v-if="a.edad">({{ a.edad }} años)</template>
                   </div>
                   <div class="text-xs fw-bold text-muted font-monospace">#{{ a.id }}</div>
                 </div>

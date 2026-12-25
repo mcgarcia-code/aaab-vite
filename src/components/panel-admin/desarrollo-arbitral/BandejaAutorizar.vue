@@ -18,7 +18,7 @@
             <option v-for="n in autores" :key="n" :value="n">{{ n }}</option>
           </select>
         </label>
-        <label class="small text-muted d-flex flex-column">
+        <label class="small text-muted d-flex flex-column flex-grow-1">
           Buscar
           <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Título, partido o situación">
         </label>

@@ -3,12 +3,12 @@ import { fechaArg } from '@/utils/fechas'
 
 // Estados que manda el back (estado_dinamico): 1 Vigente, 2 Cumplida, 3 En proceso, 4 Anulada
 const ESTADOS = {
-  1: { texto: 'VIGENTE', clase: 'estado-vigente' },
-  2: { texto: 'CUMPLIDA', clase: 'estado-cumplida' },
-  3: { texto: 'EN PROCESO', clase: 'estado-en-proceso' },
-  4: { texto: 'ANULADA', clase: 'estado-anulada' },
+  1: { texto: 'Vigente', clase: 'estado-vigente' },
+  2: { texto: 'Cumplida', clase: 'estado-cumplida' },
+  3: { texto: 'En proceso', clase: 'estado-en-proceso' },
+  4: { texto: 'Anulada', clase: 'estado-anulada' },
 }
-export const estadoSancion = (s) => ESTADOS[s?.estado_dinamico] || { texto: 'DESCONOCIDO', clase: 'estado-default' }
+export const estadoSancion = (s) => ESTADOS[s?.estado_dinamico] || { texto: 'Desconocido', clase: 'estado-default' }
 export const enProceso = (s) => s?.estado_dinamico == 3
 export const tieneDescargoNuevo = (s) => !!s?.tiene_nuevos && enProceso(s)
 

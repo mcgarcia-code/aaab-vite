@@ -479,7 +479,7 @@ onMounted(async () => {
 
 <style scoped>
 .texto-creacion { font-size: 0.75rem; }
-.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: 520px; }
+.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: min(520px, 100%); }
 .select-mes { min-width: 150px; }
 .select-anio { min-width: 90px; }
 .select-disertante { width: 190px; max-width: 190px; font-size: 0.75rem; }
