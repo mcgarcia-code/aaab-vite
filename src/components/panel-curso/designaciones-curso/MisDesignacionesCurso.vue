@@ -4,8 +4,9 @@
     <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
 
       <!-- ================= HEADER ================= -->
-      <div class="card-header bg-white p-0 border-bottom">
-        <p class="seccion-descripcion mx-3 my-3">Encuentros de mini convocados</p>
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom gap-3">
+        <p class="seccion-descripcion">Encuentros de mini convocados</p>
+        <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargando" @click="cargar" />
       </div>
 
       <!-- Pestañas del grupo (Agenda / Mi progreso) -->
@@ -15,6 +16,7 @@
       <div class="card-body p-2 p-sm-3 p-md-4">
 
         <EstadoCargando v-if="cargando" texto="Cargando tus designaciones" />
+        <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
 
         <EstadoVacio v-else-if="modalidad && modalidad !== 'anual'" icono="bi-info-circle" titulo="Los encuentros de mini son solo para el curso anual" />
 
@@ -31,7 +33,7 @@
 
           <!-- ================= PROXIMAS ================= -->
           <div v-if="vistaActiva === 'proximas'">
-            <EstadoVacio v-if="proximas.length === 0" :error="errorCarga" @reintentar="cargar" icono="bi-calendar-x" titulo="No tenés designaciones próximas" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
+            <EstadoVacio v-if="proximas.length === 0" icono="bi-calendar-x" titulo="No tenés designaciones próximas" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
 
             <div v-else v-for="dia in diasProximas" :key="'prox-' + dia.fecha" class="mb-4">
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -71,7 +73,7 @@
 
           <!-- ================= ANTERIORES ================= -->
           <div v-else class="anteriores">
-            <EstadoVacio v-if="anteriores.length === 0" :error="errorCarga" @reintentar="cargar" icono="bi-clock-history" titulo="Todavía no tenés designaciones anteriores" />
+            <EstadoVacio v-if="anteriores.length === 0" icono="bi-clock-history" titulo="Todavía no tenés designaciones anteriores" />
 
             <template v-else>
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -157,6 +159,8 @@
 
 <script setup>
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, watch, onMounted } from 'vue'

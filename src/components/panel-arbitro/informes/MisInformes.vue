@@ -8,60 +8,9 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Revisá y editá tus informes · Total: {{ informesFiltrados.length }} registros</p>
 
-          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerInformes" />
-
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-          </div>
-        </div>
-
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Informes</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2 flex-md-nowrap">
-            <div class="col-6 col-md-1">
-              <input aria-label="Fecha (DD/MM/AAAA)" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="DD/MM/AAAA">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Encuentro" v-model="filtros.encuentro" class="form-control form-control-sm shadow-none" placeholder="ENCUENTRO...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Implicado" v-model="filtros.implicado" class="form-control form-control-sm shadow-none" placeholder="IMPLICADO...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Categoría" v-model="filtros.categoria" class="form-control form-control-sm shadow-none" placeholder="CATEGORÍA...">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por torneo" v-model="filtros.torneo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">TORNEO</option>
-                <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="creado">CREADO</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="aprobado">APROBADO</option>
-                <option value="anulado">ANULADO</option>
-                <option value="desestimado">DESESTIMADO</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
-                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
           </div>
         </div>
 
@@ -71,6 +20,21 @@
           <EstadoCargando v-if="cargando" texto="Cargando tus informes" />
 
           <template v-else>
+            <div v-if="!errorCarga" class="p-3 p-md-0 mb-md-3">
+              <div class="row g-2 mb-3">
+                <div class="col-12 col-md">
+                  <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por equipo, implicado, categoría, torneo o fecha" aria-label="Buscar por equipo, implicado, categoría, torneo o fecha">
+                </div>
+                <div class="col-12 col-md-auto">
+                  <select v-model="anio" class="form-select shadow-none" aria-label="Filtrar por año">
+                    <option value="">Todos los años</option>
+                    <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+                  </select>
+                </div>
+              </div>
+              <PestanasSeccion v-model="pestana" :pestanas="pestanas" />
+            </div>
+
             <!-- TABLA (Solo Escritorio) -->
             <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
               <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija solo-escritorio texto-075 tabla-layout-fijo">
@@ -139,9 +103,7 @@
                   </tr>
                   <tr v-if="informesPaginados.length === 0">
                     <td colspan="10" class="border-0 bg-white">
-                      <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes"
-                                   titulo="Todavía no cargaste ningún informe"
-                                   mensaje="Podés cargar informes desde Designaciones." />
+                      <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes" v-bind="textoVacio" />
                     </td>
                   </tr>
                 </tbody>
@@ -215,9 +177,7 @@
               </div>
 
               <div v-if="informesPaginados.length === 0" class="bg-white rounded-3 shadow-sm border mt-3">
-                <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes"
-                             titulo="Todavía no cargaste ningún informe"
-                             mensaje="Podés cargar informes desde Designaciones." />
+                <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes" v-bind="textoVacio" />
               </div>
             </div>
 
@@ -278,14 +238,15 @@
 
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
-import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
-import { normalizarTexto } from '@/utils/texto'
+import { ref, onMounted, computed, inject, watch } from 'vue'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { OPCIONES_TORNEO, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
+import { PESTANAS_MIS_INFORMES, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
 import { useDescargasInforme } from '@/composables/useDescargasInforme'
 import { fechaArg, fechaHoraArg } from '@/utils/fechas'
 import { api } from '@/api/api'
@@ -304,11 +265,6 @@ useHead({
 })
 
 const toast = inject('toast')
-
-/* ====================================================
-   CATÁLOGOS
-   ==================================================== */
-const opcionesTorneo = OPCIONES_TORNEO
 
 // es_autor lo marca el backend: true si el usuario cargó el informe.
 // Si no viene (retrocompat), asumimos que es propio.
@@ -333,8 +289,9 @@ const puedeAnular = (inf) => esAutor(inf) && inf.estado === 'creado'
 const informes = ref([])
 const cargando = ref(false)
 
-const filtros = reactive({ fecha: '', anio: anioActual(), estado: '', encuentro: '', implicado: '', categoria: '', torneo: '' })
-const mostrarFiltrosMobile = ref(false)
+const busqueda = ref('')
+const anio = ref(anioActual())
+const pestana = ref('todos')
 
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -358,25 +315,27 @@ const aniosDisponibles = computed(() => {
   return conAnioActual(anios)
 })
 
-const informesFiltrados = computed(() => {
-  return informes.value.filter(inf => {
-    const matchFec = formatearFecha(inf.fecha_partido).includes(filtros.fecha)
-    const matchAnio = !filtros.anio || (inf.fecha_partido || '').substring(0, 4) === filtros.anio
-    const matchEstado = !filtros.estado || (inf.estado || 'creado').toLowerCase() === filtros.estado
-    const matchTorneo = !filtros.torneo || inf.torneo === filtros.torneo
-    const matchEnc = normalizarTexto(inf.encuentro).includes(normalizarTexto(filtros.encuentro))
-    const matchImp = normalizarTexto(inf.implicado).includes(normalizarTexto(filtros.implicado))
-    const matchCat = normalizarTexto(inf.categoria).includes(normalizarTexto(filtros.categoria))
+const coincidentes = computed(() => informes.value.filter(inf =>
+  (!anio.value || (inf.fecha_partido || '').substring(0, 4) === anio.value)
+  && coincideEnTexto([formatearFecha(inf.fecha_partido), inf.encuentro, inf.implicado, inf.categoria, etiquetaTorneo(inf.torneo), `#${inf.id}`], busqueda.value)
+))
+const pestanas = computed(() => PESTANAS_MIS_INFORMES.map(({ clave, etiqueta, cumple }) => ({ clave, etiqueta, cantidad: coincidentes.value.filter(cumple).length })))
+const informesFiltrados = computed(() => coincidentes.value.filter(PESTANAS_MIS_INFORMES.find(p => p.clave === pestana.value).cumple))
 
-    return matchFec && matchAnio && matchEstado && matchTorneo && matchEnc && matchImp && matchCat
-  })
-})
+const hayFiltros = computed(() => !!busqueda.value.trim() || pestana.value !== 'todos' || anio.value !== anioActual())
+const textoVacio = computed(() => informes.value.length
+  ? { titulo: 'No hay informes con esos filtros' }
+  : { titulo: 'Todavía no cargaste ningún informe', mensaje: 'Podés cargar informes desde Designaciones.' })
 
 const { totalPaginas, paginados: informesPaginados } = usePaginacion(informesFiltrados, registrosPorPagina, paginaActual)
 
-const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual() }
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  pestana.value = 'todos'
+  anio.value = anioActual()
+}
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch([busqueda, anio, pestana], () => { paginaActual.value = 1 })
 
 /* ====================================================
    CARGA DE DATOS
@@ -396,7 +355,6 @@ const obtenerInformes = async () => {
   } catch (err) {
     console.error('Error al cargar mis informes:', err)
     errorCarga.value = true
-    toast({ titulo: 'Error', mensaje: 'No se pudieron cargar tus informes.', tipo: 'danger' })
   } finally {
     cargando.value = false
   }

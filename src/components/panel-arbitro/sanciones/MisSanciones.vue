@@ -6,54 +6,21 @@
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion">Consultá tus sanciones · Total: {{ sancionesFiltradas.length }} resoluciones en tu legajo</p>
 
-        <div class="d-flex gap-2 align-items-center">
-          <!-- Botón de filtros (Solo visible en celular) -->
-          <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-          <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
           <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerSancionesLocales" />
         </div>
       </div>
 
-      <!-- Panel de Filtros Único (Colapsable en celular, siempre visible en PC) -->
-      <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-        <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-          <span class="small fw-bold text-dark text-uppercase">Filtrar Sanciones</span>
-          <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-        </div>
-
-        <div class="row g-2">
-          <div class="col-12 col-md-2">
-            <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-              <option value="">ESTADO</option>
-              <option value="vigente">VIGENTE</option>
-              <option value="cumplida">CUMPLIDA</option>
-              <option value="en_proceso">EN PROCESO</option>
-              <option value="anulada">ANULADA</option>
-            </select>
-          </div>
-          <div class="col-12 col-md-3">
-            <input aria-label="Buscar sanción" v-model="filtros.sancion" class="form-control form-control-sm shadow-none" placeholder="BUSCAR SANCIÓN...">
-          </div>
-          <div class="col-12 col-md-3">
-            <input aria-label="Motivo / art" v-model="filtros.motivo_articulo" class="form-control form-control-sm shadow-none" placeholder="MOTIVO / ART...">
-          </div>
-          <div class="col-6 col-md-2">
-            <input aria-label="Desde (dd/mm/aaaa)" type="text" v-model="filtros.desde" class="form-control form-control-sm shadow-none" placeholder="DESDE (DD/MM/AAAA)">
-          </div>
-          <div class="col-6 col-md-2">
-            <input aria-label="Hasta (dd/mm/aaaa)" type="text" v-model="filtros.hasta" class="form-control form-control-sm shadow-none" placeholder="HASTA (DD/MM/AAAA)">
-          </div>
-          <div class="col-12 d-md-none mt-2">
-            <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold">Aplicar Filtros</button>
-          </div>
-        </div>
+      <div v-if="!cargando && !errorCarga" class="p-3">
+        <input v-model="busqueda" type="search" class="form-control shadow-none mb-3" placeholder="Buscar por sanción, motivo, artículo o fecha" aria-label="Buscar por sanción, motivo, artículo o fecha">
+        <PestanasSeccion v-model="pestana" :pestanas="pestanas" />
       </div>
 
       <div class="card-body bg-white p-0">
         <EstadoCargando v-if="cargando" texto="Cargando tus sanciones" />
         <EstadoVacio v-else-if="sancionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerSancionesLocales" icono="bi-patch-check"
-                     titulo="Sin resultados"
-                     mensaje="No se encontraron medidas disciplinarias con los filtros aplicados." />
+                     :titulo="hayFiltros ? 'No hay sanciones con esos filtros' : 'No tenés sanciones'" />
 
         <div v-else>
           <!-- Encabezado de la lista (Solo visible en Escritorio) -->
@@ -273,11 +240,12 @@
 
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
-import { ref, reactive, computed, onMounted, watch, inject } from 'vue'
-import { normalizarTexto } from '@/utils/texto'
+import { ref, computed, onMounted, watch, inject } from 'vue'
+import { PESTANAS_SANCIONES, coincideTexto } from '@/utils/sanciones'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { auth } from '@/api/auth'
@@ -290,8 +258,10 @@ const arbitro = ref(auth.getUser() || {})
 const sanciones = ref([])
 const cargando = ref(false)
 
-const filtros = reactive({ motivo_articulo: '', sancion: '', desde: '', hasta: '', estado: '' })
-const mostrarFiltrosMobile = ref(false)
+// "Descargos nuevos" es solo para el Tribunal
+const PESTANAS = PESTANAS_SANCIONES.filter(p => p.clave !== 'descargos')
+const busqueda = ref('')
+const pestana = ref('todas')
 const paginaActual = ref(1)
 const registrosPorPagina = 10
 
@@ -309,7 +279,11 @@ const adjuntosDescargo = ref(0)
 // Modal Apelar
 const mostrarModalApelar = ref(false)
 
-const limpiarFiltros = () => { filtros.motivo_articulo = ''; filtros.sancion = ''; filtros.desde = ''; filtros.hasta = ''; filtros.estado = '' }
+const hayFiltros = computed(() => !!busqueda.value.trim() || pestana.value !== 'todas')
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  pestana.value = 'todas'
+}
 
 const obtenerTextoEstado = (estado_dinamico) => {
   if (estado_dinamico == 1) return 'VIGENTE'
@@ -333,27 +307,14 @@ const obtenerClaseTextoSancion = (estado_dinamico) => {
   return 'text-danger fw-bold'
 }
 
-const sancionesFiltradas = computed(() => {
-  return sanciones.value.filter(s => {
-    const matchMotArt = normalizarTexto((s.motivo || '') + ' ' + (s.articulo || '')).includes(normalizarTexto(filtros.motivo_articulo))
-    const matchSan = normalizarTexto(s.sancion || '').includes(normalizarTexto(filtros.sancion))
-    const matchDes = (s.desde_formateada || '').includes(filtros.desde)
-    const matchHas = (s.hasta_formateada || '').includes(filtros.hasta)
-
-    let matchEst = true
-    if (filtros.estado === 'vigente') matchEst = (s.estado_dinamico == 1)
-    if (filtros.estado === 'cumplida') matchEst = (s.estado_dinamico == 2)
-    if (filtros.estado === 'en_proceso') matchEst = (s.estado_dinamico == 3)
-    if (filtros.estado === 'anulada') matchEst = (s.estado_dinamico == 4)
-
-    return matchMotArt && matchSan && matchDes && matchHas && matchEst
-  })
-})
+const coincidentes = computed(() => sanciones.value.filter(s => coincideTexto(s, busqueda.value)))
+const pestanas = computed(() => PESTANAS.map(({ clave, etiqueta, cumple }) => ({ clave, etiqueta, cantidad: coincidentes.value.filter(cumple).length })))
+const sancionesFiltradas = computed(() => coincidentes.value.filter(PESTANAS.find(p => p.clave === pestana.value).cumple))
 
 const { totalPaginas, paginados: sancionesPaginadas } = usePaginacion(sancionesFiltradas, registrosPorPagina, paginaActual)
 
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch([busqueda, pestana], () => { paginaActual.value = 1 })
 
 const errorCarga = ref(false)
 const obtenerSancionesLocales = async () => {

@@ -8,43 +8,9 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ filtrados.length }} instituciones encontradas</p>
 
-          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Actualizar (con spinner) -->
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
-            <!-- Botón Limpiar -->
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-          </div>
-        </div>
-
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Instituciones</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-12 col-md-3">
-              <input aria-label="Filtrar por club o institución" v-model="filtros.club" class="form-control form-control-sm shadow-none py-2" placeholder="FILTRAR POR CLUB O INSTITUCIÓN...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Forma de pago" v-model="filtros.forma_de_pago" class="form-control form-control-sm shadow-none py-2" placeholder="FORMA DE PAGO...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Filtrar por cuit" v-model="filtros.cuit" class="form-control form-control-sm shadow-none py-2" placeholder="FILTRAR POR CUIT...">
-            </div>
-            <div class="col-12 col-md-3">
-              <input aria-label="Filtrar por condición iva" v-model="filtros.condicion" class="form-control form-control-sm shadow-none py-2" placeholder="FILTRAR POR CONDICIÓN IVA...">
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">
-                Aplicar Filtros
-              </button>
-            </div>
           </div>
         </div>
 
@@ -54,6 +20,10 @@
           <EstadoCargando v-if="cargando" texto="Cargando instituciones" />
 
           <template v-else>
+            <div v-if="!errorCarga" class="p-3 p-md-0 mb-md-3">
+              <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por club, CUIT, forma de pago o condición de IVA" aria-label="Buscar por club, CUIT, forma de pago o condición de IVA">
+            </div>
+
             <!-- TABLA (Solo Escritorio) -->
             <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
               <table class="table table-hover align-middle mb-0 text-nowrap texto-085">
@@ -212,10 +182,10 @@
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
+import { ref, onMounted, computed, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import { abrirWhatsApp } from '@/utils/whatsapp'
 import { api, listaDe } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -237,21 +207,16 @@ const mostrarToast = (mensaje, tipo = 'success') => {
 }
 
 const instituciones = ref([])
-const mostrarFiltrosMobile = ref(false)
 const cargando = ref(false)
 
-const filtros = reactive({
-  club: '', forma_de_pago: '', cuit: '', condicion: ''
-})
+const busqueda = ref('')
+const hayFiltros = computed(() => !!busqueda.value.trim())
 
 const paginaActual = ref(1)
 const registrosPorPagina = 7
 
 const limpiarFiltros = () => {
-  filtros.club = ''
-  filtros.forma_de_pago = ''
-  filtros.cuit = ''
-  filtros.condicion = ''
+  busqueda.value = ''
 }
 
 const errorCarga = ref(false)
@@ -302,25 +267,16 @@ const enviarWhatsapp = (celular) => {
 }
 
 
-const filtrados = computed(() => {
-  const listaFiltrada = instituciones.value.filter(i => {
-    const matchClub = normalizarTexto(i.club).includes(normalizarTexto(filtros.club))
-    const matchPago = normalizarTexto(i.forma_de_pago).includes(normalizarTexto(filtros.forma_de_pago))
-    const matchCuit = normalizarTexto(i.cuit).includes(normalizarTexto(filtros.cuit))
-    const matchCondicion = normalizarTexto(i.condicion).includes(normalizarTexto(filtros.condicion))
-    return matchClub && matchPago && matchCuit && matchCondicion
-  })
-
-  return listaFiltrada.sort((a, b) => {
-    return (a.club || '').localeCompare(b.club || '')
-  })
-})
+// El CUIT se encuentra con o sin guiones
+const filtrados = computed(() => instituciones.value
+  .filter(i => coincideEnTexto([i.club, i.forma_de_pago, i.cuit, String(i.cuit || '').replace(/\D/g, ''), i.condicion], busqueda.value))
+  .sort((a, b) => (a.club || '').localeCompare(b.club || '')))
 
 const { totalPaginas, paginados: institucionesPaginadas } = usePaginacion(filtrados, registrosPorPagina, paginaActual)
 
 
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch(busqueda, () => { paginaActual.value = 1 })
 
 
 onMounted(cargarDatos)

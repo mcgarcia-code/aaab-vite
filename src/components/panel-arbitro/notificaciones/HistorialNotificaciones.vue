@@ -3,8 +3,14 @@
 
     <div class="card shadow border-0 mb-4 w-100 mx-auto radio-12 overflow-hidden">
 
-      <div class="card-header bg-white py-3 border-bottom">
-        <p class="seccion-descripcion">Revisá todos tus avisos y alertas pasadas.</p>
+      <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
+        <p class="seccion-descripcion">Revisá todos tus avisos y alertas pasadas</p>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <button v-if="hayNuevas" type="button" class="btn btn-outline-secondary btn-sm fw-bold" :disabled="marcando" @click="marcarTodas">
+            <span v-if="marcando" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span><i v-else class="bi bi-check2-all me-1" aria-hidden="true"></i> Marcar todas como leídas
+          </button>
+          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
+        </div>
       </div>
 
       <div class="card-body bg-white p-3 p-md-4">
@@ -13,7 +19,9 @@
 
         <EstadoCargando v-if="cargando" texto="Cargando historial" />
 
-        <EstadoVacio v-else-if="notificaciones.length === 0" :error="errorCarga" @reintentar="cargarHistorial" icono="bi-bell-slash"
+        <EstadoError v-else-if="errorCarga" @reintentar="cargarHistorial" />
+
+        <EstadoVacio v-else-if="notificaciones.length === 0" icono="bi-bell-slash"
                      titulo="Historial limpio" mensaje="No tenés ninguna notificación registrada." />
 
         <!-- LISTA UNIFICADA (Reemplaza a la tabla hackeada por CSS) -->
@@ -94,10 +102,12 @@
 </template>
 
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import TarjetaAvisosPush from '@/components/panel-arbitro/notificaciones/TarjetaAvisosPush.vue'
-import { ref, onMounted } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { api } from '@/api/api'
@@ -161,9 +171,24 @@ const cargarHistorial = async () => {
   }
 }
 
-onMounted(() => {
+// La campanita del panel usa la misma información: se actualiza junto con el historial
+const panelArbitro = inject('panelArbitro')
+const toast = inject('toast')
+const actualizar = () => {
   cargarHistorial()
-})
+  panelArbitro.obtenerNotificaciones()
+}
+
+const hayNuevas = computed(() => notificaciones.value.some(n => Number(n.leida) === 0))
+const marcando = ref(false)
+const marcarTodas = async () => {
+  marcando.value = true
+  if (await panelArbitro.marcarLeidas()) notificaciones.value.forEach(n => { n.leida = 1 })
+  else toast({ titulo: 'No se pudieron marcar', mensaje: 'Revisá tu conexión y probá de nuevo.', tipo: 'danger' })
+  marcando.value = false
+}
+
+onMounted(cargarHistorial)
 </script>
 
 <style scoped>

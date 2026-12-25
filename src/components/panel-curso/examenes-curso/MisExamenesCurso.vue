@@ -56,12 +56,14 @@
       </div>
 
       <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
-        <div class="card-header bg-white py-3 border-bottom">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom gap-3">
           <p class="seccion-descripcion">Notas de los exámenes del curso</p>
+          <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargando" @click="recargar" />
         </div>
 
         <EstadoCargando v-if="cargando" texto="Cargando tus exámenes" />
-        <EstadoVacio v-else-if="!examenes.length" :error="errorCarga" @reintentar="recargar" icono="bi-clipboard" titulo="Todavía no tenés exámenes cargados" />
+        <EstadoError v-else-if="errorCarga" @reintentar="recargar" />
+        <EstadoVacio v-else-if="!examenes.length" icono="bi-clipboard" titulo="Todavía no tenés exámenes cargados" />
         <div v-else class="card-body p-3 p-md-4">
           <PestanasSeccion v-model="pestana" :pestanas="pestanasConCantidad" class="mb-3" />
 
@@ -115,6 +117,8 @@
 </template>
 
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, onMounted, inject } from 'vue'
@@ -220,11 +224,14 @@ const cargarTodo = async () => {
 
 const errorCarga = ref(false)
 const recargar = async () => {
+  cargando.value = true
   errorCarga.value = false
   try {
     await cargarTodo()
   } catch {
     errorCarga.value = true
+  } finally {
+    cargando.value = false
   }
 }
 
@@ -239,15 +246,7 @@ const descargarPdf = async (e) => {
   }
 }
 
-onMounted(async () => {
-  try {
-    await cargarTodo()
-  } catch {
-    errorCarga.value = true
-  } finally {
-    cargando.value = false
-  }
-})
+onMounted(recargar)
 
 // Pestañas con la cantidad de exámenes de cada tipo
 const pestanasConCantidad = computed(() => TIPOS.map(tipo => ({ clave: tipo, etiqueta: ETIQUETAS_TIPO[tipo], icono: ICONOS_TIPO[tipo], cantidad: porTipo.value[tipo].length })))

@@ -42,5 +42,15 @@ export const PESTANAS_INFORMES = [
   { clave: 'desestimados', etiqueta: 'Desestimados', cumple: (inf) => estadoDe(inf) === 'desestimado' },
 ]
 
+// Pestañas de los informes propios del árbitro
+export const PESTANAS_MIS_INFORMES = [
+  { clave: 'todos', etiqueta: 'Todos', cumple: () => true },
+  { clave: 'creados', etiqueta: 'Creados', cumple: (inf) => estadoDe(inf) === 'creado' },
+  { clave: 'pendientes', etiqueta: 'Pendientes', cumple: (inf) => estadoDe(inf) === 'pendiente' },
+  { clave: 'aprobados', etiqueta: 'Aprobados', cumple: (inf) => estadoDe(inf) === 'aprobado' },
+  { clave: 'desestimados', etiqueta: 'Desestimados', cumple: (inf) => estadoDe(inf) === 'desestimado' },
+  { clave: 'anulados', etiqueta: 'Anulados', cumple: (inf) => estadoDe(inf) === 'anulado' },
+]
+
 // Un informe se puede editar (y cambiar sus archivos) mientras no fue resuelto
 export const informeEditable = (inf) => !!inf && (inf.estado === 'creado' || inf.estado === 'pendiente')

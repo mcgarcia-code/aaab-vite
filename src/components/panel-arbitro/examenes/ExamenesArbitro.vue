@@ -20,10 +20,11 @@
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-center align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion w-100 w-md-auto">Rendí los teóricos online</p>
 
-        <div v-if="estado === 'habilitado' && evento" class="d-flex flex-wrap gap-2 justify-content-center justify-content-md-end w-100 w-md-auto">
-          <span class="badge bg-danger px-3 py-2 shadow-sm d-inline-flex align-items-center gap-2">
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center justify-content-md-end w-100 w-md-auto">
+          <span v-if="estado === 'habilitado' && evento" class="badge bg-danger px-3 py-2 shadow-sm d-inline-flex align-items-center gap-2">
             <i class="bi bi-calendar-event-fill"></i> {{ evento.fecha }}
           </span>
+          <BotonHerramienta tipo="actualizar" :cargando="estado === 'cargando' || cargandoHistorial" @click="volverAlPanel" />
         </div>
       </div>
 
@@ -157,6 +158,7 @@
   </div>
 </template>
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, watch, onMounted } from 'vue'

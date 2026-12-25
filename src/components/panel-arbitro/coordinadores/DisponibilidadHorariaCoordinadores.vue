@@ -12,6 +12,8 @@
 
             <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
 
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
+
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
         </div>

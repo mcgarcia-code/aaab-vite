@@ -98,14 +98,16 @@
       <!-- COLUMNA DERECHA: HISTORIAL -->
       <div class="col-12 col-lg-8">
         <div class="card shadow border-0 overflow-hidden h-100 d-flex flex-column radio-15">
-          <div class="card-header bg-white py-3 border-bottom flex-shrink-0">
+          <div class="card-header bg-white py-3 border-bottom flex-shrink-0 d-flex justify-content-between align-items-center gap-3">
             <h6 class="m-0 fw-bold text-dark small text-uppercase espaciado-1">Mi Historial de Licencias</h6>
+            <BotonHerramienta tipo="actualizar" :cargando="cargandoHistorial" @click="obtenerLicencias" />
           </div>
 
           <div class="card-body p-0 bg-white flex-grow-1">
 
             <EstadoCargando v-if="cargandoHistorial" texto="Cargando tus licencias" />
-            <EstadoVacio v-else-if="licencias.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-calendar"
+            <EstadoError v-else-if="errorCarga" @reintentar="obtenerLicencias" />
+            <EstadoVacio v-else-if="licencias.length === 0" icono="bi-calendar"
                          titulo="No tenés licencias registradas" />
 
             <!-- LISTA RESPONSIVA (Reemplaza a la etiqueta table) -->
@@ -184,6 +186,8 @@
 </template>
 
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, onMounted, inject, computed, watch } from 'vue'
@@ -273,6 +277,7 @@ const parseFecha = (fechaStr) => {
 const errorCarga = ref(false)
 const cargandoHistorial = ref(true)
 const obtenerLicencias = async () => {
+  cargandoHistorial.value = true
   errorCarga.value = false
   try {
     const res = await api.get({

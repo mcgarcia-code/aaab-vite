@@ -3,9 +3,12 @@
     <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion">Avisos del curso: cambios de estado, notas y observaciones</p>
-        <button v-if="noLeidas.length" @click="marcarLeidas" class="btn btn-outline-secondary btn-sm fw-bold align-self-start align-self-md-center">
-          <i class="bi bi-check2-all me-1"></i> Marcar todas como leídas
-        </button>
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <button v-if="noLeidas.length" type="button" @click="marcarLeidas" class="btn btn-outline-secondary btn-sm fw-bold">
+            <i class="bi bi-check2-all me-1" aria-hidden="true"></i> Marcar todas como leídas
+          </button>
+          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
+        </div>
       </div>
 
       <div class="px-3 px-md-4 pt-3 pt-md-4">
@@ -13,7 +16,8 @@
       </div>
 
       <EstadoCargando v-if="cargando" texto="Cargando notificaciones" />
-      <EstadoVacio v-else-if="!notificaciones.length" :error="errorCarga" @reintentar="cargar" icono="bi-bell-slash" titulo="No tenés notificaciones" />
+      <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
+      <EstadoVacio v-else-if="!notificaciones.length" icono="bi-bell-slash" titulo="No tenés notificaciones" />
       <div v-else class="card-body p-3 p-md-4 d-flex flex-column gap-2">
         <div v-for="n in notificaciones" :key="n.id" class="notif-item d-flex gap-3 align-items-start" :class="{ nueva: !n.leida }">
           <div class="icono-notif flex-shrink-0" :class="ICONOS_NOTIFICACION[n.tipo]?.bg || 'bg-secondary'">
@@ -33,6 +37,8 @@
 </template>
 
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import TarjetaAvisosPush from '@/components/panel-arbitro/notificaciones/TarjetaAvisosPush.vue'

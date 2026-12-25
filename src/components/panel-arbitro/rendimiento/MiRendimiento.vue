@@ -11,6 +11,7 @@
             <option value="">TODOS</option>
             <option v-for="a in añosDisponibles" :key="a" :value="a">{{ a }}</option>
           </select>
+          <BotonHerramienta tipo="actualizar" class="ms-auto" :cargando="cargando" @click="cargarDatos" />
         </div>
       </div>
 
@@ -136,6 +137,7 @@
 </template>
 
 <script setup>
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'

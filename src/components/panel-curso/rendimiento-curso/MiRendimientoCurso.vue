@@ -1,8 +1,9 @@
 <template>
   <div class="container-fluid py-0 animate__animated animate__fadeIn">
     <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
-      <div class="card-header bg-white py-3 border-bottom">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom gap-3">
         <p class="seccion-descripcion">Asistencia, mini y promedio</p>
+        <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargando" @click="cargar" />
       </div>
 
       <!-- Pestañas del grupo (Agenda / Mi progreso) -->
@@ -109,6 +110,7 @@
 
 <script setup>
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonCertificadoCurso from '@/components/panel-curso/BotonCertificadoCurso.vue'

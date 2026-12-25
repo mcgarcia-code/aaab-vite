@@ -340,8 +340,10 @@ const marcarLeidas = async () => {
     if (res.ok) {
       notificaciones.value.forEach(n => n.leida = 1)
     }
+    return !!res.ok
   } catch (error) {
     console.error('Error al marcar como leídas', error)
+    return false
   }
 }
 
@@ -354,7 +356,8 @@ watch(() => route.name, (nueva, anterior) => {
 })
 
 // La pestaña Menú usa la foto y las acciones de perfil que maneja este componente
-provide('panelArbitro', { urlFoto, abrirSelectorFoto, cerrarSesion, onErrorFoto })
+// y el historial de notificaciones, la campanita
+provide('panelArbitro', { obtenerNotificaciones, marcarLeidas, urlFoto, abrirSelectorFoto, cerrarSesion, onErrorFoto })
 
 onMounted(() => {
   window.addEventListener('keydown', onTeclaMenuPerfil)
