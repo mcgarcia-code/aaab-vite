@@ -18,18 +18,29 @@
           <EstadoCargando v-if="actualizando || (cargandoReglas && !reglas.length)" texto="Cargando reglas" />
           <EstadoVacio v-else-if="!reglas.length" :error="errorCarga" @reintentar="recargar" icono="bi-ui-checks-grid" titulo="Todavía no hay preguntas cargadas" />
           <template v-else>
-            <div v-if="totalSinCorrecta" class="alert alert-warning py-2 px-3 small fw-semibold mb-3">
-              <i class="bi bi-exclamation-triangle-fill me-1"></i>
-              {{ totalSinCorrecta === 1 ? 'Hay 1 pregunta' : `Hay ${totalSinCorrecta} preguntas` }} sin respuesta correcta: no aparecen en los exámenes, la práctica ni el catálogo público.
-            </div>
-            <button type="button" class="tarjeta-regla btn w-100 border rounded-3 px-3 py-2 mb-3 d-flex align-items-center gap-3 text-start" @click="abrirExcluidas">
-              <i class="bi bi-slash-circle text-danger fs-4" aria-hidden="true"></i>
-              <span class="flex-grow-1">
-                <span class="fw-bold text-dark d-block">Excluidas de los exámenes ({{ totalExcluidas }})</span>
-                <span class="small text-muted d-block">No salen en los exámenes de árbitros ni del curso. Sí en la práctica y el catálogo online.</span>
+            <div v-if="totalSinCorrecta" class="alert alert-warning py-2 px-3 small fw-semibold mb-3 d-flex flex-wrap align-items-center gap-2">
+              <span>
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                {{ totalSinCorrecta === 1 ? 'Hay 1 pregunta' : `Hay ${totalSinCorrecta} preguntas` }} sin respuesta correcta: no aparecen en los exámenes, la práctica ni el catálogo público.
               </span>
-              <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
-            </button>
+              <button type="button" class="btn btn-light border btn-sm rounded-pill fw-bold px-3" @click="abrirVista({ todas: '1', estado: 'sinCorrecta' })">{{ totalSinCorrecta === 1 ? 'Verla' : 'Verlas juntas' }}</button>
+            </div>
+            <form class="d-flex gap-2 mb-3" role="search" @submit.prevent="abrirVista({ todas: '1', buscar: busquedaGeneral.trim() || undefined })">
+              <input v-model="busquedaGeneral" type="search" class="form-control shadow-none" placeholder="Buscar en todas las reglas: texto o número (8.12)" aria-label="Buscar en todas las reglas">
+              <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4 flex-shrink-0">{{ busquedaGeneral.trim() ? 'Buscar' : 'Ver todas' }}</button>
+            </form>
+            <div class="row g-2 mb-3">
+              <div v-for="a in accesos" :key="a.titulo" class="col-12 col-lg-6">
+                <button type="button" class="tarjeta-regla btn w-100 h-100 border rounded-3 px-3 py-2 d-flex align-items-center gap-3 text-start" @click="abrirVista(a.vista)">
+                  <i class="bi text-danger fs-4" :class="a.icono" aria-hidden="true"></i>
+                  <span class="flex-grow-1">
+                    <span class="fw-bold text-dark d-block">{{ a.titulo }}</span>
+                    <span class="small text-muted d-block">{{ a.detalle }}</span>
+                  </span>
+                  <i class="bi bi-chevron-right text-muted" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
             <div class="row g-2 g-md-3">
               <div v-for="r in reglas" :key="r.codigo" class="col-6 col-md-4 col-lg-3 col-xl-2">
                 <button type="button" class="tarjeta-regla btn w-100 h-100 border rounded-3 p-3 text-center" @click="abrirRegla(r.codigo)">
@@ -48,15 +59,18 @@
           </template>
         </div>
 
-        <!-- ============ PREGUNTAS DE UNA REGLA ============ -->
+        <!-- ============ LAS QUE MÁS SE FALLAN ============ -->
+        <PreguntasFalladas v-else-if="verFalladas" ref="falladasRef" :cambiando="cambiandoExclusion" @volver="volverAReglas" @editar="abrirModal($event.id)" @exclusion="alternarExclusion" />
+
+        <!-- ============ PREGUNTAS DE UNA REGLA, LAS EXCLUIDAS O TODAS ============ -->
         <template v-else>
           <div class="d-flex flex-wrap gap-2 align-items-center px-3 py-2 border-bottom bg-light small">
             <button type="button" class="btn btn-light border btn-sm rounded-pill fw-bold" @click="volverAReglas">
               <i class="bi bi-arrow-left me-1"></i>Reglas
             </button>
-            <span class="fw-bold text-dark fs-6 me-2"><i class="bi text-danger me-1" :class="verExcluidas ? 'bi-slash-circle' : 'bi-bookmark-fill'"></i>{{ verExcluidas ? 'Excluidas de los exámenes' : `Regla ${reglaAbierta}` }}</span>
+            <span class="fw-bold text-dark fs-6 me-2"><i class="bi text-danger me-1" :class="vista.icono"></i>{{ vista.titulo }}</span>
             <div class="busqueda-wrap">
-              <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" :placeholder="verExcluidas ? 'Buscar en las excluidas...' : 'Buscar en la regla...'" aria-label="Buscar pregunta">
+              <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" :placeholder="vista.buscar" aria-label="Buscar pregunta">
               <button v-if="filtros.texto" class="btn-limpiar-busqueda" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" @click="filtros.texto = ''">
                 <i class="bi bi-x-lg"></i>
               </button>
@@ -71,7 +85,7 @@
           </div>
 
           <EstadoCargando v-if="actualizando || (cargandoPreguntas && !preguntas.length)" texto="Cargando preguntas" />
-          <EstadoVacio v-else-if="!filas.length" icono="bi-search" :titulo="preguntas.length ? 'Ninguna pregunta coincide con el filtro' : (verExcluidas ? 'No hay preguntas excluidas de los exámenes' : 'Esta regla no tiene preguntas')" />
+          <EstadoVacio v-else-if="!filas.length" icono="bi-search" :titulo="preguntas.length ? 'Ninguna pregunta coincide con el filtro' : vista.vacio" />
 
           <template v-else>
             <!-- ESCRITORIO -->
@@ -87,7 +101,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="p in filas" :key="p.id">
+                  <tr v-for="p in paginadas" :key="p.id">
                     <td class="ps-3 fw-bold text-dark text-nowrap">{{ numeroPregunta(p) }}</td>
                     <td>
                       <div class="texto-recortado text-dark">{{ p.texto }}</div>
@@ -121,7 +135,7 @@
 
             <!-- CELULAR Y TABLET -->
             <div class="d-lg-none p-3">
-              <div v-for="p in filas" :key="'m-' + p.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
+              <div v-for="p in paginadas" :key="'m-' + p.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
                 <div class="card-body p-3 small">
                   <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                     <span class="fw-bold text-danger">{{ numeroPregunta(p) }}</span>
@@ -148,6 +162,7 @@
                 </div>
               </div>
             </div>
+            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="my-4" />
           </template>
         </template>
 
@@ -167,6 +182,9 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import PreguntasFalladas from '@/components/panel-admin/catalogo-preguntas/PreguntasFalladas.vue'
+import { usePaginacion } from '@/composables/usePaginacion'
 import { useHead } from '@unhead/vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
@@ -195,18 +213,35 @@ const reglaAbierta = computed(() => (route.query.regla ? String(route.query.regl
 
 // ?excluidas=1: las excluidas de los exámenes, de todas las reglas juntas
 const verExcluidas = computed(() => !reglaAbierta.value && route.query.excluidas === '1')
-const listaAbierta = computed(() => reglaAbierta.value || (verExcluidas.value ? 'excluidas' : ''))
+// ?todas=1: todo el catálogo (&buscar= y &estado= traen el filtro puesto) · ?falladas=1: resultados en los exámenes
+const verTodas = computed(() => !reglaAbierta.value && route.query.todas === '1')
+const verFalladas = computed(() => !reglaAbierta.value && route.query.falladas === '1')
+const listaAbierta = computed(() => reglaAbierta.value
+  || (verExcluidas.value ? 'excluidas' : '') || (verTodas.value ? 'todas' : '') || (verFalladas.value ? 'falladas' : ''))
 
-const abrirExcluidas = () => router.push({ query: { ...route.query, excluidas: '1' } })
+const vista = computed(() => {
+  if (verExcluidas.value) return { titulo: 'Excluidas de los exámenes', icono: 'bi-slash-circle', buscar: 'Buscar en las excluidas...', vacio: 'No hay preguntas excluidas de los exámenes' }
+  if (verTodas.value) return { titulo: 'Todas las reglas', icono: 'bi-collection-fill', buscar: 'Buscar en todas...', vacio: 'Todavía no hay preguntas cargadas' }
+  return { titulo: `Regla ${reglaAbierta.value}`, icono: 'bi-bookmark-fill', buscar: 'Buscar en la regla...', vacio: 'Esta regla no tiene preguntas' }
+})
+
+const SIN_VISTA = { regla: undefined, excluidas: undefined, todas: undefined, falladas: undefined, buscar: undefined, estado: undefined }
+const abrirVista = (vista) => router.push({ query: { ...route.query, ...SIN_VISTA, ...vista } })
+const busquedaGeneral = ref('')
+const accesos = computed(() => [
+  { vista: { excluidas: '1' }, icono: 'bi-slash-circle', titulo: `Excluidas de los exámenes (${totalExcluidas.value})`, detalle: 'No salen en los exámenes de árbitros ni del curso. Sí en la práctica y el catálogo online.' },
+  { vista: { falladas: '1' }, icono: 'bi-graph-down', titulo: 'Las que más se fallan', detalle: 'Qué preguntas se responden peor en los exámenes online de árbitros y del curso.' },
+])
 const abrirRegla = (codigo) => router.push({ query: { ...route.query, regla: codigo } })
-const volverAReglas = () => router.push({ query: { ...route.query, regla: undefined, excluidas: undefined } })
+const volverAReglas = () => abrirVista({})
 
 const totalPreguntas = computed(() => reglas.value.reduce((suma, r) => suma + r.preguntas, 0))
 const totalExcluidas = computed(() => reglas.value.reduce((suma, r) => suma + (r.excluidas || 0), 0))
 const totalSinCorrecta = computed(() => reglas.value.reduce((suma, r) => suma + r.sinCorrecta, 0))
 
 // ============ FILTROS ============
-const filtros = reactive({ texto: '', estado: '' })
+const filtrosIniciales = () => ({ texto: String(route.query.buscar || ''), estado: String(route.query.estado || '') })
+const filtros = reactive(filtrosIniciales())
 
 const filas = computed(() => {
   const texto = normalizarTexto(filtros.texto)
@@ -218,11 +253,17 @@ const filas = computed(() => {
   )
 })
 
+const paginaActual = ref(1)
+const { totalPaginas, paginados: paginadas } = usePaginacion(filas, 50, paginaActual)
+watch(filtros, () => { paginaActual.value = 1 })
+
 // ============ CARGA ============
+const falladasRef = ref(null)
 const cargarPreguntasRegla = async () => {
   if (!listaAbierta.value) return
+  if (verFalladas.value) return falladasRef.value?.cargar() // la primera vez carga sola
   try {
-    await cargarPreguntas(reglaAbierta.value)
+    await cargarPreguntas(listaAbierta.value)
   } catch (e) {
     avisarError(e)
   }
@@ -238,9 +279,10 @@ const recargar = async () => {
   }
 }
 
-watch(listaAbierta, () => {
+watch(() => [listaAbierta.value, route.query.buscar, route.query.estado].join('|'), () => {
   preguntas.value = []
-  Object.assign(filtros, { texto: '', estado: '' })
+  Object.assign(filtros, filtrosIniciales())
+  paginaActual.value = 1
   cargarPreguntasRegla()
 })
 
@@ -252,7 +294,8 @@ const actualizar = async () => {
   actualizando.value = false
 }
 
-onMounted(recargar)
+// Los resultados de los exámenes se cargan solos al abrirse
+onMounted(() => (verFalladas.value ? cargarReglas().catch(avisarError) : recargar()))
 
 // ============ MODAL ============
 const modal = reactive({ abierto: false, idPregunta: null, huboCambios: false })

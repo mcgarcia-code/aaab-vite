@@ -27,8 +27,15 @@
 
           <!-- FECHAS -->
           <div v-else-if="!fechaActual" class="row g-3">
+            <div v-if="fechasSinMarcar.length" class="col-12">
+              <div class="alert alert-warning py-2 px-3 small mb-0" role="status">
+                <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
+                <strong>{{ fechasSinMarcar.length === 1 ? 'Hay 1 fecha pasada' : `Hay ${fechasSinMarcar.length} fechas pasadas` }} con asistencia sin marcar:</strong>
+                <button v-for="f in fechasSinMarcar" :key="f.fecha" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold ms-2 my-1" @click="fechaSeleccionada = f.fecha">{{ fechaDMA(f.fecha) }} · {{ f.sinMarcar }} sin marcar</button>
+              </div>
+            </div>
             <div v-for="f in fechas" :key="f.fecha" class="col-12 col-md-6 col-xl-4">
-              <button type="button" class="tarjeta tarjeta-fecha border rounded-3 p-3 h-100 w-100 text-start d-flex flex-column" :class="{ 'fecha-pasada': f.pasada }" @click="fechaSeleccionada = f.fecha">
+              <button type="button" class="tarjeta tarjeta-fecha border rounded-3 p-3 h-100 w-100 text-start d-flex flex-column" :class="{ 'fecha-pasada': f.pasada, 'falta-asistencia': f.pasada && f.sinMarcar }" @click="fechaSeleccionada = f.fecha">
                 <div class="d-flex justify-content-between align-items-start gap-2 w-100">
                   <div class="min-w-0">
                     <div class="fw-bold text-dark">{{ fechaLargaClase(f.fecha) }}</div>
@@ -42,7 +49,7 @@
                   <span class="estado-pill estado-gris me-1">{{ f.convocados }} convocados</span>
                   <span class="estado-pill estado-verde me-1">{{ f.presentes }} presentes</span>
                   <span class="estado-pill estado-naranja me-1">{{ f.ausentes }} ausentes</span>
-                  <span v-if="f.sinMarcar" class="estado-pill estado-gris">{{ f.sinMarcar }} sin marcar</span>
+                  <span v-if="f.sinMarcar" class="estado-pill" :class="f.pasada ? 'estado-ambar' : 'estado-gris'">{{ f.sinMarcar }} sin marcar</span>
                 </div>
                 <div class="small fw-bold text-danger mt-auto pt-3">{{ f.encuentros.length ? 'Ver sedes' : 'Agregar sedes' }} <i class="bi bi-chevron-right"></i></div>
               </button>
@@ -84,7 +91,7 @@
                     <span class="estado-pill estado-gris me-1">{{ e.aspirantes.length }} convocados</span>
                     <span class="estado-pill estado-verde me-1">{{ contar(e, 'presente') }} presentes</span>
                     <span class="estado-pill estado-naranja me-1">{{ contar(e, 'ausente') }} ausentes</span>
-                    <span v-if="contar(e, null)" class="estado-pill estado-gris">{{ contar(e, null) }} sin marcar</span>
+                    <span v-if="contar(e, null)" class="estado-pill" :class="e.fecha < hoy ? 'estado-ambar' : 'estado-gris'">{{ contar(e, null) }} sin marcar</span>
                   </div>
                   <div class="d-flex flex-wrap gap-2 mt-auto pt-3">
                     <button @click="abrirAsistencia(e)" :disabled="esEncuentroFuturo(e)" class="btn btn-sm btn-outline-success flex-fill fw-bold" :title="esEncuentroFuturo(e) ? 'La asistencia se toma desde el día del encuentro' : undefined"><i class="bi bi-person-check me-1"></i> Asistencia</button>
@@ -202,6 +209,7 @@ import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import ModalAsistenciaCurso from '@/components/panel-admin/curso-arbitros/ModalAsistenciaCurso.vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
+import { fechaDMA } from '@/utils/fechas'
 import { fechaLargaClase, hoyIso } from '@/composables/useCronogramaCurso'
 
 useHead({ title: 'Encuentros de Mini | AAAB' })
@@ -250,6 +258,8 @@ const fechas = computed(() => {
       }
     })
 })
+
+const fechasSinMarcar = computed(() => fechas.value.filter(f => f.pasada && f.sinMarcar))
 
 const fechaActual = computed(() => fechas.value.find(f => f.fecha === fechaSeleccionada.value) || null)
 
@@ -490,6 +500,7 @@ onMounted(cargar)
 .tarjeta-fecha { border-left: 4px solid #dc2626 !important; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
 .tarjeta-fecha:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1); }
 .tarjeta-fecha.fecha-pasada { border-left-color: #9ca3af !important; }
+.tarjeta-fecha.falta-asistencia { border-left-color: #f59e0b !important; }
 
 .lista-aspirantes { max-height: 280px; overflow-y: auto; }
 </style>

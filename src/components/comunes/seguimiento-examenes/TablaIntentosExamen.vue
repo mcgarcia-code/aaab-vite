@@ -19,6 +19,7 @@
         <label for="seguimiento-alertas" class="form-check-label fw-bold text-dark">Solo con avisos</label>
       </div>
       <span class="text-muted text-nowrap ms-auto">{{ filas.length }} de {{ intentos.length }}</span>
+      <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!filas.length" @click="exportarExcel" />
     </div>
 
     <EstadoCargando v-if="cargando" texto="Cargando exámenes" />
@@ -102,13 +103,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from 'vue'
+import { ref, reactive, computed, watch, inject } from 'vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { ESTADOS_INTENTO, alertasIntento } from '@/composables/useSeguimientoExamenes'
+import { ESTADOS_INTENTO, alertasIntento, formatoDuracion } from '@/composables/useSeguimientoExamenes'
 import { aprobado as estaAprobado, textoPorcentaje } from '@/utils/cuestionarios'
+import { fechaHoraDMA } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
 
 // Lista de intentos de exámenes online con su resumen de seguimiento (árbitros y aspirantes del curso).
@@ -143,6 +147,35 @@ const { totalPaginas, paginados } = usePaginacion(filas, REGISTROS_POR_PAGINA, p
 watch([filtros, () => props.intentos, () => props.filtrar], () => { paginaActual.value = 1 }, { deep: true })
 
 const textoNota = (i) => (i.estado === 'finalizado' ? textoPorcentaje(i.calificacion) : '—')
+
+// ============ EXCEL ============
+// Baja lo que se está viendo, de todas las páginas
+const toast = inject('toast')
+const generandoExcel = ref(false)
+const textoAprobado = (i) => (i.estado !== 'finalizado' || i.calificacion === null ? '' : (i.aprobado ?? estaAprobado(i.calificacion)) ? 'SÍ' : 'NO')
+const exportarExcel = async () => {
+  generandoExcel.value = true
+  try {
+    const { libro, hoja } = await crearPlanillaExcel('Seguimiento')
+    hoja.columns = [
+      ['Persona', 32], ['Grupo o curso', 16], ['Examen', 36], ['Detalle', 34], ['Estado', 14], ['Nota', 10], ['Aprobó', 10], ['Empezó', 18], ['Última actividad', 18],
+      ['Tiempo en pantalla', 18], ['Pasos', 10], ['Veces que lo abrió', 12], ['Sesiones', 10], ['Dispositivos', 12], ['Conexiones (IP)', 13]
+    ].map(([header, width]) => ({ header, key: header, width }))
+    filas.value.forEach(i => hoja.addRow([
+      i.persona, i.personaDetalle, i.examen, i.examenDetalle, ESTADOS_INTENTO[i.estado]?.etiqueta || i.estado, textoNota(i), textoAprobado(i),
+      fechaHoraDMA(i.seguimiento.inicio), fechaHoraDMA(i.seguimiento.ultimo), formatoDuracion(i.tiempoVisibleSeg), i.seguimiento.pasos, i.seguimiento.aperturas,
+      i.seguimiento.sesiones, i.seguimiento.dispositivos, i.seguimiento.ips
+    ]))
+    pintarCabeceraExcel(hoja, 30)
+    await descargarLibroExcel(libro, 'Seguimiento_Examenes.xlsx')
+  } catch (e) {
+    console.error('exportarExcel:', e)
+    toast({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+  } finally {
+    generandoExcel.value = false
+  }
+}
+
 const claseNota = (i) => {
   if (i.estado !== 'finalizado' || i.calificacion === null) return 'text-muted'
   const aprobo = i.aprobado ?? estaAprobado(i.calificacion)

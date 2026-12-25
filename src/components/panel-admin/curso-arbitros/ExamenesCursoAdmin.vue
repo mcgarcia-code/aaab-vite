@@ -429,10 +429,22 @@ const guardarExamen = async () => {
   }
 }
 
+// Al borrar un examen el back borra también sus recuperatorios
+const textoBorrarExamen = (e) => {
+  const recuperatorios = examenes.value.filter(r => r.idExamenOriginal === e.id)
+  const notas = [e, ...recuperatorios].reduce((total, x) => total + (x.cargadas || 0), 0)
+  const partes = [`${e.titulo} (${fechaDMA(e.fecha)}).`]
+  if (recuperatorios.length) {
+    partes.push(`También se ${recuperatorios.length === 1 ? 'borra su recuperatorio' : 'borran sus recuperatorios'}: ${recuperatorios.map(r => `${r.titulo} (${fechaDMA(r.fecha)})`).join(', ')}.`)
+  }
+  if (notas) partes.push(`${notas === 1 ? 'Hay 1 nota cargada que se deja' : `Hay ${notas} notas cargadas que se dejan`} de ver.`)
+  return partes.join(' ')
+}
+
 const confirmarEliminar = (e) => {
   notificar({
     titulo: '¿Borrar examen?',
-    mensaje: `${e.titulo} (${fechaDMA(e.fecha)}). Los alumnos dejarán de ver esta nota.`,
+    mensaje: textoBorrarExamen(e),
     tipo: 'danger',
     alConfirmar: async () => {
       try {

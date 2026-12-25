@@ -60,3 +60,8 @@ export const numeroPregunta = (pregunta) => {
 
 // "Regla 8.12" (o "Rule 8.12" con la etiqueta en inglés)
 export const textoNumeroPregunta = (pregunta, etiqueta = 'Regla') => (pregunta ? `${etiqueta} ${numeroPregunta(pregunta)}` : '')
+
+// Resultado de una pregunta en los exámenes: { veces, bien }
+export const porcentajeBien = (p) => (p.veces ? Math.round(p.bien / p.veces * 100) : 0)
+// Primero las que peor se responden; si empatan, las que más veces salieron
+export const ordenarPorFalladas = (preguntas) => [...preguntas].sort((a, b) => a.bien / a.veces - b.bien / b.veces || b.veces - a.veces)

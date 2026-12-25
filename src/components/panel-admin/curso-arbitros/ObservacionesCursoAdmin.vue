@@ -11,7 +11,8 @@
               <option :value="0">TODOS</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!observacionesFiltradas.length" @click="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirNueva" />
           </div>
         </div>
@@ -26,12 +27,6 @@
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark" aria-label="Estado">
-                <option value="">ESTADO</option>
-                <option v-for="(e, clave) in ESTADOS_REVISION_OBSERVACION" :key="clave" :value="clave">{{ e.etiqueta.toUpperCase() }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
               <select v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-uppercase text-dark" aria-label="Tipo">
                 <option value="">TIPO</option>
                 <option v-for="(t, clave) in TIPOS_OBSERVACION_CURSO" :key="clave" :value="clave">{{ t.etiqueta.toUpperCase() }}</option>
@@ -43,6 +38,7 @@
         <div class="card-body p-0 p-md-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
           <template v-else>
+            <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="px-3 px-md-0 pt-3 pt-md-0 mb-3" />
             <div class="d-none d-md-block table-responsive planilla-scroll border rounded shadow-sm">
               <table class="table table-hover align-middle mb-0 text-nowrap" style="font-size: 0.8rem;">
                 <thead class="table-light">
@@ -59,7 +55,7 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="o in observacionesFiltradas" :key="o.id">
+                  <tr v-for="o in paginadas" :key="o.id">
                     <td class="ps-3 text-center">
                       <div class="d-flex justify-content-center gap-1">
                         <button @click="abrirVer(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Ver y revisar" aria-label="Ver y revisar">
@@ -93,7 +89,7 @@
             </div>
 
             <div class="d-md-none p-3 bg-light">
-              <div v-for="o in observacionesFiltradas" :key="'m-' + o.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
+              <div v-for="o in paginadas" :key="'m-' + o.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
                 <div class="card-body p-3 small text-dark">
                   <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                     <button type="button" class="boton-nombre fw-bold text-uppercase" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }} <i class="bi bi-chevron-right small"></i></button>
@@ -113,6 +109,7 @@
                 No hay observaciones para mostrar.
               </div>
             </div>
+            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
         </div>
       </div>
@@ -178,7 +175,7 @@
           </div>
           <div v-if="mostrarMotivoRechazo" class="mt-2">
             <label for="motivo-rechazo" class="form-label small fw-bold text-dark">Motivo del rechazo *</label>
-            <textarea id="motivo-rechazo" v-model.trim="motivoRechazo" rows="2" maxlength="500" class="form-control" placeholder="El observador lo va a ver en su panel"></textarea>
+            <textarea id="motivo-rechazo" v-model.trim="motivoRechazo" rows="2" maxlength="500" class="form-control" :placeholder="verObservacion.tipo === 'amistoso' ? 'Queda guardado en la observación' : 'Se le avisa a quien hizo la observación'"></textarea>
             <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold mt-2" :disabled="revisando || motivoRechazo.length < 3" @click="revisar('rechazada')">
               <span v-if="revisando" class="spinner-border spinner-border-sm me-1"></span> Confirmar rechazo
             </button>
@@ -199,6 +196,10 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { usePaginacion } from '@/composables/usePaginacion'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
@@ -221,24 +222,62 @@ const anio = ref(Number(anioActual()))
 const anios = computed(() => conAnioActual().map(Number))
 const observaciones = ref([])
 const cargando = ref(false)
-const filtros = reactive({ texto: '', modalidad: '', estado: '', tipo: '' })
+const filtros = reactive({ texto: '', modalidad: '', tipo: '' })
+const pestana = ref('todas')
+const paginaActual = ref(1)
 
 // Tipo de observación: encuentro de mini o partido amistoso
 const etiquetaTipo = (o) => (o.tipo === 'amistoso' ? 'Amistoso' : 'Mini')
 const claseTipo = (o) => (o.tipo === 'amistoso' ? 'bg-secondary' : 'bg-dark')
 
-
-const observacionesFiltradas = computed(() => {
+// Las cantidades de las pestañas acompañan a los filtros
+const coincidentes = computed(() => {
   const texto = normalizarTexto(filtros.texto)
   return observaciones.value.filter(o =>
     (!filtros.modalidad || o.modalidad_curso === filtros.modalidad) &&
-    (!filtros.estado || (o.estado_revision || 'pendiente') === filtros.estado) &&
     (!filtros.tipo || (o.tipo || 'mini') === filtros.tipo) &&
     (!texto || normalizarTexto(`${o.apellido} ${o.nombre} ${o.encuentro} ${o.observador}`).includes(texto))
   )
 })
+const claveEstado = (o) => o.estado_revision || 'pendiente'
+const PESTANAS = [['todas', 'Todas'], ['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Rechazadas']]
+const pestanas = computed(() => PESTANAS.map(([clave, etiqueta]) => ({
+  clave, etiqueta, cantidad: clave === 'todas' ? coincidentes.value.length : coincidentes.value.filter(o => claveEstado(o) === clave).length
+})))
+const observacionesFiltradas = computed(() => (pestana.value === 'todas' ? coincidentes.value : coincidentes.value.filter(o => claveEstado(o) === pestana.value)))
+const { totalPaginas, paginados: paginadas } = usePaginacion(observacionesFiltradas, 25, paginaActual)
 
-const limpiarFiltros = () => Object.assign(filtros, { texto: '', modalidad: '', estado: '', tipo: '' })
+const hayFiltros = computed(() => !!(filtros.texto.trim() || filtros.modalidad || filtros.tipo) || pestana.value !== 'todas' || anio.value !== Number(anioActual()))
+const limpiarFiltros = () => {
+  Object.assign(filtros, { texto: '', modalidad: '', tipo: '' })
+  pestana.value = 'todas'
+  anio.value = Number(anioActual())
+}
+watch([filtros, pestana, anio], () => { paginaActual.value = 1 })
+
+// Baja lo que se está viendo (año, pestaña y filtros)
+const generandoExcel = ref(false)
+const exportarExcel = async () => {
+  generandoExcel.value = true
+  try {
+    const { libro, hoja } = await crearPlanillaExcel('Observaciones')
+    hoja.columns = [
+      ['Aspirante', 30], ['Curso', 14], ['Fecha', 13], ['Tipo', 12], ['Encuentro', 36], ['Categoría', 18], ['Observador', 28], ['Estado', 14], ['Motivo de la revisión', 34],
+      ...CAMPOS_OBSERVACION_CURSO.map(c => [c.etiqueta, 40])
+    ].map(([header, width]) => ({ header, key: header, width }))
+    observacionesFiltradas.value.forEach(o => hoja.addRow([
+      `${o.apellido}, ${o.nombre}`, MODALIDADES_CURSO[o.modalidad_curso]?.corta, fechaDMA(o.fecha_partido), etiquetaTipo(o), o.encuentro, o.categoria, o.observador,
+      estadoDe(o).etiqueta, o.motivo_revision, ...CAMPOS_OBSERVACION_CURSO.map(c => o[c.columna])
+    ]))
+    pintarCabeceraExcel(hoja, 30)
+    await descargarLibroExcel(libro, 'Observaciones_Curso.xlsx')
+  } catch (e) {
+    console.error('exportarExcel:', e)
+    toast({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+  } finally {
+    generandoExcel.value = false
+  }
+}
 // Ficha del alumno abierta (id del legajo del curso)
 const fichaId = ref(null)
 const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTADOS_REVISION_OBSERVACION.pendiente
@@ -283,7 +322,7 @@ const revisar = async (estado) => {
     if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la revisión')
     const mensajes = {
       aprobada: 'La observación quedó aprobada y el aspirante ya la ve.',
-      rechazada: 'La observación quedó rechazada.',
+      rechazada: o.tipo === 'amistoso' ? 'La observación quedó rechazada.' : 'La observación quedó rechazada y se avisó a quien la hizo.',
       pendiente: 'La observación volvió a pendiente.',
     }
     toast({ titulo: 'Revisión guardada', mensaje: mensajes[estado], tipo: 'success' })
@@ -342,7 +381,7 @@ onMounted(() => {
   // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
   if (route.query.pendientes) {
     anio.value = 0
-    filtros.estado = 'pendiente'
+    pestana.value = 'pendiente'
   }
   cargarObservaciones()
 })

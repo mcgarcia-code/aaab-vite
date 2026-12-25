@@ -32,22 +32,27 @@ export function useCatalogoAdmin() {
     }
   }
 
-  // Sin código trae las excluidas de los exámenes, de todas las reglas.
+  // codigo: una regla · 'excluidas': las que no salen en los exámenes · 'todas': todo el catálogo.
   // Si mientras cargaba se abrió otra regla, la respuesta vieja se descarta
   let ultimoPedido = 0
   const cargarPreguntas = async (codigo) => {
     const pedido = ++ultimoPedido
     cargandoPreguntas.value = true
     try {
-      const res = await api.get(codigo
-        ? { entity: ENTIDAD, action: 'preguntasReglaCatalogo', payload: { codigo } }
-        : { entity: ENTIDAD, action: 'preguntasExcluidasCatalogo' })
+      const accion = { excluidas: 'preguntasExcluidasCatalogo', todas: 'preguntasTodasCatalogo' }[codigo]
+      const res = await api.get(accion
+        ? { entity: ENTIDAD, action: accion }
+        : { entity: ENTIDAD, action: 'preguntasReglaCatalogo', payload: { codigo } })
       const lista = conRespuesta(res, 'No se pudieron cargar las preguntas') || []
       if (pedido === ultimoPedido) preguntas.value = lista
     } finally {
       if (pedido === ultimoPedido) cargandoPreguntas.value = false
     }
   }
+
+  // Cómo le va a cada pregunta en los exámenes online: { examenes, anios, preguntas: [{ ..., veces, bien, sinResponder }] }
+  const obtenerResultados = async ({ anio, quienes }) =>
+    conRespuesta(await api.get({ entity: ENTIDAD, action: 'resultadosPreguntasCatalogo', payload: { anio: anio || 0, quienes: quienes || '' } }), 'No se pudieron cargar los resultados')
 
   // Las acciones de abajo devuelven la pregunta completa ({ ..., respuestas: [] }) o lanzan el error
 
@@ -81,6 +86,7 @@ export function useCatalogoAdmin() {
     cargandoPreguntas,
     cargarReglas,
     cargarPreguntas,
+    obtenerResultados,
     obtenerPregunta,
     guardarPregunta,
     borrarPregunta,
