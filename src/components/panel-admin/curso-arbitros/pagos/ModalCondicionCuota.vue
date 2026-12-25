@@ -34,6 +34,14 @@
         <label for="condicionMotivo" class="small fw-bold mb-1">Motivo{{ Number(form.beca) > 0 ? ' *' : '' }}</label>
         <input id="condicionMotivo" v-model.trim="form.motivo" maxlength="255" class="form-control shadow-none">
       </div>
+      <div v-if="cuenta.total" class="col-12">
+        <div class="bg-body-tertiary rounded-3 p-3 small" role="status">
+          Total del curso: <strong class="text-nowrap">{{ dinero(cuenta.total) }}</strong>
+          <template v-if="cuenta.paga < cuenta.total"> · Con el descuento paga <strong class="text-nowrap">{{ dinero(cuenta.paga) }}</strong>
+            <span class="d-block text-muted mt-1">El valor de la cuota no cambia: el descuento se resta desde la última cuota hacia atrás.</span>
+          </template>
+        </div>
+      </div>
       <p class="col-12 small text-muted mb-0">El cambio vale para las cuotas que todavía no están pagas.</p>
       <div v-if="error" class="col-12"><div class="alert alert-danger small py-2 mb-0" role="alert">{{ error }}</div></div>
     </form>
@@ -50,15 +58,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, inject } from 'vue'
+import { ref, reactive, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
+import { dinero } from '@/utils/aportes'
+import { totalConBeca } from '@/utils/cuotasCurso'
 import { MESES } from '@/utils/fechas'
 
 const props = defineProps({
   alumno: { type: Object, default: null },
-  anio: { type: String, required: true }
+  anio: { type: String, required: true },
+  valores: { type: Object, required: true } // los de los dos cursos
 })
 const emit = defineEmits(['close', 'guardado'])
 const toast = inject('toast')
@@ -72,6 +83,8 @@ watch(() => props.alumno, (a) => {
   if (a) Object.assign(form, { desde: a.desdeManual || '', hasta: a.hastaManual || '', beca: a.beca || '', motivo: a.motivo || '' })
 }, { immediate: true })
 watch([form, () => props.alumno], () => { error.value = '' })
+
+const cuenta = computed(() => totalConBeca(props.valores[props.alumno?.modalidad], form.desde || 1, form.hasta || props.alumno?.hasta || 12, Math.min(100, Math.max(0, Number(form.beca) || 0))))
 
 const validar = () => {
   const beca = Number(form.beca || 0)

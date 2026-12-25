@@ -26,6 +26,12 @@ export const nombresMeses = (meses) => meses.map((m, i) => (i ? MESES[m - 1].toL
 // Suma en centavos, para que no aparezcan diferencias de redondeo
 export const sumar = (montos) => montos.reduce((total, m) => total + Math.round(Number(m) * 100), 0) / 100
 
+// Total de un alumno: las cuotas de sus meses y lo que paga con la beca. valores: { 4: 80000, ... }
+export const totalConBeca = (valores, desde, hasta, beca) => {
+  const total = sumar(Object.entries(valores || {}).filter(([mes]) => mes >= desde && mes <= hasta).map(([, monto]) => monto))
+  return { total, paga: sumar([total * (1 - Number(beca || 0) / 100)]) }
+}
+
 export const debeDe = (cuotas, meses) => sumar(cuotas.filter(c => meses.includes(c.mes)).map(c => c.debe))
 
 // Meses que se marcan al abrir el pago: los vencidos o, si no debe nada vencido, el próximo

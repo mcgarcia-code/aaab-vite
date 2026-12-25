@@ -72,7 +72,7 @@
     </div>
 
     <ModalPagoCuota :alumno="aPagar" :anio="anio" @close="aPagar = null" @guardado="alGuardar" />
-    <ModalCondicionCuota :alumno="aCondicionar" :anio="anio" @close="aCondicionar = null" @guardado="alGuardar" />
+    <ModalCondicionCuota :alumno="aCondicionar" :anio="anio" :valores="valores" @close="aCondicionar = null" @guardado="alGuardar" />
   </div>
 </template>
 
