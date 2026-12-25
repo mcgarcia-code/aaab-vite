@@ -37,7 +37,7 @@
             <div class="col-md-1 text-center">Pedido</div>
             <div class="col-md-3 ps-2">Prenda Solicitada</div>
             <div class="col-md-1 text-center">Cant.</div>
-            <div class="col-md-2 text-center">Total Abonado</div>
+            <div class="col-md-2 text-center">Total</div>
             <div class="col-md-2 text-center">Fecha</div>
             <div class="col-md-1 text-center">Estado</div>
             <div class="col-md-2 text-center pe-2">Acciones</div>
@@ -202,7 +202,7 @@ const abrirModalCancelar = (id) => {
           toast({ titulo: 'Pedido cancelado', mensaje: 'El pedido ha sido cancelado con éxito.', tipo: 'success' })
           await obtenerPedidos()
         } else {
-          toast({ titulo: 'Error', mensaje: 'No se pudo cancelar el pedido.', tipo: 'danger' })
+          toast({ titulo: 'Error', mensaje: res.message || 'No se pudo cancelar el pedido.', tipo: 'danger' })
         }
       } catch {
         toast({ titulo: 'Error de Red', mensaje: 'Ocurrió un problema al conectar con el servidor.', tipo: 'danger' })

@@ -311,6 +311,9 @@ const abrirModalEdicion = (modelo) => {
 
   itemsCombinados.sort((a, b) => (ordenTalles[a.talle] || 99) - (ordenTalles[b.talle] || 99))
 
+  // Al guardar solo se cambian los talles que se tocaron: puede entrar un pedido con la ventana abierta
+  itemsCombinados.forEach(i => { i.cantidad_anterior = i.cantidad })
+
   formModal.value = {
     id_item: modelo.id_item,
     descripcion: modelo.descripcion,
@@ -378,6 +381,7 @@ const guardarCambios = async () => {
       id: t.id,
       talle: t.talle,
       cantidad: t.cantidad || 0,
+      cantidad_anterior: t.cantidad_anterior,
     }))
     : []
   cargando.value = true

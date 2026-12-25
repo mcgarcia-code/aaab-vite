@@ -394,6 +394,10 @@ const agregarAlCarrito = (prenda) => {
   const itemTalle = prenda.items[prenda.itemSeleccionado]
   const permiteSinStock = permitePedidoSinStock(prenda)
   const precio_general = prenda.precio_general
+  if (!itemTalle) {
+    toast({ titulo: 'Sin talles', mensaje: 'Esta prenda todavía no tiene talles cargados.', tipo: 'warning' })
+    return
+  }
   if (itemTalle.cantidad <= 0 && !permiteSinStock) {
     toast({ titulo: 'Agotado', mensaje: 'Lo sentimos, este modelo no admite encargos.', tipo: 'danger' })
     return
@@ -403,20 +407,25 @@ const agregarAlCarrito = (prenda) => {
 
   if (itemExistente) {
     // NUEVA VALIDACIÓN: Calculamos cuánto habría en total si lo agregamos
-    const nuevaCantidadTotal = itemExistente.cantidad + prenda.cantidadSeleccionada
+    const nuevaCantidadTotal = itemExistente.cantidadSolicitada + prenda.cantidadSeleccionada
 
     // Comparamos contra el stock real de la base
     if (!permiteSinStock && nuevaCantidadTotal > itemTalle.cantidad) {
       toast({
         titulo: 'Stock Insuficiente',
-        mensaje: `Solo hay ${itemTalle.cantidad} en stock. Ya tenés ${itemExistente.cantidad} en el carrito.`,
+        mensaje: `Solo hay ${itemTalle.cantidad} en stock. Ya tenés ${itemExistente.cantidadSolicitada} en el carrito.`,
         tipo: 'warning'
       })
       return // Cortamos acá, no dejamos que se agregue
     }
 
+    if (nuevaCantidadTotal > 99) {
+      toast({ titulo: 'Cantidad máxima', mensaje: 'Podés pedir hasta 99 de cada prenda y talle.', tipo: 'warning' })
+      return
+    }
+
     // Si pasó la validación, actualizamos la cantidad
-    itemExistente.cantidad = nuevaCantidadTotal
+    itemExistente.cantidadSolicitada = nuevaCantidadTotal
   } else {
     // Validación de seguridad por si es la primera vez que lo agrega
     if (!permiteSinStock && prenda.cantidadSeleccionada > itemTalle.cantidad) {
@@ -467,7 +476,8 @@ const realizarPedidoFinal = async () => {
       mostrarPago.value = false
       await cargarStock()
     } else {
-      toast({ titulo: 'Error', mensaje: 'No pudimos procesar tu pedido.', tipo: 'danger' })
+      toast({ titulo: 'No se registró el pedido', mensaje: respuesta.message || 'No pudimos procesar tu pedido.', tipo: 'danger' })
+      await cargarStock() // pudo cambiar el precio o el stock
     }
   } catch{
     toast({ titulo: 'Error de Red', mensaje: 'Error al conectar.', tipo: 'danger' })

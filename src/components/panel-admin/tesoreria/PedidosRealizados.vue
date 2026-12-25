@@ -195,10 +195,11 @@
 
         <div class="bg-light p-3 rounded mt-3 border shadow-sm">
           <p class="small text-muted m-0 lh-sm">
-            * <strong class="text-dark">En Proceso:</strong> Verificas si hay stock.<br>
-            * <strong class="text-dark">Aceptado:</strong> Hay stock disponible y recibís el pago.<br>
-            * <strong class="text-dark">Entregado:</strong> Se descuenta el stock definitivamente.<br>
-            * <strong class="text-dark">Rechazado/Cancelado:</strong> Se devuelve el stock a la base.
+            El stock se descuenta cuando el árbitro hace el pedido.<br>
+            * <strong class="text-dark">En proceso:</strong> estás revisando el pedido o el pago.<br>
+            * <strong class="text-dark">Aceptado:</strong> recibiste el pago. Se le avisa al árbitro.<br>
+            * <strong class="text-dark">Entregado:</strong> ya tiene la prenda. No cambia el stock.<br>
+            * <strong class="text-dark">Rechazado o cancelado:</strong> las prendas vuelven al stock. Si después lo reactivás, se descuentan de nuevo.
           </p>
         </div>
       </div>
@@ -405,7 +406,7 @@ const guardarEstado = async () => {
       await obtenerPedidos()
       cerrarModal()
     } else {
-      toast({ titulo: 'Error', mensaje: 'No se pudo actualizar el estado.', tipo: 'danger' })
+      toast({ titulo: 'Error', mensaje: res.message || 'No se pudo actualizar el estado.', tipo: 'danger' })
     }
   } catch (error) {
     console.error(error)

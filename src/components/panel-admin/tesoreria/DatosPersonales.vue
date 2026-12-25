@@ -5,145 +5,101 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Datos de los miembros · Total: {{ totalFiltrados }} registros</p>
+          <p class="seccion-descripcion">Datos de los miembros · Total: {{ datosFiltrados.length }} {{ datosFiltrados.length === 1 ? 'registro' : 'registros' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="excel" :disabled="!datosFiltrados.length" @click="exportarExcel" />
           </div>
         </div>
 
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Registros</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-md">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO...">
-            </div>
-            <div class="col-6 col-md">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE...">
-            </div>
-            <div class="col-6 col-md">
-              <input aria-label="Dni" v-model="filtros.dni" class="form-control form-control-sm shadow-none" placeholder="DNI...">
-            </div>
-            <div class="col-6 col-md">
-              <input aria-label="Celular" v-model="filtros.celular" class="form-control form-control-sm shadow-none" placeholder="CELULAR...">
-            </div>
-            <div class="col-6 col-md">
-              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="si">ACTIVO</option>
-                <option value="no">INACTIVO</option>
-              </select>
-            </div>
-            <div class="col-6 col-md">
-              <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">GRUPO</option>
-                <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md">
-              <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">SUBGRUPO</option>
-                <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
-              </select>
-            </div>
-
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
-
-          <!-- SPINNER DE CARGA -->
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando registros" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-container">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija texto-075">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted col-fija col-id">ID</th>
-                    <th class="py-3 text-uppercase text-muted col-fija col-apellido">Apellido</th>
-                    <th class="py-3 text-uppercase text-muted col-fija col-nombre">Nombre</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Activo</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Grupo</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Subg.</th>
-                    <th class="py-3 text-center text-uppercase text-muted">F. Nacimiento</th>
-                    <th class="py-3 text-center text-uppercase text-muted">DNI</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Celular</th>
-                    <th class="py-3 text-uppercase text-muted">Email</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="a in datosPaginados" :key="a.id" :class="{ 'bg-danger-subtle': a.es_activo == 0 }">
-                    <td class="ps-3 text-muted fw-bold font-monospace col-fija col-id">{{ a.id }}</td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-apellido">{{ a.apellido }}</td>
-                    <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ a.nombre }}</td>
-                    <td class="text-center">
-                      <div class="d-flex align-items-center justify-content-center gap-1">
-                        <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
-                        <span class="small text-dark fw-bold">{{ a.es_activo == 1 ? 'SI' : 'NO' }}</span>
-                      </div>
-                    </td>
-                    <td class="text-center text-dark">{{ a.grupo }}</td>
-                    <td class="text-center text-dark">{{ a.subgrupo }}</td>
-                    <td class="text-center text-dark">{{ mostrarFechaArg(a.fecha_nacimiento) || '-' }}</td>
-                    <td class="text-center text-dark">{{ a.dni || '-' }}</td>
-                    <td class="text-center text-dark">{{ a.celular || '-' }}</td>
-                    <td class="text-dark">{{ a.email || '-' }}</td>
-                  </tr>
-                  <tr v-if="datosPaginados.length === 0">
-                    <td colspan="10" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-search d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">No se encontraron registros.</p>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-md">
+                <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
+              </div>
+              <div class="col-6 col-md-auto">
+                <select v-model="filtros.grupo" class="form-select shadow-none" aria-label="Filtrar por grupo">
+                  <option value="">Grupo</option>
+                  <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
+                </select>
+              </div>
+              <div class="col-6 col-md-auto">
+                <select v-model="filtros.subgrupo" class="form-select shadow-none" aria-label="Filtrar por subgrupo">
+                  <option value="">Subgrupo</option>
+                  <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
+                </select>
+              </div>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="a in datosPaginados" :key="'mob-'+a.id" class="card shadow-sm mb-3 border-light-subtle rounded-3" :class="{ 'bg-danger-subtle': a.es_activo == 0 }">
+            <PestanasSeccion v-model="filtroRapido" :pestanas="rapidos" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase d-flex align-items-center gap-2 texto-105">
-                    <span class="status-dot" :class="a.es_activo == 1 ? 'bg-success' : 'bg-danger'"></span>
-                    {{ a.apellido }}, {{ a.nombre }}
-                  </div>
-                  <div class="small text-muted fw-bold font-monospace">#{{ a.id }}</div>
-                </div>
+            <EstadoVacio v-if="!filas.length" :error="errorCarga" icono="bi-search" titulo="No hay registros con esos filtros" @reintentar="cargarDatos" />
 
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex justify-content-between text-dark mb-2 border-bottom border-secondary-subtle pb-2">
-                    <span class="small"><strong>Grupo:</strong> {{ a.grupo || '-' }}<template v-if="a.subgrupo">/{{ a.subgrupo }}</template></span>
-                    <span class="small"><strong>DNI:</strong> {{ a.dni || '-' }}</span>
-                  </div>
-
-                  <div class="bg-light p-2 rounded border small border-light-subtle" :class="{'bg-transparent border-0': a.es_activo == 0}">
-                    <p v-if="a.fecha_nacimiento" class="m-0 text-dark"><strong>F. Nac:</strong> {{ mostrarFechaArg(a.fecha_nacimiento) }}</p>
-                    <p v-if="a.celular" class="m-0 text-dark mt-1"><strong>Celular:</strong> {{ a.celular }}</p>
-                    <p v-if="a.email" class="m-0 text-dark mt-1 text-truncate"><strong>Email:</strong> {{ a.email }}</p>
-                  </div>
-                </div>
+            <template v-else>
+              <!-- Tabla (escritorio) -->
+              <div class="d-none d-md-block table-responsive border rounded shadow-sm">
+                <table class="table table-hover align-middle mb-0 texto-085">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="py-3 ps-3 text-uppercase text-muted texto-075">Árbitro</th>
+                      <th class="py-3 text-uppercase text-muted texto-075">Grupo</th>
+                      <th class="py-3 text-uppercase text-muted texto-075">Nacimiento</th>
+                      <th class="py-3 text-uppercase text-muted texto-075">Celular</th>
+                      <th class="py-3 text-uppercase text-muted texto-075">Email</th>
+                      <th class="py-3 text-uppercase text-muted texto-075">Estado</th>
+                      <th class="py-3 pe-3"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="a in filas" :key="a.id">
+                      <td class="ps-3">
+                        <div class="d-flex align-items-center gap-2">
+                          <span class="avatar" aria-hidden="true">{{ iniciales(a) }}</span>
+                          <div>
+                            <div class="fw-bold">{{ a.apellido }}, {{ a.nombre }}</div>
+                            <div class="text-muted small">DNI {{ a.dni || '-' }}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-nowrap">{{ nombreGrupo(a) || '-' }}</td>
+                      <td class="text-nowrap">{{ fechaArg(a.fecha_nacimiento) || '-' }}</td>
+                      <td class="text-nowrap">{{ a.celular || '-' }}</td>
+                      <td class="text-break">{{ a.email || '-' }}</td>
+                      <td><span class="estado-pill" :class="a.es_activo == 1 ? 'estado-verde' : 'estado-gris'">{{ a.es_activo == 1 ? 'Activo' : 'Inactivo' }}</span></td>
+                      <td class="pe-3 text-end">
+                        <a v-if="a.whatsapp" :href="a.whatsapp" target="_blank" rel="noopener" class="btn btn-light btn-sm border rounded-pill fw-bold px-3 text-nowrap" :aria-label="`WhatsApp a ${a.nombre} ${a.apellido}`"><i class="bi bi-whatsapp me-1" aria-hidden="true"></i>WhatsApp</a>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
 
-              <EstadoVacio v-if="datosPaginados.length === 0" :error="errorCarga" @reintentar="cargarDatos" icono="bi-search" titulo="No se encontraron registros" />
-            </div>
+              <!-- Tarjetas (celular) -->
+              <ul class="d-md-none list-unstyled d-flex flex-column gap-2 mb-0">
+                <li v-for="a in filas" :key="`mob-${a.id}`" class="border rounded-3 p-3 bg-white">
+                  <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div class="text-break">
+                      <div class="fw-bold">{{ a.apellido }}, {{ a.nombre }}</div>
+                      <div class="small text-muted">{{ [nombreGrupo(a), `DNI ${a.dni || '-'}`].filter(Boolean).join(' · ') }}</div>
+                    </div>
+                    <span class="estado-pill flex-shrink-0" :class="a.es_activo == 1 ? 'estado-verde' : 'estado-gris'">{{ a.es_activo == 1 ? 'Activo' : 'Inactivo' }}</span>
+                  </div>
+                  <div class="small mt-2 text-break">
+                    <div><strong>Celular:</strong> {{ a.celular || '-' }}</div>
+                    <div><strong>Email:</strong> {{ a.email || '-' }}</div>
+                    <div><strong>Nacimiento:</strong> {{ fechaArg(a.fecha_nacimiento) || '-' }}</div>
+                  </div>
+                  <a v-if="a.whatsapp" :href="a.whatsapp" target="_blank" rel="noopener" class="btn btn-light border rounded-pill fw-bold w-100 mt-2" :aria-label="`WhatsApp a ${a.nombre} ${a.apellido}`"><i class="bi bi-whatsapp me-1" aria-hidden="true"></i>WhatsApp</a>
+                </li>
+              </ul>
+            </template>
 
-            <!-- PAGINACIÓN -->
-            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3 mb-md-0" />
+            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
 
         </div>
@@ -153,15 +109,18 @@
 </template>
 
 <script setup>
+import { ref, onMounted, computed, reactive, watch } from 'vue'
+import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, onMounted, computed, reactive, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
-import { normalizarTexto } from '@/utils/texto'
+import { camposBuscables, coincideBusqueda, coincideFiltros, iniciales, nombreGrupo } from '@/utils/legajos'
+import { linkWhatsApp } from '@/utils/whatsapp'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 
 useHead({
@@ -174,14 +133,19 @@ useHead({
   ],
 })
 
+const PESTANAS = [
+  { clave: 'todos', etiqueta: 'Todos', cumple: () => true },
+  { clave: 'activos', etiqueta: 'Activos', cumple: (a) => a.es_activo == 1 },
+  { clave: 'inactivos', etiqueta: 'Inactivos', cumple: (a) => a.es_activo != 1 },
+]
+
 const listaCompleta = ref([])
 const cargando = ref(false)
-const mostrarFiltrosMobile = ref(false)
-const filtros = reactive({
-  apellido: '', nombre: '', es_activo: '', grupo: '', subgrupo: '', fecha_nacimiento: '', celular: '', dni: '', email: ''
-})
+const busqueda = ref('')
+const filtroRapido = ref('todos')
+const filtros = reactive({ grupo: '', subgrupo: '' })
 const paginaActual = ref(1)
-const registrosPorPagina = 10
+const registrosPorPagina = 25
 const grupos = ref([])
 
 // Opciones de filtro derivadas de los grupos reales (misma fuente que GruposAdmin),
@@ -222,7 +186,7 @@ const cargarDatos = async () => {
     const payload = res?.payload
     if (!res?.ok) errorCarga.value = true
     if (payload) {
-      listaCompleta.value = payload.sort((a, b) => {
+      listaCompleta.value = payload.map(a => ({ ...a, _buscar: camposBuscables(a) })).sort((a, b) => {
         const nombreA = `${a.apellido || ''} ${a.nombre || ''}`.trim().toLowerCase()
         const nombreB = `${b.apellido || ''} ${b.nombre || ''}`.trim().toLowerCase()
         return nombreA.localeCompare(nombreB, 'es')
@@ -236,30 +200,20 @@ const cargarDatos = async () => {
   }
 }
 
-const mostrarFechaArg = (fecha) => fechaArg(fecha)
+// Las cantidades de las pestañas acompañan a la búsqueda y a los grupos elegidos
+const coincidentes = computed(() => listaCompleta.value.filter(a => coincideBusqueda(a, busqueda.value) && coincideFiltros(a, filtros)))
+const rapidos = computed(() => PESTANAS.map(p => ({ clave: p.clave, etiqueta: p.etiqueta, cantidad: coincidentes.value.filter(p.cumple).length })))
+const datosFiltrados = computed(() => coincidentes.value.filter(PESTANAS.find(p => p.clave === filtroRapido.value).cumple))
 
-const datosFiltrados = computed(() => {
-  return listaCompleta.value.filter(a => {
-    return Object.keys(filtros).every(key => {
-      if (!filtros[key]) return true
-      const busqueda = filtros[key].toLowerCase()
-      if (key === 'es_activo') return (busqueda === 'si' ? a.es_activo == 1 : a.es_activo == 0)
-      // Grupo y subgrupo salen de un select: comparacion exacta.
-      if (key === 'grupo' || key === 'subgrupo') return normalizarTexto(a[key]) === normalizarTexto(filtros[key])
-      return normalizarTexto(a[key]).includes(normalizarTexto(filtros[key]))
-    })
-  })
-})
+const { totalPaginas, paginados } = usePaginacion(datosFiltrados, registrosPorPagina, paginaActual)
+const filas = computed(() => paginados.value.map(a => ({ ...a, whatsapp: linkWhatsApp(a.celular) })))
 
-const totalFiltrados = computed(() => datosFiltrados.value.length)
-const totalPaginas = computed(() => Math.ceil(totalFiltrados.value / registrosPorPagina) || 1)
-const datosPaginados = computed(() => {
-  const inicio = (paginaActual.value - 1) * registrosPorPagina
-  return datosFiltrados.value.slice(inicio, inicio + registrosPorPagina)
-})
-
-
-const limpiarFiltros = () => Object.keys(filtros).forEach(key => filtros[key] = '')
+const hayFiltros = computed(() => !!busqueda.value.trim() || filtroRapido.value !== 'todos' || !!filtros.grupo || !!filtros.subgrupo)
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  filtroRapido.value = 'todos'
+  Object.assign(filtros, { grupo: '', subgrupo: '' })
+}
 
 const exportarExcel = async () => {
   const datosExcel = datosFiltrados.value.map(a => ({
@@ -269,7 +223,7 @@ const exportarExcel = async () => {
     'ACTIVO': a.es_activo == 1 ? 'SI' : 'NO',
     'GRUPO': a.grupo,
     'SUB GRUPO': a.subgrupo,
-    'FECHA NACIMIENTO': mostrarFechaArg(a.fecha_nacimiento),
+    'FECHA NACIMIENTO': fechaArg(a.fecha_nacimiento),
     'CELULAR': a.celular,
     'DNI': a.dni,
     'EMAIL': a.email
@@ -295,7 +249,7 @@ const exportarExcel = async () => {
   URL.revokeObjectURL(url)
 }
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch([busqueda, filtroRapido, filtros], () => { paginaActual.value = 1 })
 onMounted(() => {
   cargarDatos()
   obtenerGrupos()
@@ -303,29 +257,16 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Fondo especial para filas con bg-danger-subtle */
-.tabla-fija tbody tr.bg-danger-subtle .col-fija {
-  background-color: var(--o-rojo-fondo, #f8d7da);
-}
-.col-apellido {
-  left: 60px;
-  min-width: 150px;
-}
-
-.col-nombre {
-  left: 210px;
-  min-width: 150px;
-}
-
-/* Sombra sutil en el borde derecho de la última columna fija */
-.col-nombre::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.1), transparent);
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--o-chip, #eef1f5);
+  color: var(--o-texto-medio, #475569);
+  font-size: 0.8rem;
+  font-weight: 800;
 }
 </style>
-
