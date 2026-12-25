@@ -34,3 +34,17 @@ export const estadoSaldo = (saldo) => {
   if (numero < 0) return { texto: 'A favor', clase: 'text-success' }
   return { texto: 'Al día', clase: 'text-muted' }
 }
+
+export const MEDIOS_PAGO = [
+  { clave: 'efectivo', etiqueta: 'Efectivo', icono: 'bi-cash' },
+  { clave: 'transferencia', etiqueta: 'Transferencia', icono: 'bi-bank' }
+]
+
+// Qué falta para registrar un pago, o '' si está completo
+export const errorDePago = ({ medio, monto, fecha }, hoy) => {
+  if (!medio) return 'Elegí si pagó en efectivo o por transferencia.'
+  if (!(Number(monto) > 0)) return 'Ingresá el monto del pago.'
+  if (!fecha) return 'Ingresá la fecha del pago.'
+  if (fecha > hoy) return 'La fecha del pago no puede ser futura.'
+  return ''
+}
