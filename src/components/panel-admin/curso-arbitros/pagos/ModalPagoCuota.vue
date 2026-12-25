@@ -45,7 +45,7 @@
         </div>
         <div class="col-6">
           <label for="cuotaMonto" class="small fw-bold mb-1">Monto *</label>
-          <input id="cuotaMonto" v-model="form.monto" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control shadow-none">
+          <input id="cuotaMonto" v-model="form.monto" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control shadow-none" placeholder="Ej: 80000">
         </div>
         <div class="col-6">
           <label for="cuotaFecha" class="small fw-bold mb-1">Fecha del pago *</label>
@@ -84,7 +84,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MEDIOS_PAGO, dinero } from '@/utils/aportes'
-import { debeDe, errorDePagoCuota, mesesSugeridos, sumar } from '@/utils/cuotasCurso'
+import { debeDe, errorDePagoCuota, sumar } from '@/utils/cuotasCurso'
 import { MESES } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
@@ -113,7 +113,7 @@ const falta = computed(() => (Number(form.monto) > 0 ? sumar([debeDe(conDeuda.va
 watch(() => props.alumno, (a) => {
   if (!a) return
   Object.assign(form, { medio: '', fecha: hoyISO(), comprobante: '', descripcion: '' })
-  elegirMeses(mesesSugeridos(a.cuotas))
+  elegirMeses([]) // las elige quien registra el pago
   archivo.value = null
 }, { immediate: true })
 watch([form, () => props.alumno], () => { error.value = '' })

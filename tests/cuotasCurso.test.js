@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debeDe, errorDePagoCuota, estadoCuota, mesesSugeridos, sumar, totalConBeca } from '@/utils/cuotasCurso'
+import { debeDe, errorDePagoCuota, estadoCuota, sumar, totalConBeca } from '@/utils/cuotasCurso'
 
 const cuotas = [
   { mes: 4, debe: 0, estado: 'pagada', vencida: false },
@@ -13,11 +13,6 @@ const error = (cambios) => errorDePagoCuota({ ...pago, ...cambios }, cuotas, '20
 describe('cuotas del curso', () => {
   it('distingue vencida, pendiente y pagada en parte', () => {
     expect(cuotas.map(c => estadoCuota(c).etiqueta)).toEqual(['Pagada', 'Pagó una parte', 'Vencida', 'Pendiente'])
-  })
-  it('sugiere las vencidas y, si no hay, la próxima', () => {
-    expect(mesesSugeridos(cuotas)).toEqual([5, 6])
-    expect(mesesSugeridos([cuotas[0], cuotas[3]])).toEqual([7])
-    expect(mesesSugeridos([cuotas[0]])).toEqual([])
   })
   it('suma sin diferencias de redondeo', () => {
     expect(sumar([0.1, 0.2])).toBe(0.3)

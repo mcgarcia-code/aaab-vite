@@ -34,13 +34,6 @@ export const totalConBeca = (valores, desde, hasta, beca) => {
 
 export const debeDe = (cuotas, meses) => sumar(cuotas.filter(c => meses.includes(c.mes)).map(c => c.debe))
 
-// Meses que se marcan al abrir el pago: los vencidos o, si no debe nada vencido, el próximo
-export const mesesSugeridos = (cuotas) => {
-  const conDeuda = cuotas.filter(c => c.debe > 0)
-  const vencidas = conDeuda.filter(c => c.vencida)
-  return (vencidas.length ? vencidas : conDeuda.slice(0, 1)).map(c => c.mes)
-}
-
 // El monto cubre las cuotas elegidas en orden: solo la última puede quedar paga en parte
 export const errorDePagoCuota = (form, cuotas, hoy) => {
   if (!form.meses.length) return 'Elegí al menos una cuota.'

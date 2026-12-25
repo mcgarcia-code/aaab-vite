@@ -28,7 +28,8 @@
         <input id="condicionBeca" v-model="form.beca" type="number" min="0" max="100" inputmode="decimal" class="form-control shadow-none" placeholder="0">
       </div>
       <div class="col-sm-6 d-flex align-items-end">
-        <button type="button" class="btn btn-light border rounded-pill fw-bold w-100" @click="form.beca = 100">Beca completa</button>
+        <button v-if="Number(form.beca) > 0" type="button" class="btn btn-light border rounded-pill text-danger fw-bold w-100" @click="quitarBeca">Quitar beca</button>
+        <button v-else type="button" class="btn btn-light border rounded-pill fw-bold w-100" @click="form.beca = 100">Beca completa</button>
       </div>
       <div class="col-12">
         <label for="condicionMotivo" class="small fw-bold mb-1">Motivo{{ Number(form.beca) > 0 ? ' *' : '' }}</label>
@@ -42,6 +43,7 @@
           </template>
         </div>
       </div>
+      <p v-if="alumno.beca > 0 && !(Number(form.beca) > 0)" class="col-12 small fw-bold mb-0" role="status">Al guardar se quita la beca y vuelve a pagar todas sus cuotas.</p>
       <p class="col-12 small text-muted mb-0">El cambio vale para las cuotas que todavía no están pagas.</p>
       <div v-if="error" class="col-12"><div class="alert alert-danger small py-2 mb-0" role="alert">{{ error }}</div></div>
     </form>
@@ -85,6 +87,11 @@ watch(() => props.alumno, (a) => {
 watch([form, () => props.alumno], () => { error.value = '' })
 
 const cuenta = computed(() => totalConBeca(props.valores[props.alumno?.modalidad], form.desde || 1, form.hasta || props.alumno?.hasta || 12, Math.min(100, Math.max(0, Number(form.beca) || 0))))
+
+const quitarBeca = () => {
+  form.beca = ''
+  form.motivo = ''
+}
 
 const validar = () => {
   const beca = Number(form.beca || 0)
