@@ -403,7 +403,7 @@ const datosLegajo = computed(() => {
     { etiqueta: 'Celular', valor: l.celular },
     { etiqueta: 'Email', valor: l.email },
     { etiqueta: 'Usuario', valor: l.usuario },
-    { etiqueta: 'Dirección', valor: [l.direccion, l.nombre_localidad, l.nombre_provincia].filter(Boolean).join(', ') },
+    { etiqueta: 'Dirección', valor: [l.direccion, l.zona, l.nombre_localidad, l.nombre_provincia].filter(Boolean).join(', ') },
     { etiqueta: 'Contacto de emergencia', valor: [l.telefonocontacto, l.parentescocontacto].filter(Boolean).join(' · ') },
     { etiqueta: 'Juega', valor: l.es_jugador === 'SI' ? `${l.club_jugador || ''} ${categorias(l.categorias_jugador) ? '(' + categorias(l.categorias_jugador) + ')' : ''}`.trim() : 'No' },
     { etiqueta: 'Es DT', valor: l.es_dt === 'SI' ? textoDtClubes(l.dt_clubes) : 'No' },

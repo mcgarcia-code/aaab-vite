@@ -15,6 +15,8 @@
 
             <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
 
+            <BotonHerramienta tipo="excel" :disabled="!informesFiltrados.length" @click="exportarExcel" />
+
             <BotonHerramienta tipo="nuevo" texto="Cargar informe" icono="bi-file-earmark-plus" @click="abrirModalCarga" />
           </div>
         </div>
@@ -30,10 +32,10 @@
             <div class="col-6 col-md-1">
               <input aria-label="Fecha (DD/MM/AAAA)" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="DD/MM/AAAA">
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3">
               <input aria-label="Encuentro" v-model="filtros.encuentro" class="form-control form-control-sm shadow-none" placeholder="ENCUENTRO...">
             </div>
-            <div class="col-6 col-md-1">
+            <div class="col-6 col-md-2">
               <input aria-label="Árbitros" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="ÁRBITROS...">
             </div>
             <div class="col-6 col-md-2">
@@ -43,22 +45,6 @@
               <select aria-label="Filtrar por torneo" v-model="filtros.torneo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
                 <option value="">TORNEO</option>
                 <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="creado">CREADO</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="aprobado">APROBADO</option>
-                <option value="desestimado">DESESTIMADO</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por carga en Larry" v-model="filtros.larry" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">LARRY</option>
-                <option value="si">CARGADO</option>
-                <option value="no">SIN CARGAR</option>
               </select>
             </div>
             <div class="col-6 col-md-1">
@@ -74,6 +60,7 @@
         </div>
 
         <div class="card-body p-0 p-md-3 bg-white">
+          <PestanasSeccion v-if="!cargando" v-model="pestana" :pestanas="pestanas" class="px-3 px-md-0 pt-3 pt-md-0 mb-3" />
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando informes" />
@@ -153,7 +140,7 @@
                   <tr v-if="informesPaginados.length === 0">
                     <td colspan="11" class="py-5 text-center text-muted border-0 bg-white">
                       <i class="bi bi-clipboard-check d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">Todavía no hay informes cargados.</p>
+                      <p class="m-0 fw-bold">{{ informes.length ? 'No hay informes con esos filtros.' : 'Todavía no hay informes cargados.' }}</p>
                     </td>
                   </tr>
                 </tbody>
@@ -221,7 +208,7 @@
                 </div>
               </div>
 
-              <EstadoVacio v-if="informesPaginados.length === 0" :error="errorCarga" @reintentar="obtenerInformes" icono="bi-clipboard-check" titulo="Todavía no hay informes cargados" />
+              <EstadoVacio v-if="informesPaginados.length === 0" :error="errorCarga" @reintentar="obtenerInformes" icono="bi-clipboard-check" :titulo="informes.length ? 'No hay informes con esos filtros' : 'Todavía no hay informes cargados'" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -259,7 +246,7 @@
               <option value="anulado">Anulado</option>
             </select>
             <small class="text-muted d-block mt-1">
-              Al pasar a <strong>Pendiente</strong> o <strong>Aprobado</strong> se le avisa por email al árbitro que cargó el informe.
+              Al pasar a <strong>Pendiente</strong>, <strong>Aprobado</strong> o <strong>Desestimado</strong> se le avisa por email al árbitro que cargó el informe.
               Si lo pasás a <strong>Anulado</strong>, el informe deja de aparecer en la tabla.
             </small>
           </div>
@@ -326,6 +313,7 @@
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
@@ -333,7 +321,8 @@ import { useRoute } from 'vue-router'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { OPCIONES_TORNEO, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
+import { OPCIONES_TORNEO, PESTANAS_INFORMES, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
+import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useDescargasInforme } from '@/composables/useDescargasInforme'
 import { fechaArg, fechaHoraArg } from '@/utils/fechas'
 import { api } from '@/api/api'
@@ -365,7 +354,8 @@ const informes = ref([])
 const cargando = ref(false)
 const guardandoLarry = ref(null)
 
-const filtros = reactive({ fecha: '', anio: anioActual(), torneo: '', estado: '', larry: '', encuentro: '', arbitros: '', implicado: '' })
+const filtros = reactive({ fecha: '', anio: anioActual(), torneo: '', encuentro: '', arbitros: '', implicado: '' })
+const pestana = ref('todos')
 const mostrarFiltrosMobile = ref(false)
 
 const paginaActual = ref(1)
@@ -390,28 +380,27 @@ const aniosDisponibles = computed(() => {
   return conAnioActual(anios)
 })
 
-const informesFiltrados = computed(() => {
+// Las cantidades de las pestañas acompañan a los filtros
+const coincidentes = computed(() => {
   return informes.value.filter(inf => {
     const matchFec = formatearFecha(inf.fecha_partido).includes(filtros.fecha)
     const matchAnio = !filtros.anio || (inf.fecha_partido || '').substring(0, 4) === filtros.anio
     const matchTorneo = !filtros.torneo || inf.torneo === filtros.torneo
-    const matchEstado = !filtros.estado || (inf.estado || '').toLowerCase() === filtros.estado
-    const matchLarry = !filtros.larry
-      || (filtros.larry === 'si' && !!inf.cargado_larry)
-      || (filtros.larry === 'no' && !inf.cargado_larry)
     const matchEnc = normalizarTexto(inf.encuentro).includes(normalizarTexto(filtros.encuentro))
     const matchArb = normalizarTexto(inf.arbitros).includes(normalizarTexto(filtros.arbitros))
     const matchImp = normalizarTexto(inf.implicado).includes(normalizarTexto(filtros.implicado))
 
-    return matchFec && matchAnio && matchTorneo && matchEstado && matchLarry && matchEnc && matchArb && matchImp
+    return matchFec && matchAnio && matchTorneo && matchEnc && matchArb && matchImp
   })
 })
+const pestanas = computed(() => PESTANAS_INFORMES.map(({ clave, etiqueta, cumple }) => ({ clave, etiqueta, cantidad: coincidentes.value.filter(cumple).length })))
+const informesFiltrados = computed(() => coincidentes.value.filter(PESTANAS_INFORMES.find(p => p.clave === pestana.value).cumple))
 
 const { totalPaginas, paginados: informesPaginados } = usePaginacion(informesFiltrados, registrosPorPagina, paginaActual)
 
-const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual() }
+const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual(); pestana.value = 'todos' }
 
-watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
+watch([filtros, pestana], () => { paginaActual.value = 1 }, { deep: true })
 
 /* ====================================================
    CARGA DE DATOS
@@ -570,10 +559,22 @@ const mostrarCarga = ref(false)
 const abrirModalCarga = () => { mostrarCarga.value = true }
 const cerrarModalCarga = () => { mostrarCarga.value = false }
 
+// Baja lo que se está viendo (pestaña y filtros)
+const exportarExcel = async () => {
+  const { libro, hoja } = await crearPlanillaExcel('Informes')
+  hoja.columns = [['ID', 8], ['Fecha', 13], ['Encuentro', 36], ['Categoría', 18], ['Torneo', 26], ['Implicado', 26], ['Institución', 26], ['Sanción', 26], ['Motivo', 60], ['Árbitros', 34], ['Delegado técnico', 24], ['Estado', 15], ['Cargado en Larry', 12], ['Fecha de carga', 18]].map(([header, width]) => ({ header, key: header, width }))
+  informesFiltrados.value.forEach(i => hoja.addRow([
+    i.id, formatearFecha(i.fecha_partido), i.encuentro, i.categoria, etiquetaTorneo(i.torneo), i.implicado, i.institucion_nombre, i.sancion,
+    i.motivo_descripcion, i.arbitros, i.delegado_tecnico, etiquetaEstadoInforme(i.estado), i.cargado_larry ? 'SÍ' : 'NO', formatearFechaHora(i.creado_en)
+  ]))
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibroExcel(libro, 'Informes_AAAB.xlsx')
+}
+
 const route = useRoute()
 onMounted(() => {
   // Desde el pendiente del Inicio: lo pendiente de cualquier año (el contador cuenta todos los años)
-  if (route.query.pendientes) Object.assign(filtros, { estado: 'creado', anio: '' })
+  if (route.query.pendientes) { filtros.anio = ''; pestana.value = 'creados' }
   obtenerInformes()
 })
 </script>

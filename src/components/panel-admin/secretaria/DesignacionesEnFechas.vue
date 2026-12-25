@@ -5,7 +5,7 @@
   <div v-else-if="error" class="small text-muted"><i class="bi bi-exclamation-circle me-1"></i>No se pudo revisar si tiene partidos en esas fechas.</div>
   <div v-else-if="designaciones.length" class="alert alert-warning small mb-0 py-2 px-3" role="alert">
     <strong>Ya tiene {{ designaciones.length }} {{ designaciones.length === 1 ? 'designación' : 'designaciones' }} en esas fechas.</strong>
-    La licencia no las saca: hay que buscar reemplazo desde Designaciones.
+    {{ aclaracion }}
     <ul class="mb-0 mt-1 ps-3 lista">
       <li v-for="d in designaciones" :key="d.tipo + d.id">{{ etiquetaDesignacion(d) }}</li>
     </ul>
@@ -17,12 +17,13 @@ import { ref, watch } from 'vue'
 import { obtenerDesignacionesEnFechas } from '@/api/licencias'
 import { etiquetaDesignacion } from '@/utils/avisoLicencias'
 
-// Aviso dentro del formulario de licencia: partidos y mini que la persona ya tiene en esas fechas
+// Aviso dentro del formulario de licencia o de sanción: partidos y mini que la persona ya tiene en esas fechas
 const props = defineProps({
   idArbitro: { type: [Number, String], default: '' },
   desde: { type: String, default: '' },
   hasta: { type: String, default: '' },
-  indeterminado: { type: Boolean, default: false }
+  indeterminado: { type: Boolean, default: false },
+  aclaracion: { type: String, default: 'La licencia no las saca: hay que buscar reemplazo desde Designaciones.' }
 })
 
 const designaciones = ref([])

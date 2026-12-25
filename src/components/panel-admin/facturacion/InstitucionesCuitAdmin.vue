@@ -216,7 +216,9 @@
 
           <div class="col-md-6">
             <label class="small fw-bold text-dark mb-1">CUIT *</label>
-            <input aria-label="Cuit" v-model="formModal.cuit" class="form-control shadow-none border-secondary-subtle" placeholder="Sin guiones" required>
+            <input aria-label="Cuit" v-model="formModal.cuit" inputmode="numeric" class="form-control shadow-none border-secondary-subtle" :class="{ 'is-invalid': cuitMal }" placeholder="11 números" required>
+            <div v-if="cuitMal" class="invalid-feedback">El CUIT no es válido: revisá los 11 números.</div>
+            <div v-else-if="mismoCuit" class="form-text text-warning-emphasis">Ya está cargado en {{ mismoCuit.club }}.</div>
           </div>
 
           <div class="col-md-6">
@@ -266,6 +268,7 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
+import { cuitValido, soloNumeros } from '@/utils/cuit'
 import { normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
@@ -332,6 +335,7 @@ const cargarDatos = async () => {
 
 const crearNuevo = () => {
   formModal.value = formModalVacio()
+  cuitGuardado.value = ''
   tipoPagoSelect.value = ''
   tipoPagoOtro.value = ''
   modoModal.value = 'nuevo'
@@ -340,6 +344,7 @@ const crearNuevo = () => {
 
 const editarInstitucion = (inst) => {
   formModal.value = { ...inst }
+  cuitGuardado.value = soloNumeros(inst.cuit)
 
   if (inst.forma_de_pago === 'Cancha' || inst.forma_de_pago === 'Contrafactura') {
     tipoPagoSelect.value = inst.forma_de_pago
@@ -360,12 +365,38 @@ const cerrarModal = () => {
   mostrarModal.value = false
 }
 
-const guardarDatos = async () => {
+// Si el CUIT que ya tenía está mal, se pueden corregir los demás datos igual
+const cuitGuardado = ref('')
+const cuitCambiado = computed(() => soloNumeros(formModal.value.cuit) !== cuitGuardado.value)
+const cuitMal = computed(() => soloNumeros(formModal.value.cuit).length >= 11 && !cuitValido(formModal.value.cuit))
+const mismoCuit = computed(() => {
+  const cuit = soloNumeros(formModal.value.cuit)
+  return cuit ? instituciones.value.find(i => i.id != formModal.value.id && soloNumeros(i.cuit) === cuit) : null
+})
+
+const guardarDatos = () => {
   if (!formModal.value.club || !formModal.value.cuit) {
     notificar({ titulo: 'Faltan datos', mensaje: 'El Nombre del Club y el CUIT son obligatorios.', tipo: 'danger' })
     return
   }
 
+  if (cuitCambiado.value && !cuitValido(formModal.value.cuit)) {
+    notificar({ titulo: 'CUIT inválido', mensaje: 'Revisá el CUIT: tienen que ser 11 números y alguno está mal.', tipo: 'danger' })
+    return
+  }
+  if (cuitCambiado.value && mismoCuit.value) {
+    notificar({
+      titulo: 'CUIT repetido',
+      mensaje: `Ese CUIT ya está cargado en ${mismoCuit.value.club}. ¿Lo guardás igual?`,
+      tipo: 'warning',
+      alConfirmar: enviarDatos
+    })
+    return
+  }
+  enviarDatos()
+}
+
+const enviarDatos = async () => {
   formModal.value.forma_de_pago = tipoPagoSelect.value === 'Otro' ? tipoPagoOtro.value : tipoPagoSelect.value
 
   cargando.value = true

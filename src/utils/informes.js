@@ -31,5 +31,16 @@ export const claseEstadoInforme = (estado) => {
   return 'estado-pill estado-creado'
 }
 
+// Pestañas de Informes del panel. "Sin cargar en Larry" es lo que falta hacer después de aprobar
+const estadoDe = (inf) => (inf.estado || 'creado').toLowerCase()
+export const PESTANAS_INFORMES = [
+  { clave: 'todos', etiqueta: 'Todos', cumple: () => true },
+  { clave: 'creados', etiqueta: 'Creados', cumple: (inf) => estadoDe(inf) === 'creado' },
+  { clave: 'pendientes', etiqueta: 'Pendientes', cumple: (inf) => estadoDe(inf) === 'pendiente' },
+  { clave: 'sin_larry', etiqueta: 'Aprobados sin cargar en Larry', cumple: (inf) => estadoDe(inf) === 'aprobado' && !Number(inf.cargado_larry) },
+  { clave: 'en_larry', etiqueta: 'Cargados en Larry', cumple: (inf) => !!Number(inf.cargado_larry) },
+  { clave: 'desestimados', etiqueta: 'Desestimados', cumple: (inf) => estadoDe(inf) === 'desestimado' },
+]
+
 // Un informe se puede editar (y cambiar sus archivos) mientras no fue resuelto
 export const informeEditable = (inf) => !!inf && (inf.estado === 'creado' || inf.estado === 'pendiente')

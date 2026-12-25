@@ -389,7 +389,7 @@ const cargarDatos = async () => {
 
     let sancionesPayload = []
     try {
-      const resSanciones = await api.get({ entity: "sanciones", action: "obtenerSanciones" })
+      const resSanciones = await api.get({ entity: "sanciones", action: "obtenerEstadoSanciones" })
       sancionesPayload = resSanciones.payload || []
     } catch(e) {
       console.error("Error al cargar sanciones:", e)

@@ -5,7 +5,7 @@
       <div class="text-center mb-5">
         <i class="bi bi-shield-exclamation display-3 text-danger mb-3 d-inline-block"></i>
         <h1 class="fw-bold text-white display-5">Listado Oficial de Sanciones</h1>
-        <p class="lead text-white-50">Historial completo de sanciones disciplinarias vigentes.</p>
+        <p class="lead text-white-50">Sanciones disciplinarias vigentes y cumplidas.</p>
       </div>
 
       <div class="row justify-content-center">
