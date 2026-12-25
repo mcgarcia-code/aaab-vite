@@ -33,6 +33,7 @@
                 {{ sinDesignar === 1 ? 'No tiene árbitro o hay un rechazo para reemplazar.' : 'No tienen árbitro o hay un rechazo para reemplazar.' }}
               </span>
               <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" title="Ver solo las sedes sin designar" @click="ver('designar')">Ver</button>
+              <button v-if="vacias.length" type="button" class="btn btn-sm btn-danger rounded-pill fw-bold px-3" :disabled="guardando" @click="abrirPropuesta"><i class="bi bi-magic me-1"></i>Proponer árbitros</button>
             </div>
             <div v-if="mini.sinPublicar" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
               <i class="bi bi-cloud-slash-fill"></i>
@@ -86,6 +87,7 @@
       @archivo="leerArchivo"
       @confirmar="confirmarCarga"
     />
+    <ModalPropuestaMini :show="mostrarPropuesta" :cargando="cargandoPropuesta" :guardando="guardando" :sedes="vacias" :arbitros="arbitros" :datos="datosPropuesta" @close="mostrarPropuesta = false" @confirmar="confirmarPropuesta" />
     <ModalSedeMini :sede="sedeEditada" :canchas="canchas" :guardando="guardando" @close="sedeEditada = null" @guardar="guardarSede" />
     <ModalSelectorArbitro
       v-model:busqueda="busqueda"
@@ -120,6 +122,7 @@ import ModalSelectorArbitro from '@/components/panel-admin/designaciones/carga-p
 import FilaSedeMini from '@/components/panel-admin/designaciones/mini/FilaSedeMini.vue'
 import ResumenMini from '@/components/panel-admin/designaciones/mini/ResumenMini.vue'
 import ModalCargaMini from '@/components/panel-admin/designaciones/mini/ModalCargaMini.vue'
+import ModalPropuestaMini from '@/components/panel-admin/designaciones/mini/ModalPropuestaMini.vue'
 import ModalSedeMini from '@/components/panel-admin/designaciones/mini/ModalSedeMini.vue'
 import { useDesignacionesMini } from '@/composables/useDesignacionesMini'
 import { FILTROS_SEDE, cumpleFiltro, tieneEquipo, coincideSede } from '@/utils/sedesMini'
@@ -132,9 +135,10 @@ const toast = inject('toast')
 const notificar = inject('notificar')
 
 const {
-  fechas, idFecha, mini, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
+  fechas, idFecha, mini, arbitros, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
   mostrarCarga, leyendo, errorArchivo, leido, abrirCarga, leerArchivo, confirmarCarga,
   seleccion, busqueda, arbitrosFiltrados, selector, abrirSelector, cerrarSelector, asignar, sacar,
+  mostrarPropuesta, cargandoPropuesta, datosPropuesta, vacias, abrirPropuesta, confirmarPropuesta,
   sedeEditada, guardarSede, publicar, eliminar, descargar, descargarPdf, descargando
 } = useDesignacionesMini({ toast, notificar })
 

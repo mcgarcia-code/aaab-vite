@@ -7,6 +7,7 @@ import { htmlMini } from '@/utils/pdfMini'
 import { leerExcelMini, buscarPersona, escribirArbitros } from '@/utils/excelMini'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
+import { sedesVacias } from '@/utils/propuestaMini'
 import { useSelectorArbitro } from '@/composables/useSelectorArbitro'
 
 const TAMANO_MAXIMO = 2 * 1024 * 1024
@@ -163,7 +164,7 @@ export function useDesignacionesMini({ toast, notificar }) {
       sede,
       reemplaza,
       numero: 1,
-      partido: { id: `mini-${sede.id}`, idSede: sede.id, fecha: mini.value.fecha, horario: sede.desde, cancha: sede.cancha || sede.sede }
+      partido: { id: `mini-${sede.id}`, idSede: sede.id, reemplaza: reemplaza?.id || null, fecha: mini.value.fecha, horario: sede.desde, cancha: sede.cancha || sede.sede }
     }
   }
   const cerrarSelector = () => { seleccion.value = null }
@@ -195,6 +196,33 @@ export function useDesignacionesMini({ toast, notificar }) {
     tipo: 'warning',
     alConfirmar: () => enviarAsignacion(sede, null, a.id)
   })
+
+  /* ---------- Propuesta automática para las sedes sin nadie ---------- */
+  const mostrarPropuesta = ref(false)
+  const cargandoPropuesta = ref(false)
+  const datosPropuesta = ref(null)
+  const vacias = computed(() => {
+    const m = mini.value
+    return m && m.fecha >= new Date().toLocaleDateString('en-CA') ? sedesVacias(m.sedes) : []
+  })
+
+  const abrirPropuesta = async () => {
+    datosPropuesta.value = null
+    mostrarPropuesta.value = true
+    cargandoPropuesta.value = true
+    const res = await llamar('get', 'obtenerDatosPropuestaMini', { id: mini.value.id })
+    cargandoPropuesta.value = false
+    if (!res?.ok) { mostrarPropuesta.value = false; avisarError(res); return }
+    datosPropuesta.value = res.payload
+  }
+
+  const confirmarPropuesta = async (asignaciones) => {
+    const datos = await guardar('asignarPropuestaMini', { id: mini.value.id, asignaciones })
+    if (!datos) return
+    mini.value = datos
+    mostrarPropuesta.value = false
+    toast({ titulo: 'Sedes designadas', mensaje: `${asignaciones.length} ${asignaciones.length === 1 ? 'sede designada' : 'sedes designadas'}. Falta publicar para que les aparezca.`, tipo: 'success' })
+  }
 
   /* ---------- Sede: horario, cancha y suspensión ---------- */
   const sedeEditada = ref(null)
@@ -282,9 +310,10 @@ export function useDesignacionesMini({ toast, notificar }) {
   }
 
   return {
-    fechas, idFecha, mini, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
+    fechas, idFecha, mini, arbitros, canchas, cargando, errorCarga, guardando, iniciar, cargarFechas, cargarMini,
     mostrarCarga, leyendo, errorArchivo, leido, abrirCarga, leerArchivo, confirmarCarga,
     seleccion, busqueda, arbitrosFiltrados, selector, abrirSelector, cerrarSelector, asignar, sacar,
+    mostrarPropuesta, cargandoPropuesta, datosPropuesta, vacias, abrirPropuesta, confirmarPropuesta,
     sedeEditada, guardarSede, publicar, eliminar, descargar, descargarPdf, descargando
   }
 }

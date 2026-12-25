@@ -81,6 +81,7 @@
 </template>
 
 <script setup>
+import { comprimirImagen } from '@/utils/imagenes'
 import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
 import { api } from '@/api/api'
 import VisorAptoMedico from '@/components/comunes/apto-medico/VisorAptoMedico.vue'
@@ -91,7 +92,6 @@ const emit = defineEmits(['estado'])
 const toast = inject('toast', () => {})
 
 const MAX_BYTES = 5 * 1024 * 1024
-const LADO_MAX = 1800
 
 const datos = ref(null)
 const cargando = ref(true)
@@ -151,41 +151,6 @@ const descartar = () => {
   archivo.value = null
   vistaPrevia.value = ''
   errorArchivo.value = ''
-}
-
-// Las fotos se achican en el celular antes de subirlas (una foto de 4 MB queda en unos 300 KB)
-// Celulares viejos sin createImageBitmap: se lee con una imagen común
-const leerImagen = async (original) => {
-  try {
-    return await createImageBitmap(original, { imageOrientation: 'from-image' })
-  } catch {
-    const url = URL.createObjectURL(original)
-    try {
-      const img = new Image()
-      img.src = url
-      await img.decode()
-      return img
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  }
-}
-
-const comprimirImagen = async (original) => {
-  const bitmap = await leerImagen(original)
-  const escala = Math.min(1, LADO_MAX / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * escala)
-  canvas.height = Math.round(bitmap.height * escala)
-  const ctx = canvas.getContext('2d')
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  bitmap.close?.()
-  const blob = await new Promise(resolver => canvas.toBlob(resolver, 'image/jpeg', 0.85))
-  if (!blob) throw new Error('sin imagen')
-  const nombre = original.name.replace(/\.[^.]+$/, '') + '.jpg'
-  return new File([blob], nombre, { type: 'image/jpeg' })
 }
 
 const elegirArchivo = async (evento) => {

@@ -127,7 +127,7 @@
         <div class="col-12">
           <label class="small fw-bold text-muted text-uppercase mb-1">Imágenes del Modelo</label>
           <div class="border rounded-3 p-4 text-center bg-light border-dashed">
-            <input type="file" @change="manejarArchivos" accept="image/*" multiple class="form-control form-control-sm mb-2 shadow-none">
+            <input type="file" @change="manejarArchivos" accept="image/jpeg,image/png,image/webp" multiple :disabled="preparandoFotos" aria-label="Fotos del modelo" class="form-control form-control-sm mb-2 shadow-none">
             <div v-if="archivosSeleccionados.length > 0" class="text-start mt-3">
               <span class="x-small fw-bold text-success d-block mb-2">Archivos ({{ archivosSeleccionados.length }}):</span>
               <ul class="list-group list-group-flush border rounded overflow-hidden shadow-sm">
@@ -139,7 +139,7 @@
                 </li>
               </ul>
             </div>
-            <span class="x-small text-muted" v-else>Formatos: .webp, .png, .jpg</span>
+            <span class="x-small text-muted" v-else>{{ preparandoFotos ? 'Preparando las fotos...' : 'JPG, PNG o WEBP. Se achican solas antes de subirlas.' }}</span>
           </div>
         </div>
 
@@ -161,7 +161,7 @@
 
       <template #footer="{ cerrar }">
         <button @click="cerrar" class="btn btn-light border-0 px-4 fw-bold rounded-pill">Cancelar</button>
-        <button @click="guardarCambios" class="btn btn-danger px-4 fw-bold shadow-sm rounded-pill" :disabled="cargando">
+        <button @click="guardarCambios" class="btn btn-danger px-4 fw-bold shadow-sm rounded-pill" :disabled="cargando || preparandoFotos">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
           Guardar cambios
         </button>
@@ -172,6 +172,7 @@
 </template>
 
 <script setup>
+import { comprimirImagen } from '@/utils/imagenes'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -345,8 +346,17 @@ const confirmarEliminacionItem = async () => {
 }
 
 
-const manejarArchivos = (event) => {
-  archivosSeleccionados.value = Array.from(event.target.files)
+// Se achican antes de subirlas; las que no se pueden leer como foto no se agregan
+const preparandoFotos = ref(false)
+const manejarArchivos = async (event) => {
+  const elegidos = Array.from(event.target.files)
+  event.target.value = ''
+  preparandoFotos.value = true
+  const fotos = await Promise.all(elegidos.map(f => comprimirImagen(f).catch(() => null)))
+  preparandoFotos.value = false
+  const rechazadas = elegidos.filter((f, i) => !fotos[i]).map(f => f.name)
+  if (rechazadas.length) toast({ titulo: 'No es una foto válida', mensaje: `No se agregó: ${rechazadas.join(', ')}. Usá JPG, PNG o WEBP.`, tipo: 'warning' })
+  if (fotos.some(Boolean)) archivosSeleccionados.value = fotos.filter(Boolean)
 }
 
 const eliminarArchivo = (index) => {
@@ -411,7 +421,7 @@ const guardarCambios = async () => {
     cerrarModal()
     await obtenerStock()
   } else {
-    toast({ titulo: 'Error', mensaje: 'Hubo un problema al guardar el inventario.', tipo: 'danger' })
+    toast({ titulo: 'Error', mensaje: res.message || 'Hubo un problema al guardar el inventario.', tipo: 'danger' })
   }
 
   cargando.value = false

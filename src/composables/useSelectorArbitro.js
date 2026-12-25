@@ -33,7 +33,7 @@ export function useSelectorArbitro({ designaciones, arbitros, arbitrosFiltrados,
     cargandoSelector.value = true
     const [resDisponibles, resMerito] = await Promise.all([
       p.idSede
-        ? api.get({ entity: 'designaciones_mini', action: 'obtenerImpedimentosMini', payload: { idSede: p.idSede } })
+        ? api.get({ entity: 'designaciones_mini', action: 'obtenerImpedimentosMini', payload: { idSede: p.idSede, reemplaza: p.reemplaza } })
         : p.id ? api.get({ entity: 'designaciones', action: 'obtenerImpedimentosPartido', payload: { idPartido: p.id } }) : null,
       merito.value ? null : api.get({ entity: 'designaciones', action: 'obtenerOrdenNivel', payload: {} })
     ])
