@@ -25,6 +25,8 @@ const NOMBRES_VALORES = { valor_observador: 'Observador', valor_mesa_arbitral: '
 export const alertasDeAportes = (r) => {
   const alertas = (r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`)
   if (r?.reuniones_sin_valor) alertas.push(`Reuniones: no tienen valor cargado (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
+  if (r?.clases_sin_valor) alertas.push(`Clases del curso: el rol no tiene un valor cargado para esa fecha (${plural(r.clases_sin_valor, 'crédito', 'créditos')} sin generar).`)
+  if (r?.clases_sin_rol) alertas.push(`Clases del curso: ${plural(r.clases_sin_rol, 'persona', 'personas')} a cargo sin rol, no generan crédito.`)
   if (r?.rechazados) alertas.push(`${plural(r.rechazados, 'designación rechazada', 'designaciones rechazadas')} sin reemplazo: no se cobran.`)
   if (r?.sin_publicar) alertas.push(`${plural(r.sin_publicar, 'partido ya jugado', 'partidos ya jugados')} sin publicar: sin aportes hasta que se publique.`)
   return alertas

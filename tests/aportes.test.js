@@ -26,6 +26,7 @@ describe('aportes', () => {
     expect(alertas).toHaveLength(5)
     expect(alertas[0]).toContain('Cadetes A')
     expect(alertas[1]).toContain('Delegado televisado')
+    expect(alertasDeAportes({ clases_sin_valor: 1, clases_sin_rol: 2 })).toEqual([expect.stringContaining('1 crédito sin generar'), expect.stringContaining('2 personas')])
   })
   it('dice si debe, tiene a favor o está al día', () => {
     expect(estadoSaldo(10).texto).toBe('Debe')

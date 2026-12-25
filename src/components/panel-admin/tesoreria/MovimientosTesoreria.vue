@@ -446,7 +446,7 @@ const alertasGeneracion = ref([])
 const confirmarGenerar = () => {
   notificar({
     titulo: `¿Calcular los aportes de ${nombreMes(periodoGenerar.value)}?`,
-    mensaje: `Se calculan los aportes de los partidos publicados de ese mes. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
+    mensaje: `Se calculan los aportes de los partidos publicados de ese mes y los créditos de las reuniones y las clases del curso. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
     tipo: 'success',
     alConfirmar: generarAportes
   })

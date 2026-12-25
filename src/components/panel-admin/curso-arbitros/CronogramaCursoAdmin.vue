@@ -80,7 +80,8 @@
                       <i class="bi" :class="c.modalidad === 'virtual' ? 'bi-camera-video' : 'bi-geo-alt'"></i>
                       {{ c.modalidad === 'virtual' ? 'Virtual' : 'Presencial' }}<template v-if="c.lugar"> · {{ c.lugar }}</template>
                     </div>
-                    <div v-if="c.docentes?.length" class="small text-dark mt-1"><i class="bi bi-person-video3 me-1"></i><strong>Dictada por:</strong> {{ c.docentes.map(d => d.nombre).join(' · ') }}</div>
+                    <div v-if="c.docentes?.length" class="small text-dark mt-1"><i class="bi bi-person-video3 me-1"></i><strong>Dictada por:</strong> {{ c.docentes.map(docenteConRol).join(' · ') }}</div>
+                    <div v-if="faltaRol(c)" class="small text-danger mt-1">Falta el rol de {{ faltaRol(c) === 1 ? 'una persona' : `${faltaRol(c)} personas` }}: no genera crédito</div>
                     <div v-if="c.descripcion" class="small text-dark mt-2 texto-multilinea">{{ c.descripcion }}</div>
                     <a v-if="c.enlace" :href="c.enlace" target="_blank" rel="noopener noreferrer" class="small d-inline-block mt-2">
                       <i class="bi bi-link-45deg"></i> Enlace
@@ -128,6 +129,7 @@
           <div class="col-12">
             <label for="clase-docentes" class="form-label small fw-bold text-dark">Dictada por</label>
             <SelectorArbitros id="clase-docentes" v-model="form.docentes" />
+            <RolesDocentes v-model="form.docentes" :roles="roles" />
           </div>
           <div class="col-12">
             <label for="clase-curso" class="form-label small fw-bold text-dark">Curso *</label>
@@ -304,9 +306,11 @@ import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
+import RolesDocentes from '@/components/panel-admin/curso-arbitros/RolesDocentes.vue'
 import ModalAsistenciaCurso from '@/components/panel-admin/curso-arbitros/ModalAsistenciaCurso.vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
 import { fechaArg } from '@/utils/fechas'
+import { docenteConRol } from '@/utils/rolesCurso'
 import { normalizarRegla } from '@/utils/cuestionarios'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { useCronogramaCurso, fechaLargaClase, horarioClase, esClasePasada, hoyIso } from '@/composables/useCronogramaCurso'
@@ -365,6 +369,15 @@ const planillaRef = ref(null)
 const HORA_INICIO_DEFECTO = '19:30'
 const HORA_FIN_DEFECTO = '22:00'
 
+// Roles de quienes dictan la clase: los ítems de "Curso de Árbitros" en Valores y porcentaje
+const roles = ref([])
+const cargarRoles = async () => {
+  const res = await api.get({ entity: 'cronograma_curso_arbitro', action: 'obtenerRolesDocentesCurso', payload: {} })
+  if (res.ok) roles.value = res.payload
+}
+onMounted(cargarRoles)
+const faltaRol = (c) => (roles.value.length ? (c.docentes || []).filter(d => !d.idRol).length : 0)
+
 const claseVacia = () => ({ id: null, fecha: '', horaInicio: HORA_INICIO_DEFECTO, horaFin: HORA_FIN_DEFECTO, titulo: '', curso: 'ambos', modalidad: 'presencial', lugar: '', enlace: '', descripcion: '', docentes: [] })
 const form = ref(claseVacia())
 const mostrarModal = ref(false)
@@ -411,9 +424,10 @@ const guardar = async () => {
   }
   guardando.value = true
   try {
-    const res = await api.post({ entity: 'cronograma_curso_arbitro', action: 'guardarClaseCurso', payload: { ...form.value, docentes: form.value.docentes.map(d => d.id) } })
+    const res = await api.post({ entity: 'cronograma_curso_arbitro', action: 'guardarClaseCurso', payload: { ...form.value, docentes: form.value.docentes.map(d => ({ id: d.id, idRol: d.idRol || null })) } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la clase')
-    toast({ titulo: 'Guardado', mensaje: 'La clase se guardó en el cronograma.', tipo: 'success' })
+    if (res.payload?.mesCerrado) notificar({ titulo: 'Clase guardada', mensaje: 'El mes de esta clase ya está cerrado en Aportes: el crédito no se modifica solo. Avisale a Tesorería para que lo cargue como ajuste.', tipo: 'warning' })
+    else toast({ titulo: 'Guardado', mensaje: 'La clase se guardó en el cronograma.', tipo: 'success' })
     mostrarModal.value = false
     const anioClase = Number(form.value.fecha.substring(0, 4))
     if (anioClase !== anio.value) anio.value = anioClase
