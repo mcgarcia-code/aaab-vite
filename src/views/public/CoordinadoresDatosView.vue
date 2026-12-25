@@ -37,27 +37,27 @@
 
           <div class="row g-2">
             <div class="col-6">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
+              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control campo-filtro shadow-none" placeholder="Apellido">
             </div>
             <div class="col-6">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
+              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control campo-filtro shadow-none" placeholder="Nombre">
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select campo-filtro shadow-none">
                 <option value="">Activo</option>
                 <option value="1">Sólo activos</option>
                 <option value="0">Sólo inactivos</option>
               </select>
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
+              <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select campo-filtro shadow-none">
                 <option value="">Apto</option>
                 <option value="1">Sólo aptos</option>
                 <option value="0">No aptos</option>
               </select>
             </div>
             <div class="col-12">
-              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select campo-filtro shadow-none">
                 <option value="">Licencia/sanción</option>
                 <option value="sin_licencia">Sin licencia</option>
                 <option value="aprobada">Aprobada</option>
@@ -68,13 +68,13 @@
               </select>
             </div>
             <div class="col-6">
-              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="Grupo">
+              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control campo-filtro shadow-none" placeholder="Grupo">
             </div>
             <div class="col-6">
-              <input aria-label="Sub-grupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="Sub-grupo">
+              <input aria-label="Sub-grupo" v-model="filtros.subgrupo" class="form-control campo-filtro shadow-none" placeholder="Sub-grupo">
             </div>
             <div class="col-12">
-              <input aria-label="Zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none" placeholder="Zona...">
+              <input aria-label="Zona" v-model="filtros.zona" class="form-control campo-filtro shadow-none" placeholder="Zona">
             </div>
             <div class="col-12 mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
@@ -111,10 +111,10 @@
                   <th class="py-3 text-center text-uppercase text-muted">Observaciones</th>
                 </tr>
                 <tr class="bg-light">
-                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
-                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control campo-filtro shadow-none" placeholder="Filtrar"></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control campo-filtro shadow-none" placeholder="Filtrar"></td>
                   <td class="p-2 border-bottom border-2 col-fija col-licencia">
-                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select campo-filtro shadow-none">
                       <option value="">Todas</option>
                       <option value="sin_licencia">SIN LIC.</option>
                       <option value="aprobada">Aprobada</option>
@@ -127,33 +127,33 @@
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select campo-filtro shadow-none">
                       <option value="">Todos</option>
                       <option value="1">SÍ</option>
                       <option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
+                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select campo-filtro shadow-none">
                       <option value="">Todos</option>
                       <option value="1">SÍ</option>
                       <option value="0">NO</option>
                     </select>
                   </td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por movilidad" v-model="filtros.movilidad" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del sábado" v-model="filtros.disponibilidad_sabado" class="form-control form-control-sm shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por zona" v-model="filtros.zona" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por movilidad" v-model="filtros.movilidad" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del sábado" v-model="filtros.disponibilidad_sabado" class="form-control campo-filtro shadow-none"></td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del domingo" v-model="filtros.disponibilidad_domingo" class="form-control form-control-sm shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del domingo" v-model="filtros.disponibilidad_domingo" class="form-control campo-filtro shadow-none"></td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por si juega handball" v-model="filtros.juega_handball" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dónde juega" v-model="filtros.donde_juega" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por categoría en la que juega" v-model="filtros.categoria_handball" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por observaciones" v-model="filtros.observaciones" class="form-control form-control-sm shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por si juega handball" v-model="filtros.juega_handball" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dónde juega" v-model="filtros.donde_juega" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por categoría en la que juega" v-model="filtros.categoria_handball" class="form-control campo-filtro shadow-none"></td>
+                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por observaciones" v-model="filtros.observaciones" class="form-control campo-filtro shadow-none"></td>
                 </tr>
               </thead>
               <tbody>

@@ -33,8 +33,8 @@
           <EstadoCargando v-if="cargandoTabla" texto="Cargando árbitros" />
 
           <template v-else>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <input v-model="busqueda" type="search" class="form-control shadow-none buscador" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
+            <div class="barra-filtros mb-3">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
               <BotonHerramienta tipo="filtros" texto="Más filtros" :cantidad="filtrosActivos" :solo-icono-en-celular="false" :aria-expanded="mostrarFiltros" @click="mostrarFiltros = !mostrarFiltros" />
             </div>
 
@@ -324,7 +324,7 @@
               </template>
               <div v-else ref="cajaBaja" class="border border-danger-subtle rounded-3 p-3">
                 <label for="motivo-baja" class="small fw-bold text-dark mb-1">Motivo (opcional)</label>
-                <textarea id="motivo-baja" v-model="motivoBaja" maxlength="255" rows="2" class="form-control shadow-none border-secondary-subtle mb-2" placeholder="Ej.: falta de pago, sanción, pedido personal…"></textarea>
+                <textarea id="motivo-baja" v-model="motivoBaja" maxlength="255" rows="2" class="form-control shadow-none border-secondary-subtle mb-2" placeholder="Ej: falta de pago, sanción, pedido personal"></textarea>
                 <small class="text-muted d-block mb-2">No se le avisa al árbitro. Se aplica en el momento, sin tocar Guardar cambios.</small>
                 <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
                   <button type="button" @click="pidiendoBaja = false; motivoBaja = ''" :disabled="cambiandoBaja" class="btn btn-light border fw-bold">No dar de baja</button>
@@ -1196,7 +1196,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.buscador { flex: 1 1 260px; width: auto; }
 .lista-categorias { max-height: 220px; overflow-y: auto; background: var(--o-tarjeta, #fff); }
 /* ====================================================
    ESTILOS GENERALES

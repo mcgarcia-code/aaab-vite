@@ -3,13 +3,13 @@
     <!-- ============ FILTROS ============ -->
     <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center px-3 py-2 border-bottom bg-light small">
       <div class="busqueda-wrap">
-        <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" placeholder="Buscar persona o examen..." aria-label="Buscar persona o examen">
+        <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" placeholder="Buscar persona o examen" aria-label="Buscar persona o examen">
         <button v-if="filtros.texto" class="btn-limpiar-busqueda" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" @click="filtros.texto = ''">
           <i class="bi bi-x-lg"></i>
         </button>
       </div>
       <slot name="filtros"></slot>
-      <select v-model="filtros.estado" class="form-select form-select-sm shadow-none w-auto" aria-label="Estado del examen">
+      <select v-model="filtros.estado" class="form-select campo-filtro shadow-none w-auto" aria-label="Estado del examen">
         <option value="">Todos los estados</option>
         <option value="finalizado">Finalizados</option>
         <option value="en_curso">En curso</option>
@@ -187,7 +187,7 @@ const claseNota = (i) => {
 .min-w-0 { min-width: 0; }
 .fila-intento { cursor: pointer; }
 
-.busqueda-wrap { position: relative; flex: 1 1 180px; max-width: 280px; }
+.busqueda-wrap { position: relative; flex: 0 1 280px; }
 .busqueda-wrap input { padding-right: 30px; }
 .btn-limpiar-busqueda {
   position: absolute; top: 50%; right: 6px; transform: translateY(-50%);

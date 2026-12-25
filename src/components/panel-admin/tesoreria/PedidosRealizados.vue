@@ -18,16 +18,12 @@
           <EstadoCargando v-if="cargando" texto="Cargando pedidos" />
 
           <template v-else>
-            <div class="row g-2 mb-3">
-              <div class="col-12 col-md">
-                <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por árbitro, prenda, talle o número" aria-label="Buscar por árbitro, prenda, talle o número">
-              </div>
-              <div class="col-12 col-md-auto">
-                <select v-model="anio" class="form-select shadow-none" aria-label="Filtrar por año">
-                  <option value="">Todos los años</option>
-                  <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
-                </select>
-              </div>
+            <div class="barra-filtros mb-3">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, prenda, talle o número" aria-label="Buscar por árbitro, prenda, talle o número">
+              <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
             <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />

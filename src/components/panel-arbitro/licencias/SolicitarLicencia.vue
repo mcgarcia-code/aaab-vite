@@ -12,7 +12,7 @@
 
           <div class="mb-3">
             <label class="form-label fw-bold small text-dark">Motivo de la Licencia</label>
-            <select aria-label="Motivo de la Licencia" v-model="motivoSeleccionado" class="form-select form-select-lg shadow-none fs-6" :disabled="cargando">
+            <select aria-label="Motivo de la Licencia" v-model="motivoSeleccionado" class="form-select shadow-none" :disabled="cargando">
               <option value="particular">Particular</option>
               <option value="lesion_enfermedad">Lesión / Enfermedad</option>
               <option v-if="!tiempoIndeterminado" value="designacion_torneo_nacional">Designación Torneo Nacional</option>
@@ -35,26 +35,26 @@
           </div>
 
           <div class="row g-2 mb-3">
-            <div class="col-12 col-sm-6 col-lg-12 col-xl-6">
+            <div class="col-12 col-sm-6 col-lg-12 col-xxl-6">
               <label class="form-label fw-bold small text-dark" for="licenciaDesde">Desde</label>
               <input
                 id="licenciaDesde"
                 type="date"
                 v-model="fechaDesde"
                 :min="hoyISO"
-                class="form-control form-control-lg custom-input-date shadow-none"
+                class="form-control custom-input-date shadow-none"
                 onkeydown="return false"
                 :disabled="cargando || tiempoIndeterminado"
               >
             </div>
-            <div class="col-12 col-sm-6 col-lg-12 col-xl-6">
+            <div class="col-12 col-sm-6 col-lg-12 col-xxl-6">
               <label class="form-label fw-bold small text-dark" for="licenciaHasta">Hasta</label>
               <input
                 id="licenciaHasta"
                 type="date"
                 v-model="fechaHasta"
                 :min="fechaDesde || hoyISO"
-                class="form-control form-control-lg custom-input-date shadow-none"
+                class="form-control custom-input-date shadow-none"
                 onkeydown="return false"
                 :disabled="cargando || tiempoIndeterminado || !fechaDesde"
               >
@@ -99,7 +99,7 @@
       <div class="col-12 col-lg-8">
         <div class="card shadow border-0 overflow-hidden h-100 d-flex flex-column radio-15">
           <div class="card-header bg-white py-3 border-bottom flex-shrink-0 d-flex justify-content-between align-items-center gap-3">
-            <h6 class="m-0 fw-bold text-dark small text-uppercase espaciado-1">Mi Historial de Licencias</h6>
+            <h2 class="subtitulo-tarjeta">Mis licencias</h2>
             <BotonHerramienta tipo="actualizar" :cargando="cargandoHistorial" @click="obtenerLicencias" />
           </div>
 
@@ -154,18 +154,18 @@
 
                   <!-- ESTADO Y ACCIÓN (Ambos, en celular se parten mitad y mitad) -->
                   <div class="col-6 col-md-2 text-start text-md-center pe-2 pe-md-0">
-                    <span class="estado-pill w-90 py-2 py-md-1 texto-07 espaciado-05" :class="'estado-' + lic.estado">
-                      {{ esIndeterminada(lic) && lic.estado === 'pendiente' ? 'PEDISTE VOLVER' : lic.estado.toUpperCase() }}
+                    <span class="estado-pill" :class="'estado-' + lic.estado">
+                      {{ esIndeterminada(lic) && lic.estado === 'pendiente' ? 'Pediste volver' : lic.estado.charAt(0).toUpperCase() + lic.estado.slice(1) }}
                     </span>
                   </div>
                   <div class="col-6 col-md-2 text-start text-md-center pe-2 pe-md-0">
                     <button
                       v-if="puedeAnular(lic)"
                       @click="anularLicencia(lic)"
-                      class="btn btn-sm btn-anular w-90 py-2 py-md-1 shadow-sm texto-07 espaciado-05"
+                      class="btn btn-light btn-sm border rounded-pill fw-bold text-danger px-3"
                       :disabled="cargando"
                     >
-                      <i class="bi bi-x-circle"></i> Anular
+                      Anular
                     </button>
                   </div>
 
@@ -513,24 +513,6 @@ onMounted(() => {
   background-color: var(--o-superficie, #f8fafc) !important;
 }
 
-/* Botón Anular con color personalizado y animación */
-.btn-anular {
-  background-color: #dc2626;
-  color: #ffffff;
-  font-size: 0.65rem;
-  text-transform: uppercase;
-  transition: all 0.2s ease-in-out;
-}
-.btn-anular:hover:not(:disabled) {
-  background-color: #b91c1c;
-  color: #ffffff;
-}
-.btn-anular:disabled {
-  background-color: #fca5a5;
-  color: #fef2f2;
-  cursor: not-allowed;
-}
-
 /* ====================================================
    HACKS VISUALES PARA INPUT DATE (Nativo)
    ==================================================== */
@@ -538,7 +520,6 @@ onMounted(() => {
   color: var(--o-texto, #000000) !important;
   background-color: var(--o-tarjeta, #ffffff) !important;
   border: 1px solid var(--o-borde, #ced4da) !important;
-  font-size: 1rem;
 }
 
 input[type="date"]:in-range::-webkit-datetime-edit-year-field,

@@ -5,14 +5,10 @@
 
       <!-- ENCABEZADO -->
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-        <p class="seccion-descripcion">Observaciones del curso de árbitros</p>
+        <p class="seccion-descripcion">Observaciones del curso de árbitros · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
 
-        <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
-          <select v-model="anio" class="form-select shadow-none text-dark control-barra" style="width: 100px;" aria-label="Año">
-            <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
-          </select>
-
-          <BotonHerramienta tipo="limpiar" :disabled="!busqueda" @click="busqueda = ''" />
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
           <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
 
@@ -20,116 +16,46 @@
         </div>
       </div>
 
-      <div class="card-body bg-white p-0">
+      <div class="card-body bg-white p-3">
 
         <!-- SPINNER DE CARGA -->
         <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
         <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
 
         <template v-else>
-          <!-- FILTRO DE BÚSQUEDA -->
-          <div class="p-3 p-md-4 border-bottom bg-light">
-            <div class="input-group shadow-sm rounded-pill overflow-hidden border border-secondary-subtle bg-white">
-              <span class="input-group-text bg-white border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
-              <input
-                v-model="busqueda"
-                type="text"
-                class="form-control border-0 py-2 shadow-none"
-                placeholder="Buscar por aspirante, categoría o encuentro..."
-                aria-label="Buscar"
-              >
-            </div>
+          <div class="barra-filtros mb-3">
+            <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por aspirante, categoría o encuentro" aria-label="Buscar por aspirante, categoría o encuentro">
+            <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+              <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+            </select>
           </div>
 
-          <!-- TABLA (Escritorio) -->
-          <div class="table-responsive d-none d-md-block">
-            <table class="table table-hover align-middle mb-0 texto-08">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 text-uppercase text-muted ps-3" style="width: 110px;">Fecha</th>
-                  <th class="py-3 text-uppercase text-muted">Aspirante</th>
-                  <th class="py-3 text-uppercase text-muted">Categoría / Encuentro</th>
-                  <th class="py-3 text-center text-uppercase text-muted" style="width: 140px;">Estado</th>
-                  <th class="py-3 text-center text-uppercase text-muted pe-3" style="width: 200px;">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="obs in observacionesPaginadas" :key="obs.id">
-                  <td class="fw-bold text-muted ps-3">{{ fechaArg(obs.fecha_partido) }}</td>
-                  <td class="fw-bold text-uppercase text-dark">
-                    <div>{{ obs.apellido }}, {{ obs.nombre }}</div>
-                    <div class="text-muted fw-normal text-capitalize" style="font-size: 0.7rem;">{{ MODALIDADES_CURSO[obs.modalidad_curso]?.etiqueta }}</div>
-                  </td>
-                  <td class="text-dark">
-                    <div class="fw-bold">{{ obs.categoria || '-' }}</div>
-                    <div class="text-muted">{{ obs.encuentro }}</div>
-                  </td>
-                  <td class="text-center">
-                    <span :class="estadoDe(obs).clase">{{ estadoDe(obs).etiqueta }}</span>
-                    <i v-if="obs.motivo_revision" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
-                  </td>
-                  <td class="text-center pe-3">
-                    <div class="d-flex justify-content-center gap-1">
-                      <button class="btn btn-sm btn-light border shadow-sm rounded-pill px-2 d-flex align-items-center gap-1 text-secondary" @click="detalle = obs" title="Ver detalle" aria-label="Ver detalle">
-                        <i class="bi bi-eye texto-16px"></i>
-                      </button>
-                      <template v-if="esPendiente(obs)">
-                        <button class="btn btn-sm btn-outline-secondary shadow-sm rounded-pill px-2 d-flex align-items-center gap-1" @click="abrirEditar(obs)" title="Editar" aria-label="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger shadow-sm rounded-pill px-2 d-flex align-items-center gap-1" @click="confirmarEliminar(obs)" title="Borrar" aria-label="Borrar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </template>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="observacionesPaginadas.length === 0">
-                  <td colspan="5" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No cargaste observaciones del curso" /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <PestanasSeccion v-model="estado" :pestanas="pestanas" class="mb-3" />
 
-          <!-- CARDS (Celular) -->
-          <div class="d-md-none p-3 bg-light">
-            <div v-for="obs in observacionesPaginadas" :key="'mob-' + obs.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-              <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-start mb-2 gap-2">
-                  <div class="fw-bold text-uppercase text-dark lh-12" style="font-size: 1rem;">{{ obs.apellido }}, {{ obs.nombre }}</div>
-                  <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    <i v-if="obs.motivo_revision" class="bi bi-chat-left-text-fill text-danger" title="Tiene comentarios de la revisión"></i>
-                    <span :class="estadoDe(obs).clase">{{ estadoDe(obs).etiqueta }}</span>
-                  </div>
-                </div>
-                <div class="text-muted fw-bold mb-2 texto-08">
-                  {{ fechaArg(obs.fecha_partido) }} <span class="mx-1">•</span> {{ obs.categoria || '-' }}
-                </div>
-                <div class="text-dark small mb-2">{{ obs.encuentro }}</div>
-                <div class="d-flex justify-content-end align-items-center border-top pt-2 gap-1">
-                  <button class="btn btn-sm btn-light border rounded-pill px-3 fw-bold d-flex align-items-center gap-1 text-secondary" @click="detalle = obs" aria-label="Ver detalle">
-                    <i class="bi bi-eye texto-16px"></i>
-                  </button>
-                  <template v-if="esPendiente(obs)">
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold d-flex align-items-center gap-1" @click="abrirEditar(obs)" aria-label="Editar">
-                      <i class="bi bi-pencil texto-16px"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold d-flex align-items-center gap-1" @click="confirmarEliminar(obs)" aria-label="Borrar">
-                      <i class="bi bi-trash texto-16px"></i>
-                    </button>
-                  </template>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="observacionesPaginadas.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border">
-              <i class="bi bi-search text-muted opacity-50 d-block mb-2 texto-40px"></i>
-              <p class="text-muted m-0 fw-bold">No cargaste observaciones del curso.</p>
-            </div>
-          </div>
+          <ListaRegistros :filas="observacionesPaginadas" :columnas="COLUMNAS" :vacio="observaciones.length ? 'No hay observaciones con esos filtros' : 'No cargaste observaciones del curso este año'">
+            <template #aspirante="{ fila: obs }">
+              <div class="fw-bold">{{ obs.apellido }}, {{ obs.nombre }}</div>
+              <div class="text-muted small">{{ [fechaArg(obs.fecha_partido), MODALIDADES_CURSO[obs.modalidad_curso]?.etiqueta].filter(Boolean).join(' · ') }}</div>
+            </template>
+            <template #encuentro="{ fila: obs }">
+              <div class="fw-semibold">{{ obs.encuentro }}</div>
+              <div class="text-muted small">{{ obs.categoria || '-' }}</div>
+            </template>
+            <template #estado="{ fila: obs }">
+              <span :class="estadoDe(obs).clase">{{ estadoDe(obs).etiqueta }}</span>
+              <i v-if="obs.motivo_revision" class="bi bi-chat-left-text text-muted ms-1" title="Tiene comentarios de la revisión" role="img" aria-label="Tiene comentarios de la revisión"></i>
+            </template>
+            <template #acciones="{ fila: obs }">
+              <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver la observación de ${obs.nombre} ${obs.apellido}`" @click="detalle = obs">Ver</button>
+              <template v-if="esPendiente(obs)">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar la observación de ${obs.nombre} ${obs.apellido}`" @click="abrirEditar(obs)">Editar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Borrar" :aria-label="`Borrar la observación de ${obs.nombre} ${obs.apellido}`" @click="confirmarEliminar(obs)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </template>
+          </ListaRegistros>
 
           <!-- PAGINACIÓN -->
-          <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="my-4" />
+          <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
         </template>
       </div>
     </div>
@@ -187,12 +113,14 @@
 </template>
 
 <script setup>
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { pestanasPorEstado } from '@/utils/filtros'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
@@ -202,7 +130,7 @@ import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
 import { fechaArg } from '@/utils/fechas'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 
 useHead({ title: 'Observaciones del Curso | AAAB' })
 
@@ -224,17 +152,28 @@ const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTA
 const esPendiente = (o) => (o?.estado_revision || 'pendiente') === 'pendiente'
 
 
-const observacionesFiltradas = computed(() => {
-  const texto = normalizarTexto(busqueda.value)
-  if (!texto) return observaciones.value
-  return observaciones.value.filter(o => normalizarTexto(`${o.apellido} ${o.nombre} ${o.categoria} ${o.encuentro}`).includes(texto))
-})
+const COLUMNAS = [{ clave: 'aspirante', titulo: 'Aspirante' }, { clave: 'encuentro', titulo: 'Encuentro' }]
+const ESTADOS = [{ clave: 'pendiente', etiqueta: 'Pendientes' }, { clave: 'aprobada', etiqueta: 'Aprobadas' }, { clave: 'rechazada', etiqueta: 'Rechazadas' }]
+const estado = ref('')
+const enEstado = (o, clave) => (o.estado_revision || 'pendiente') === clave
+const observacionesBuscadas = computed(() => observaciones.value.filter(o =>
+  coincideEnTexto([o.apellido, o.nombre, o.categoria, o.encuentro, fechaArg(o.fecha_partido)], busqueda.value)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS, observacionesBuscadas.value, enEstado, estado.value))
+const observacionesFiltradas = computed(() => observacionesBuscadas.value.filter(o => !estado.value || enEstado(o, estado.value)))
+
+const hayFiltros = computed(() => !!busqueda.value.trim() || !!estado.value || anio.value !== Number(anioActual()))
+const limpiarFiltros = () => {
+  busqueda.value = ''
+  estado.value = ''
+  anio.value = Number(anioActual())
+}
 
 // Paginación
 const paginaActual = ref(1)
 const registrosPorPagina = 10
 const { totalPaginas, paginados: observacionesPaginadas } = usePaginacion(observacionesFiltradas, registrosPorPagina, paginaActual)
-watch(busqueda, () => { paginaActual.value = 1 })
+watch([busqueda, estado], () => { paginaActual.value = 1 })
 
 const cargar = async () => {
   cargando.value = true
@@ -295,7 +234,3 @@ const confirmarEliminar = (o) => {
 
 onMounted(cargar)
 </script>
-
-<style scoped>
-
-</style>

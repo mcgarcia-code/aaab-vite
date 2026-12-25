@@ -26,19 +26,19 @@
             <!-- Barra de herramientas: búsqueda + filtro + descargar + leyenda, igual que la planilla de Exámenes -->
             <div class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 border-bottom bg-light small">
               <div class="busqueda-wrap">
-                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="Buscar alumno..." aria-label="Buscar alumno">
+                <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" placeholder="Buscar alumno" aria-label="Buscar alumno">
                 <button v-if="filtros.texto" class="btn-limpiar-busqueda" @click="filtros.texto = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <select v-model="filtros.notaFinal" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Nota final">
+              <select v-model="filtros.notaFinal" class="form-select campo-filtro shadow-none w-auto" aria-label="Nota final">
                 <option value="">Nota final</option>
                 <option value="pendiente">Pendiente</option>
                 <option value="aprobado">Aprobó</option>
                 <option value="desaprobado">Desaprobó</option>
               </select>
               <!-- Qué le falta aprobar o cumplir (desaprobado o todavía sin rendir) -->
-              <select v-model="filtros.debe" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Qué debe">
+              <select v-model="filtros.debe" class="form-select campo-filtro shadow-none w-auto" aria-label="Qué debe">
                 <option value="">Debe…</option>
                 <option v-for="(d, clave) in DEBE" :key="clave" :value="clave">{{ d.etiqueta }}</option>
               </select>

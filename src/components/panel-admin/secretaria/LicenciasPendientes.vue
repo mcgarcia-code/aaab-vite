@@ -1,5 +1,5 @@
 <template>
-  <div v-if="licencias.length" class="alert alert-warning small py-2 px-3 m-3 m-md-0 mb-md-3" role="status">
+  <div v-if="licencias.length" class="alert alert-warning small py-2 px-3 mb-3" role="status">
     <div class="d-flex flex-wrap align-items-center gap-2">
       <i class="bi bi-hourglass-split"></i>
       <span class="flex-grow-1">

@@ -10,7 +10,7 @@
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
           <div class="d-flex align-items-center gap-1">
             <label class="text-muted small text-nowrap mb-0">Año:</label>
-            <select aria-label="Año" v-model="filtroAnio" class="form-select form-select-sm shadow-none text-dark" style="min-width: 110px;">
+            <select aria-label="Año" v-model="filtroAnio" class="form-select campo-filtro shadow-none" style="min-width: 110px;">
               <option value="">Todos</option>
               <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
             </select>

@@ -50,7 +50,7 @@
             <ResumenMini v-model:filtro="filtro" :fecha="mini.fecha" :sedes="mini.sedes" />
             <div class="input-group my-3">
               <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-              <input v-model="buscado" type="search" class="form-control shadow-none" placeholder="Buscar sede, club o árbitro" aria-label="Buscar sede, club o árbitro">
+              <input v-model="buscado" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar sede, club o árbitro" aria-label="Buscar sede, club o árbitro">
             </div>
 
             <TransitionGroup v-if="visibles.length" name="lista" tag="ul" class="sedes">

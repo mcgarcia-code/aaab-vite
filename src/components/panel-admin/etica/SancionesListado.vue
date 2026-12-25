@@ -18,16 +18,12 @@
           <EstadoCargando v-if="cargando" texto="Cargando sanciones" />
 
           <template v-else>
-            <div class="row g-2 mb-1">
-              <div class="col-12 col-md">
-                <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por árbitro, motivo, artículo o fecha" aria-label="Buscar por árbitro, motivo, artículo o fecha">
-              </div>
-              <div class="col-12 col-md-auto">
-                <select v-model="anio" class="form-select shadow-none" aria-label="Filtrar por año">
-                  <option value="">Todos los años</option>
-                  <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
-                </select>
-              </div>
+            <div class="barra-filtros mb-1">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, motivo, artículo o fecha" aria-label="Buscar por árbitro, motivo, artículo o fecha">
+              <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
             <p v-if="anio" class="small text-muted mb-3">Las que están en proceso o vigentes se muestran siempre, aunque sean de otro año.</p>
 

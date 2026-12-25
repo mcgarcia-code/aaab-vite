@@ -24,7 +24,9 @@
           <EstadoCargando v-if="cargandoTabla" texto="Cargando inventario" />
 
           <template v-else>
-          <input v-model="busqueda" type="search" class="form-control shadow-none mb-3" placeholder="Buscar por nombre del modelo" aria-label="Buscar por nombre del modelo">
+          <div class="barra-filtros mb-3">
+            <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre del modelo" aria-label="Buscar por nombre del modelo">
+          </div>
           <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
           <p v-if="pestana === 'poco'" class="small text-muted">Modelos con algún talle con menos de {{ STOCK_BAJO }} prendas.</p>
 

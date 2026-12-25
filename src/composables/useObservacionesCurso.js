@@ -43,7 +43,7 @@ export const observacionCursoDesdeFila = (o) => ({
 // Revisión: se carga pendiente; recién aprobada la ve el aspirante. El observador solo edita las pendientes.
 // Píldoras de estado globales (ver assets/css/estados.css)
 export const ESTADOS_REVISION_OBSERVACION = {
-  pendiente: { etiqueta: 'PENDIENTE', clase: 'estado-pill estado-pendiente', alerta: 'alert-warning' },
-  aprobada: { etiqueta: 'APROBADA', clase: 'estado-pill estado-aprobada', alerta: 'alert-success' },
-  rechazada: { etiqueta: 'RECHAZADA', clase: 'estado-pill estado-rechazada', alerta: 'alert-danger' },
+  pendiente: { etiqueta: 'Pendiente', clase: 'estado-pill estado-pendiente', alerta: 'alert-warning' },
+  aprobada: { etiqueta: 'Aprobada', clase: 'estado-pill estado-aprobada', alerta: 'alert-success' },
+  rechazada: { etiqueta: 'Rechazada', clase: 'estado-pill estado-rechazada', alerta: 'alert-danger' },
 }

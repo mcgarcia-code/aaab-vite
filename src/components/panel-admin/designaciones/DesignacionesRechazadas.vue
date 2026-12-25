@@ -6,16 +6,9 @@
 
         <!-- HEADER -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion d-flex align-items-center flex-wrap gap-2">
-            <span>Rechazos de los árbitros · Total: {{ rechazosFiltrados.length }} rechazos</span>
-            <span v-if="pendientes > 0" class="badge-nuevos rounded-pill">
-              {{ pendientes }} {{ pendientes === 1 ? 'NUEVO' : 'NUEVOS' }}
-            </span>
-          </p>
+          <p class="seccion-descripcion">Rechazos de los árbitros · Total: {{ rechazosFiltrados.length }} {{ rechazosFiltrados.length === 1 ? 'rechazo' : 'rechazos' }}<template v-if="pendientes"> · {{ pendientes }} sin resolver en todos los años</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerRechazos" />
@@ -24,158 +17,45 @@
           </div>
         </div>
 
-        <!-- FILTROS -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Rechazos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-md-3">
-              <input aria-label="Árbitro (apellido o nombre)" v-model="filtros.arbitro" class="form-control form-control-sm shadow-none" placeholder="Árbitro (apellido o nombre)...">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Año</option>
-                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Estado</option>
-                <option value="creado">Creado</option>
-                <option value="justificado">Justificado</option>
-                <option value="injustificado">Injustificado</option>
-                <option value="borrado">Borrado</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por función" v-model="filtros.funcion" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Función</option>
-                <option value="arbitro">Árbitro</option>
-                <option value="delegado">Delegado técnico</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando designaciones rechazadas" />
 
           <template v-else>
-          <!-- TABLA (Escritorio) -->
-          <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-            <table class="table table-hover align-middle mb-0 texto-075">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 ps-3 text-uppercase text-muted texto-075" style="width: 1px;">ID</th>
-                  <th class="py-3 text-center text-uppercase text-muted texto-075">Acciones</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Árbitro</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Partido</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Función</th>
-                  <th class="py-3 text-uppercase text-muted texto-075">Motivo</th>
-                  <th class="py-3 text-center pe-3 text-uppercase text-muted texto-075">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in rechazosPaginados" :key="r.id">
-                  <td class="ps-3 text-muted fw-bold font-monospace">{{ r.id }}</td>
-                  <td class="text-center">
-                    <div class="d-flex justify-content-center gap-1">
-                      <button v-if="puedeReemplazar(r)" @click="buscarReemplazo(r)" class="btn btn-danger btn-sm shadow-sm rounded p-1" title="Buscar reemplazo" aria-label="Buscar reemplazo">
-                        <i class="bi bi-person-plus texto-16px"></i>
-                      </button>
-                      <button @click="editarRechazo(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar / Resolver">
-                        <i class="bi bi-pencil texto-16px"></i>
-                      </button>
-                      <button @click="verHistorialRechazo(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Ver Historial">
-                        <i class="bi bi-search texto-16px"></i>
-                      </button>
-                      <button @click="borrarRechazo(r)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Borrar">
-                        <i class="bi bi-trash texto-16px"></i>
-                      </button>
-                    </div>
-                  </td>
-                  <td class="fw-bold text-uppercase text-dark">{{ r.apellido }}, {{ r.nombre }}</td>
-                  <td class="text-muted small">
-                    <div class="fw-bold text-dark">{{ encuentro(r) }}</div>
-                    <div>{{ r.categoria_division }} · {{ formatearFechaVista(r.fecha) }}</div>
-                  </td>
-                  <td>
-                    <span class="badge-funcion" :class="r.funcion === 'delegado' ? 'func-delegado' : 'func-arbitro'">
-                      {{ etiquetaFuncion(r.funcion) }}
-                    </span>
-                  </td>
-                  <td class="text-muted small">{{ etiquetaMotivo(r.motivo) }}</td>
-                  <td class="text-center pe-3">
-                    <span :class="['estado-pill', claseEstadoRechazo(r.estado)]">{{ r.estado.toUpperCase() }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- CARDS (Celular) -->
-          <div class="d-md-none p-3 bg-light">
-            <div v-for="r in rechazosPaginados" :key="'mob-'+r.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-              <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start">
-                <div class="text-uppercase text-dark fw-bold texto-105">
-                  {{ r.apellido }}, {{ r.nombre }}
-                </div>
-                <div class="small text-muted fw-bold font-monospace">#{{ r.id }}</div>
-              </div>
-
-              <div class="card-body pt-0 px-3 pb-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                  <span class="fw-bold text-dark">{{ encuentro(r) }}</span>
-                  <span class="texto-07" :class="['estado-pill', claseEstadoRechazo(r.estado)]">{{ r.estado.toUpperCase() }}</span>
-                </div>
-
-                <div class="bg-light p-2 rounded border small mb-3">
-                  <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Categoría:</span>
-                    <span class="fw-bold text-dark">{{ r.categoria_division }}</span>
-                  </div>
-                  <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Función:</span>
-                    <span class="fw-bold text-dark">{{ etiquetaFuncion(r.funcion) }}</span>
-                  </div>
-                  <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Fecha:</span>
-                    <span class="fw-bold text-dark">{{ formatearFechaVista(r.fecha) }}</span>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <span class="text-muted">Motivo:</span>
-                    <span class="fw-bold text-dark text-end ms-2">{{ etiquetaMotivo(r.motivo) }}</span>
-                  </div>
-                </div>
-
-                <button v-if="puedeReemplazar(r)" @click="buscarReemplazo(r)" class="btn btn-sm btn-danger w-100 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold mb-2">
-                  <i class="bi bi-person-plus texto-16px"></i> Buscar reemplazo
-                </button>
-                <div class="d-flex gap-2">
-                  <button @click="editarRechazo(r)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                    <i class="bi bi-pencil texto-16px"></i> Resolver
-                  </button>
-                  <button type="button" aria-label="Ver historial del rechazo" title="Ver historial del rechazo" @click="verHistorialRechazo(r)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center">
-                    <i class="bi bi-search texto-18px"></i>
-                  </button>
-                  <button type="button" aria-label="Eliminar rechazo" title="Eliminar rechazo" @click="borrarRechazo(r)" class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center">
-                    <i class="bi bi-trash texto-18px"></i>
-                  </button>
-                </div>
-              </div>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, partido o categoría" aria-label="Buscar por árbitro, partido o categoría">
+              <select v-model="filtros.funcion" class="form-select campo-filtro shadow-none" aria-label="Filtrar por función">
+                <option value="">Todas las funciones</option>
+                <option value="arbitro">Árbitro</option>
+                <option value="delegado">Delegado técnico</option>
+              </select>
+              <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
-          </div>
 
-          <!-- EMPTY STATE -->
-          <EstadoVacio v-if="rechazosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerRechazos" icono="bi-check-circle" titulo="No hay designaciones rechazadas" />
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanas" class="mb-3" />
+
+            <ListaRegistros :filas="rechazosPaginados" :columnas="COLUMNAS" icono="bi-check-circle" vacio="No hay rechazos con esos filtros" :error="errorCarga" @reintentar="obtenerRechazos">
+              <template #arbitro="{ fila: r }">
+                <div class="fw-bold">{{ r.apellido }}, {{ r.nombre }}</div>
+                <div class="text-muted small">#{{ r.id }} · {{ etiquetaFuncion(r.funcion) }}</div>
+              </template>
+              <template #partido="{ fila: r }">
+                <div class="fw-semibold">{{ encuentro(r) }}</div>
+                <div class="text-muted small">{{ [r.categoria_division, formatearFechaVista(r.fecha)].filter(Boolean).join(' · ') }}</div>
+              </template>
+              <template #motivo="{ fila: r }">{{ etiquetaMotivo(r.motivo) }}</template>
+              <template #estado="{ fila: r }"><span :class="['estado-pill', claseEstadoRechazo(r.estado)]">{{ textoEstado(r.estado) }}</span></template>
+              <template #acciones="{ fila: r }">
+                <button v-if="puedeReemplazar(r)" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3" :aria-label="`Buscar reemplazo de ${r.nombre} ${r.apellido}`" @click="buscarReemplazo(r)">Reemplazar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Resolver el rechazo de ${r.nombre} ${r.apellido}`" @click="editarRechazo(r)">{{ r.estado === 'creado' ? 'Resolver' : 'Editar' }}</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Historial de ${r.nombre} ${r.apellido}`" @click="verHistorialRechazo(r)">Historial</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Borrar" :aria-label="`Borrar el rechazo de ${r.nombre} ${r.apellido}`" @click="borrarRechazo(r)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </ListaRegistros>
 
           <!-- PAGINACIÓN -->
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -297,14 +177,12 @@
                   <div class="text-muted small">{{ h.categoria_division }}</div>
                 </td>
                 <td class="py-3">
-                  <span class="badge-funcion" :class="h.funcion === 'delegado' ? 'func-delegado' : 'func-arbitro'">
-                    {{ etiquetaFuncion(h.funcion) }}
-                  </span>
+                  {{ etiquetaFuncion(h.funcion) }}
                 </td>
                 <td class="text-nowrap text-danger fw-bold py-3">{{ formatearFechaVista(h.fecha) }}</td>
                 <td class="text-muted py-3 text-wrap" style="word-wrap: break-word;">{{ etiquetaMotivo(h.motivo) }}</td>
                 <td class="text-center py-3 pe-3">
-                  <span :class="['estado-pill', claseEstadoRechazo(h.estado)]">{{ h.estado.toUpperCase() }}</span>
+                  <span :class="['estado-pill', claseEstadoRechazo(h.estado)]">{{ textoEstado(h.estado) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -316,7 +194,7 @@
           <div v-for="h in historial" :key="'mob-hist-'+h.id" class="border border-light-subtle rounded-3 p-3 shadow-sm bg-light">
             <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
               <span class="fw-bold text-dark">{{ encuentro(h) }}</span>
-              <span :class="['estado-pill', claseEstadoRechazo(h.estado)]">{{ h.estado.toUpperCase() }}</span>
+              <span :class="['estado-pill', claseEstadoRechazo(h.estado)]">{{ textoEstado(h.estado) }}</span>
             </div>
             <div class="d-flex justify-content-between align-items-center text-muted small mt-1">
               <span><strong>Fecha:</strong> {{ formatearFechaVista(h.fecha) }}</span>
@@ -332,7 +210,7 @@
 </template>
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -340,8 +218,10 @@ import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { usePermisos } from '@/composables/usePermisos'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
@@ -376,13 +256,20 @@ const etiquetaMotivo = (valor) => {
 const encuentro = (r) => (r.id_sede_mini ? `Mini en ${r.local}` : `${r.local} vs ${r.visitante}`)
 
 // Función del rechazo: 'arbitro' | 'delegado'
-const etiquetaFuncion = (valor) => (valor === 'delegado' ? 'DELEGADO TÉCNICO' : 'ÁRBITRO')
+const etiquetaFuncion = (valor) => (valor === 'delegado' ? 'Delegado técnico' : 'Árbitro')
 
 const rechazos = ref([])
 const cargando = ref(false)
 
-const filtros = reactive({ arbitro: '', estado: '', funcion: '', anio: anioActual() })
-const mostrarFiltrosMobile = ref(false)
+const COLUMNAS = [{ clave: 'arbitro', titulo: 'Árbitro' }, { clave: 'partido', titulo: 'Partido' }, { clave: 'motivo', titulo: 'Motivo' }]
+const ESTADOS = [
+  { clave: 'creado', etiqueta: 'Sin resolver' },
+  { clave: 'justificado', etiqueta: 'Justificados' },
+  { clave: 'injustificado', etiqueta: 'Injustificados' },
+  { clave: 'borrado', etiqueta: 'Borrados', soloSiHay: true }
+]
+const textoEstado = (estado) => ({ creado: 'Sin resolver', justificado: 'Justificado', injustificado: 'Injustificado', borrado: 'Borrado' }[estado] || estado || '-')
+const filtros = reactive({ busqueda: '', estado: '', funcion: '', anio: anioActual() })
 
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -406,21 +293,18 @@ const aniosDisponibles = computed(() => {
   return conAnioActual(set)
 })
 
-const rechazosFiltrados = computed(() => {
-  return rechazos.value.filter(r => {
-    const nombreCompleto = `${r.apellido || ''} ${r.nombre || ''}`
-    const matchArb = normalizarTexto(nombreCompleto).includes(normalizarTexto(filtros.arbitro))
-    const matchEst = filtros.estado === '' || r.estado === filtros.estado
-    const matchFun = filtros.funcion === '' || r.funcion === filtros.funcion
-    const matchAnio = filtros.anio === '' || anioDeFecha(r.fecha) === filtros.anio
-    return matchArb && matchEst && matchFun && matchAnio
-  })
-})
+const rechazosBuscados = computed(() => rechazos.value.filter(r =>
+  (!filtros.funcion || r.funcion === filtros.funcion) &&
+  (!filtros.anio || anioDeFecha(r.fecha) === filtros.anio) &&
+  coincideEnTexto([r.apellido, r.nombre, encuentro(r), r.categoria_division, formatearFechaVista(r.fecha), `#${r.id}`], filtros.busqueda)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS, rechazosBuscados.value, (r, estado) => r.estado === estado, filtros.estado, 'Todos'))
+const rechazosFiltrados = computed(() => rechazosBuscados.value.filter(r => !filtros.estado || r.estado === filtros.estado))
 
 // Color del estado del rechazo: creado = sin resolver (ámbar)
 const claseEstadoRechazo = (estado) => (estado === 'creado' ? 'estado-pendiente' : 'estado-' + estado)
 
-// Sin resolver: alimentan el badge de notificación con dot
+// Sin resolver de cualquier año: se avisa arriba aunque el filtro muestre otro
 const pendientes = computed(() => rechazos.value.filter(r => r.estado === 'creado').length)
 
 const { totalPaginas, paginados: rechazosPaginados } = usePaginacion(rechazosFiltrados, registrosPorPagina, paginaActual)
@@ -623,41 +507,3 @@ onMounted(() => {
   obtenerRechazos()
 })
 </script>
-
-<style scoped>
-
-/* ====================================================
-   BADGE "NUEVOS" + DOT (estilo tarjeta de pedidos)
-   ==================================================== */
-.badge-nuevos {
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  padding: 4px 10px;
-  text-transform: uppercase;
-  line-height: 1;
-}
-
-@keyframes pulso {
-  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); }
-  70% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
-}
-
-/* ====================================================
-   BADGE DE FUNCIÓN (árbitro / delegado técnico)
-   ==================================================== */
-.badge-funcion {
-  display: inline-block;
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.func-arbitro { background: var(--o-chip, #f1f5f9); color: var(--o-texto-medio, #334155); border: 1px solid var(--o-borde, #cbd5e1); }
-.func-delegado { background: var(--o-violeta-fondo, #f3e8ff); color: var(--o-violeta-texto, #7e22ce); border: 1px solid var(--o-violeta-borde, #e9d5ff); }
-
-</style>

@@ -18,22 +18,16 @@
           <EstadoCargando v-if="cargando" texto="Cargando registros" />
 
           <template v-else>
-            <div class="row g-2 mb-3">
-              <div class="col-12 col-md">
-                <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
-              </div>
-              <div class="col-6 col-md-auto">
-                <select v-model="filtros.grupo" class="form-select shadow-none" aria-label="Filtrar por grupo">
-                  <option value="">Grupo</option>
-                  <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
-                </select>
-              </div>
-              <div class="col-6 col-md-auto">
-                <select v-model="filtros.subgrupo" class="form-select shadow-none" aria-label="Filtrar por subgrupo">
-                  <option value="">Subgrupo</option>
-                  <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
-                </select>
-              </div>
+            <div class="barra-filtros mb-3">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, DNI, celular, email o grupo" aria-label="Buscar por nombre, DNI, celular, email o grupo">
+              <select v-model="filtros.grupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por grupo">
+                <option value="">Todos los grupos</option>
+                <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
+              </select>
+              <select v-model="filtros.subgrupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por subgrupo">
+                <option value="">Todos los subgrupos</option>
+                <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
+              </select>
             </div>
 
             <PestanasSeccion v-model="filtroRapido" :pestanas="rapidos" class="mb-3" />

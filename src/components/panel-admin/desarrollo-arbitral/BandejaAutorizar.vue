@@ -6,21 +6,21 @@
       <div class="d-flex flex-wrap gap-2 ms-lg-auto">
         <label class="small text-muted d-flex flex-column">
           Canal
-          <select v-model="canal" class="form-select form-select-sm control-filtro">
+          <select v-model="canal" class="form-select campo-filtro shadow-none">
             <option value="">Todos</option>
             <option v-for="n in nombresCanal" :key="n" :value="n">{{ n }}</option>
           </select>
         </label>
         <label class="small text-muted d-flex flex-column">
           Publicó
-          <select v-model="autor" class="form-select form-select-sm control-filtro">
+          <select v-model="autor" class="form-select campo-filtro shadow-none">
             <option value="">Todos</option>
             <option v-for="n in autores" :key="n" :value="n">{{ n }}</option>
           </select>
         </label>
         <label class="small text-muted d-flex flex-column">
           Buscar
-          <input v-model="busqueda" type="search" class="form-control form-control-sm control-filtro" placeholder="Título, partido o situación">
+          <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Título, partido o situación">
         </label>
       </div>
     </div>
@@ -336,9 +336,7 @@ onMounted(() => window.addEventListener('keydown', alTeclear))
 onUnmounted(() => window.removeEventListener('keydown', alTeclear))
 </script>
 
-<style scoped>
-.control-filtro { min-width: 150px; }
-.bandeja { min-height: 480px; }
+<style scoped>.bandeja { min-height: 480px; }
 .lista { flex: 0 0 380px; max-width: 420px; max-height: 78vh; overflow-y: auto; background: #fff; }
 .detalle { flex: 1 1 auto; min-width: 0; }
 .fila { background: #fff; }

@@ -22,19 +22,19 @@
               <select v-if="gruposTabs.length >= config.minimoGruposSelector" aria-label="Grupo" class="form-select shadow-none fw-semibold text-dark control-barra selector-grupo" :value="grupoActivo?.clave" @change="elegirGrupo($event.target.value)">
                 <option v-for="g in gruposTabs" :key="g.clave" :value="g.clave">{{ etiquetaGrupo(g) }} ({{ contarArbitros(g) }})</option>
               </select>
-              <select v-model="anioFiltro" class="form-select form-select-sm shadow-none fw-semibold" style="width: 100px;" aria-label="Año">
+              <select v-model="anioFiltro" class="form-select campo-filtro shadow-none" style="width: 100px;" aria-label="Año">
                 <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
               </select>
-              <select v-model="filtro.resultado" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Filtrar por resultado">
+              <select v-model="filtro.resultado" class="form-select campo-filtro shadow-none w-auto" aria-label="Filtrar por resultado">
                 <option v-for="r in RESULTADOS" :key="r.clave" :value="r.clave">{{ r.etiqueta }}</option>
               </select>
               <template v-if="filtro.resultado">
-                <select v-model="filtro.tipo" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Teórico o físico">
+                <select v-model="filtro.tipo" class="form-select campo-filtro shadow-none w-auto" aria-label="Teórico o físico">
                   <option value="">Teórico o físico</option>
                   <option value="teorico">Teórico</option>
                   <option value="fisico">Físico</option>
                 </select>
-                <select v-model="filtro.idEvento" class="form-select form-select-sm shadow-none fw-semibold w-auto selector-grupo" aria-label="Examen">
+                <select v-model="filtro.idEvento" class="form-select campo-filtro shadow-none w-auto selector-grupo" aria-label="Examen">
                   <option value="">Cualquier examen</option>
                   <option v-for="c in columnasGrupo.filter(c => c.esExamen)" :key="c.id" :value="c.id">{{ c.titulo }} ({{ c.fechaCorta }})</option>
                 </select>
@@ -46,8 +46,8 @@
               <div class="busqueda-wrap">
                 <input aria-label="Buscar árbitro"
                   v-model="busqueda"
-                  class="form-control shadow-none control-barra"
-                  placeholder="Buscar árbitro..."
+                  class="form-control campo-filtro shadow-none"
+                  placeholder="Buscar árbitro"
                 >
                 <button
                   v-if="busqueda"
@@ -1202,8 +1202,7 @@ const descargarExcel = async () => {
    ==================================================== */
 .busqueda-wrap {
   position: relative;
-  max-width: 200px;
-  flex: 0 0 auto;
+  flex: 0 1 280px;
 }
 
 .busqueda-wrap input {

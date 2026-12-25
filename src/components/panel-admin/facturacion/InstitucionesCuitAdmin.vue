@@ -6,12 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ totalFiltrados }} clubes</p>
+          <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ totalFiltrados }} {{ totalFiltrados === 1 ? 'club' : 'clubes' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <!-- Botón Recargar (Agregado aquí respetando diseño) -->
@@ -23,138 +20,44 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Instituciones</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-12 col-md-3">
-              <input aria-label="Buscar club" v-model="filtros.club" class="form-control form-control-sm shadow-none" placeholder="Buscar club...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Forma de pago" v-model="filtros.forma_de_pago" class="form-control form-control-sm shadow-none" placeholder="Forma de pago...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Cuit" v-model="filtros.cuit" class="form-control form-control-sm shadow-none" placeholder="CUIT...">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por condición fiscal" v-model="filtros.condicion" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Condición IVA</option>
-                <option value="Consumidor Final">Consumidor final</option>
-                <option value="Exento">Exento</option>
-                <option value="Responsable Inscripto">Resp. inscripto</option>
-                <option value="Inscripto">Inscripto</option>
-                <option value="Monotributo">Monotributo</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Email" v-model="filtros.email" class="form-control form-control-sm shadow-none" placeholder="Email...">
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">
-                Aplicar Filtros
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando datos" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija solo-escritorio texto-075 tabla-layout-fijo">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-id" style="width: 50px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones" style="width: 90px;">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted col-fija col-club" style="width: 220px;">Club / Institución</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 150px;">Forma de Pago</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 150px;">CUIT</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 200px;">Condición IVA</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 250px;">Email</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 150px;">Celular</th>
-                  </tr>
-                  <!-- NOTA: Filtros y botón dentro de la tabla ELIMINADOS según tu petición -->
-                </thead>
-                <tbody>
-                  <tr v-for="inst in institucionesPaginadas" :key="inst.id">
-                    <td class="ps-3 text-muted fw-bold font-monospace col-fija col-id">{{ inst.id }}</td>
-                    <td class="text-center col-fija col-acciones">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="editarInstitucion(inst)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar institución">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="confirmarEliminacion(inst.id)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar institución">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-dark fw-bold col-fija col-club text-truncate" :title="inst.club">{{ inst.club }}</td>
-                    <td class="text-dark">
-                      <span v-if="inst.forma_de_pago" class="badge bg-secondary-subtle text-secondary-emphasis border">{{ inst.forma_de_pago }}</span>
-                      <span v-else>-</span>
-                    </td>
-                    <td class="text-dark">{{ inst.cuit || '-' }}</td>
-                    <td>
-                      <span class="badge bg-light text-dark border">{{ inst.condicion || 'No especificada' }}</span>
-                    </td>
-                    <td class="text-dark">{{ inst.email || '-' }}</td>
-                    <td class="text-dark">{{ inst.celular || '-' }}</td>
-                  </tr>
-                  <tr v-if="institucionesPaginadas.length === 0">
-                    <td colspan="8" class="border-0 bg-white"><EstadoVacio icono="bi-building-x" titulo="No se encontraron instituciones" /></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por club, CUIT, email o celular" aria-label="Buscar por club, CUIT, email o celular">
+              <select v-model="filtros.forma_de_pago" class="form-select campo-filtro shadow-none" aria-label="Filtrar por forma de pago">
+                <option value="">Todas las formas de pago</option>
+                <option v-for="f in opcionesDe('forma_de_pago')" :key="f" :value="f">{{ f }}</option>
+              </select>
+              <select v-model="filtros.condicion" class="form-select campo-filtro shadow-none" aria-label="Filtrar por condición de IVA">
+                <option value="">Todas las condiciones de IVA</option>
+                <option v-for="c in opcionesDe('condicion')" :key="c" :value="c">{{ c }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="inst in institucionesPaginadas" :key="'mob-'+inst.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-2 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold d-flex align-items-center gap-2 texto-105">
-                    <i class="bi bi-building text-danger" style="font-size: 20px;"></i>
-                    {{ inst.club }}
-                  </div>
-                  <div class="small text-muted fw-bold font-monospace mt-1">#{{ inst.id }}</div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex flex-column gap-2 bg-light p-2 rounded border mb-3 border-light-subtle">
-                    <div class="d-flex justify-content-between">
-                      <span class="text-dark small"><strong>CUIT:</strong> {{ inst.cuit || '-' }}</span>
-                      <span class="text-dark small"><strong>IVA:</strong> {{ inst.condicion || '-' }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between border-top pt-2 mt-1 border-light-subtle">
-                      <span class="text-dark small"><strong>Pago:</strong> <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ inst.forma_de_pago || '-' }}</span></span>
-                    </div>
-                  </div>
-
-                  <div class="mb-3 border-bottom pb-2 border-secondary-subtle">
-                    <p v-if="inst.email" class="mb-1 small text-truncate"><strong class="text-dark">Email:</strong> {{ inst.email }}</p>
-                    <p v-if="inst.celular" class="mb-0 small"><strong class="text-dark">Celular:</strong> {{ inst.celular }}</p>
-                  </div>
-
-                  <div class="d-flex gap-2">
-                    <button @click="editarInstitucion(inst)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button type="button" aria-label="Eliminar institución" title="Eliminar institución" @click="confirmarEliminacion(inst.id)" class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center">
-                      <i class="bi bi-trash texto-18px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <EstadoVacio v-if="institucionesPaginadas.length === 0" :error="errorCarga" @reintentar="cargarDatos" icono="bi-building-x" titulo="Sin resultados" />
-            </div>
+            <ListaRegistros :filas="institucionesPaginadas" :columnas="COLUMNAS" icono="bi-building-x" :error="errorCarga" :vacio="instituciones.length ? 'No hay clubes con esos filtros' : 'Todavía no hay clubes cargados'" @reintentar="cargarDatos">
+              <template #club="{ fila: inst }">
+                <div class="fw-bold">{{ inst.club }}</div>
+                <div class="text-muted small">#{{ inst.id }}</div>
+              </template>
+              <template #cuit="{ fila: inst }">
+                <div class="text-nowrap">{{ valorDe(inst, 'cuit') || 'Sin CUIT' }}</div>
+                <div class="text-muted small">{{ valorDe(inst, 'condicion') || 'Condición de IVA sin cargar' }}</div>
+              </template>
+              <template #pago="{ fila: inst }"><span class="d-lg-none text-muted">Forma de pago: </span>{{ valorDe(inst, 'forma_de_pago') || '-' }}</template>
+              <template #contacto="{ fila: inst }">
+                <div v-if="valorDe(inst, 'email')">{{ valorDe(inst, 'email') }}</div>
+                <div v-if="valorDe(inst, 'celular')" class="text-muted small">{{ valorDe(inst, 'celular') }}</div>
+                <span v-if="!valorDe(inst, 'email') && !valorDe(inst, 'celular')" class="text-muted">Sin contacto</span>
+              </template>
+              <template #acciones="{ fila: inst }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar ${inst.club}`" @click="editarInstitucion(inst)">Editar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Eliminar" :aria-label="`Eliminar ${inst.club}`" @click="confirmarEliminacion(inst.id)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -191,7 +94,7 @@
 
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Nombre del Club / Institución *</label>
-            <input aria-label="Nombre del Club / Institución" v-model="formModal.club" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Club Atlético..." required>
+            <input aria-label="Nombre del Club / Institución" v-model="formModal.club" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Club Atlético" required>
           </div>
 
           <!-- SECCIÓN: FORMA DE PAGO -->
@@ -261,13 +164,13 @@
 <script setup>
 import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { cuitValido, soloNumeros } from '@/utils/cuit'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -283,7 +186,11 @@ const notificar = inject('notificar')
 const toast = inject('toast')
 
 const instituciones = ref([])
-const filtros = reactive({ club: '', forma_de_pago: '', cuit: '', condicion: '', email: '', celular: '' })
+const COLUMNAS = [
+  { clave: 'club', titulo: 'Club' }, { clave: 'cuit', titulo: 'CUIT y condición' },
+  { clave: 'pago', titulo: 'Forma de pago' }, { clave: 'contacto', titulo: 'Contacto' }
+]
+const filtros = reactive({ busqueda: '', forma_de_pago: '', condicion: '' })
 const cargando = ref(false)
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -291,7 +198,6 @@ const registrosPorPagina = 10
 const mostrarModal = ref(false)
 const modoModal = ref('nuevo')
 
-const mostrarFiltrosMobile = ref(false)
 
 const tipoPagoSelect = ref('')
 const tipoPagoOtro = ref('')
@@ -477,12 +383,18 @@ const exportarExcel = async () => {
   URL.revokeObjectURL(url)
 }
 
+// Valores que hay cargados en ese campo, para elegir de una lista
+// (hay datos viejos guardados con el texto "NULL": cuentan como vacíos)
+const valorDe = (inst, campo) => {
+  const valor = String(inst[campo] || '').trim()
+  return valor.toUpperCase() === 'NULL' ? '' : valor
+}
+const opcionesDe = (campo) => [...new Set(instituciones.value.map(i => valorDe(i, campo)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
+
 const institucionesFiltradas = computed(() => {
   const filtrados = instituciones.value.filter(inst =>
-    Object.keys(filtros).every(key => {
-      if (!filtros[key]) return true
-      return normalizarTexto(inst[key]).includes(normalizarTexto(filtros[key]))
-    })
+    ['forma_de_pago', 'condicion'].every(campo => !filtros[campo] || valorDe(inst, campo) === filtros[campo]) &&
+    coincideEnTexto([inst.club, inst.cuit, String(inst.cuit || '').replace(/\D/g, ''), inst.email, inst.celular], filtros.busqueda)
   )
 
   return filtrados.sort((a, b) => String(a.club || '').localeCompare(String(b.club || ''), 'es'))
@@ -498,22 +410,3 @@ onMounted(() => {
   cargarDatos()
 })
 </script>
-
-<style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* ====================================================
-   TABLA CON COLUMNAS FIJAS Y SIN LÍNEAS
-   ==================================================== */
-
-@media (min-width: 768px) {  .col-acciones { left: 50px; min-width: 90px; max-width: 90px; }
-  .col-club     {
-    left: 140px; /* 50 + 90 = 140 */
-    min-width: 220px;
-    max-width: 220px;
-    box-shadow: 4px 0 8px -4px rgba(0,0,0,0.1); /* Sombra para separar del resto de la tabla */
-  }
-}
-</style>

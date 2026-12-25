@@ -4,12 +4,8 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Observaciones de los aspirantes · {{ observacionesFiltradas.length }} observaciones de partidos {{ anio ? 'en ' + anio : 'de todos los años' }}</p>
+          <p class="seccion-descripcion">Partidos de los aspirantes · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
-              <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
-              <option :value="0">Todos</option>
-            </select>
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
             <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!observacionesFiltradas.length" @click="exportarExcel" />
@@ -17,95 +13,44 @@
           </div>
         </div>
 
-        <div class="bg-light p-3 border-bottom">
-          <div class="row g-2">
-            <div class="col-12 col-md-4"><input aria-label="Buscar aspirante, encuentro u observador" v-model="filtros.texto" class="form-control form-control-sm shadow-none" placeholder="Buscar aspirante, encuentro u observador..."></div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por modalidad" v-model="filtros.modalidad" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Curso</option>
-                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <select v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-dark" aria-label="Tipo">
-                <option value="">Tipo</option>
-                <option v-for="(t, clave) in TIPOS_OBSERVACION_CURSO" :key="clave" :value="clave">{{ t.etiqueta }}</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
           <template v-else>
-            <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="px-3 px-md-0 pt-3 pt-md-0 mb-3" />
-            <div class="d-none d-md-block table-responsive planilla-scroll border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0 text-nowrap" style="font-size: 0.8rem;">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-center text-uppercase text-muted">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted">Fecha</th>
-                    <th class="py-3 text-uppercase text-muted">Aspirante</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Curso</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Tipo</th>
-                    <th class="py-3 text-uppercase text-muted">Encuentro</th>
-                    <th class="py-3 text-uppercase text-muted">Categoría</th>
-                    <th class="py-3 text-uppercase text-muted">Observador</th>
-                    <th class="py-3 text-center text-uppercase text-muted">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="o in paginadas" :key="o.id">
-                    <td class="ps-3 text-center">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="abrirVer(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Ver y revisar" aria-label="Ver y revisar">
-                          <i class="bi bi-eye texto-16px"></i>
-                        </button>
-                        <button @click="abrirEditar(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar" aria-label="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="confirmarEliminar(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Borrar" aria-label="Borrar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="fw-bold text-dark">{{ fechaArg(o.fecha_partido) }}</td>
-                    <td class="fw-bold text-dark text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }}</button></td>
-                    <td class="text-center"><span class="badge" :class="MODALIDADES_CURSO[o.modalidad_curso]?.clase">{{ MODALIDADES_CURSO[o.modalidad_curso]?.corta }}</span></td>
-                    <td class="text-center"><span class="badge" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span></td>
-                    <td class="text-dark">{{ o.encuentro }}</td>
-                    <td class="text-dark">{{ o.categoria || '-' }}</td>
-                    <td class="text-dark">{{ o.observador || '-' }}</td>
-                    <td class="text-center"><span :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span></td>
-                  </tr>
-                  <tr v-if="!observacionesFiltradas.length">
-                    <td colspan="9" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No hay observaciones para mostrar" /></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.texto" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por aspirante, encuentro u observador" aria-label="Buscar por aspirante, encuentro u observador">
+              <select v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
+                <option value="">Todos los cursos</option>
+                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
+              </select>
+              <select v-model="filtros.tipo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por tipo">
+                <option value="">Todos los tipos</option>
+                <option v-for="(t, clave) in TIPOS_OBSERVACION_CURSO" :key="clave" :value="clave">{{ t.etiqueta }}</option>
+              </select>
+              <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option :value="0">Todos los años</option>
+                <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="o in paginadas" :key="'m-' + o.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-body p-3 small text-dark">
-                  <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
-                    <button type="button" class="boton-nombre fw-bold text-uppercase" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }} <i class="bi bi-chevron-right small"></i></button>
-                    <span class="flex-shrink-0" :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span>
-                  </div>
-                  <div><span class="badge me-1" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span>{{ fechaArg(o.fecha_partido) }} · {{ o.encuentro }}</div>
-                  <div v-if="o.observador" class="text-muted">Observador/a: {{ o.observador }}</div>
-                  <div v-if="o.categoria" class="text-muted">{{ o.categoria }}</div>
-                  <div class="d-flex gap-2 mt-3">
-                    <button @click="abrirVer(o)" class="btn btn-sm btn-outline-success flex-fill fw-bold"><i class="bi bi-eye me-1"></i> Ver y revisar</button>
-                    <button @click="abrirEditar(o)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold"><i class="bi bi-pencil me-1"></i> Editar</button>
-                    <button @click="confirmarEliminar(o)" class="btn btn-sm btn-outline-danger fw-bold" aria-label="Borrar"><i class="bi bi-trash3"></i></button>
-                  </div>
-                </div>
-              </div>
-              <div v-if="!observacionesFiltradas.length" class="text-center p-4 bg-white rounded-3 shadow-sm border text-muted fw-bold">
-                No hay observaciones para mostrar.
-              </div>
-            </div>
+            <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
+
+            <ListaRegistros :filas="paginadas" :columnas="COLUMNAS" :vacio="observaciones.length ? 'No hay observaciones con esos filtros' : 'Todavía no hay observaciones cargadas'" :error="errorCarga" @reintentar="cargarObservaciones">
+              <template #aspirante="{ fila: o }">
+                <button type="button" class="boton-nombre fw-bold" title="Ver ficha" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }}</button>
+                <div class="text-muted small">{{ [fechaArg(o.fecha_partido), MODALIDADES_CURSO[o.modalidad_curso]?.corta].filter(Boolean).join(' · ') }}</div>
+              </template>
+              <template #encuentro="{ fila: o }">
+                <div class="fw-semibold">{{ o.encuentro }}</div>
+                <div class="text-muted small">{{ [etiquetaTipo(o), o.categoria].filter(Boolean).join(' · ') }}</div>
+              </template>
+              <template #observador="{ fila: o }"><span class="d-lg-none text-muted">Observador/a: </span>{{ o.observador || '-' }}</template>
+              <template #estado="{ fila: o }"><span :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span></template>
+              <template #acciones="{ fila: o }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver y revisar la observación de ${o.nombre} ${o.apellido}`" @click="abrirVer(o)">{{ claveEstado(o) === 'pendiente' ? 'Revisar' : 'Ver' }}</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar la observación de ${o.nombre} ${o.apellido}`" @click="abrirEditar(o)">Editar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Borrar" :aria-label="`Borrar la observación de ${o.nombre} ${o.apellido}`" @click="confirmarEliminar(o)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </ListaRegistros>
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
         </div>
@@ -191,10 +136,10 @@
 </template>
 
 <script setup>
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
@@ -222,11 +167,11 @@ const observaciones = ref([])
 const cargando = ref(false)
 const filtros = reactive({ texto: '', modalidad: '', tipo: '' })
 const pestana = ref('todas')
+const COLUMNAS = [{ clave: 'aspirante', titulo: 'Aspirante' }, { clave: 'encuentro', titulo: 'Encuentro' }, { clave: 'observador', titulo: 'Observador/a' }]
 const paginaActual = ref(1)
 
 // Tipo de observación: encuentro de mini o partido amistoso
 const etiquetaTipo = (o) => (o.tipo === 'amistoso' ? 'Amistoso' : 'Mini')
-const claseTipo = (o) => (o.tipo === 'amistoso' ? 'bg-secondary' : 'bg-dark')
 
 // Las cantidades de las pestañas acompañan a los filtros
 const coincidentes = computed(() => {
@@ -280,13 +225,16 @@ const exportarExcel = async () => {
 const fichaId = ref(null)
 const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTADOS_REVISION_OBSERVACION.pendiente
 
+const errorCarga = ref(false)
 const cargarObservaciones = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
     const res = await api.get({ entity: 'observaciones_curso_arbitro', action: 'obtenerObservacionesCursoAdmin', payload: { anio: anio.value || 'todos' } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar las observaciones')
     observaciones.value = res.payload || []
   } catch (e) {
+    errorCarga.value = true
     notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
   } finally {
     cargando.value = false

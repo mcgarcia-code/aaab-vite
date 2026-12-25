@@ -39,7 +39,7 @@
         <div class="col-12 col-sm-8">
           <label for="unificar-partido" class="form-label small fw-bold mb-1">Partido</label>
           <input id="unificar-partido" v-model="partido" type="text" maxlength="200" class="form-control form-control-sm"
-                 :class="{ 'is-invalid': intento && !partido.trim() }" placeholder="Ej. Ferro vs. SAG Villa Ballester">
+                 :class="{ 'is-invalid': intento && !partido.trim() }" placeholder="Ej: Ferro vs. SAG Villa Ballester">
         </div>
         <div class="col-12 col-sm-4">
           <label for="unificar-fecha" class="form-label small fw-bold mb-1">Fecha</label>

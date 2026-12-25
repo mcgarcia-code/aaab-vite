@@ -21,8 +21,8 @@
           <EstadoCargando v-if="cargando" texto="Cargando inscriptos" />
 
           <template v-else>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-              <input v-model="busqueda" type="search" class="form-control shadow-none buscador" placeholder="Buscar por nombre, DNI, celular, email o usuario" aria-label="Buscar por nombre, DNI, celular, email o usuario">
+            <div class="barra-filtros mb-3">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, DNI, celular, email o usuario" aria-label="Buscar por nombre, DNI, celular, email o usuario">
               <select v-model="anio" class="form-select shadow-none w-auto" aria-label="Año del curso">
                 <option value="">Todos los años</option>
                 <option v-for="a in aniosLegajos" :key="a" :value="a">{{ a }}</option>
@@ -328,5 +328,4 @@ onMounted(() => {
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>
 
 <style scoped>
-.buscador { flex: 1 1 260px; width: auto; }
 </style>

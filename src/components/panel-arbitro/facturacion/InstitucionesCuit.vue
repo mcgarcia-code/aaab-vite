@@ -6,7 +6,7 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ filtrados.length }} instituciones encontradas</p>
+          <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ filtrados.length }} {{ filtrados.length === 1 ? 'club' : 'clubes' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
@@ -14,147 +14,42 @@
           </div>
         </div>
 
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
-          <EstadoCargando v-if="cargando" texto="Cargando instituciones" />
+          <EstadoCargando v-if="cargando" texto="Cargando clubes" />
 
           <template v-else>
-            <div v-if="!errorCarga" class="p-3 p-md-0 mb-md-3">
-              <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por club, CUIT, forma de pago o condición de IVA" aria-label="Buscar por club, CUIT, forma de pago o condición de IVA">
+            <div v-if="!errorCarga" class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por club, CUIT, email o celular" aria-label="Buscar por club, CUIT, email o celular">
+              <select v-model="filtros.forma_de_pago" class="form-select campo-filtro shadow-none" aria-label="Filtrar por forma de pago">
+                <option value="">Todas las formas de pago</option>
+                <option v-for="f in opcionesDe('forma_de_pago')" :key="f" :value="f">{{ f }}</option>
+              </select>
+              <select v-model="filtros.condicion" class="form-select campo-filtro shadow-none" aria-label="Filtrar por condición de IVA">
+                <option value="">Todas las condiciones de IVA</option>
+                <option v-for="c in opcionesDe('condicion')" :key="c" :value="c">{{ c }}</option>
+              </select>
             </div>
 
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap texto-085">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted" style="width: 30%;">Institución / Club</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 15%;">Forma de Pago</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 15%;">CUIT</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 20%;">Condición IVA</th>
-                    <th class="py-3 text-center text-uppercase text-muted pe-3" style="width: 20%;">Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="i in institucionesPaginadas" :key="i.id">
-                    <td class="ps-3 text-dark fw-bold text-truncate" :title="i.club">{{ i.club }}</td>
-                    <td class="text-dark">
-                      <span v-if="i.forma_de_pago" class="badge bg-secondary-subtle text-secondary-emphasis border">{{ i.forma_de_pago }}</span>
-                      <span v-else>-</span>
-                    </td>
-                    <td class="text-muted">{{ i.cuit || '-' }}</td>
-                    <td class="text-muted">{{ i.condicion || '-' }}</td>
-                    <td class="text-center pe-3">
-
-                      <!-- Acciones en Escritorio (Solo Iconos) -->
-                      <div class="d-flex justify-content-center gap-1">
-                        <button v-if="i.cuit && i.cuit !== 'NULL'" @click="copiarAlPortapapeles(i.cuit, 'CUIT')" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Copiar CUIT">
-                          <i class="bi bi-copy texto-16px"></i>
-                        </button>
-
-                        <template v-if="i.email && i.email !== 'NULL' && i.email.trim() !== ''">
-                          <button @click="enviarFactura(i.email)" class="btn btn-light border btn-sm shadow-sm rounded p-1" title="Enviar Email">
-                            <i class="bi bi-send texto-16px"></i>
-                          </button>
-                          <button @click="copiarAlPortapapeles(i.email, 'Email')" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Copiar Email">
-                            <i class="bi bi-copy texto-16px"></i>
-                          </button>
-                        </template>
-
-                        <template v-if="i.celular && i.celular !== 'NULL' && i.celular.trim() !== ''">
-                          <button @click="enviarWhatsapp(i.celular)" class="btn btn-sm shadow-sm text-white rounded p-1" style="background-color: #25D366;" title="WhatsApp">
-                            <i class="bi bi-whatsapp texto-16px"></i>
-                          </button>
-                          <button @click="copiarAlPortapapeles(i.celular, 'Celular')" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Copiar Celular">
-                            <i class="bi bi-phone-vibrate texto-16px"></i>
-                          </button>
-                        </template>
-
-                        <span v-if="(!i.email || i.email === 'NULL') && (!i.celular || i.celular === 'NULL') && (!i.cuit || i.cuit === 'NULL')" class="text-muted small fst-italic">
-                          Sin contacto
-                        </span>
-                      </div>
-
-                    </td>
-                  </tr>
-                  <tr v-if="institucionesPaginadas.length === 0">
-                    <td colspan="5" class="border-0 bg-white">
-                      <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" :error="errorCarga" @reintentar="cargarDatos" />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="i in institucionesPaginadas" :key="'mob-'+i.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-2 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold d-flex align-items-center gap-2 texto-105">
-                    <i class="bi bi-building text-danger" style="font-size: 20px;"></i>
-                    {{ i.club }}
-                  </div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex flex-column gap-2 bg-light p-2 rounded border mb-3 border-light-subtle">
-                    <div class="d-flex justify-content-between">
-                      <span class="text-dark small"><strong>CUIT:</strong> {{ i.cuit || '-' }}</span>
-                      <span class="text-dark small"><strong>IVA:</strong> {{ i.condicion || '-' }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between border-top pt-2 mt-1 border-light-subtle">
-                      <span class="text-dark small"><strong>Pago:</strong> <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ i.forma_de_pago || '-' }}</span></span>
-                    </div>
-                  </div>
-
-                  <!-- Botones Originales Móvil -->
-                  <div class="row g-2 justify-content-center">
-
-                    <div class="col-12" v-if="i.cuit && i.cuit !== 'NULL'">
-                      <button @click="copiarAlPortapapeles(i.cuit, 'CUIT')" class="btn btn-sm btn-light border w-100 d-flex align-items-center justify-content-center gap-1 fw-bold text-dark py-2">
-                        <i class="bi bi-copy texto-16px"></i> Copiar CUIT
-                      </button>
-                    </div>
-
-                    <template v-if="i.email && i.email !== 'NULL' && i.email.trim() !== ''">
-                      <div class="col-6">
-                        <button @click="enviarFactura(i.email)" class="btn btn-sm btn-light border shadow-sm w-100 d-flex align-items-center justify-content-center gap-1 py-2">
-                          <i class="bi bi-send texto-16px"></i> Email
-                        </button>
-                      </div>
-                      <div class="col-6">
-                        <button @click="copiarAlPortapapeles(i.email, 'Email')" class="btn btn-sm btn-light border shadow-sm w-100 d-flex align-items-center justify-content-center gap-1 py-2">
-                          <i class="bi bi-copy texto-16px"></i> Email
-                        </button>
-                      </div>
-                    </template>
-
-                    <template v-if="i.celular && i.celular !== 'NULL' && i.celular.trim() !== ''">
-                      <div class="col-6">
-                        <button @click="enviarWhatsapp(i.celular)" class="btn btn-sm text-white shadow-sm w-100 d-flex align-items-center justify-content-center gap-1 py-2" style="background-color: #25D366;">
-                          <i class="bi bi-whatsapp texto-16px"></i> WhatsApp
-                        </button>
-                      </div>
-                      <div class="col-6">
-                        <button @click="copiarAlPortapapeles(i.celular, 'Celular')" class="btn btn-sm btn-light border shadow-sm w-100 d-flex align-items-center justify-content-center gap-1 py-2">
-                          <i class="bi bi-phone-vibrate texto-16px"></i> Celular
-                        </button>
-                      </div>
-                    </template>
-
-                    <div class="col-12 text-center mt-2" v-if="(!i.email || i.email === 'NULL') && (!i.celular || i.celular === 'NULL') && (!i.cuit || i.cuit === 'NULL')">
-                      <span class="text-muted small fst-italic">Sin contacto</span>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="institucionesPaginadas.length === 0" class="bg-white rounded-3 shadow-sm border border-light-subtle mt-2">
-                <EstadoVacio icono="bi-building" titulo="No se encontraron instituciones" :error="errorCarga" @reintentar="cargarDatos" />
-              </div>
-            </div>
+            <ListaRegistros :filas="institucionesPaginadas" :columnas="COLUMNAS" icono="bi-building" :error="errorCarga" :vacio="instituciones.length ? 'No hay clubes con esos filtros' : 'Todavía no hay clubes cargados'" @reintentar="cargarDatos">
+              <template #club="{ fila: i }"><span class="fw-bold">{{ i.club }}</span></template>
+              <template #cuit="{ fila: i }">
+                <div v-if="dato(i, 'cuit')" class="text-nowrap">{{ dato(i, 'cuit') }}<button type="button" class="btn btn-link btn-sm text-secondary p-0 ms-2" title="Copiar CUIT" :aria-label="`Copiar CUIT de ${i.club}`" @click="copiarAlPortapapeles(dato(i, 'cuit'), 'CUIT')"><i class="bi bi-copy" aria-hidden="true"></i></button></div>
+                <div v-else>Sin CUIT</div>
+                <div class="text-muted small">{{ dato(i, 'condicion') || 'Condición de IVA sin cargar' }}</div>
+              </template>
+              <template #pago="{ fila: i }"><span class="d-lg-none text-muted">Forma de pago: </span>{{ dato(i, 'forma_de_pago') || '-' }}</template>
+              <template #contacto="{ fila: i }">
+                <div v-if="dato(i, 'email')">{{ dato(i, 'email') }}<button type="button" class="btn btn-link btn-sm text-secondary p-0 ms-2" title="Copiar Email" :aria-label="`Copiar Email de ${i.club}`" @click="copiarAlPortapapeles(dato(i, 'email'), 'Email')"><i class="bi bi-copy" aria-hidden="true"></i></button></div>
+                <div v-if="dato(i, 'celular')" class="text-nowrap">{{ dato(i, 'celular') }}<button type="button" class="btn btn-link btn-sm text-secondary p-0 ms-2" title="Copiar Celular" :aria-label="`Copiar Celular de ${i.club}`" @click="copiarAlPortapapeles(dato(i, 'celular'), 'Celular')"><i class="bi bi-copy" aria-hidden="true"></i></button></div>
+                <span v-if="!dato(i, 'email') && !dato(i, 'celular')" class="text-muted">Sin contacto</span>
+              </template>
+              <template #acciones="{ fila: i }">
+                <button v-if="dato(i, 'email')" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Enviar un email a ${i.club}`" @click="enviarFactura(dato(i, 'email'))"><i class="bi bi-envelope me-1" aria-hidden="true"></i>Email</button>
+                <button v-if="dato(i, 'celular')" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Escribir por WhatsApp a ${i.club}`" @click="enviarWhatsapp(dato(i, 'celular'))"><i class="bi bi-whatsapp text-success me-1" aria-hidden="true"></i>WhatsApp</button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -181,8 +76,9 @@
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import { ref, onMounted, computed, watch, inject } from 'vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import { hayFiltrosPuestos } from '@/utils/filtros'
+import { ref, reactive, onMounted, computed, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { coincideEnTexto } from '@/utils/texto'
@@ -209,15 +105,24 @@ const mostrarToast = (mensaje, tipo = 'success') => {
 const instituciones = ref([])
 const cargando = ref(false)
 
-const busqueda = ref('')
-const hayFiltros = computed(() => !!busqueda.value.trim())
+const COLUMNAS = [
+  { clave: 'club', titulo: 'Club' }, { clave: 'cuit', titulo: 'CUIT y condición' },
+  { clave: 'pago', titulo: 'Forma de pago' }, { clave: 'contacto', titulo: 'Contacto' }
+]
+const filtros = reactive({ busqueda: '', forma_de_pago: '', condicion: '' })
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
+
+// Hay datos viejos guardados con el texto "NULL": cuentan como vacíos
+const dato = (inst, campo) => {
+  const valor = String(inst[campo] || '').trim()
+  return valor.toUpperCase() === 'NULL' ? '' : valor
+}
+const opcionesDe = (campo) => [...new Set(instituciones.value.map(i => dato(i, campo)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'))
 
 const paginaActual = ref(1)
-const registrosPorPagina = 7
+const registrosPorPagina = 10
 
-const limpiarFiltros = () => {
-  busqueda.value = ''
-}
+const limpiarFiltros = () => Object.assign(filtros, { busqueda: '', forma_de_pago: '', condicion: '' })
 
 const errorCarga = ref(false)
 const cargarDatos = async () => {
@@ -266,29 +171,16 @@ const enviarWhatsapp = (celular) => {
   abrirWhatsApp(celular, 'Hola, ¿Cómo estás? Me comunico por el envío de facturación de arbitraje de Handball.')
 }
 
-
 // El CUIT se encuentra con o sin guiones
 const filtrados = computed(() => instituciones.value
-  .filter(i => coincideEnTexto([i.club, i.forma_de_pago, i.cuit, String(i.cuit || '').replace(/\D/g, ''), i.condicion], busqueda.value))
+  .filter(i =>
+    ['forma_de_pago', 'condicion'].every(campo => !filtros[campo] || dato(i, campo) === filtros[campo]) &&
+    coincideEnTexto([i.club, i.cuit, String(i.cuit || '').replace(/\D/g, ''), i.email, i.celular], filtros.busqueda))
   .sort((a, b) => (a.club || '').localeCompare(b.club || '')))
 
 const { totalPaginas, paginados: institucionesPaginadas } = usePaginacion(filtrados, registrosPorPagina, paginaActual)
 
-
-
-watch(busqueda, () => { paginaActual.value = 1 })
-
+watch(filtros, () => { paginaActual.value = 1 })
 
 onMounted(cargarDatos)
 </script>
-
-<style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* ====================================================
-   TABLA SIN LÍNEAS
-   ==================================================== */
-
-</style>

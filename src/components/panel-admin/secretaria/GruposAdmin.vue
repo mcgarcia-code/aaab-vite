@@ -6,11 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Grupos de árbitros · Total: {{ gruposFiltrados.length }} grupos</p>
+          <p class="seccion-descripcion">Grupos de árbitros · Total: {{ gruposFiltrados.length }} {{ gruposFiltrados.length === 1 ? 'grupo' : 'grupos' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltrosTabla" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
@@ -19,23 +17,10 @@
           </div>
         </div>
 
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Grupos</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-12">
-              <input aria-label="Buscar por nombre, grupo o subgrupo" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="Buscar por nombre, grupo o subgrupo...">
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
         <div class="card-body p-3 bg-white">
+          <div class="barra-filtros mb-3">
+            <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, grupo o subgrupo" aria-label="Buscar por nombre, grupo o subgrupo">
+          </div>
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando grupos" />
@@ -99,7 +84,7 @@
         <div class="row g-3">
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Nombre del Grupo *</label>
-            <input aria-label="Nombre del Grupo" v-model="form.grupo" type="text" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Pre Liga, LH, 3..." required>
+            <input aria-label="Nombre del Grupo" v-model="form.grupo" type="text" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Pre Liga, LH, 3" required>
           </div>
 
           <div class="col-12">
@@ -109,7 +94,7 @@
 
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Orden *</label>
-            <input aria-label="Orden" v-model.number="form.orden" type="number" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: 1, 2, 3..." required>
+            <input aria-label="Orden" v-model.number="form.orden" type="number" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: 1, 2, 3" required>
             <span class="text-muted small">Define la posicion del grupo en los listados.</span>
           </div>
         </div>
@@ -164,7 +149,6 @@ const form = reactive({ ...formBase })
 const mostrarModal = ref(false)
 const modoEdicion = ref(false)
 const { hayCambios } = useCambiosSinGuardar(form, mostrarModal)
-const mostrarFiltrosMobile = ref(false)
 
 const filtros = reactive({
   busqueda: ''

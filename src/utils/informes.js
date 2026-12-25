@@ -15,11 +15,11 @@ export const etiquetaTorneo = (valor) => (OPCIONES_TORNEO.find(t => t.valor === 
 // Estado del informe: texto y píldora (creado · pendiente · aprobado · desestimado · anulado)
 export const etiquetaEstadoInforme = (estado) => {
   const e = (estado || 'creado').toLowerCase()
-  if (e === 'aprobado') return 'APROBADO'
-  if (e === 'desestimado') return 'DESESTIMADO'
-  if (e === 'anulado') return 'ANULADO'
-  if (e === 'pendiente') return 'PENDIENTE'
-  return 'CREADO'
+  if (e === 'aprobado') return 'Aprobado'
+  if (e === 'desestimado') return 'Desestimado'
+  if (e === 'anulado') return 'Anulado'
+  if (e === 'pendiente') return 'Pendiente'
+  return 'Creado'
 }
 
 export const claseEstadoInforme = (estado) => {

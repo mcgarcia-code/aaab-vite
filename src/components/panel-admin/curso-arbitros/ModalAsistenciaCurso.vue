@@ -23,7 +23,7 @@
         <!-- Buscador y marcado masivo -->
         <div class="d-flex flex-column flex-sm-row gap-2 mb-3">
           <div class="busqueda-asistencia flex-grow-1">
-            <input v-model="busqueda" class="form-control form-control-sm shadow-none" placeholder="Buscar apellido o nombre..." aria-label="Buscar aspirante">
+            <input v-model="busqueda" class="form-control campo-filtro shadow-none" placeholder="Buscar apellido o nombre" aria-label="Buscar aspirante">
             <button v-if="busqueda" class="btn-limpiar" @click="busqueda = ''" title="Limpiar búsqueda" type="button"><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="d-flex gap-2 flex-shrink-0">

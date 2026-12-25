@@ -6,7 +6,7 @@
         El recordatorio les llega a la campanita del panel y como notificación al celular si la tienen activada. No sale por email.
         Aparte, el sistema les avisa automáticamente una vez por mes, también por email.
       </p>
-      <input v-model.trim="busqueda" type="search" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar por apellido, nombre o grupo" aria-label="Buscar por apellido, nombre o grupo">
+      <input v-model.trim="busqueda" type="search" class="form-control campo-filtro shadow-none mb-2" placeholder="Buscar por apellido, nombre o grupo" aria-label="Buscar por apellido, nombre o grupo">
       <div class="form-check mb-2">
         <input id="recordar-apto-todas" type="checkbox" class="form-check-input" :checked="todas" :disabled="!disponibles.length" @change="alternarTodas">
         <label for="recordar-apto-todas" class="form-check-label small fw-bold">Elegir {{ busqueda ? 'las encontradas' : 'todas' }}</label>

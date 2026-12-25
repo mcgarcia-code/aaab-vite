@@ -6,12 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Pedidos de los coordinadores · Total: {{ solicitudesFiltradas.length }} de {{ solicitudes.length }} solicitudes</p>
+          <p class="seccion-descripcion">Pedidos de los coordinadores · Total: {{ solicitudesFiltradas.length }} {{ solicitudesFiltradas.length === 1 ? 'solicitud' : 'solicitudes' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <!-- Botón Limpiar filtros -->
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
@@ -25,79 +22,13 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO (estilo Licencias) -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Solicitudes</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <!-- Árbitro/s -->
-            <div class="col-6 col-md-2">
-              <input aria-label="Árbitro" v-model="filtros.arbitro" type="text" class="form-control form-control-sm shadow-none" placeholder="Árbitro...">
-            </div>
-
-            <!-- Solicitud (tipo) -->
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por tipo" v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Solicitud</option>
-                <option value="no_designar">No ser designado a club</option>
-                <option value="no_designar_arbitro">No ser designado con árbitro</option>
-              </select>
-            </div>
-
-            <!-- Árbitro a evitar -->
-            <div class="col-6 col-md-2">
-              <input aria-label="No designado con" v-model="filtros.arbitroPar" type="text" class="form-control form-control-sm shadow-none" placeholder="No designado con...">
-            </div>
-
-            <!-- Club -->
-            <div class="col-6 col-md-2">
-              <input aria-label="Club" v-model="filtros.club" type="text" class="form-control form-control-sm shadow-none" placeholder="Club...">
-            </div>
-
-            <!-- Rama -->
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por rama" v-model="filtros.rama" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Rama</option>
-                <option value="F">Femenina</option>
-                <option value="M">Masculina</option>
-              </select>
-            </div>
-
-            <!-- Estado -->
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Estado</option>
-                <option value="creado">Creado</option>
-                <option value="vigente">Vigente</option>
-                <option value="cumplida">Cumplida</option>
-                <option value="borrado">Borrado</option>
-              </select>
-            </div>
-
-            <!-- Año -->
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Año</option>
-                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
-              </select>
-            </div>
-
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando solicitudes" />
 
           <template v-else>
-            <div v-if="porVencer.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 m-3 m-md-0 mb-md-3" role="status">
+            <div v-if="porVencer.length" class="alert alert-warning small py-2 px-3 d-flex flex-wrap align-items-center gap-2 mb-3" role="status">
               <i class="bi bi-hourglass-bottom"></i>
               <span class="flex-grow-1">
                 <strong>{{ porVencer.length }} {{ porVencer.length === 1 ? 'solicitud vence' : 'solicitudes vencen' }} en los próximos {{ DIAS_AVISO_VENCIMIENTO }} días.</strong>
@@ -106,129 +37,50 @@
               <button type="button" class="btn btn-sm btn-light border rounded-pill fw-bold px-3" @click="abrirRenovar(porVencer)">Ver y renovar</button>
             </div>
 
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap texto-075">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted texto-075" style="width: 1px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Árbitro/s</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Solicitud</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">No ser designado con</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Club</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Rama</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Categorías</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Vigencia</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted texto-075">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="s in solicitudesPaginadas" :key="s.id">
-                    <td class="ps-3 text-muted fw-bold font-monospace">{{ s.id }}</td>
-                    <td class="text-center">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalEditar(s)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button v-if="renovables.has(s.id)" type="button" @click="abrirRenovar([s])" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-success" title="Renovar" aria-label="Renovar">
-                          <i class="bi bi-arrow-repeat texto-16px"></i>
-                        </button>
-                        <button @click="confirmarEliminar(s)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-dark fw-bold">
-                      <div class="d-block">{{ s.apellido }}, {{ s.nombre }}</div>
-                    </td>
-                    <td class="text-muted">
-                      <span v-if="esSolicitudPar(s)" class="badge bg-warning-subtle text-warning-emphasis border">No ser designado con árbitro</span>
-                      <span v-else class="badge bg-danger-subtle text-danger border">No ser designado a club</span>
-                    </td>
-                    <td class="text-dark">
-                      <template v-if="esSolicitudPar(s)">
-                        {{ s.arbitro_par_apellido }}, {{ s.arbitro_par_nombre }}
-                      </template>
-                      <span v-else class="text-muted">-</span>
-                    </td>
-                    <td class="text-dark">
-                      <template v-if="esSolicitudPar(s)"><span class="text-muted">-</span></template>
-                      <template v-else>{{ s.club || '-' }}</template>
-                    </td>
-                    <td class="text-center text-muted">{{ esSolicitudPar(s) ? '-' : etiquetaRama(s.rama) }}</td>
-                    <td class="text-muted text-wrap">
-                      <span v-if="esSolicitudPar(s)" class="text-muted">-</span>
-                      <span v-else-if="s.todas_categorias" class="badge bg-secondary-subtle text-secondary-emphasis border">TODAS</span>
-                      <template v-else>
-                        <span class="badge bg-light text-dark border me-1 mb-1">{{ s.categoria }}</span>
-                      </template>
-                    </td>
-                    <td class="text-muted small">
-                      <div>{{ formatearFecha(s.fecha_desde) }}</div>
-                      <div class="text-secondary">→ {{ formatearFecha(s.fecha_hasta) }}</div>
-                    </td>
-                    <td class="text-center pe-3">
-                      <span class="badge" :class="claseEstado(s.estado)">{{ (s.estado || '').toUpperCase() }}</span>
-                    </td>
-                  </tr>
-                  <tr v-if="solicitudesPaginadas.length === 0">
-                    <td colspan="10" class="border-0 bg-white"><EstadoVacio icono="bi-inbox" :titulo="hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros' : 'No hay solicitudes cargadas'" /></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, club o categoría" aria-label="Buscar por árbitro, club o categoría">
+              <select v-model="filtros.tipo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por tipo de solicitud">
+                <option value="">Todos los pedidos</option>
+                <option value="no_designar">No ser designado a club</option>
+                <option value="no_designar_arbitro">No ser designado con árbitro</option>
+              </select>
+              <select v-model="filtros.rama" class="form-select campo-filtro shadow-none" aria-label="Filtrar por rama">
+                <option value="">Todas las ramas</option>
+                <option value="F">Femenina</option>
+                <option value="M">Masculina</option>
+              </select>
+              <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="s in solicitudesPaginadas" :key="'mob-'+s.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-                <div class="card-header bg-white border-bottom-0 pb-2 px-3 pt-3 rounded-top-3 d-flex justify-content-between align-items-start">
-                  <div class="text-dark fw-bold d-flex align-items-center gap-2" style="font-size: 1rem;">
-                    <i class="bi bi-person text-danger" style="font-size: 20px;"></i>
-                    <div>
-                      <div>{{ s.apellido }}, {{ s.nombre }}</div>
-                    </div>
-                  </div>
-                  <div class="d-flex flex-column align-items-end gap-1">
-                    <span class="small text-muted fw-bold font-monospace">#{{ s.id }}</span>
-                    <span class="badge" :class="claseEstado(s.estado)">{{ (s.estado || '').toUpperCase() }}</span>
-                  </div>
-                </div>
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex flex-column gap-2 bg-light p-2 rounded border mb-2 border-light-subtle">
-                    <template v-if="esSolicitudPar(s)">
-                      <span class="text-dark small"><strong>Solicitud:</strong> No ser designado con árbitro</span>
-                      <span class="text-dark small"><strong>Árbitro a evitar:</strong> {{ s.arbitro_par_apellido }}, {{ s.arbitro_par_nombre }}</span>
-                    </template>
-                    <template v-else>
-                      <span class="text-dark small"><strong>Solicitud:</strong> No ser designado a club</span>
-                      <span class="text-dark small"><strong>Club:</strong> {{ s.club || '-' }}</span>
-                      <span class="text-dark small"><strong>Rama:</strong> {{ etiquetaRama(s.rama) }}</span>
-                      <div class="text-dark small">
-                        <strong>Categorías:</strong>
-                        <span v-if="s.todas_categorias" class="badge bg-secondary-subtle text-secondary-emphasis ms-1">TODAS</span>
-                        <template v-else>
-                          <span class="badge bg-white text-dark border ms-1">{{ s.categoria }}</span>
-                        </template>
-                      </div>
-                    </template>
-                    <span class="text-dark small"><strong>Vigencia:</strong> {{ formatearFecha(s.fecha_desde) }} → {{ formatearFecha(s.fecha_hasta) }}</span>
-                  </div>
-                  <div class="d-flex gap-2">
-                    <button @click="abrirModalEditar(s)" class="btn btn-sm btn-outline-secondary flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button v-if="renovables.has(s.id)" type="button" @click="abrirRenovar([s])" class="btn btn-sm btn-outline-success flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-arrow-repeat texto-16px"></i> Renovar
-                    </button>
-                    <button @click="confirmarEliminar(s)" class="btn btn-sm btn-outline-danger flex-fill fw-bold d-flex align-items-center justify-content-center gap-1">
-                      <i class="bi bi-trash texto-16px"></i> Eliminar
-                    </button>
-                  </div>
-                </div>
-              </div>
-              <EstadoVacio v-if="solicitudesPaginadas.length === 0" icono="bi-inbox" :titulo="hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros' : 'No hay solicitudes cargadas'" />
-            </div>
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanas" class="mb-3" />
+
+            <ListaRegistros :filas="solicitudesPaginadas" :columnas="COLUMNAS" icono="bi-inbox" :vacio="solicitudes.length ? 'No hay solicitudes con esos filtros' : 'No hay solicitudes cargadas'" :error="errorCarga" @reintentar="cargarSolicitudes">
+              <template #arbitro="{ fila: s }">
+                <div class="fw-bold">{{ s.apellido }}, {{ s.nombre }}</div>
+                <div class="text-muted small">#{{ s.id }}</div>
+              </template>
+              <template #pedido="{ fila: s }">
+                <template v-if="esSolicitudPar(s)">
+                  <div class="text-muted small">No ser designado con</div>
+                  <div class="fw-semibold">{{ s.arbitro_par_apellido }}, {{ s.arbitro_par_nombre }}</div>
+                </template>
+                <template v-else>
+                  <div class="text-muted small">No ser designado a</div>
+                  <div class="fw-semibold">{{ s.club || '-' }}</div>
+                  <div class="text-muted small">Rama {{ etiquetaRama(s.rama).toLowerCase() }} · {{ s.todas_categorias ? 'Todas las categorías' : s.categoria }}</div>
+                </template>
+              </template>
+              <template #vigencia="{ fila: s }">{{ formatearFecha(s.fecha_desde) }} al {{ formatearFecha(s.fecha_hasta) }}</template>
+              <template #estado="{ fila: s }"><span :class="claseEstado(s.estado)">{{ textoEstado(s.estado) }}</span></template>
+              <template #acciones="{ fila: s }">
+                <button v-if="renovables.has(s.id)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Renovar la solicitud de ${s.nombre} ${s.apellido}`" @click="abrirRenovar([s])">Renovar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar la solicitud de ${s.nombre} ${s.apellido}`" @click="abrirModalEditar(s)">Editar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Eliminar" :aria-label="`Eliminar la solicitud de ${s.nombre} ${s.apellido}`" @click="confirmarEliminar(s)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -255,7 +107,7 @@
           <label class="form-label fw-bold small text-uppercase text-muted mb-2">
             Árbitro/s <span class="text-danger">*</span>
           </label>
-          <input aria-label="Árbitro/s" v-model="filtroArbitro" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre...">
+          <input aria-label="Árbitro/s" v-model="filtroArbitro" class="form-control campo-filtro shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre">
           <div class="border rounded p-2 bg-light overflow-y-auto" style="max-height: 200px;">
             <div v-for="a in arbitrosFiltrados" :key="a.id" class="form-check">
               <input class="form-check-input shadow-none" type="checkbox" :id="'arb-'+a.id" :value="a.id" v-model="form.arbitros">
@@ -288,7 +140,7 @@
           <label class="form-label fw-bold small text-uppercase text-muted mb-2">
             Árbitro con el que no ser designado <span class="text-danger">*</span>
           </label>
-          <input aria-label="Árbitro con el que no ser designado" v-model="filtroArbitroPar" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre...">
+          <input aria-label="Árbitro con el que no ser designado" v-model="filtroArbitroPar" class="form-control campo-filtro shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre">
           <div class="border rounded p-2 bg-light overflow-y-auto" style="max-height: 200px;">
             <div v-for="a in arbitrosParFiltrados" :key="'par-'+a.id" class="form-check">
               <input class="form-check-input shadow-none" type="radio" :id="'arbpar-'+a.id" :value="a.id" v-model="form.id_arbitro_par">
@@ -392,16 +244,17 @@
 </template>
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto, normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import RenovarSolicitudes from '@/components/panel-admin/secretaria/RenovarSolicitudes.vue'
@@ -444,38 +297,23 @@ const modoModal = ref('nuevo')
 const filtroArbitro = ref('')
 const filtroArbitroPar = ref('')
 const solicitudEnEdicion = ref(null)
-const mostrarFiltrosMobile = ref(false)
 
 const paginaActual = ref(1)
 const registrosPorPagina = 8
 
 // ----------------------------------------------------
-//  FILTROS DE BÚSQUEDA POR COLUMNA
+//  BUSCADOR, FILTROS Y PESTAÑAS
 // ----------------------------------------------------
-const filtros = reactive({
-  arbitro: '',
-  tipo: '',
-  arbitroPar: '',
-  club: '',
-  rama: '',
-  estado: '',
-  anio: anioActual(),
-})
-
+const COLUMNAS = [{ clave: 'arbitro', titulo: 'Árbitro' }, { clave: 'pedido', titulo: 'Pedido' }, { clave: 'vigencia', titulo: 'Vigencia' }]
+const ESTADOS = [
+  { clave: 'creado', etiqueta: 'Creadas' },
+  { clave: 'vigente', etiqueta: 'Vigentes' },
+  { clave: 'cumplida', etiqueta: 'Cumplidas' },
+  { clave: 'borrado', etiqueta: 'Borradas', soloSiHay: true }
+]
+const filtros = reactive({ busqueda: '', tipo: '', rama: '', estado: '', anio: anioActual() })
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
-const limpiarFiltros = () => {
-  filtros.arbitro = ''
-  filtros.tipo = ''
-  filtros.arbitroPar = ''
-  filtros.club = ''
-  filtros.rama = ''
-  filtros.estado = ''
-  filtros.anio = anioActual()
-}
-
-const hayFiltrosActivos = computed(() =>
-  Object.values(filtros).some(v => String(v || '').trim() !== '')
-)
+const limpiarFiltros = () => Object.assign(filtros, { busqueda: '', tipo: '', rama: '', estado: '', anio: anioActual() })
 
 const formVacio = () => ({
   tipo: 'no_designar',
@@ -513,6 +351,8 @@ const claseEstado = (estado) => {
   if (estado === 'borrado') return 'estado-pill estado-borrado'
   return 'estado-pill estado-default'
 }
+
+const textoEstado = (estado) => ({ creado: 'Creada', vigente: 'Vigente', cumplida: 'Cumplida', borrado: 'Borrada' }[estado] || estado || '-')
 
 const formatearFecha = (fecha) => fechaArg(fecha, '-')
 
@@ -559,42 +399,15 @@ const arbitrosParFiltrados = computed(() => {
 // ----------------------------------------------------
 //  APLICACIÓN DE FILTROS SOBRE LA TABLA
 // ----------------------------------------------------
-const solicitudesFiltradas = computed(() => {
-  const fArb = normalizarTexto(filtros.arbitro)
-  const fPar = normalizarTexto(filtros.arbitroPar)
-  const fClub = normalizarTexto(filtros.club)
-
-  return solicitudes.value.filter(s => {
-    // Árbitro solicitante (apellido o nombre)
-    if (fArb) {
-      const nom = normalizarTexto(`${s.apellido} ${s.nombre}`)
-      if (!nom.includes(fArb)) return false
-    }
-    // Tipo de solicitud
-    if (filtros.tipo && s.tipo !== filtros.tipo) return false
-
-    // Árbitro a evitar (solo aplica a solicitudes de tipo par)
-    if (fPar) {
-      const par = normalizarTexto(`${s.arbitro_par_apellido || ''} ${s.arbitro_par_nombre || ''}`)
-      if (!par.includes(fPar)) return false
-    }
-    // Club
-    if (fClub && !normalizarTexto(s.club).includes(fClub)) return false
-
-    // Rama
-    if (filtros.rama && s.rama !== filtros.rama) return false
-
-    // Estado
-    if (filtros.estado && s.estado !== filtros.estado) return false
-
-    // Año: coincide por vigencia desde o hasta
-    if (filtros.anio) {
-      if (anioDeFecha(s.fecha_desde) !== filtros.anio && anioDeFecha(s.fecha_hasta) !== filtros.anio) return false
-    }
-
-    return true
-  })
-})
+// Buscador, tipo, rama y año (por vigencia, desde o hasta)
+const solicitudesBuscadas = computed(() => solicitudes.value.filter(s =>
+  (!filtros.tipo || s.tipo === filtros.tipo) &&
+  (!filtros.rama || s.rama === filtros.rama) &&
+  (!filtros.anio || [s.fecha_desde, s.fecha_hasta].some(f => anioDeFecha(f) === filtros.anio)) &&
+  coincideEnTexto([s.apellido, s.nombre, s.arbitro_par_apellido, s.arbitro_par_nombre, s.club, s.categoria, `#${s.id}`], filtros.busqueda)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS, solicitudesBuscadas.value, (s, estado) => s.estado === estado, filtros.estado))
+const solicitudesFiltradas = computed(() => solicitudesBuscadas.value.filter(s => !filtros.estado || s.estado === filtros.estado))
 
 // ----------------------------------------------------
 //  VENCIMIENTOS Y RENOVACIÓN (sin importar los filtros)
@@ -650,16 +463,17 @@ watch(filtros, () => {
 // ====================================================
 //  CARGA DE DATOS
 // ====================================================
+const errorCarga = ref(false)
 const cargarSolicitudes = async () => {
   cargando.value = true
+  errorCarga.value = false
   try {
-    const { payload } = await api.get({
-      entity: 'solicitudes',
-      action: 'obtenerSolicitudes'
-    })
-    solicitudes.value = payload || []
+    const res = await api.get({ entity: 'solicitudes', action: 'obtenerSolicitudes' })
+    if (!res?.ok) throw new Error(res?.message)
+    solicitudes.value = res.payload || []
   } catch (err) {
     console.error('Error al cargar solicitudes:', err)
+    errorCarga.value = true
     mostrarToast('No se pudieron cargar las solicitudes', 'danger')
   } finally {
     cargando.value = false

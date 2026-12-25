@@ -45,7 +45,7 @@
         <div class="row g-3 mb-4 border-bottom pb-4">
           <div class="col-12 col-md-4">
             <label class="form-label small fw-bold text-muted">Disponibilidad</label>
-            <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado" class="form-select form-select-sm">
+            <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado" class="form-select">
               <option value="NO">NO</option>
               <option value="FT">FT (Full Time)</option>
               <option value="OTROS">Otros</option>
@@ -54,12 +54,12 @@
           </div>
           <div v-if="arbitro.disponibilidad_sabado === 'OTROS'" class="col-6 col-md-4">
             <label class="form-label small fw-bold text-muted">Desde</label>
-            <input aria-label="Desde" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado_desde" type="time" class="form-control form-control-sm">
+            <input aria-label="Desde" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado_desde" type="time" class="form-control">
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_sabado_desde || '--:--' }}</div>
           </div>
           <div v-if="arbitro.disponibilidad_sabado === 'OTROS'" class="col-6 col-md-4">
             <label class="form-label small fw-bold text-muted">Hasta</label>
-            <input aria-label="Hasta" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado_hasta" type="time" class="form-control form-control-sm">
+            <input aria-label="Hasta" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado_hasta" type="time" class="form-control">
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_sabado_hasta || '--:--' }}</div>
           </div>
         </div>
@@ -68,7 +68,7 @@
         <div class="row g-3 mb-4 border-bottom pb-4">
           <div class="col-12 col-md-4">
             <label class="form-label small fw-bold text-muted">Disponibilidad</label>
-            <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo" class="form-select form-select-sm">
+            <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo" class="form-select">
               <option value="NO">NO</option>
               <option value="FT">FT (Full Time)</option>
               <option value="OTROS">Otros</option>
@@ -77,12 +77,12 @@
           </div>
           <div v-if="arbitro.disponibilidad_domingo === 'OTROS'" class="col-6 col-md-4">
             <label class="form-label small fw-bold text-muted">Desde</label>
-            <input aria-label="Desde" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo_desde" type="time" class="form-control form-control-sm">
+            <input aria-label="Desde" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo_desde" type="time" class="form-control">
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_domingo_desde || '--:--' }}</div>
           </div>
           <div v-if="arbitro.disponibilidad_domingo === 'OTROS'" class="col-6 col-md-4">
             <label class="form-label small fw-bold text-muted">Hasta</label>
-            <input aria-label="Hasta" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo_hasta" type="time" class="form-control form-control-sm">
+            <input aria-label="Hasta" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo_hasta" type="time" class="form-control">
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_domingo_hasta || '--:--' }}</div>
           </div>
         </div>
@@ -91,7 +91,7 @@
         <div class="row g-3 mb-4">
           <div class="col-12 col-md-4">
             <label class="form-label small fw-bold text-muted">¿Juega al Handball?</label>
-            <select aria-label="¿Juega al Handball?" v-if="edicionAbierta" v-model="arbitro.juega_handball" class="form-select form-select-sm">
+            <select aria-label="¿Juega al Handball?" v-if="edicionAbierta" v-model="arbitro.juega_handball" class="form-select">
               <option value="no">NO</option>
               <option value="si">SI</option>
             </select>
@@ -124,7 +124,7 @@
           </div>
           <div class="col-12">
             <label class="form-label small fw-bold text-muted">Observaciones Generales</label>
-            <textarea aria-label="Observaciones Generales" v-if="edicionAbierta" v-model="arbitro.observaciones" class="form-control form-control-sm" rows="2"></textarea>
+            <textarea aria-label="Observaciones Generales" v-if="edicionAbierta" v-model="arbitro.observaciones" class="form-control" rows="2" placeholder="Ej: los sábados puedo desde las 14 h"></textarea>
             <div v-else class="p-2 bg-light rounded small text-dark">{{ arbitro.observaciones || 'Sin observaciones' }}</div>
           </div>
         </div>
@@ -240,7 +240,7 @@
 
             <div class="p-3 p-md-4 rounded-4 shadow-lg" style="background: #0c1624; border: 1px dashed rgba(255,255,255,0.2);">
                 <h6 class="text-white fw-bold small mb-2 text-uppercase">Informar cambio urgente</h6>
-                <textarea aria-label="Detallá aquí tu cambio de horarios" v-model="solicitudCambio" class="form-control mb-3 custom-textarea p-3" rows="3" placeholder="Detallá aquí tu cambio de horarios..."></textarea>
+                <textarea aria-label="Detallá aquí tu cambio de horarios" v-model="solicitudCambio" class="form-control mb-3 custom-textarea p-3" rows="3" placeholder="Detallá aquí tu cambio de horarios"></textarea>
                 <button @click="enviarSolicitudRectificacion" class="btn btn-danger rounded-pill w-100 fw-bold py-3 py-md-2 shadow" :disabled="cargando || !solicitudCambio">
                     Enviar solicitud formal
                 </button>
@@ -583,7 +583,7 @@ const claseEstadoSolicitud = (estado) => (estado ? 'estado-' + estado : 'estado-
 /* ====================================================
    COMPONENTES Y UTILIDADES
    ==================================================== */
-.form-control-sm, .form-select-sm {
+.form-control, .form-select {
   border-radius: 8px;
   padding: 0.5rem;
 }

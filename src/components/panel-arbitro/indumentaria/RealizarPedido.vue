@@ -18,14 +18,8 @@
         <div class="card-body bg-white p-3 p-md-4">
 
           <div class="mb-4">
-            <div class="input-group shadow-sm rounded-pill overflow-hidden border border-secondary-subtle">
-              <span class="input-group-text bg-light border-0 text-muted ps-4"><i class="bi bi-search"></i></span>
-              <input aria-label="Buscar prenda o modelo"
-                v-model="busqueda"
-                type="text"
-                class="form-control border-0 py-2 py-md-3 bg-light shadow-none input-filtro-custom"
-                placeholder="Buscar prenda o modelo..."
-              >
+            <div class="barra-filtros">
+              <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar prenda o modelo" aria-label="Buscar prenda o modelo">
             </div>
           </div>
 
@@ -502,16 +496,6 @@ onUnmounted(() => {
 /* ====================================================
    1. LAYOUT BASE Y UTILIDADES
    ==================================================== */
-
-.input-filtro-custom {
-  font-size: 1rem !important;
-  height: auto !important;
-}
-
-.input-filtro-custom:focus {
-  outline: none;
-}
-
 .form-select-sm {
   font-size: 0.75rem;
   padding: 0.3rem 0.5rem;

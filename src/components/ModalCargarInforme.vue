@@ -102,7 +102,7 @@
         </div>
         <div class="col-12">
           <label class="form-label small fw-bold text-dark mb-1">Motivo y descripción *</label>
-          <textarea aria-label="Motivo y descripción" v-model="carga.motivo_descripcion" class="form-control shadow-none" rows="4" placeholder="Describí el motivo del informe..."></textarea>
+          <textarea aria-label="Motivo y descripción" v-model="carga.motivo_descripcion" class="form-control shadow-none" rows="4" placeholder="Describí el motivo del informe"></textarea>
         </div>
 
         <!-- Archivos -->

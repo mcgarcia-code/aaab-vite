@@ -18,7 +18,7 @@
           type="text"
           class="form-control shadow-none"
           :class="{ 'is-invalid': invalido && !elegidos.length }"
-          :placeholder="cargando ? 'Cargando clubes...' : placeholder"
+          :placeholder="cargando ? 'Cargando clubes' : placeholder"
           :disabled="cargando"
           autocomplete="off"
         >

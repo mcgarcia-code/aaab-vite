@@ -6,12 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Seguimiento de las observaciones · Total: {{ observacionesFiltradas.length }} registros</p>
+          <p class="seccion-descripcion">Seguimiento de las observaciones · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <!-- Botón Recargar -->
@@ -23,166 +20,50 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Observaciones</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2 flex-md-nowrap">
-            <div class="col-6 col-md-2">
-              <input aria-label="Observador" v-model="filtros.nombre_observador" class="form-control form-control-sm shadow-none" placeholder="Observador...">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Árbitros observados" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="Árbitros observados...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Competencia" v-model="filtros.competencia" class="form-control form-control-sm shadow-none" placeholder="Competencia...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Categoría" v-model="filtros.categoria" class="form-control form-control-sm shadow-none" placeholder="Categoría...">
-            </div>
-            <div class="col-12 col-md-1">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Estado</option>
-                <option value="pendiente">Pendiente</option>
-                <option value="aprobada">Aprobada</option>
-                <option value="rechazada">Rechazada</option>
-                <option value="anulada">Anulada</option>
-                <option v-if="esCoordinacion" value="respuesta">Respondió el observador</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select v-model="filtros.mes" class="form-select form-select-sm shadow-none text-dark" aria-label="Filtrar por mes">
-                <option value="">Mes</option>
-                <option v-for="m in MESES" :key="m.valor" :value="m.valor">{{ m.nombre }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Año</option>
-                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija solo-escritorio texto-075 tabla-layout-fijo">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-id" style="width: 50px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones" style="width: 110px;">Acciones</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-fecha" style="width: 110px;">Fecha</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 180px;">Observador</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 220px;">Árbitros Observados</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 180px;">Competencia</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 130px;">Categoría</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 220px;">Partido</th>
-                    <th class="py-3 text-center text-uppercase text-muted" style="width: 120px;">Estado</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted" style="width: 140px;">Cargado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="o in observacionesPaginadas" :key="o.id">
-                    <td class="text-center text-muted fw-bold font-monospace col-fija col-id">{{ o.id }}</td>
-                    <td class="text-center col-fija col-acciones">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalGestion(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Gestionar / Modificar">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="verDetalle(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-secondary" title="Ver detalle" :disabled="cargandoDetalleId === o.id">
-                          <span v-if="cargandoDetalleId === o.id" class="spinner-border spinner-border-sm"></span>
-                          <i v-else class="bi bi-eye texto-16px"></i>
-                        </button>
-                        <button @click="verHistorial(o)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Historial de estos árbitros">
-                          <i class="bi bi-search texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-center fw-bold col-fija col-fecha">{{ formatearFecha(o.fecha_partido) }}</td>
-                    <td class="text-dark text-truncate" :title="o.nombre_observador" style="max-width: 180px;">{{ o.nombre_observador }}</td>
-                    <td class="fw-bold text-uppercase text-dark text-truncate" :title="nombresArbitros(o)" style="max-width: 220px;">{{ nombresArbitros(o) }}</td>
-                    <td class="text-dark text-truncate" :title="nombreTorneo(o)" style="max-width: 180px;">{{ nombreTorneo(o) }}</td>
-                    <td class="text-dark text-truncate" :title="categoriaObs(o)" style="max-width: 130px;">{{ categoriaObs(o) }}</td>
-                    <td class="text-dark text-truncate" :title="`${o.equipo_local} vs ${o.equipo_visitante}`" style="max-width: 220px;">
-                      {{ o.equipo_local }} vs {{ o.equipo_visitante }}
-                    </td>
-                    <td class="text-center">
-                      <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
-                      <i v-if="o.comentario_estado" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
-                      <i v-if="esCoordinacion && respondioObservador(o)" class="bi bi-chat-dots-fill text-primary ms-1" title="El observador respondió y espera tu respuesta" aria-label="El observador respondió"></i>
-                    </td>
-                    <td class="text-center pe-3 text-muted">{{ formatearFechaHora(o.creado_en) }}</td>
-                  </tr>
-                  <tr v-if="observacionesPaginadas.length === 0">
-                    <td colspan="10" class="border-0 bg-white"><EstadoVacio icono="bi-clipboard-x" titulo="No hay ninguna observación registrada" /></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, observador o partido" aria-label="Buscar por árbitro, observador o partido">
+              <select v-model="filtros.mes" class="form-select campo-filtro shadow-none" aria-label="Filtrar por mes">
+                <option value="">Todos los meses</option>
+                <option v-for="m in MESES" :key="m.valor" :value="m.valor">{{ m.nombre }}</option>
+              </select>
+              <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="o in observacionesPaginadas" :key="'mob-'+o.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanas" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase texto-105 lh-12">
-                    {{ o.arb1 }} - {{ o.arb2 }}
-                    <span v-if="!o.arb1">{{ o.arbitros }}</span>
-                  </div>
-                  <div class="small text-muted fw-bold text-end">
-                    #{{ o.id }}<br>
-                    {{ formatearFecha(o.fecha_partido) }}
-                    <div class="mt-1 d-flex align-items-center justify-content-end gap-1">
-                      <i v-if="o.comentario_estado" class="bi bi-chat-left-text-fill text-danger" title="Tiene comentarios de la revisión"></i>
-                      <i v-if="esCoordinacion && respondioObservador(o)" class="bi bi-chat-dots-fill text-primary" title="El observador respondió y espera tu respuesta" aria-label="El observador respondió"></i>
-                      <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="bg-light p-2 rounded border mt-2 border-light-subtle">
-                    <p class="m-0 text-dark small"><strong class="text-muted">Obs:</strong> {{ o.nombre_observador }}</p>
-                    <p class="m-0 text-dark small mt-1"><strong class="text-muted">Competencia:</strong> {{ nombreTorneo(o) }}</p>
-                    <p class="m-0 text-dark small mt-1">
-                      <strong class="text-muted">Partido:</strong> {{ o.equipo_local }} vs {{ o.equipo_visitante }}
-                      <span class="badge bg-secondary ms-1">{{ categoriaObs(o) }}</span>
-                    </p>
-                    <div class="d-flex justify-content-end mt-2 border-top border-secondary-subtle pt-2">
-                      <span class="text-muted small">Cargado: {{ formatearFechaHora(o.creado_en) }}</span>
-                    </div>
-                  </div>
-
-                  <div class="d-flex gap-2 mt-3">
-                    <button @click="abrirModalGestion(o)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-18px"></i> Gestionar
-                    </button>
-                    <button @click="verDetalle(o)" class="btn btn-sm btn-outline-secondary shadow-sm px-3 d-flex justify-content-center align-items-center" title="Ver detalle" :disabled="cargandoDetalleId === o.id">
-                      <span v-if="cargandoDetalleId === o.id" class="spinner-border spinner-border-sm"></span>
-                      <i v-else class="bi bi-eye texto-18px"></i>
-                    </button>
-                    <button @click="verHistorial(o)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center" title="Ver historial">
-                      <i class="bi bi-search texto-18px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <EstadoVacio v-if="observacionesPaginadas.length === 0" :error="errorCarga" @reintentar="obtenerObservaciones" icono="bi-clipboard-x" titulo="No hay observaciones registradas" />
-            </div>
+            <ListaRegistros :filas="observacionesPaginadas" :columnas="COLUMNAS" icono="bi-clipboard-x" vacio="No hay observaciones con esos filtros" :error="errorCarga" @reintentar="obtenerObservaciones">
+              <template #arbitros="{ fila: o }">
+                <div class="fw-bold">{{ nombresArbitros(o) }}</div>
+                <div class="text-muted small">#{{ o.id }} · {{ formatearFecha(o.fecha_partido) }}</div>
+              </template>
+              <template #partido="{ fila: o }">
+                <div class="fw-semibold">{{ o.equipo_local }} vs {{ o.equipo_visitante }}</div>
+                <div class="text-muted small">{{ [nombreTorneo(o), categoriaObs(o)].filter(t => t && t !== '-').join(' · ') }}</div>
+              </template>
+              <template #observador="{ fila: o }">
+                <div>{{ o.nombre_observador }}</div>
+                <div class="text-muted small">Cargada el {{ formatearFechaHora(o.creado_en) }}</div>
+              </template>
+              <template #estado="{ fila: o }">
+                <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
+                <i v-if="o.comentario_estado" class="bi bi-chat-left-text text-muted ms-1" title="Tiene comentarios de la revisión" role="img" aria-label="Tiene comentarios de la revisión"></i>
+                <div v-if="esCoordinacion && respondioObservador(o)" class="small fw-bold text-primary mt-1">Respondió</div>
+              </template>
+              <template #acciones="{ fila: o }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="cargandoDetalleId === o.id" :aria-label="`Ver la observación ${o.id}`" @click="verDetalle(o)"><span v-if="cargandoDetalleId === o.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Ver</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Gestionar la observación ${o.id}`" @click="abrirModalGestion(o)">Gestionar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Historial de ${nombresArbitros(o)}`" @click="verHistorial(o)">Historial</button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -234,7 +115,7 @@
             {{ esMotivo ? (nuevoEstado === 'anulada' ? 'Motivo de anulación' : 'Motivo de rechazo') : 'Comentarios adicionales' }} (Opcional)
           </label>
           <textarea aria-label="(Opcional)" v-model="comentariosRevision" class="form-control shadow-none border-secondary-subtle" rows="3"
-                    :placeholder="esMotivo ? 'Por qué se ' + (nuevoEstado === 'anulada' ? 'anula' : 'rechaza') + ' la observación...' : 'Sugerencias para que el observador mejore...'"></textarea>
+                    :placeholder="esMotivo ? 'Por qué se ' + (nuevoEstado === 'anulada' ? 'anula' : 'rechaza') + ' la observación' : 'Sugerencias para que el observador mejore...'"></textarea>
           <span class="text-muted d-block mt-1 texto-075">El observador lo ve en el detalle de la observación, en Mis Observaciones.</span>
         </div>
       </div>
@@ -648,7 +529,7 @@
 </template>
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -656,8 +537,9 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg, fechaHoraArg, MESES as MESES_LARGOS } from '@/utils/fechas'
 import { cargarExcelJS } from '@/utils/librerias'
@@ -706,11 +588,18 @@ const actualizarConversacion = (id, { cantidad, ultimoEmisor, cerrada }) => {
 const observaciones = ref([])
 const cargando = ref(false)
 
-const filtros = reactive({ mes: '', anio: anioActual(), estado: '', nombre_observador: '', arbitros: '', competencia: '', categoria: '' })
+const COLUMNAS = [{ clave: 'arbitros', titulo: 'Árbitros' }, { clave: 'partido', titulo: 'Partido' }, { clave: 'observador', titulo: 'Observador' }]
+const ESTADOS = computed(() => [
+  { clave: 'pendiente', etiqueta: 'Pendientes' },
+  { clave: 'aprobada', etiqueta: 'Aprobadas' },
+  { clave: 'rechazada', etiqueta: 'Rechazadas' },
+  { clave: 'anulada', etiqueta: 'Anuladas' },
+  ...(esCoordinacion.value ? [{ clave: 'respuesta', etiqueta: 'Respondió el observador', soloSiHay: true }] : [])
+])
+const filtros = reactive({ busqueda: '', mes: '', anio: anioActual(), estado: '' })
 
 const MESES = MESES_LARGOS
   .map((nombre, i) => ({ valor: String(i + 1).padStart(2, '0'), nombre }))
-const mostrarFiltrosMobile = ref(false)
 
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -734,10 +623,10 @@ const nombresArbitros = (o) => {
 
 const etiquetaEstado = (estado) => {
   const e = (estado || 'pendiente').toLowerCase()
-  if (e === 'aprobada') return 'APROBADA'
-  if (e === 'rechazada') return 'RECHAZADA'
-  if (e === 'anulada') return 'ANULADA'
-  return 'PENDIENTE'
+  if (e === 'aprobada') return 'Aprobada'
+  if (e === 'rechazada') return 'Rechazada'
+  if (e === 'anulada') return 'Anulada'
+  return 'Pendiente'
 }
 
 const badgeEstado = (estado) => {
@@ -767,21 +656,14 @@ const aniosDisponibles = computed(() => {
   return conAnioActual(anios)
 })
 
-const observacionesFiltradas = computed(() => {
-  return observaciones.value.filter(o => {
-    const matchMes = !filtros.mes || (o.fecha_partido || '').substring(5, 7) === filtros.mes
-    const matchAnio = !filtros.anio || (o.fecha_partido || '').substring(0, 4) === filtros.anio
-    const matchEstado = !filtros.estado || (filtros.estado === 'respuesta'
-      ? respondioObservador(o)
-      : (o.estado || 'pendiente').toLowerCase() === filtros.estado)
-    const matchObs = normalizarTexto(o.nombre_observador).includes(normalizarTexto(filtros.nombre_observador))
-    const matchArb = normalizarTexto(nombresArbitros(o)).includes(normalizarTexto(filtros.arbitros))
-    const matchComp = normalizarTexto(nombreTorneo(o)).includes(normalizarTexto(filtros.competencia))
-    const matchCat = normalizarTexto(categoriaObs(o)).includes(normalizarTexto(filtros.categoria))
-
-    return matchMes && matchAnio && matchEstado && matchObs && matchArb && matchComp && matchCat
-  })
-})
+const enEstado = (o, estado) => (estado === 'respuesta' ? respondioObservador(o) : (o.estado || 'pendiente').toLowerCase() === estado)
+const observacionesBuscadas = computed(() => observaciones.value.filter(o =>
+  (!filtros.mes || (o.fecha_partido || '').substring(5, 7) === filtros.mes) &&
+  (!filtros.anio || (o.fecha_partido || '').substring(0, 4) === filtros.anio) &&
+  coincideEnTexto([nombresArbitros(o), o.nombre_observador, o.equipo_local, o.equipo_visitante, nombreTorneo(o), categoriaObs(o), formatearFecha(o.fecha_partido), `#${o.id}`], filtros.busqueda)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS.value, observacionesBuscadas.value, enEstado, filtros.estado))
+const observacionesFiltradas = computed(() => observacionesBuscadas.value.filter(o => !filtros.estado || enEstado(o, filtros.estado)))
 
 const { totalPaginas, paginados: observacionesPaginadas } = usePaginacion(observacionesFiltradas, registrosPorPagina, paginaActual)
 
@@ -1273,15 +1155,6 @@ onMounted(() => {
 /* ====================================================
    TABLA CON COLUMNAS FIJAS Y SIN LÍNEAS
    ==================================================== */
-
-@media (min-width: 768px) {  .col-acciones { left: 50px; min-width: 110px !important; max-width: 110px !important; }
-  .col-fecha    {
-    left: 160px;
-    min-width: 110px !important;
-    max-width: 110px !important;
-    box-shadow: 4px 0 8px -4px rgba(0,0,0,0.1);
-  }
-}
 
 /* ====================================================
    ESTILOS FORMULARIO (MODAL CARGA)

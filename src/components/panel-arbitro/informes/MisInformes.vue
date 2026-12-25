@@ -6,7 +6,7 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Revisá y editá tus informes · Total: {{ informesFiltrados.length }} registros</p>
+          <p class="seccion-descripcion">Revisá y editá tus informes · Total: {{ informesFiltrados.length }} {{ informesFiltrados.length === 1 ? 'informe' : 'informes' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
@@ -14,172 +14,45 @@
           </div>
         </div>
 
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando tus informes" />
 
           <template v-else>
-            <div v-if="!errorCarga" class="p-3 p-md-0 mb-md-3">
-              <div class="row g-2 mb-3">
-                <div class="col-12 col-md">
-                  <input v-model="busqueda" type="search" class="form-control shadow-none" placeholder="Buscar por equipo, implicado, categoría, torneo o fecha" aria-label="Buscar por equipo, implicado, categoría, torneo o fecha">
-                </div>
-                <div class="col-12 col-md-auto">
-                  <select v-model="anio" class="form-select shadow-none" aria-label="Filtrar por año">
-                    <option value="">Todos los años</option>
-                    <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
-                  </select>
-                </div>
+            <div v-if="!errorCarga" class="mb-3">
+              <div class="barra-filtros mb-3">
+                <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por equipo, implicado, categoría, torneo o fecha" aria-label="Buscar por equipo, implicado, categoría, torneo o fecha">
+                <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                  <option value="">Todos los años</option>
+                  <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+                </select>
               </div>
               <PestanasSeccion v-model="pestana" :pestanas="pestanas" />
             </div>
 
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija solo-escritorio texto-075 tabla-layout-fijo">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-id" style="width: 50px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones" style="width: 160px;">Acciones</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-fecha" style="width: 110px;">Fecha</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 220px;">Encuentro</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 130px;">Categoría</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 180px;">Torneo</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 160px;">Implicado</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 140px;">Sanción</th>
-                    <th class="py-3 text-center text-uppercase text-muted" style="width: 120px;">Estado</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted" style="width: 140px;">Cargado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="inf in informesPaginados" :key="inf.id">
-                    <td class="text-center text-muted fw-bold font-monospace col-fija col-id">{{ inf.id }}</td>
-                    <td class="text-center col-fija col-acciones">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="verDetalle(inf)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-secondary" title="Ver detalle">
-                          <i class="bi bi-eye texto-16px"></i>
-                        </button>
-                        <button
-                          @click="descargarPDF(inf)"
-                          class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger"
-                          title="Descargar PDF"
-                          :disabled="descargandoId === inf.id"
-                        >
-                          <span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm" style="width:14px;height:14px;"></span>
-                          <i v-else class="bi bi-file-earmark-pdf texto-16px"></i>
-                        </button>
-                        <button
-                          v-if="puedeEditar(inf)"
-                          @click="abrirEdicion(inf)"
-                          class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark"
-                          title="Editar"
-                        >
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button
-                          v-if="puedeAnular(inf)"
-                          @click="pedirAnular(inf)"
-                          class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger"
-                          title="Anular informe"
-                        >
-                          <i class="bi bi-slash-circle texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-center fw-bold col-fija col-fecha">{{ formatearFecha(inf.fecha_partido) }}</td>
-                    <td class="fw-bold text-uppercase text-dark text-truncate" :title="inf.encuentro" style="max-width: 220px;">
-                      {{ inf.encuentro }}
-                      <span v-if="!esAutor(inf)" class="badge bg-secondary-subtle text-secondary border ms-1 text-lowercase fw-normal" style="font-size:0.65rem;">{{ etiquetaOrigen(inf) }}</span>
-                    </td>
-                    <td class="text-dark text-truncate" :title="inf.categoria" style="max-width: 130px;">{{ inf.categoria || '-' }}</td>
-                    <td class="text-dark text-truncate" :title="etiquetaTorneo(inf.torneo)" style="max-width: 180px;">{{ etiquetaTorneo(inf.torneo) }}</td>
-                    <td class="text-dark text-truncate" :title="inf.implicado" style="max-width: 160px;">{{ inf.implicado }}</td>
-                    <td class="text-dark text-truncate" :title="inf.sancion" style="max-width: 140px;">{{ inf.sancion }}</td>
-                    <td class="text-center">
-                      <span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span>
-                    </td>
-                    <td class="text-center pe-3 text-muted">{{ formatearFechaHora(inf.creado_en) }}</td>
-                  </tr>
-                  <tr v-if="informesPaginados.length === 0">
-                    <td colspan="10" class="border-0 bg-white">
-                      <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes" v-bind="textoVacio" />
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="inf in informesPaginados" :key="'mob-'+inf.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase texto-105 lh-12">
-                    {{ inf.encuentro }}
-                    <span v-if="!esAutor(inf)" class="badge bg-secondary-subtle text-secondary border ms-1 text-lowercase fw-normal align-middle" style="font-size:0.65rem;">{{ etiquetaOrigen(inf) }}</span>
-                  </div>
-                  <div class="small text-muted fw-bold text-end">
-                    #{{ inf.id }}<br>
-                    {{ formatearFecha(inf.fecha_partido) }}
-                    <div class="mt-1">
-                      <span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="bg-light p-2 rounded border mt-2 border-light-subtle">
-                    <p class="m-0 text-dark small"><strong class="text-muted">Torneo:</strong> {{ etiquetaTorneo(inf.torneo) }}</p>
-                    <p class="m-0 text-dark small mt-1"><strong class="text-muted">Implicado:</strong> {{ inf.implicado }}</p>
-                    <p class="m-0 text-dark small mt-1"><strong class="text-muted">Sanción:</strong> {{ inf.sancion }}</p>
-                    <p v-if="inf.delegado_tecnico" class="m-0 text-dark small mt-1"><strong class="text-muted">Delegado técnico:</strong> {{ inf.delegado_tecnico }}</p>
-                    <p class="m-0 text-dark small mt-1">
-                      <strong class="text-muted">Categoría:</strong>
-                      <span class="badge bg-secondary ms-1">{{ inf.categoria || '-' }}</span>
-                    </p>
-                    <div class="d-flex justify-content-end mt-2 border-top border-secondary-subtle pt-2">
-                      <span class="text-muted small">Cargado: {{ formatearFechaHora(inf.creado_en) }}</span>
-                    </div>
-                  </div>
-
-                  <div class="d-flex gap-2 mt-3">
-                    <button @click="verDetalle(inf)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-eye texto-18px"></i> Ver detalle
-                    </button>
-                    <button
-                      @click="descargarPDF(inf)"
-                      class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center gap-1 fw-bold"
-                      :disabled="descargandoId === inf.id"
-                      title="Descargar PDF"
-                    >
-                      <span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm"></span>
-                      <i v-else class="bi bi-file-earmark-pdf texto-18px"></i>
-                    </button>
-                    <button
-                      v-if="puedeEditar(inf)"
-                      @click="abrirEdicion(inf)"
-                      class="btn btn-sm btn-outline-secondary shadow-sm px-3 d-flex justify-content-center align-items-center"
-                      title="Editar"
-                    >
-                      <i class="bi bi-pencil texto-18px"></i>
-                    </button>
-                    <button
-                      v-if="puedeAnular(inf)"
-                      @click="pedirAnular(inf)"
-                      class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center"
-                      title="Anular informe"
-                    >
-                      <i class="bi bi-slash-circle texto-18px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div v-if="informesPaginados.length === 0" class="bg-white rounded-3 shadow-sm border mt-3">
-                <EstadoVacio icono="bi-file-earmark-text" :error="errorCarga" @reintentar="obtenerInformes" v-bind="textoVacio" />
-              </div>
-            </div>
+            <EstadoVacio v-if="!informesPaginados.length" icono="bi-file-earmark-text" :error="errorCarga" v-bind="textoVacio" @reintentar="obtenerInformes" />
+            <ListaRegistros v-else :filas="informesPaginados" :columnas="COLUMNAS" vacio="">
+              <template #encuentro="{ fila: inf }">
+                <div class="fw-bold">{{ inf.encuentro }}</div>
+                <div class="text-muted small">#{{ inf.id }} · {{ formatearFecha(inf.fecha_partido) }}</div>
+                <div class="text-muted small">{{ [inf.categoria, etiquetaTorneo(inf.torneo)].filter(t => t && t !== '-').join(' · ') }}</div>
+                <div v-if="!esAutor(inf)" class="text-muted small">{{ etiquetaOrigen(inf) }}</div>
+              </template>
+              <template #implicado="{ fila: inf }">
+                <div>{{ inf.implicado }}</div>
+                <div class="text-muted small">{{ inf.sancion }}</div>
+                <div v-if="inf.delegado_tecnico" class="text-muted small">Delegado técnico: {{ inf.delegado_tecnico }}</div>
+              </template>
+              <template #cargado="{ fila: inf }"><span class="text-muted small">Cargado el {{ formatearFechaHora(inf.creado_en) }}</span></template>
+              <template #estado="{ fila: inf }"><span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span></template>
+              <template #acciones="{ fila: inf }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el informe ${inf.id}`" @click="verDetalle(inf)">Ver</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="descargandoId === inf.id" :aria-label="`Descargar el PDF del informe ${inf.id}`" @click="descargarPDF(inf)"><span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>PDF</button>
+                <button v-if="puedeEditar(inf)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el informe ${inf.id}`" @click="abrirEdicion(inf)">Editar</button>
+                <button v-if="puedeAnular(inf)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold text-danger px-3" :aria-label="`Anular el informe ${inf.id}`" @click="pedirAnular(inf)">Anular</button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -245,6 +118,7 @@ import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, inject, watch } from 'vue'
 import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { PESTANAS_MIS_INFORMES, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
 import { useDescargasInforme } from '@/composables/useDescargasInforme'
@@ -289,6 +163,10 @@ const puedeAnular = (inf) => esAutor(inf) && inf.estado === 'creado'
 const informes = ref([])
 const cargando = ref(false)
 
+const COLUMNAS = [
+  { clave: 'encuentro', titulo: 'Partido' },
+  { clave: 'implicado', titulo: 'Implicado y sanción' }, { clave: 'cargado', titulo: 'Carga' }
+]
 const busqueda = ref('')
 const anio = ref(anioActual())
 const pestana = ref('todos')
@@ -426,29 +304,3 @@ const cerrarEdicion = () => { mostrarEdicion.value = false; informeEdit.value = 
 
 onMounted(obtenerInformes)
 </script>
-
-<style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* Inputs de solo lectura: sin borde azul de foco */
-.input-readonly { cursor: default; }
-.input-readonly:focus { border-color: var(--o-borde, #dee2e6); box-shadow: none; }
-
-.min-w-0 { min-width: 0; }
-
-/* ====================================================
-   TABLA CON COLUMNAS FIJAS Y SIN LÍNEAS
-   ==================================================== */
-
-@media (min-width: 768px) {  .col-acciones { left: 50px; min-width: 160px !important; max-width: 160px !important; }
-  .col-fecha    {
-    left: 210px;
-    min-width: 110px !important;
-    max-width: 110px !important;
-    box-shadow: 4px 0 8px -4px rgba(0,0,0,0.1);
-  }
-}
-
-</style>

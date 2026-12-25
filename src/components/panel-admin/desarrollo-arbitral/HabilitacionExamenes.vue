@@ -92,8 +92,8 @@
           <input id="solo-marcados" v-model="soloMarcados" class="form-check-input" type="checkbox" role="switch">
           <label class="form-check-label" for="solo-marcados">Ver solo los marcados</label>
         </div>
-        <input aria-label="Buscar por apellido" v-model="busquedaArbitro" type="search" class="form-control form-control-sm buscador-arbitro"
-               placeholder="Buscar por apellido...">
+        <input aria-label="Buscar por apellido" v-model="busquedaArbitro" type="search" class="form-control campo-filtro shadow-none buscador-arbitro"
+               placeholder="Buscar por apellido">
       </div>
       <div class="arbitros-tabla-wrap mb-2">
         <table class="table table-sm align-middle mb-0">

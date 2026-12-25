@@ -16,7 +16,7 @@
         v-model="busqueda"
         type="text"
         class="form-control shadow-none"
-        :placeholder="cargando ? 'Cargando árbitros...' : 'Escribí el apellido o nombre...'"
+        :placeholder="cargando ? 'Cargando árbitros' : 'Escribí el apellido o nombre...'"
         :disabled="cargando"
         autocomplete="off"
         @keydown.esc="alPresionarEsc"

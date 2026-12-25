@@ -27,25 +27,19 @@
             </div>
           </div>
 
-          <div class="row g-2 mb-3">
-            <div class="col-12 col-md-6">
-              <input v-model.trim="busqueda" type="search" class="form-control form-control-sm shadow-none" placeholder="Buscar por apellido o nombre" aria-label="Buscar por apellido o nombre">
-            </div>
-            <div class="col-6 col-md-3">
-              <select v-model="filtroGrupo" class="form-select form-select-sm shadow-none text-dark" aria-label="Grupo">
-                <option value="">Todos los grupos</option>
-                <option v-for="g in grupos" :key="g" :value="g">{{ g }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-3">
-              <select v-model="orden" class="form-select form-select-sm shadow-none text-dark" aria-label="Ordenar">
-                <option value="menos">Menos partidos primero</option>
-                <option value="mas">Más partidos primero</option>
-                <option value="apellido">Por apellido</option>
-                <option v-if="funcion === 'arbitro'" value="menosMini">Menos mini primero</option>
-                <option value="ultimo">Hace más que no dirige</option>
-              </select>
-            </div>
+          <div class="barra-filtros mb-3">
+            <input v-model.trim="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por apellido o nombre" aria-label="Buscar por apellido o nombre">
+            <select v-model="filtroGrupo" class="form-select campo-filtro shadow-none" aria-label="Grupo">
+              <option value="">Todos los grupos</option>
+              <option v-for="g in grupos" :key="g" :value="g">{{ g }}</option>
+            </select>
+            <select v-model="orden" class="form-select campo-filtro shadow-none" aria-label="Ordenar">
+              <option value="menos">Menos partidos primero</option>
+              <option value="mas">Más partidos primero</option>
+              <option value="apellido">Por apellido</option>
+              <option v-if="funcion === 'arbitro'" value="menosMini">Menos mini primero</option>
+              <option value="ultimo">Hace más que no dirige</option>
+            </select>
           </div>
         </div>
 
@@ -132,7 +126,7 @@
         <div v-if="detalle.partidos.length || detalle.rechazos.length || detalle.minis?.length" class="mb-3">
           <div class="input-group input-group-sm">
             <span class="input-group-text bg-body"><i class="bi bi-search"></i></span>
-            <input v-model.trim="filtroHistorial" type="search" class="form-control shadow-none" placeholder="Club, equipo, categoría o cancha" aria-label="Buscar en el historial por club, equipo, categoría o cancha">
+            <input v-model.trim="filtroHistorial" type="search" class="form-control campo-filtro shadow-none" placeholder="Club, equipo, categoría o cancha" aria-label="Buscar en el historial por club, equipo, categoría o cancha">
           </div>
           <p v-if="filtroHistorial" class="small fw-bold mt-2 mb-0" aria-live="polite">
             {{ partidosFiltrados.length }} de {{ detalle.partidos.length }} {{ detalle.partidos.length === 1 ? 'partido coincide' : 'partidos coinciden' }} con «{{ filtroHistorial }}»<template v-if="detalle.rechazos.length"> · {{ rechazosFiltrados.length }} {{ rechazosFiltrados.length === 1 ? 'rechazo' : 'rechazos' }}</template>

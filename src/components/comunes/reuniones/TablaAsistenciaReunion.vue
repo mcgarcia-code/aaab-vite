@@ -1,92 +1,33 @@
 <template>
   <div>
-    <!-- Filtros en celular -->
-    <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none']">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="small fw-bold text-dark text-uppercase">Filtrar Árbitros</span>
-        <button type="button" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm" aria-label="Cerrar filtros"></button>
-      </div>
-      <div class="row g-2">
-        <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido..."></div>
-        <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre"   class="form-control form-control-sm shadow-none" placeholder="Nombre..."></div>
-        <div class="col-6">
-          <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
-            <option value="">Grupo</option>
-            <option v-for="g in GRUPOS" :key="g" :value="g">{{ g }}</option>
-          </select>
-        </div>
-        <div class="col-6">
-          <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
-            <option value="">Subgrupo</option>
-            <option v-for="sg in SUBGRUPOS" :key="sg" :value="sg">{{ sg }}</option>
-          </select>
-        </div>
-        <div class="col-12" v-if="modoReunion">
-          <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-dark">
-            <option value="">Asistencia</option>
-            <option value="presente">Solo presentes</option>
-            <option value="ausente">Solo ausentes</option>
-            <option value="sin_registro">Sin registro</option>
-          </select>
-        </div>
-        <div class="col-12 mt-2">
-          <button type="button" @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-        </div>
-      </div>
-    </div>
+    <div class="card-body p-3 bg-white">
+      <slot name="antes"></slot>
 
-    <div class="card-body p-0 p-md-3 bg-white">
+      <div class="barra-filtros mb-3">
+        <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre o grupo" aria-label="Buscar por nombre o grupo">
+        <select v-model="filtros.grupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por grupo">
+          <option value="">Todos los grupos</option>
+          <option v-for="g in GRUPOS" :key="g" :value="g">{{ g }}</option>
+        </select>
+        <select v-model="filtros.subgrupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por subgrupo">
+          <option value="">Todos los subgrupos</option>
+          <option v-for="sg in SUBGRUPOS" :key="sg" :value="sg">{{ sg }}</option>
+        </select>
+      </div>
+
+      <PestanasSeccion v-if="modoReunion" v-model="filtros.asistencia" :pestanas="pestanasAsistencia" class="mb-3" />
+
       <!-- Escritorio: tabla -->
-      <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-container">
-        <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija texto-075">
+      <div class="d-none d-md-block table-responsive border rounded shadow-sm">
+        <table class="table table-hover align-middle mb-0 texto-085">
           <thead class="table-light">
             <tr>
-              <th class="py-3 ps-3 text-uppercase text-muted col-fija col-id" style="width: 50px;">ID</th>
-              <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones" style="width: 90px;">Acciones</th>
-              <th class="py-3 text-uppercase text-muted col-fija col-apellido">Apellido</th>
-              <th class="py-3 text-uppercase text-muted col-fija col-nombre">Nombre</th>
-              <th class="py-3 text-center text-uppercase text-muted">Grupo</th>
-              <th class="py-3 text-center text-uppercase text-muted">Subgrupo</th>
-              <th v-if="!modoReunion" class="py-3 text-center text-uppercase text-muted">Reuniones</th>
+              <th class="py-3 ps-3 text-uppercase text-muted texto-075">Árbitro</th>
+              <th class="py-3 text-uppercase text-muted texto-075">Grupo</th>
+              <th v-if="!modoReunion" class="py-3 text-uppercase text-muted texto-075">Reuniones</th>
               <slot v-if="modoReunion" name="encabezado-extra"></slot>
-              <th v-if="modoReunion" class="py-3 text-uppercase text-muted" style="min-width: 270px;">
-                Asistencia
-                <span class="fw-normal fst-italic text-muted ms-1 texto-07">(guardado automático)</span>
-              </th>
-            </tr>
-            <tr class="bg-light">
-              <td class="p-2 align-middle text-center border-bottom border-2 col-fija col-id"></td>
-              <td class="p-2 border-bottom border-2 col-fija col-acciones"></td>
-              <td class="p-2 border-bottom border-2 col-fija col-apellido">
-                <input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar..">
-              </td>
-              <td class="p-2 border-bottom border-2 col-fija col-nombre">
-                <input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar..">
-              </td>
-              <td class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
-                  <option value="">Todos</option>
-                  <option v-for="g in GRUPOS" :key="g" :value="g">{{ g }}</option>
-                </select>
-              </td>
-              <td class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
-                  <option value="">Todos</option>
-                  <option v-for="sg in SUBGRUPOS" :key="sg" :value="sg">{{ sg }}</option>
-                </select>
-              </td>
-              <td class="p-2 border-bottom border-2 text-center" v-if="!modoReunion">
-                <span class="text-muted small fst-italic">← Seleccioná una reunión</span>
-              </td>
-              <td v-if="modoReunion && $slots['encabezado-extra']" class="p-2 border-bottom border-2"></td>
-              <td v-if="modoReunion" class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-dark">
-                  <option value="">Todas</option>
-                  <option value="presente">Solo presentes</option>
-                  <option value="ausente">Solo ausentes</option>
-                  <option value="sin_registro">Sin registro</option>
-                </select>
-              </td>
+              <th v-if="modoReunion" class="py-3 text-uppercase text-muted texto-075">Asistencia <span class="fw-normal text-lowercase">(se guarda sola)</span></th>
+              <th class="py-3 pe-3"><span class="visually-hidden">Acciones</span></th>
             </tr>
           </thead>
 
@@ -110,21 +51,14 @@
                 'fila-ausente':  modoReunion && asistencias[a.id] === 'ausente',
               }"
             >
-              <td class="ps-3 text-muted fw-bold font-monospace col-fija col-id">{{ a.id }}</td>
-              <td class="text-center col-fija col-acciones">
-                <div class="d-flex justify-content-center gap-1">
-                  <button type="button" @click="emit('ver-historial', a)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Ver historial" aria-label="Ver historial">
-                    <i class="bi bi-search texto-16px"></i>
-                  </button>
-                </div>
+              <td class="ps-3">
+                <div class="fw-bold">{{ a.apellido }}, {{ a.nombre }}</div>
+                <div class="text-muted small">#{{ a.id }}</div>
               </td>
-              <td class="text-dark fw-bold text-uppercase col-fija col-apellido">{{ a.apellido }}</td>
-              <td class="text-dark fw-bold text-uppercase col-fija col-nombre">{{ a.nombre }}</td>
-              <td class="text-center text-dark">{{ a.nombre_grupo || a.grupo || '-' }}</td>
-              <td class="text-center text-dark">{{ a.subgrupo || '-' }}</td>
+              <td>{{ [a.nombre_grupo || a.grupo, a.subgrupo].filter(Boolean).join(' · ') || '-' }}</td>
 
-              <td v-if="!modoReunion" class="text-center">
-                <div class="d-flex align-items-center justify-content-center gap-2">
+              <td v-if="!modoReunion">
+                <div class="d-flex align-items-center gap-2">
                   <ResumenAsistencia :resumen="resumenAsistencia(a.id)" />
                 </div>
               </td>
@@ -165,13 +99,14 @@
                   </span>
                 </div>
               </td>
+              <td class="pe-3 text-end"><button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Historial de ${a.nombre} ${a.apellido}`" @click="emit('ver-historial', a)">Historial</button></td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Celular: tarjetas -->
-      <div class="d-md-none p-3 bg-light">
+      <div class="d-md-none">
         <EstadoCargando v-if="cargandoInicial || cargandoArbitros" texto="Cargando datos" />
         <template v-else>
           <div
@@ -184,7 +119,7 @@
             }"
           >
             <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-              <div class="text-dark fw-bold text-uppercase texto-105">{{ a.apellido }}, {{ a.nombre }}</div>
+              <div class="fw-bold">{{ a.apellido }}, {{ a.nombre }}</div>
               <div class="d-flex align-items-center gap-2">
                 <div class="small text-muted fw-bold font-monospace">#{{ a.id }}</div>
                 <span v-if="modoReunion && guardando[a.id]"    class="spinner-border spinner-border-sm text-danger"></span>
@@ -206,8 +141,8 @@
                 <div class="flex-grow-1 bg-light p-2 rounded border border-light-subtle">
                   <ResumenAsistencia :resumen="resumenAsistencia(a.id)" :mobile="true" />
                 </div>
-                <button type="button" @click="emit('ver-historial', a)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center" aria-label="Ver historial">
-                  <i class="bi bi-search texto-18px"></i>
+                <button type="button" @click="emit('ver-historial', a)" class="btn btn-light btn-sm border rounded-pill fw-bold px-3 align-self-center" :aria-label="`Ver el historial de ${a.nombre} ${a.apellido}`">
+                  Historial
                 </button>
               </div>
 
@@ -252,6 +187,7 @@ import { computed, inject, useSlots, defineComponent, h } from 'vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 
 // Árbitros de las reuniones: tabla (escritorio) y tarjetas (celular), con filtros y paginación.
 // Sin reunión elegida muestra el total de presentes/ausentes de cada árbitro; con una reunión,
@@ -261,7 +197,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 const emit = defineEmits(['ver-historial', 'guardar', 'reintentar'])
 
 const {
-  filtros, mostrarFiltrosMobile, GRUPOS, SUBGRUPOS, modoReunion,
+  filtros, pestanasAsistencia, GRUPOS, SUBGRUPOS, modoReunion,
   cargandoInicial, cargandoArbitros, errorArbitros, arbitrosPaginados, asistencias, guardando, guardadoOk,
   resumenAsistencia, paginaActual, totalPaginas
 } = inject('asistenciaReuniones')
@@ -294,14 +230,8 @@ const ResumenAsistencia = defineComponent({
 </script>
 
 <style scoped>
-.col-acciones { left: 60px;  min-width: 90px;  }
-.col-apellido { left: 150px; min-width: 150px; }
-.col-nombre   { left: 300px; min-width: 150px; }
-.col-nombre::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; background: linear-gradient(to right, rgba(0,0,0,0.1), transparent); }
 .fila-presente           { background-color: var(--o-verde-fondo, #f0fdf4) !important; }
-.fila-presente .col-fija { background-color: var(--o-verde-fondo, #f0fdf4) !important; }
 .fila-ausente            { background-color: var(--o-superficie, #f9fafb) !important; }
-.fila-ausente  .col-fija { background-color: var(--o-superficie, #f9fafb) !important; }
 .radio-presente { accent-color: var(--o-verde-texto, #198754); }
 .radio-ausente  { accent-color: var(--o-texto-suave, #6c757d); }
 .estado-indicator { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; }

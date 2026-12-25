@@ -78,7 +78,7 @@
 
         <!-- Todos los clips subidos a AAAB TV -->
         <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">Agregar clips de AAAB TV</h6>
-        <input v-model="busqueda" type="search" class="form-control form-control-sm shadow-sm mb-2" aria-label="Buscar clips para agregar" placeholder="Buscar por título, situación o partido">
+        <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none mb-2" aria-label="Buscar clips para agregar" placeholder="Buscar por título, situación o partido">
         <p v-if="!disponibles.length" class="small text-muted m-0">No hay más clips en AAAB TV.</p>
         <ul v-else class="list-unstyled m-0 d-flex flex-column gap-1 disponibles">
           <li v-for="c in disponibles" :key="c.id" class="card shadow-sm border-light-subtle rounded-3 py-1 px-2 d-flex flex-row align-items-center gap-2">

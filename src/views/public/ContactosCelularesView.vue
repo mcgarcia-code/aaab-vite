@@ -22,8 +22,8 @@
         </div>
 
         <div class="filtros-contactos bg-light p-3 border-bottom">
-          <input v-model="filtros.busqueda" type="search" aria-label="Buscar contacto" class="form-control control-barra shadow-none" placeholder="Buscar por nombre, apellido o grupo...">
-          <select v-model="filtros.grupo" aria-label="Filtrar por grupo" class="form-select control-barra shadow-none">
+          <input v-model="filtros.busqueda" type="search" aria-label="Buscar contacto" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, apellido o grupo">
+          <select v-model="filtros.grupo" aria-label="Filtrar por grupo" class="form-select campo-filtro shadow-none">
             <option value="">Todos los grupos</option>
             <template v-for="g in grupos" :key="g.nombre">
               <option :value="claveGrupo(g.nombre)">{{ g.nombre }}</option>
@@ -216,11 +216,6 @@ onMounted(cargarDatos)
 .filtros-contactos {
   display: grid;
   gap: 8px;
-}
-
-.control-barra {
-  height: 40px;
-  font-size: 0.85rem;
 }
 
 .lista-contactos {

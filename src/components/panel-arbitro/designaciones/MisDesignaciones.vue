@@ -193,7 +193,7 @@
 
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                 <span class="small fw-bold text-muted text-uppercase">Filtrar por año:</span>
-                <select aria-label="Filtrar por año" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark">
+                <select aria-label="Filtrar por año" v-model="anioSeleccionado" class="form-select campo-filtro shadow-none w-auto">
                   <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
                 </select>
               </div>
@@ -384,7 +384,7 @@
             v-model="motivoOtro"
             class="form-control shadow-none border-secondary-subtle"
             rows="3"
-            placeholder="Contanos brevemente el motivo del rechazo..."
+            placeholder="Contanos brevemente el motivo del rechazo"
           ></textarea>
         </div>
       </template>
@@ -396,7 +396,7 @@
           v-model="motivoOtro"
           class="form-control shadow-none border-secondary-subtle"
           rows="4"
-          placeholder="Contanos brevemente el motivo del rechazo..."
+          placeholder="Contanos brevemente el motivo del rechazo"
         ></textarea>
       </template>
 
@@ -435,23 +435,23 @@
         <div class="row g-2 mb-3">
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-bold text-dark mb-1">Fecha</label>
-            <input aria-label="Fecha" type="text" class="form-control form-control-sm bg-light input-readonly" :value="etiquetaDia(partidoInforme.fecha)" readonly>
+            <input aria-label="Fecha" type="text" class="form-control bg-light input-readonly" :value="etiquetaDia(partidoInforme.fecha)" readonly>
           </div>
           <div class="col-12 col-sm-6">
             <label class="form-label small fw-bold text-dark mb-1">Categoría</label>
-            <input aria-label="Categoría" type="text" class="form-control form-control-sm bg-light input-readonly" :value="partidoInforme.categoria_division || '-'" readonly>
+            <input aria-label="Categoría" type="text" class="form-control bg-light input-readonly" :value="partidoInforme.categoria_division || '-'" readonly>
           </div>
           <div class="col-12">
             <label class="form-label small fw-bold text-dark mb-1">Encuentro</label>
-            <input aria-label="Encuentro" type="text" class="form-control form-control-sm bg-light input-readonly" :value="`${partidoInforme.local} vs ${partidoInforme.visitante}`" readonly>
+            <input aria-label="Encuentro" type="text" class="form-control bg-light input-readonly" :value="`${partidoInforme.local} vs ${partidoInforme.visitante}`" readonly>
           </div>
           <div class="col-12">
             <label class="form-label small fw-bold text-dark mb-1">Árbitros</label>
-            <input aria-label="Árbitros" type="text" class="form-control form-control-sm bg-light input-readonly" :value="arbitrosDelPartido(partidoInforme)" readonly>
+            <input aria-label="Árbitros" type="text" class="form-control bg-light input-readonly" :value="arbitrosDelPartido(partidoInforme)" readonly>
           </div>
           <div class="col-12" v-if="partidoInforme.funcion === 'delegado'">
             <label class="form-label small fw-bold text-dark mb-1">Delegado técnico</label>
-            <input aria-label="Delegado técnico" type="text" class="form-control form-control-sm bg-light input-readonly" :value="nombreDelegadoLogueado()" readonly>
+            <input aria-label="Delegado técnico" type="text" class="form-control bg-light input-readonly" :value="nombreDelegadoLogueado()" readonly>
             <small class="text-muted">Este informe quedará registrado a tu nombre como delegado técnico.</small>
           </div>
         </div>
@@ -461,7 +461,7 @@
         <!-- Datos a completar -->
         <div class="mb-3">
           <label class="form-label small fw-bold text-dark mb-1">Torneo *</label>
-          <select aria-label="Torneo" v-model="formInforme.torneo" class="form-select form-select-sm shadow-none">
+          <select aria-label="Torneo" v-model="formInforme.torneo" class="form-select shadow-none">
             <option value="" disabled>Seleccioná el torneo...</option>
             <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
           </select>
@@ -470,17 +470,17 @@
         <div class="row g-2 mb-3">
           <div class="col-md-6">
             <label class="form-label small fw-bold text-dark mb-1">Implicado *</label>
-            <input aria-label="Implicado" v-model="formInforme.implicado" type="text" class="form-control form-control-sm shadow-none" placeholder="Nombre del implicado">
+            <input aria-label="Implicado" v-model="formInforme.implicado" type="text" class="form-control shadow-none" placeholder="Nombre del implicado">
           </div>
           <div class="col-md-6">
             <label class="form-label small fw-bold text-dark mb-1">Sanción *</label>
-            <input aria-label="Sanción" v-model="formInforme.sancion" type="text" class="form-control form-control-sm shadow-none" placeholder="Ej: Informe escrito, Desc. más informe escrito...">
+            <input aria-label="Sanción" v-model="formInforme.sancion" type="text" class="form-control shadow-none" placeholder="Ej: Informe escrito, Desc. más informe escrito">
           </div>
         </div>
 
         <div class="mb-3">
           <label class="form-label small fw-bold text-dark mb-1">Institución a la que pertenece *</label>
-          <select aria-label="Institución a la que pertenece" v-model="formInforme.institucion" class="form-select form-select-sm shadow-none">
+          <select aria-label="Institución a la que pertenece" v-model="formInforme.institucion" class="form-select shadow-none">
             <option value="" disabled>Seleccioná la institución...</option>
             <option value="local">{{ partidoInforme.local }}</option>
             <option value="visitante">{{ partidoInforme.visitante }}</option>
@@ -493,7 +493,7 @@
             v-model="formInforme.motivo_descripcion"
             class="form-control shadow-none"
             rows="4"
-            placeholder="Describí el motivo del informe con el mayor detalle posible..."
+            placeholder="Describí el motivo del informe con el mayor detalle posible"
           ></textarea>
         </div>
 
@@ -505,7 +505,7 @@
           <input
             ref="inputArchivos"
             type="file"
-            class="form-control form-control-sm shadow-none"
+            class="form-control shadow-none"
             multiple
             @change="onArchivosSeleccionados"
           >

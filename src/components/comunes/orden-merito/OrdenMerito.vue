@@ -72,7 +72,7 @@
             <div class="row g-2 align-items-end mb-3">
               <div v-if="!esAdmin" class="col-12 col-md-4">
                 <label for="merito-grupo" class="form-label small fw-bold text-muted mb-1">Grupo</label>
-                <select id="merito-grupo" class="form-select form-select-sm shadow-none" :value="idGrupo" :disabled="cargando" @change="cambiarFiltro('grupo', Number($event.target.value), $event)">
+                <select id="merito-grupo" class="form-select campo-filtro shadow-none" :value="idGrupo" :disabled="cargando" @change="cambiarFiltro('grupo', Number($event.target.value), $event)">
                   <option v-for="g in grupos" :key="g.id" :value="g.id">{{ nombreGrupo(g) }}</option>
                 </select>
               </div>
@@ -84,7 +84,7 @@
               </div>
               <div v-if="pestana === 'notas'" class="col-12 col-md-5">
                 <label for="merito-asamblea" class="form-label small fw-bold text-muted mb-1">Notas de</label>
-                <select id="merito-asamblea" class="form-select form-select-sm shadow-none" :value="idAsamblea" :disabled="cargando || !asambleas.length" @change="cambiarFiltro('asamblea', Number($event.target.value), $event)">
+                <select id="merito-asamblea" class="form-select campo-filtro shadow-none" :value="idAsamblea" :disabled="cargando || !asambleas.length" @change="cambiarFiltro('asamblea', Number($event.target.value), $event)">
                   <option v-if="!asambleas.length" :value="null">No hay asambleas cargadas</option>
                   <option v-for="a in asambleas" :key="a.id" :value="a.id">{{ a.titulo }} ({{ fechaArg(a.fecha) }}) y su recuperatorio</option>
                 </select>

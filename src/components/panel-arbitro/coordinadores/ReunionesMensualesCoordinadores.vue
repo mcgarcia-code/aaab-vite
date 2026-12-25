@@ -4,66 +4,27 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 border-bottom">
-          <div class="row g-3 align-items-center">
-            <div class="col-12 col-xl-auto">
-              <div>
-                <p class="seccion-descripcion">
-                  <template v-if="modoReunion && !cargandoArbitros">
-                    {{ reunionActual?.titulo }} — {{ arbitrosReunion.length }} árbitros
-                    <span v-if="resumenReunionActual.presentes"   class="ms-1 estado-pill estado-verde">✓ {{ resumenReunionActual.presentes }}</span>
-                    <span v-if="resumenReunionActual.ausentes"    class="ms-1 estado-pill estado-naranja">✗ {{ resumenReunionActual.ausentes }}</span>
-                    <span v-if="resumenReunionActual.sinRegistro" class="ms-1 estado-pill estado-gris">— {{ resumenReunionActual.sinRegistro }}</span>
-                  </template>
-                  <template v-else>Presentes y ausentes de cada reunión · {{ totalFiltrados }} árbitros</template>
-                </p>
-                <span v-if="modoReunion && reunionActual" class="text-muted d-block mt-1 texto-creacion">
-                  <i class="bi bi-person-badge me-1"></i>{{ textoCreacionReunion(reunionActual) }}
-                </span>
-              </div>
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+              <p class="seccion-descripcion">
+                <template v-if="modoReunion && !cargandoArbitros">{{ reunionActual?.titulo }} · Total: {{ arbitrosReunion.length }} {{ arbitrosReunion.length === 1 ? 'árbitro' : 'árbitros' }}</template>
+                <template v-else>Presentes y ausentes de cada reunión · Total: {{ totalFiltrados }} {{ totalFiltrados === 1 ? 'árbitro' : 'árbitros' }}</template>
+              </p>
+              <span v-if="modoReunion && reunionActual" class="text-muted d-block mt-1 texto-creacion">
+                <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ textoCreacionReunion(reunionActual) }}
+              </span>
             </div>
-
-            <div class="col-12 col-xl">
-              <div class="d-flex flex-column flex-md-row gap-2 align-items-stretch align-items-md-center justify-content-md-between">
-                <select
-                  v-model="reunionSeleccionada"
-                  @change="onReunionSeleccionada"
-                  class="form-select shadow-sm border-secondary-subtle fw-semibold text-truncate select-reunion control-encabezado"
-                  :disabled="cargandoInicial || cargandoArbitros"
-                  aria-label="Elegir reunión"
-                >
-                  <option value="">— Ver listado general —</option>
-                  <option v-for="op in opcionesReunion" :key="op.key" :value="op.key">
-                    {{ op.label }}
-                  </option>
-                </select>
-
-                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between justify-content-md-end flex-shrink-0">
-                  <div class="form-check form-switch d-flex align-items-center gap-2 m-0 border rounded px-3 py-2 shadow-sm bg-white flex-shrink-0 control-encabezado">
-                    <input
-                      class="form-check-input ms-0 flex-shrink-0"
-                      type="checkbox"
-                      id="toggleSoloActivos"
-                      v-model="soloActivos"
-                      role="switch"
-                      :disabled="cargandoInicial || cargandoArbitros"
-                    >
-                    <label class="form-check-label small fw-bold text-dark m-0" for="toggleSoloActivos">
-                      Solo activos
-                    </label>
-                  </div>
-                  <div class="d-flex gap-2">
-                    <BotonHerramienta tipo="filtros" class="d-md-none flex-shrink-0 control-encabezado" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" :disabled="!hayFiltros" @click="limpiarFiltros" />
-                    <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
-                    <BotonHerramienta tipo="nuevo" texto="Nueva reunión" class="flex-shrink-0" @click="abrirModalNuevaReunion" />
-                  </div>
-                </div>
-              </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center flex-shrink-0">
+              <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+              <BotonHerramienta tipo="actualizar" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
+              <BotonHerramienta tipo="nuevo" texto="Nueva reunión" @click="abrirModalNuevaReunion" />
+            </div>
+          </div>
 
               <div v-if="modoReunion" class="d-flex flex-wrap gap-2 mt-2">
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-secondary fw-bold d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
+                  class="btn btn-sm btn-light border rounded-pill px-3 fw-bold d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
                   :disabled="cargandoArbitros || !!motivoNoGestionable"
                   @click="abrirModalEditarReunion"
                   :title="motivoNoGestionable || 'Modificar esta reunión'"
@@ -74,7 +35,7 @@
 
                 <button
                   type="button"
-                  class="btn btn-sm btn-outline-danger fw-bold d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
+                  class="btn btn-sm btn-light border rounded-pill px-3 fw-bold text-danger d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
                   :disabled="cargandoArbitros || eliminandoReunion || !puedeEliminarReunion"
                   @click="confirmarEliminarReunion"
                   :title="puedeEliminarReunion ? 'Eliminar esta reunión' : motivoNoEliminable"
@@ -99,7 +60,7 @@
 
                   <button
                     type="button"
-                    class="btn btn-sm btn-outline-danger fw-bold d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
+                    class="btn btn-sm btn-light border rounded-pill px-3 fw-bold text-danger d-flex align-items-center justify-content-center gap-1 flex-fill flex-sm-grow-0"
                     :disabled="deshabilitandoExamen || cargandoArbitros || !idsGruposExamenReunion.length || !examenHabilitado"
                     @click="deshabilitarExamenReunion"
                     title="Deshabilitar el examen de esta reunión"
@@ -113,8 +74,6 @@
               <small v-if="modoReunion && motivoNoGestionable" class="d-block text-muted mt-1">
                 <i class="bi bi-info-circle me-1"></i>{{ motivoNoGestionable }}
               </small>
-            </div>
-          </div>
         </div>
 
         <div v-if="modoReunion && reunionActual?.categoria === 'reunion' && reunionActual?.aprobacion === 'pendiente'" class="alert alert-warning rounded-0 border-0 border-bottom mb-0 py-2 px-3 small d-flex align-items-center gap-2">
@@ -133,6 +92,18 @@
         </div>
 
         <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" @reintentar="recargar">
+          <template #antes>
+            <div class="barra-filtros mb-2">
+              <select v-model="reunionSeleccionada" class="form-select campo-filtro shadow-none fw-semibold select-reunion" :disabled="cargandoInicial || cargandoArbitros" aria-label="Elegir reunión" @change="onReunionSeleccionada">
+                <option value="">Listado general (elegí una reunión para tomar asistencia)</option>
+                <option v-for="op in opcionesReunion" :key="op.key" :value="op.key">{{ op.label }}</option>
+              </select>
+              <div class="form-check form-switch m-0 small">
+                <input id="toggleSoloActivos" v-model="soloActivos" class="form-check-input" type="checkbox" role="switch" :disabled="cargandoInicial || cargandoArbitros">
+                <label class="form-check-label fw-bold" for="toggleSoloActivos">Solo activos</label>
+              </div>
+            </div>
+          </template>
           <!-- Columna del teórico: nota del examen habilitado para la reunión -->
           <template #encabezado-extra>
             <th class="py-3 text-center text-uppercase text-muted">Teórico</th>
@@ -214,12 +185,12 @@
         <div class="row g-3">
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Tema de la Reunión *</label>
-            <input aria-label="Tema de la Reunión" v-model="formReunion.titulo" type="text" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Reunión mensual..." required>
+            <input aria-label="Tema de la Reunión" v-model="formReunion.titulo" type="text" class="form-control shadow-none border-secondary-subtle" placeholder="Ej: Reunión mensual" required>
           </div>
 
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Lugar *</label>
-            <textarea aria-label="Lugar" v-model="formReunion.descripcion" class="form-control shadow-none border-secondary-subtle" rows="2" placeholder="Ej: Casa del Handball..." required></textarea>
+            <textarea aria-label="Lugar" v-model="formReunion.descripcion" class="form-control shadow-none border-secondary-subtle" rows="2" placeholder="Ej: Casa del Handball" required></textarea>
           </div>
 
           <div class="col-6 col-md-4">
@@ -431,8 +402,8 @@ const asistencia = useAsistenciaReuniones({ toast, accionArbitros: 'grupos' })
 provide('asistenciaReuniones', asistencia)
 const {
   arbitrosReunion, grupos, reunionSeleccionada, soloActivos,
-  asistencias, cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile,
-  nombreGrupo, modoReunion, resumenReunionActual, totalFiltrados,
+  asistencias, cargandoInicial, cargandoArbitros, paginaActual,
+  nombreGrupo, modoReunion, totalFiltrados,
   obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
   limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion
 } = asistencia
@@ -759,7 +730,6 @@ const onReunionSeleccionada = async () => {
   limpiarEstadoReunion()
   paginaActual.value = 1
   limpiarFiltros()
-  mostrarFiltrosMobile.value = false
   if (!reunionSeleccionada.value) {
     cargandoInicial.value = true
     await cargarAsistenciasGlobales()
@@ -995,14 +965,7 @@ onMounted(async () => {
 
 <style scoped>
 
-.select-reunion { width: 100%; min-width: 0; font-size: 1rem; }
-@media (min-width: 768px) {
-  .select-reunion { flex: 0 1 300px; max-width: 300px; font-size: 0.85rem; }
-}
-@media (min-width: 1400px) {
-  .select-reunion { flex-basis: 380px; max-width: 380px; }
-}
+.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: 520px; }
 .texto-creacion { font-size: 0.75rem; }
-.control-encabezado { height: 40px; }
 
 </style>

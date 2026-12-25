@@ -15,7 +15,7 @@
       <div class="d-flex justify-content-end mb-3" v-if="añosDetalleArbitro.length">
         <div class="d-flex align-items-center gap-2">
           <label class="small fw-bold text-dark text-uppercase m-0">Año:</label>
-          <select aria-label="Año" v-model="filtroAñoDetalle" class="form-select form-select-sm shadow-sm border-secondary-subtle text-dark select-anio">
+          <select aria-label="Año" v-model="filtroAñoDetalle" class="form-select campo-filtro shadow-none select-anio">
             <option value="">Año</option>
             <option v-for="año in añosDetalleArbitro" :key="año" :value="año">{{ año }}</option>
           </select>

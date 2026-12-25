@@ -6,12 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Licencias e inasistencias · Total: {{ licenciasFiltradas.length }} licencias</p>
+          <p class="seccion-descripcion">Licencias e inasistencias · Total: {{ licenciasFiltradas.length }} {{ licenciasFiltradas.length === 1 ? 'licencia' : 'licencias' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Filtros (Solo Móvil) -->
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <!-- Botón Recargar (Movido acá) -->
@@ -23,49 +20,7 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Licencias</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6 col-md-2">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Estado</option>
-                <option value="pendiente">Pendiente</option>
-                <option value="aprobada">Aprobada</option>
-                <option value="rechazada">Rechazada</option>
-                <option value="anulada">Anulada</option>
-                <option value="borrada">Borrada</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Año</option>
-                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="F. solicitud" type="text" v-model="filtros.fecha_solicitud" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. solicitud">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="F. ausencia o indeterminada" type="text" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. ausencia o indeterminada">
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando licencias" />
@@ -73,95 +28,33 @@
           <template v-else>
             <LicenciasPendientes :licencias="licenciasPendientes" :texto-fechas="formatearFechaAusencia" :texto-motivo="etiquetaMotivo" :procesando="procesando" @aprobar="aprobarPendiente" @rechazar="rechazarPendiente" @volver="responderAnulacion($event, true)" @mantener="responderAnulacion($event, false)" />
 
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0 texto-075">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted texto-075" style="width: 1px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Árbitro</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Estado</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Motivo</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">F. Solicitud</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted texto-075">F. Ausencia</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="lic in licenciasPaginadas" :key="lic.id">
-                    <td class="ps-3 text-muted fw-bold font-monospace">{{ lic.id }}</td>
-                    <td class="text-center">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="editarLicencia(lic)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar Licencia">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="verHistorialLicencia(lic)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Ver Historial">
-                          <i class="bi bi-search texto-16px"></i>
-                        </button>
-                        <button @click="eliminarLicencia(lic.id)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Eliminar">
-                          <i class="bi bi-trash texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="fw-bold text-uppercase text-dark">{{ lic.apellido }}, {{ lic.nombre }}</td>
-                    <td class="text-center">
-                      <span :class="['estado-pill', 'estado-' + lic.estado]">{{ textoEstado(lic) }}</span>
-                    </td>
-                    <td class="text-muted small">{{ etiquetaMotivo(lic.motivo, true) }}</td>
-                    <td class="text-center text-muted fw-bold">{{ formatearFechaVista(lic.fecha_solicitud) }}</td>
-                    <td class="text-center pe-3 text-danger fw-bold">{{ formatearFechaAusencia(lic) }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, fecha o motivo" aria-label="Buscar por árbitro, fecha o motivo">
+              <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="lic in licenciasPaginadas" :key="'mob-'+lic.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanas" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start">
-                  <div class="text-uppercase text-dark fw-bold texto-105">
-                    {{ lic.apellido }}, {{ lic.nombre }}
-                  </div>
-                  <div class="small text-muted fw-bold font-monospace">#{{ lic.id }}</div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex justify-content-between align-items-center mb-3">
-                    <span class="fw-bold text-danger fs-5">{{ formatearFechaAusencia(lic) }}</span>
-                    <span class="texto-07" :class="['estado-pill', 'estado-' + lic.estado]">{{ textoEstado(lic) }}</span>
-                  </div>
-
-                  <div class="bg-light p-2 rounded border small mb-3">
-                    <div class="d-flex justify-content-between mb-1">
-                      <span class="text-muted">Motivo:</span>
-                      <span class="fw-bold text-dark">{{ etiquetaMotivo(lic.motivo, true) }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between">
-                      <span class="text-muted">Solicitada:</span>
-                      <span class="fw-bold text-dark">{{ formatearFechaVista(lic.fecha_solicitud) }}</span>
-                    </div>
-                  </div>
-
-                  <!-- Botones Acciones -->
-                  <div class="d-flex gap-2">
-                    <button @click="editarLicencia(lic)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button type="button" aria-label="Ver historial de la licencia" title="Ver historial de la licencia" @click="verHistorialLicencia(lic)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center">
-                      <i class="bi bi-search texto-18px"></i>
-                    </button>
-                    <button type="button" aria-label="Eliminar licencia" title="Eliminar licencia" @click="eliminarLicencia(lic.id)" class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center">
-                      <i class="bi bi-trash texto-18px"></i>
-                    </button>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- EMPTY STATE -->
-            <EstadoVacio v-if="licenciasPaginadas.length === 0" :error="errorCarga" @reintentar="obtenerLicencias" icono="bi-search" titulo="No se encontraron licencias" />
+            <ListaRegistros :filas="licenciasPaginadas" :columnas="COLUMNAS" vacio="No hay licencias con esos filtros" :error="errorCarga" @reintentar="obtenerLicencias">
+              <template #arbitro="{ fila: l }">
+                <div class="fw-bold">{{ l.apellido }}, {{ l.nombre }}</div>
+                <div class="text-muted small">#{{ l.id }} · Pedida el {{ formatearFechaVista(l.fecha_solicitud) || '-' }}</div>
+              </template>
+              <template #ausencia="{ fila: l }"><span class="fw-semibold">{{ formatearFechaAusencia(l) }}</span></template>
+              <template #motivo="{ fila: l }">
+                {{ etiquetaMotivo(l.motivo) }}
+                <div v-if="l.estado === 'rechazada' && l.motivo_rechazo" class="text-muted small">Rechazo: {{ l.motivo_rechazo }}</div>
+              </template>
+              <template #estado="{ fila: l }"><span :class="['estado-pill', 'estado-' + l.estado]">{{ textoEstado(l) }}</span></template>
+              <template #acciones="{ fila: l }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar la licencia de ${l.nombre} ${l.apellido}`" @click="editarLicencia(l)">Editar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Historial de ${l.nombre} ${l.apellido}`" @click="verHistorialLicencia(l)">Historial</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger px-3 solo-icono" title="Eliminar" :aria-label="`Eliminar la licencia de ${l.nombre} ${l.apellido}`" @click="eliminarLicencia(l.id)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -317,7 +210,7 @@
                   <div v-if="h.estado === 'rechazada' && h.motivo_rechazo" class="small text-muted text-wrap text-break"><strong>Motivo del rechazo:</strong> {{ h.motivo_rechazo }}</div>
                 </td>
                 <td class="text-center py-3 pe-3">
-                  <span :class="['estado-pill', 'estado-' + h.estado]">{{ h.estado.toUpperCase() }}</span>
+                  <span :class="['estado-pill', 'estado-' + h.estado]">{{ textoEstado(h) }}</span>
                 </td>
               </tr>
             </tbody>
@@ -329,7 +222,7 @@
           <div v-for="h in historialLicencia" :key="'mob-hist-'+h.id" class="border border-light-subtle rounded-3 p-3 shadow-sm bg-light">
             <div class="d-flex justify-content-between align-items-center mb-2 border-bottom pb-2">
               <span class="fw-bold text-danger fs-5">{{ formatearFechaAusencia(h) }}</span>
-              <span :class="['estado-pill', 'estado-' + h.estado]">{{ h.estado.toUpperCase() }}</span>
+              <span :class="['estado-pill', 'estado-' + h.estado]">{{ textoEstado(h) }}</span>
             </div>
             <div class="d-flex justify-content-between align-items-center text-muted small mt-2">
               <span><strong>Solicitada:</strong> {{ formatearFechaVista(h.fecha_solicitud) }}</span>
@@ -345,15 +238,17 @@
 </template>
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
@@ -380,11 +275,15 @@ const licencias = ref([])
 const arbitrosLista = ref([])
 const cargando = ref(false)
 
-const filtros = reactive({
-  apellido: '', nombre: '', estado: '', fecha: '', fecha_solicitud: '', anio: anioActual()
-})
-
-const mostrarFiltrosMobile = ref(false)
+const COLUMNAS = [{ clave: 'arbitro', titulo: 'Árbitro' }, { clave: 'ausencia', titulo: 'Ausencia' }, { clave: 'motivo', titulo: 'Motivo' }]
+const ESTADOS = [
+  { clave: 'pendiente', etiqueta: 'Pendientes' },
+  { clave: 'aprobada', etiqueta: 'Aprobadas' },
+  { clave: 'rechazada', etiqueta: 'Rechazadas' },
+  { clave: 'anulada', etiqueta: 'Anuladas' },
+  { clave: 'borrada', etiqueta: 'Borradas', soloSiHay: true }
+]
+const filtros = reactive({ busqueda: '', estado: '', anio: anioActual() })
 
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -410,7 +309,7 @@ const formatearFechaAusencia = (lic) => {
 
 // Una indeterminada en pendiente es un pedido para anularla (al crearse queda aprobada)
 const esPedidoAnular = (lic) => lic.tiempo_indeterminado == 1 && lic.estado === 'pendiente'
-const textoEstado = (lic) => (esPedidoAnular(lic) ? 'PIDE VOLVER' : lic.estado.toUpperCase())
+const textoEstado = (lic) => (esPedidoAnular(lic) ? 'Pide volver' : lic.estado.charAt(0).toUpperCase() + lic.estado.slice(1))
 const editandoAnulacion = computed(() => modoModal.value === 'editar' && formModal.value.tiempo_indeterminado
   && licencias.value.some(l => l.id === formModal.value.id && esPedidoAnular(l)))
 
@@ -435,22 +334,13 @@ const aniosDisponibles = computed(() => {
   return conAnioActual(set)
 })
 
-const licenciasFiltradas = computed(() => {
-  return licencias.value.filter(l => {
-    const matchApe = normalizarTexto(l.apellido).includes(normalizarTexto(filtros.apellido))
-    const matchNom = normalizarTexto(l.nombre).includes(normalizarTexto(filtros.nombre))
-    const matchEst = filtros.estado === '' || l.estado === filtros.estado
-    const matchFec = normalizarTexto(formatearFechaAusencia(l)).includes(normalizarTexto(filtros.fecha))
-    const matchFecSol = formatearFechaVista(l.fecha_solicitud).includes(filtros.fecha_solicitud)
-    // Año: coincide por fecha de ausencia o de solicitud.
-    // Las indeterminadas (sin fecha de ausencia) se muestran siempre.
-    const matchAnio = filtros.anio === ''
-      || l.tiempo_indeterminado == 1
-      || anioDeFecha(l.fecha_licencia) === filtros.anio
-      || anioDeFecha(l.fecha_solicitud) === filtros.anio
-    return matchApe && matchNom && matchEst && matchFec && matchFecSol && matchAnio
-  })
-})
+// Buscador y año. Las indeterminadas (sin fecha de ausencia) se muestran en cualquier año
+const licenciasBuscadas = computed(() => licencias.value.filter(l =>
+  (!filtros.anio || l.tiempo_indeterminado == 1 || [l.fecha_licencia, l.fecha_solicitud].some(f => anioDeFecha(f) === filtros.anio)) &&
+  coincideEnTexto([l.apellido, l.nombre, formatearFechaAusencia(l), formatearFechaVista(l.fecha_solicitud), etiquetaMotivo(l.motivo), `#${l.id}`], filtros.busqueda)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS, licenciasBuscadas.value, (l, estado) => l.estado === estado, filtros.estado))
+const licenciasFiltradas = computed(() => licenciasBuscadas.value.filter(l => !filtros.estado || l.estado === filtros.estado))
 
 const { totalPaginas, paginados: licenciasPaginadas } = usePaginacion(licenciasFiltradas, registrosPorPagina, paginaActual)
 
@@ -730,9 +620,7 @@ const exportarExcel = async () => {
 }
 
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
-const limpiarFiltros = () => {
-  filtros.nombre = ''; filtros.apellido = ''; filtros.estado = ''; filtros.fecha = ''; filtros.fecha_solicitud = ''; filtros.anio = anioActual()
-}
+const limpiarFiltros = () => Object.assign(filtros, { busqueda: '', estado: '', anio: anioActual() })
 
 const route = useRoute()
 onMounted(() => {
@@ -742,14 +630,3 @@ onMounted(() => {
   obtenerArbitros()
 })
 </script>
-
-<style scoped>
-/* ====================================================
-   ESTILOS GENERALES
-   ==================================================== */
-
-/* ====================================================
-   UTILIDADES
-   ==================================================== */
-
-</style>

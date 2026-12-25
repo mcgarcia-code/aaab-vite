@@ -17,10 +17,8 @@
 
         <div class="px-3 pt-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="pestanasConCantidad" class="mb-3" />
-          <div class="row g-2 mb-3">
-            <div class="col-12 col-md-6">
-              <input v-model.trim="busqueda" type="search" class="form-control form-control-sm shadow-none" placeholder="Buscar por apellido, nombre o DNI" aria-label="Buscar por apellido, nombre o DNI">
-            </div>
+          <div class="barra-filtros mb-3">
+            <input v-model.trim="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por apellido, nombre o DNI" aria-label="Buscar por apellido, nombre o DNI">
           </div>
         </div>
 

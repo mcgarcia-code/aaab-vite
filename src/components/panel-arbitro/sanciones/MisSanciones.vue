@@ -4,7 +4,7 @@
     <div class="card shadow border-0 overflow-hidden mx-auto mb-4 w-100 radio-15">
       <!-- Header de la Tarjeta -->
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-        <p class="seccion-descripcion">Consultá tus sanciones · Total: {{ sancionesFiltradas.length }} resoluciones en tu legajo</p>
+        <p class="seccion-descripcion">Consultá tus sanciones · Total: {{ sancionesFiltradas.length }} {{ sancionesFiltradas.length === 1 ? 'sanción' : 'sanciones' }}</p>
 
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
           <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
@@ -12,108 +12,40 @@
         </div>
       </div>
 
-      <div v-if="!cargando && !errorCarga" class="p-3">
-        <input v-model="busqueda" type="search" class="form-control shadow-none mb-3" placeholder="Buscar por sanción, motivo, artículo o fecha" aria-label="Buscar por sanción, motivo, artículo o fecha">
+      <div v-if="!cargando && !errorCarga" class="px-3 pt-3">
+        <div class="barra-filtros mb-3">
+          <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por sanción, motivo, artículo o fecha" aria-label="Buscar por sanción, motivo, artículo o fecha">
+        </div>
         <PestanasSeccion v-model="pestana" :pestanas="pestanas" />
       </div>
 
-      <div class="card-body bg-white p-0">
+      <div class="card-body bg-white p-3">
         <EstadoCargando v-if="cargando" texto="Cargando tus sanciones" />
         <EstadoVacio v-else-if="sancionesFiltradas.length === 0" :error="errorCarga" @reintentar="obtenerSancionesLocales" icono="bi-patch-check"
                      :titulo="hayFiltros ? 'No hay sanciones con esos filtros' : 'No tenés sanciones'" />
 
         <div v-else>
-          <!-- Encabezado de la lista (Solo visible en Escritorio) -->
-          <div class="row g-0 d-none d-md-flex bg-light border-bottom p-2 fw-bold text-center align-items-center text-uppercase texto-075" style="color: var(--o-texto, #0f172a);">
-            <div class="col-md-2">Estado</div>
-            <div class="col-md-2">Acción</div>
-            <div class="col-md-2 text-start px-2">Sanción</div>
-            <div class="col-md-3 text-start px-2">Motivo / Art.</div>
-            <div class="col-md-1">Desde</div>
-            <div class="col-md-2">Hasta</div>
-          </div>
-
-          <!-- LISTA RESPONSIVA -->
-          <div class="d-flex flex-column">
-            <div v-for="s in sancionesPaginadas" :key="s.id" class="border-bottom item-sancion bg-white">
-
-              <!-- ================= LAYOUT ESCRITORIO ================= -->
-              <div class="row g-0 d-none d-md-flex align-items-center p-2 text-center">
-                <!-- ESTADO -->
-                <div class="col-md-2 d-flex justify-content-center">
-                  <span :class="obtenerClaseEstado(s.estado_dinamico)">{{ obtenerTextoEstado(s.estado_dinamico) }}</span>
-                </div>
-                <!-- ACCIÓN -->
-                <div class="col-md-2 px-2">
-                  <div class="d-flex flex-column gap-2 align-items-center">
-                    <button @click="abrirDescargo(s)" class="btn btn-sm fw-bold position-relative w-100" :class="s.estado_dinamico == 3 ? (s.tiene_nuevos ? 'btn-danger text-white' : 'btn-outline-danger') : 'btn-outline-secondary'">
-                      <i class="bi" :class="s.estado_dinamico == 3 ? 'bi-chat-text' : 'bi-clock-history'"></i>
-                      <span class="ms-1">{{ s.estado_dinamico == 3 ? 'Descargo' : 'Historial' }}</span>
-                      <span v-if="s.tiene_nuevos && s.estado_dinamico == 3" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                    </button>
-                    <button v-if="s.estado_dinamico == 1" @click="abrirApelar(s)" class="btn btn-sm btn-danger rounded-pill fw-bold w-100 text-white">
-                      Apelar
-                    </button>
-                  </div>
-                </div>
-                <!-- SANCIÓN -->
-                <div class="col-md-2 text-start px-2 text-truncate">
-                  <span :class="obtenerClaseTextoSancion(s.estado_dinamico)">{{ s.sancion }}</span>
-                </div>
-                <!-- MOTIVO / ART. -->
-                <div class="col-md-3 text-start px-2">
-                  <p class="mb-0 text-dark texto-085" style="line-height: 1.3;">
-                    <span v-if="s.articulo" class="fw-bold">Art. {{ s.articulo }} - </span>
-                    <span class="text-muted">{{ s.motivo }}</span>
-                  </p>
-                </div>
-                <!-- DESDE -->
-                <div class="col-md-1 fw-bold text-dark texto-085">
-                  {{ s.desde_formateada || '-' }}
-                </div>
-                <!-- HASTA -->
-                <div class="col-md-2 fw-bold texto-085" :class="s.estado_dinamico == 3 ? 'text-muted' : 'text-danger'">
-                  <span v-if="s.es_indefinido == 1">Indefinido</span>
-                  <span v-else>{{ s.hasta_formateada || '-' }}</span>
-                </div>
-              </div>
-
-              <!-- ================= LAYOUT MOBILE ================= -->
-              <div class="d-md-none p-3">
-                <!-- Sanción + Estado -->
-                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
-                  <span :class="obtenerClaseTextoSancion(s.estado_dinamico)" class="fs-6 fw-bold">{{ s.sancion }}</span>
-                  <span class="texto-07" :class="obtenerClaseEstado(s.estado_dinamico)">{{ obtenerTextoEstado(s.estado_dinamico) }}</span>
-                </div>
-                <!-- Motivo -->
-                <p class="mb-3 text-dark texto-085" style="line-height: 1.3;">
-                  <span v-if="s.articulo" class="fw-bold">Art. {{ s.articulo }} - </span>
-                  <span class="text-muted">{{ s.motivo }}</span>
-                </p>
-                <!-- Fechas -->
-                <div class="bg-light p-2 rounded border d-flex justify-content-between align-items-center mb-3">
-                  <span class="text-dark texto-085">Desde: <strong>{{ s.desde_formateada || '-' }}</strong></span>
-                  <span class="text-dark texto-085">Hasta:
-                    <strong class="text-danger" v-if="s.es_indefinido == 1">Indefinido</strong>
-                    <strong class="text-danger" v-else-if="s.hasta_formateada">{{ s.hasta_formateada }}</strong>
-                    <strong class="text-muted" v-else>-</strong>
-                  </span>
-                </div>
-                <!-- Acciones -->
-                <div class="d-flex flex-column gap-2">
-                  <button @click="abrirDescargo(s)" class="btn btn-sm fw-bold position-relative w-100" :class="s.estado_dinamico == 3 ? (s.tiene_nuevos ? 'btn-danger text-white' : 'btn-outline-danger') : 'btn-outline-secondary'">
-                    <i class="bi" :class="s.estado_dinamico == 3 ? 'bi-chat-text' : 'bi-clock-history'"></i>
-                    <span class="ms-1">{{ s.estado_dinamico == 3 ? (s.tiene_nuevos ? 'Nuevo Mensaje' : 'Realizar Descargo') : 'Historial de Descargos' }}</span>
-                    <span v-if="s.tiene_nuevos && s.estado_dinamico == 3" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
-                  </button>
-                  <button v-if="s.estado_dinamico == 1" @click="abrirApelar(s)" class="btn btn-sm btn-danger rounded-pill fw-bold w-100 text-white">
-                    <i class="bi bi-envelope"></i> Apelar a CD
-                  </button>
-                </div>
-              </div>
-
-            </div>
-          </div>
+          <ListaRegistros :filas="sancionesPaginadas" :columnas="COLUMNAS" vacio="">
+            <template #sancion="{ fila: s }">
+              <div class="fw-bold">{{ s.sancion }}</div>
+              <div v-if="s.articulo" class="text-muted small">Art. {{ s.articulo }}</div>
+            </template>
+            <template #motivo="{ fila: s }">{{ s.motivo }}</template>
+            <template #vigencia="{ fila: s }">
+              <template v-if="s.desde_formateada">
+                <div>Desde el {{ s.desde_formateada }}</div>
+                <div v-if="s.es_indefinido == 1" class="fw-bold">Por tiempo indefinido</div>
+                <div v-else-if="s.hasta_formateada" class="fw-bold">Hasta el {{ s.hasta_formateada }}</div>
+              </template>
+              <span v-else class="text-muted">Sin fechas todavía</span>
+            </template>
+            <template #estado="{ fila: s }"><span :class="obtenerClaseEstado(s.estado_dinamico)">{{ obtenerTextoEstado(s.estado_dinamico) }}</span></template>
+            <template #acciones="{ fila: s }">
+              <button v-if="s.estado_dinamico == 3" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3" @click="abrirDescargo(s)">{{ s.tiene_nuevos ? 'Mensaje nuevo' : 'Hacer descargo' }}</button>
+              <button v-else type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="abrirDescargo(s)">Historial</button>
+              <button v-if="s.estado_dinamico == 1" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3" @click="abrirApelar(s)">Apelar</button>
+            </template>
+          </ListaRegistros>
 
           <!-- Paginación -->
           <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="py-4" />
@@ -170,7 +102,7 @@
       <template v-if="sancionActiva?.estado_dinamico == 3">
         <div class="row g-2">
           <div class="col-12">
-            <textarea aria-label="Escribí tu descargo o respuesta aquí" v-model="nuevoMensaje" class="form-control" rows="3" placeholder="Escribí tu descargo o respuesta aquí..."></textarea>
+            <textarea aria-label="Escribí tu descargo o respuesta aquí" v-model="nuevoMensaje" class="form-control" rows="3" placeholder="Escribí tu descargo o respuesta aquí"></textarea>
           </div>
           <div class="col-12">
             <input type="file" ref="fileInput" multiple @change="adjuntosDescargo = $event.target.files.length" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
@@ -247,6 +179,7 @@ import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, onMounted, watch, inject } from 'vue'
 import { PESTANAS_SANCIONES, coincideTexto } from '@/utils/sanciones'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { auth } from '@/api/auth'
 import { api, listaDe } from '@/api/api'
@@ -285,12 +218,14 @@ const limpiarFiltros = () => {
   pestana.value = 'todas'
 }
 
+const COLUMNAS = [{ clave: 'sancion', titulo: 'Sanción' }, { clave: 'motivo', titulo: 'Motivo' }, { clave: 'vigencia', titulo: 'Vigencia' }]
+
 const obtenerTextoEstado = (estado_dinamico) => {
-  if (estado_dinamico == 1) return 'VIGENTE'
-  if (estado_dinamico == 2) return 'CUMPLIDA'
-  if (estado_dinamico == 3) return 'EN PROCESO'
-  if (estado_dinamico == 4) return 'ANULADA'
-  return 'DESCONOCIDO'
+  if (estado_dinamico == 1) return 'Vigente'
+  if (estado_dinamico == 2) return 'Cumplida'
+  if (estado_dinamico == 3) return 'En proceso'
+  if (estado_dinamico == 4) return 'Anulada'
+  return 'Desconocido'
 }
 
 const obtenerClaseEstado = (estado_dinamico) => {
@@ -299,12 +234,6 @@ const obtenerClaseEstado = (estado_dinamico) => {
   if (estado_dinamico == 3) return 'estado-pill estado-en-proceso'
   if (estado_dinamico == 4) return 'estado-pill estado-anulada'
   return 'estado-pill estado-default'
-}
-
-const obtenerClaseTextoSancion = (estado_dinamico) => {
-  if (estado_dinamico == 4) return 'text-anulada fw-bold'
-  if (estado_dinamico == 3) return 'text-en-proceso fw-bold'
-  return 'text-danger fw-bold'
 }
 
 const coincidentes = computed(() => sanciones.value.filter(s => coincideTexto(s, busqueda.value)))
@@ -408,14 +337,3 @@ const enviarDescargo = async () => {
 
 onMounted(obtenerSancionesLocales)
 </script>
-
-<style scoped>
-/* Transición sutil al pasar el mouse por una fila en escritorio */
-.item-sancion { transition: background-color 0.2s; }
-.item-sancion:hover { background-color: var(--o-superficie, #f8fafc) !important; }
-
-/* Mantenemos tus colores y medallas de estado */
-.text-en-proceso { color: var(--o-ambar-texto, #d97706) !important; }
-.text-anulada { color: var(--o-texto, #0f172a) !important; }
-
-</style>

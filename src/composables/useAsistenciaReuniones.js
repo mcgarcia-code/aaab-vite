@@ -3,10 +3,10 @@
 // árbitro) y totales de presentes/ausentes. Lo que es propio de cada pantalla (cómo se arma
 // el selector de reuniones, disertantes, crear reuniones, examen) queda en cada componente.
 //  - accionArbitros: 'todos' (admin, getArbitrosBasico cacheado) | 'grupos' (coordinador)
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { ref, reactive, computed, watch } from 'vue'
 import { api, listaDe } from '@/api/api'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto, normalizarTexto } from '@/utils/texto'
 import { usePaginacion } from '@/composables/usePaginacion'
 
 export const normalizarAsistencia = (valor) => {
@@ -35,9 +35,8 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
   const cargandoArbitros     = ref(false)
   const paginaActual         = ref(1)
   const registrosPorPagina   = 10
-  const mostrarFiltrosMobile = ref(false)
 
-  const filtros = reactive({ apellido: '', nombre: '', grupo: '', subgrupo: '', asistencia: '' })
+  const filtros = reactive({ busqueda: '', grupo: '', subgrupo: '', asistencia: '' })
 
   const asistenciasGlobales = ref({})
 
@@ -71,16 +70,6 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
   // ─── Computeds: modo ─────────────────────────────────────────────
   const modoReunion = computed(() => !!reunionSeleccionada.value)
 
-  const resumenReunionActual = computed(() => {
-    const r = { presentes: 0, ausentes: 0, sinRegistro: 0 }
-    for (const a of arbitrosReunion.value) {
-      const v = asistencias[a.id]
-      if      (v === 'presente') r.presentes++
-      else if (v === 'ausente')  r.ausentes++
-      else                       r.sinRegistro++
-    }
-    return r
-  })
 
   const resumenAsistencia = (id) =>
     asistenciasGlobales.value[id] ?? { presentes: 0, ausentes: 0, total: 0 }
@@ -91,22 +80,20 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
     modoReunion.value ? arbitrosReunion.value : arbitros.value
   )
 
-  const arbitrosFiltrados = computed(() => {
-    const { apellido, nombre, grupo, subgrupo, asistencia } = filtros
-    return arbitrosMostrados.value.filter(a => {
-      if (apellido && !normalizarTexto(a.apellido).includes(normalizarTexto(apellido))) return false
-      if (nombre   && !normalizarTexto(a.nombre).includes(normalizarTexto(nombre)))     return false
-      if (grupo    && (a.nombre_grupo || a.grupo) !== grupo)                            return false
-      if (subgrupo && (a.subgrupo ?? '') !== subgrupo)                                  return false
-      if (modoReunion.value && asistencia) {
-        const estadoActual = asistencias[a.id] || ''
-        if (asistencia === 'presente'     && estadoActual !== 'presente')                                    return false
-        if (asistencia === 'ausente'      && estadoActual !== 'ausente')                                     return false
-        if (asistencia === 'sin_registro' && (estadoActual === 'presente' || estadoActual === 'ausente'))    return false
-      }
-      return true
-    })
-  })
+  const arbitrosBuscados = computed(() => arbitrosMostrados.value.filter(a =>
+    (!filtros.grupo || (a.nombre_grupo || a.grupo) === filtros.grupo) &&
+    (!filtros.subgrupo || (a.subgrupo ?? '') === filtros.subgrupo) &&
+    coincideEnTexto([a.apellido, a.nombre, a.nombre_grupo || a.grupo, a.subgrupo], filtros.busqueda)
+  ))
+  const enAsistencia = (a, clave) => (['presente', 'ausente'].includes(asistencias[a.id]) ? asistencias[a.id] : 'sin_registro') === clave
+  const pestanasAsistencia = computed(() => pestanasPorEstado([
+    { clave: 'presente', etiqueta: 'Presentes' },
+    { clave: 'ausente', etiqueta: 'Ausentes' },
+    { clave: 'sin_registro', etiqueta: 'Sin registro' }
+  ], arbitrosBuscados.value, enAsistencia, filtros.asistencia, 'Todos'))
+  const arbitrosFiltrados = computed(() => arbitrosBuscados.value.filter(a =>
+    !modoReunion.value || !filtros.asistencia || enAsistencia(a, filtros.asistencia)
+  ))
 
   const arbitrosOrdenados = computed(() =>
     [...arbitrosFiltrados.value].sort((a, b) =>
@@ -222,8 +209,8 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
   return {
     arbitros, errorArbitros, arbitrosReunion, grupos, reunionSeleccionada, soloActivos,
     registrosExistentes, asistencias, guardando, guardadoOk,
-    cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile, filtros,
-    GRUPOS, SUBGRUPOS, nombreGrupo, modoReunion, resumenReunionActual, resumenAsistencia,
+    cargandoInicial, cargandoArbitros, paginaActual, pestanasAsistencia, filtros,
+    GRUPOS, SUBGRUPOS, nombreGrupo, modoReunion, resumenAsistencia,
     totalFiltrados, totalPaginas, arbitrosPaginados,
     obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
     limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion, guardarAsistencia

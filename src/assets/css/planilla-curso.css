@@ -2,7 +2,7 @@
    mismo estilo que la Planilla General de Desarrollo Arbitral */
 
 /* Barra de herramientas: buscador con botón para limpiar + leyenda */
-.busqueda-wrap { position: relative; max-width: 200px; flex: 0 0 auto; }
+.busqueda-wrap { position: relative; flex: 0 1 280px; }
 .busqueda-wrap input { padding-right: 30px; }
 .btn-limpiar-busqueda { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); border: none; background: transparent; color: var(--o-texto-suave, #adb5bd); padding: 0; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 0.75rem; line-height: 1; }
 .btn-limpiar-busqueda:hover { color: var(--o-rojo-texto, #dc2626); }

@@ -90,7 +90,7 @@
     <!-- Comentario para las estadísticas: sale en el PDF y en la observación (no en el clip publicado) -->
     <label :for="`clip-actual-comentario-${tag.id}`" class="form-label small fw-bold mt-3 mb-1">Comentario</label>
     <textarea :id="`clip-actual-comentario-${tag.id}`" v-model="tag.comentario" rows="2" :maxlength="MAX_COMENTARIO_CLIP"
-              class="form-control form-control-sm" placeholder="Qué pasó en la jugada, qué correspondía…"></textarea>
+              class="form-control form-control-sm" placeholder="Qué pasó en la jugada, qué correspondía"></textarea>
     <div class="form-text texto-075">Sale en las estadísticas (PDF y observación). {{ (tag.comentario || '').length }}/{{ MAX_COMENTARIO_CLIP }}</div>
 
     <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 mt-3 boton-siguiente" :disabled="guardando" @click="emit('siguiente', { guardar: true })">

@@ -4,79 +4,46 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 border-bottom">
-          <div class="row g-3 align-items-center">
-            <div class="col-12 col-xl-auto">
-              <div>
-                <p class="seccion-descripcion">
-                  <template v-if="modoReunion && !cargandoArbitros">
-                    {{ reunionActual?.titulo }}
-                    <span v-if="reunionActual?.nombreGrupo" class="fst-italic"> · {{ reunionActual.nombreGrupo }}</span>
-                    — {{ arbitrosReunion.length }} árbitros
-                    <span v-if="resumenReunionActual.presentes"   class="ms-1 estado-pill estado-verde">✓ {{ resumenReunionActual.presentes }}</span>
-                    <span v-if="resumenReunionActual.ausentes"    class="ms-1 estado-pill estado-naranja">✗ {{ resumenReunionActual.ausentes }}</span>
-                    <span v-if="resumenReunionActual.sinRegistro" class="ms-1 estado-pill estado-gris">— {{ resumenReunionActual.sinRegistro }}</span>
-                  </template>
-                  <template v-else>Presentes y ausentes · Todos los grupos · {{ totalFiltrados }} árbitros</template>
-                </p>
-                <span v-if="modoReunion && reunionActual?.reunion" class="text-muted d-block mt-1 texto-creacion">
-                  <i class="bi bi-person-badge me-1"></i>{{ textoCreacionReunion(reunionActual.reunion) }}
-                </span>
-              </div>
+          <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+            <div>
+              <p class="seccion-descripcion">
+                <template v-if="modoReunion && !cargandoArbitros">{{ reunionActual?.titulo }}<template v-if="reunionActual?.nombreGrupo"> · {{ reunionActual.nombreGrupo }}</template> · Total: {{ arbitrosReunion.length }} {{ arbitrosReunion.length === 1 ? 'árbitro' : 'árbitros' }}</template>
+                <template v-else>Presentes y ausentes · Todos los grupos · Total: {{ totalFiltrados }} {{ totalFiltrados === 1 ? 'árbitro' : 'árbitros' }}</template>
+              </p>
+              <span v-if="modoReunion && reunionActual?.reunion" class="text-muted d-block mt-1 texto-creacion">
+                <i class="bi bi-person-badge me-1" aria-hidden="true"></i>{{ textoCreacionReunion(reunionActual.reunion) }}
+              </span>
             </div>
-
-            <div class="col-12 col-xl">
-              <div class="d-flex flex-column flex-md-row gap-2 align-items-stretch align-items-md-center justify-content-md-between">
-                <!-- Select de reunión (desglosado por grupo) -->
-                <select
-                  v-model="reunionSeleccionada"
-                  @change="onReunionSeleccionada"
-                  class="form-select shadow-sm border-secondary-subtle fw-semibold text-truncate select-reunion control-encabezado"
-                  :disabled="cargandoInicial || cargandoArbitros"
-                  aria-label="Elegir reunión"
-                >
-                  <option value="">— Ver listado general —</option>
-                  <option v-for="op in opcionesReunion" :key="op.key" :value="op.key">
-                    {{ op.label }}
-                  </option>
-                </select>
-
-                <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between justify-content-md-end flex-shrink-0">
-                  <div class="form-check form-switch d-flex align-items-center gap-2 m-0 border rounded px-3 py-2 shadow-sm bg-white flex-shrink-0 control-encabezado">
-                    <input
-                      class="form-check-input ms-0 flex-shrink-0"
-                      type="checkbox"
-                      id="toggleSoloActivos"
-                      v-model="soloActivos"
-                      role="switch"
-                      :disabled="cargandoInicial || cargandoArbitros"
-                    >
-                    <label class="form-check-label small fw-bold text-dark m-0" for="toggleSoloActivos">
-                      Solo activos
-                    </label>
-                  </div>
-                  <div class="d-flex gap-2">
-                    <BotonHerramienta tipo="filtros" class="d-md-none flex-shrink-0" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" :disabled="!hayFiltros" @click="limpiarFiltros" />
-                    <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
-                  </div>
-                </div>
-              </div>
+            <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center flex-shrink-0">
+              <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+              <BotonHerramienta tipo="actualizar" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
             </div>
           </div>
         </div>
 
-
-        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" @reintentar="recargar" />
+        <TablaAsistenciaReunion @ver-historial="verDetalleArbitro" @guardar="guardarAsistencia" @reintentar="recargar">
+          <template #antes>
+            <div class="barra-filtros mb-2">
+              <!-- Reunión a tomar (desglosada por grupo) -->
+              <select v-model="reunionSeleccionada" class="form-select campo-filtro shadow-none fw-semibold select-reunion" :disabled="cargandoInicial || cargandoArbitros" aria-label="Elegir reunión" @change="onReunionSeleccionada">
+                <option value="">Listado general (elegí una reunión para tomar asistencia)</option>
+                <option v-for="op in opcionesReunion" :key="op.key" :value="op.key">{{ op.label }}</option>
+              </select>
+              <div class="form-check form-switch m-0 small">
+                <input id="toggleSoloActivos" v-model="soloActivos" class="form-check-input" type="checkbox" role="switch" :disabled="cargandoInicial || cargandoArbitros">
+                <label class="form-check-label fw-bold" for="toggleSoloActivos">Solo activos</label>
+              </div>
+            </div>
+          </template>
+        </TablaAsistenciaReunion>
       </div>
 
       <!-- ¿Quién dio la reunión? -->
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-lg-row justify-content-between align-items-lg-center border-bottom gap-3">
-          <div class="border-start border-danger border-5 ps-3">
-            <h5 class="text-danger fw-bold m-0 d-flex align-items-center gap-2">
-              <i class="bi bi-person-video3 me-1"></i> ¿Quién dio la reunión?
-            </h5>
-            <span class="text-muted small d-block mt-1">
+          <div>
+            <h2 class="subtitulo-tarjeta"><i class="bi bi-person-video3" aria-hidden="true"></i>¿Quién dio la reunión?</h2>
+            <span class="seccion-descripcion d-block">
               {{ mesDisertantes ? nombreMes(mesDisertantes) : 'Todos los meses' }} {{ anioDisertantes }} · {{ filasDisertantesFiltradas.length }} reuniones
               <span v-if="sinAsignarDisertantes" class="ms-1 estado-pill estado-ambar">{{ sinAsignarDisertantes }} sin asignar</span>
             </span>
@@ -85,33 +52,33 @@
           <div class="d-flex gap-2 align-items-stretch">
             <select
               v-model="mesDisertantes"
-              class="form-select shadow-sm border-secondary-subtle fw-semibold select-mes text-dark"
+              class="form-select campo-filtro shadow-none select-mes"
               :disabled="cargandoInicial || cargandoDisertantes"
               aria-label="Filtrar por mes"
             >
-              <option value="">Mes</option>
+              <option value="">Todos los meses</option>
               <option v-for="m in MESES_DISERTANTES" :key="m.valor" :value="m.valor">{{ m.nombre }}</option>
             </select>
             <select
               v-model="anioDisertantes"
-              class="form-select shadow-sm border-secondary-subtle fw-semibold select-anio text-dark"
+              class="form-select campo-filtro shadow-none select-anio"
               :disabled="cargandoInicial || cargandoDisertantes"
               aria-label="Filtrar por año"
             >
               <option v-for="a in aniosDisertantes" :key="a" :value="a">{{ a }}</option>
             </select>
-            <BotonHerramienta tipo="excel" :disabled="cargandoDisertantes || !filasDisertantesFiltradas.length" @click="exportarExcelDisertantes" />
+            <BotonHerramienta tipo="excel" class="flex-shrink-0" :disabled="cargandoDisertantes || !filasDisertantesFiltradas.length" @click="exportarExcelDisertantes" />
           </div>
         </div>
 
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargandoInicial || cargandoDisertantes" texto="Cargando reuniones" />
 
           <EstadoVacio v-else-if="!filasDisertantesFiltradas.length" icono="bi-calendar-x" :titulo="`No hay reuniones${mesDisertantes ? ' en el mes elegido' : ''}`" />
 
           <template v-else>
             <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0" style="font-size: 0.8rem;">
+              <table class="table table-hover align-middle mb-0 texto-085">
                 <thead class="table-light">
                   <tr>
                     <th class="py-3 ps-3 text-uppercase text-muted text-nowrap">Fecha</th>
@@ -154,7 +121,7 @@
               </table>
             </div>
 
-            <div class="d-md-none p-3 bg-light">
+            <div class="d-md-none">
               <div v-for="f in filasDisertantesFiltradas" :key="'dis-mob-' + f.clave" class="card shadow-sm mb-3 border-light-subtle rounded-3">
                 <div class="card-body p-3">
                   <div class="d-flex justify-content-between align-items-start mb-1 gap-2">
@@ -220,8 +187,8 @@ const asistencia = useAsistenciaReuniones({ toast, accionArbitros: 'todos' })
 provide('asistenciaReuniones', asistencia)
 const {
   arbitrosReunion, grupos, reunionSeleccionada, soloActivos,
-  cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile,
-  nombreGrupo, modoReunion, resumenReunionActual, totalFiltrados,
+  cargandoInicial, cargandoArbitros, paginaActual,
+  nombreGrupo, modoReunion, totalFiltrados,
   obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
   limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion
 } = asistencia
@@ -298,7 +265,6 @@ const onReunionSeleccionada = async () => {
   limpiarAsistencias()
   paginaActual.value = 1
   limpiarFiltros()
-  mostrarFiltrosMobile.value = false
   if (!reunionSeleccionada.value) {
     cargandoInicial.value = true
     await cargarAsistenciasGlobales()
@@ -513,20 +479,9 @@ onMounted(async () => {
 
 <style scoped>
 .texto-creacion { font-size: 0.75rem; }
-.control-encabezado { height: 40px; }
-.select-reunion { width: 100%; min-width: 0; font-size: 1rem; }
-@media (min-width: 768px) {
-  .select-reunion { flex: 0 1 300px; max-width: 300px; font-size: 0.85rem; }
-}
-@media (min-width: 1400px) {
-  .select-reunion { flex-basis: 380px; max-width: 380px; }
-}
-.select-mes { flex: 1 1 auto; min-width: 0; font-size: 1rem; }
-.select-anio { flex: 0 0 100px; font-size: 1rem; }
-@media (min-width: 576px) {
-  .select-mes { flex: 0 0 170px; font-size: 0.85rem; }
-  .select-anio { font-size: 0.85rem; }
-}
+.barra-filtros > .select-reunion { flex: 1 1 320px; max-width: 520px; }
+.select-mes { min-width: 150px; }
+.select-anio { min-width: 90px; }
 .select-disertante { width: 190px; max-width: 190px; font-size: 0.75rem; }
 .estado-indicator { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex-shrink: 0; }
 </style>

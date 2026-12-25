@@ -22,7 +22,7 @@
               <select v-if="gruposTabs.length >= config.minimoGruposSelector" aria-label="Grupo" class="form-select shadow-none fw-semibold text-dark control-barra selector-grupo" :value="grupoActivo?.clave" @change="elegirGrupo($event.target.value)">
                 <option v-for="g in gruposTabs" :key="g.clave" :value="g.clave">{{ etiquetaGrupo(g) }} ({{ contarArbitros(g) }})</option>
               </select>
-              <select v-model="filtroAnio" class="form-select form-select-sm shadow-none fw-semibold" style="width: 100px;" aria-label="Año">
+              <select v-model="filtroAnio" class="form-select campo-filtro shadow-none" style="width: 100px;" aria-label="Año">
                 <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
               </select>
               <div class="form-check form-switch mb-0">
@@ -30,17 +30,17 @@
                 <label class="form-check-label text-muted" for="chkSoloActivos">Solo activos</label>
               </div>
               <div class="busqueda-wrap">
-                <input aria-label="Buscar árbitro" v-model="busqueda" class="form-control shadow-none control-barra" placeholder="Buscar árbitro...">
+                <input aria-label="Buscar árbitro" v-model="busqueda" class="form-control campo-filtro shadow-none" placeholder="Buscar árbitro">
                 <button v-if="busqueda" class="btn-limpiar-busqueda" @click="busqueda = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <select v-model.number="menosDe" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Filtrar por cantidad de observaciones">
+              <select v-model.number="menosDe" class="form-select campo-filtro shadow-none w-auto" aria-label="Filtrar por cantidad de observaciones">
                 <option :value="0">Cualquier cantidad</option>
                 <option :value="1">Sin observaciones</option>
                 <option v-for="n in [2, 3, 4, 5]" :key="n" :value="n">Menos de {{ n }}</option>
               </select>
-              <select v-model="orden" class="form-select form-select-sm shadow-none fw-semibold w-auto" aria-label="Ordenar">
+              <select v-model="orden" class="form-select campo-filtro shadow-none w-auto" aria-label="Ordenar">
                 <option v-for="o in ORDENES" :key="o.clave" :value="o.clave">{{ o.etiqueta }}</option>
               </select>
               <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
@@ -629,7 +629,7 @@ const descargarExcel = async () => {
 <style scoped>
 
 /* Búsqueda */
-.busqueda-wrap { position: relative; }
+.busqueda-wrap { position: relative; flex: 0 1 280px; }
 .busqueda-wrap input { padding-right: 28px; min-width: 200px; }
 .btn-limpiar-busqueda {
   position: absolute; right: 6px; top: 50%; transform: translateY(-50%);

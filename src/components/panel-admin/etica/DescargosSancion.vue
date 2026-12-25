@@ -30,7 +30,7 @@
       </div>
 
       <template v-if="abierta">
-        <textarea v-model="mensaje" class="form-control shadow-none border-secondary-subtle mb-2" rows="3" placeholder="Escribir respuesta al árbitro..." aria-label="Escribir respuesta al árbitro"></textarea>
+        <textarea v-model="mensaje" class="form-control shadow-none border-secondary-subtle mb-2" rows="3" placeholder="Escribir respuesta al árbitro" aria-label="Escribir respuesta al árbitro"></textarea>
         <input ref="entradaArchivos" type="file" multiple class="form-control form-control-sm shadow-none border-secondary-subtle" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" aria-label="Adjuntar archivos" @change="cantidadArchivos = $event.target.files.length">
       </template>
       <div v-else class="alert alert-secondary text-center small mb-0 border-0"><i class="bi bi-info-circle-fill me-1" aria-hidden="true"></i>El proceso está finalizado. Los descargos son de solo lectura.</div>

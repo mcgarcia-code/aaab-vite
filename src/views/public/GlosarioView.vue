@@ -44,7 +44,7 @@
               v-model="searchQuery"
               type="text"
               class="form-control border-0 focus-ring focus-ring-danger py-2"
-              :placeholder="currentLang === 'es' ? 'Buscar término...' : 'Search term...'"
+              :placeholder="currentLang === 'es' ? 'Buscar término' : 'Search term...'"
             >
           </div>
         </div>

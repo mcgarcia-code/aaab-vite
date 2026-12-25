@@ -6,11 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Informes arbitrales · Total: {{ informesFiltrados.length }} registros</p>
+          <p class="seccion-descripcion">Informes arbitrales · Total: {{ informesFiltrados.length }} {{ informesFiltrados.length === 1 ? 'informe' : 'informes' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerInformes" />
@@ -21,192 +19,50 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS UNIFICADO -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Informes</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2 flex-md-nowrap">
-            <div class="col-6 col-md-1">
-              <input aria-label="Fecha (DD/MM/AAAA)" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="DD/MM/AAAA">
-            </div>
-            <div class="col-6 col-md-3">
-              <input aria-label="Encuentro" v-model="filtros.encuentro" class="form-control form-control-sm shadow-none" placeholder="Encuentro...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Árbitros" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="Árbitros...">
-            </div>
-            <div class="col-6 col-md-2">
-              <input aria-label="Implicado" v-model="filtros.implicado" class="form-control form-control-sm shadow-none" placeholder="Implicado...">
-            </div>
-            <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por torneo" v-model="filtros.torneo" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Torneo</option>
-                <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Año</option>
-                <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
-          <PestanasSeccion v-if="!cargando" v-model="pestana" :pestanas="pestanas" class="px-3 px-md-0 pt-3 pt-md-0 mb-3" />
-
+        <div class="card-body p-3 bg-white">
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando informes" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-sin-lineas">
-              <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija solo-escritorio texto-075 tabla-layout-fijo">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-id" style="width: 50px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-acciones" style="width: 100px;">Acciones</th>
-                    <th class="py-3 text-center text-uppercase text-muted col-fija col-fecha" style="width: 110px;">Fecha</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 220px;">Encuentro</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 130px;">Categoría</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 180px;">Torneo</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 160px;">Implicado</th>
-                    <th class="py-3 text-uppercase text-muted" style="width: 200px;">Árbitros</th>
-                    <th class="py-3 text-center text-uppercase text-muted" style="width: 110px;">Estado</th>
-                    <th class="py-3 text-center text-uppercase text-muted" style="width: 150px;">Cargado en Larry</th>
-                    <th class="py-3 text-center pe-3 text-uppercase text-muted" style="width: 140px;">Cargado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="inf in informesPaginados" :key="inf.id">
-                    <td class="text-center text-muted fw-bold font-monospace col-fija col-id">{{ inf.id }}</td>
-                    <td class="text-center col-fija col-acciones">
-                      <div class="d-flex justify-content-center gap-1">
-                        <button @click="verDetalle(inf)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-secondary" title="Ver detalle">
-                          <i class="bi bi-eye texto-16px"></i>
-                        </button>
-                        <button
-                          @click="descargarPDF(inf)"
-                          class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger"
-                          title="Descargar PDF"
-                          :disabled="descargandoId === inf.id"
-                        >
-                          <span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm" style="width:14px;height:14px;"></span>
-                          <i v-else class="bi bi-file-earmark-pdf texto-16px"></i>
-                        </button>
-                        <button
-                          v-if="inf.estado === 'creado' || inf.estado === 'pendiente'"
-                          @click="editarDesdeTabla(inf)"
-                          class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark"
-                          title="Editar"
-                        >
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                      </div>
-                    </td>
-                    <td class="text-center fw-bold col-fija col-fecha">{{ formatearFecha(inf.fecha_partido) }}</td>
-                    <td class="fw-bold text-uppercase text-dark text-truncate" :title="inf.encuentro" style="max-width: 220px;">{{ inf.encuentro }}</td>
-                    <td class="text-dark text-truncate" :title="inf.categoria" style="max-width: 130px;">{{ inf.categoria || '-' }}</td>
-                    <td class="text-dark text-truncate" :title="etiquetaTorneo(inf.torneo)" style="max-width: 180px;">{{ etiquetaTorneo(inf.torneo) }}</td>
-                    <td class="text-dark text-truncate" :title="inf.implicado" style="max-width: 160px;">{{ inf.implicado }}</td>
-                    <td class="text-dark text-truncate" :title="inf.arbitros" style="max-width: 200px;">{{ inf.arbitros || '-' }}</td>
-                    <td class="text-center">
-                      <span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span>
-                    </td>
-                    <td class="text-center">
-                      <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0 justify-content-center">
-                        <input
-                          class="form-check-input m-0"
-                          type="checkbox"
-                          role="switch"
-                          :checked="!!inf.cargado_larry"
-                          :disabled="guardandoLarry === inf.id"
-                          @change="toggleLarry(inf, $event)"
-                        >
-                        <span class="small fw-bold" :class="inf.cargado_larry ? 'text-success' : 'text-muted'">
-                          {{ inf.cargado_larry ? 'Sí' : 'No' }}
-                        </span>
-                      </div>
-                    </td>
-                    <td class="text-center pe-3 text-muted">{{ formatearFechaHora(inf.creado_en) }}</td>
-                  </tr>
-                  <tr v-if="informesPaginados.length === 0">
-                    <td colspan="11" class="border-0 bg-white"><EstadoVacio icono="bi-clipboard-check" :titulo="informes.length ? 'No hay informes con esos filtros' : 'Todavía no hay informes cargados'" /></td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por equipo, árbitro, implicado o fecha" aria-label="Buscar por equipo, árbitro, implicado o fecha">
+              <select v-model="filtros.torneo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por torneo">
+                <option value="">Todos los torneos</option>
+                <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
+              </select>
+              <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="inf in informesPaginados" :key="'mob-'+inf.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
+            <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
-                  <div class="text-dark fw-bold text-uppercase texto-105 lh-12">
-                    {{ inf.encuentro }}
-                  </div>
-                  <div class="small text-muted fw-bold text-end">
-                    #{{ inf.id }}<br>
-                    {{ formatearFecha(inf.fecha_partido) }}
-                    <div class="mt-1">
-                      <span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span>
-                    </div>
-                  </div>
+            <ListaRegistros :filas="informesPaginados" :columnas="COLUMNAS" icono="bi-clipboard-check" :error="errorCarga" :vacio="informes.length ? 'No hay informes con esos filtros' : 'Todavía no hay informes cargados'" @reintentar="obtenerInformes">
+              <template #encuentro="{ fila: inf }">
+                <div class="fw-bold">{{ inf.encuentro }}</div>
+                <div class="text-muted small">#{{ inf.id }} · {{ formatearFecha(inf.fecha_partido) }}</div>
+                <div class="text-muted small">{{ [inf.categoria, etiquetaTorneo(inf.torneo)].filter(t => t && t !== '-').join(' · ') }}</div>
+                <div v-if="inf.delegado_tecnico" class="text-muted small">Delegado técnico: {{ inf.delegado_tecnico }}</div>
+              </template>
+              <template #implicado="{ fila: inf }">{{ inf.implicado }}</template>
+              <template #arbitros="{ fila: inf }">
+                <div>{{ inf.arbitros || '-' }}</div>
+                <div class="text-muted small">Cargado el {{ formatearFechaHora(inf.creado_en) }}</div>
+              </template>
+              <template #larry="{ fila: inf }">
+                <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0">
+                  <input class="form-check-input m-0" type="checkbox" role="switch" :checked="!!inf.cargado_larry" :disabled="guardandoLarry === inf.id" :aria-label="`Informe ${inf.id} cargado en Larry`" @change="toggleLarry(inf, $event)">
+                  <span class="small fw-bold" :class="inf.cargado_larry ? 'text-success' : 'text-muted'"><span class="d-lg-none">Cargado en Larry: </span>{{ inf.cargado_larry ? 'Sí' : 'No' }}</span>
                 </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="bg-light p-2 rounded border mt-2 border-light-subtle">
-                    <p class="m-0 text-dark small"><strong class="text-muted">Torneo:</strong> {{ etiquetaTorneo(inf.torneo) }}</p>
-                    <p class="m-0 text-dark small mt-1"><strong class="text-muted">Implicado:</strong> {{ inf.implicado }}</p>
-                    <p class="m-0 text-dark small mt-1">
-                      <strong class="text-muted">Categoría:</strong>
-                      <span class="badge bg-secondary ms-1">{{ inf.categoria || '-' }}</span>
-                    </p>
-                    <p class="m-0 text-dark small mt-1"><strong class="text-muted">Árbitros:</strong> {{ inf.arbitros || '-' }}</p>
-                    <p v-if="inf.delegado_tecnico" class="m-0 text-dark small mt-1"><strong class="text-muted">Delegado técnico:</strong> {{ inf.delegado_tecnico }}</p>
-                    <div class="d-flex justify-content-between align-items-center mt-2 border-top border-secondary-subtle pt-2">
-                      <div class="form-check form-switch d-inline-flex align-items-center gap-2 m-0">
-                        <input
-                          class="form-check-input m-0"
-                          type="checkbox"
-                          role="switch"
-                          :checked="!!inf.cargado_larry"
-                          :disabled="guardandoLarry === inf.id"
-                          @change="toggleLarry(inf, $event)"
-                        >
-                        <span class="small fw-bold" :class="inf.cargado_larry ? 'text-success' : 'text-muted'">
-                          Larry: {{ inf.cargado_larry ? 'Sí' : 'No' }}
-                        </span>
-                      </div>
-                      <span class="text-muted small">{{ formatearFechaHora(inf.creado_en) }}</span>
-                    </div>
-                  </div>
-
-                  <div class="d-flex gap-2 mt-3">
-                    <button @click="verDetalle(inf)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-eye texto-18px"></i> Ver detalle
-                    </button>
-                    <button
-                      @click="descargarPDF(inf)"
-                      class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center gap-1 fw-bold"
-                      :disabled="descargandoId === inf.id"
-                    >
-                      <span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm"></span>
-                      <i v-else class="bi bi-file-earmark-pdf texto-18px"></i> PDF
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <EstadoVacio v-if="informesPaginados.length === 0" :error="errorCarga" @reintentar="obtenerInformes" icono="bi-clipboard-check" :titulo="informes.length ? 'No hay informes con esos filtros' : 'Todavía no hay informes cargados'" />
-            </div>
+              </template>
+              <template #estado="{ fila: inf }"><span :class="claseEstadoInforme(inf.estado)">{{ etiquetaEstadoInforme(inf.estado) }}</span></template>
+              <template #acciones="{ fila: inf }">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el informe ${inf.id}`" @click="verDetalle(inf)">Ver</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="descargandoId === inf.id" :aria-label="`Descargar el PDF del informe ${inf.id}`" @click="descargarPDF(inf)"><span v-if="descargandoId === inf.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>PDF</button>
+                <button v-if="inf.estado === 'creado' || inf.estado === 'pendiente'" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el informe ${inf.id}`" @click="editarDesdeTabla(inf)">Editar</button>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -228,7 +84,7 @@
             v-model="formAdmin.motivo_descripcion"
             class="form-control shadow-none"
             rows="5"
-            placeholder="Motivo y descripción del informe..."
+            placeholder="Motivo y descripción del informe"
           ></textarea>
         </template>
         <template #cargado="{ etiquetaCargado, textoCargado }">
@@ -310,14 +166,14 @@
 <script setup>
 import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { OPCIONES_TORNEO, PESTANAS_INFORMES, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
 import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
@@ -352,9 +208,13 @@ const informes = ref([])
 const cargando = ref(false)
 const guardandoLarry = ref(null)
 
-const filtros = reactive({ fecha: '', anio: anioActual(), torneo: '', encuentro: '', arbitros: '', implicado: '' })
+const COLUMNAS = [
+  { clave: 'encuentro', titulo: 'Partido' },
+  { clave: 'implicado', titulo: 'Implicado' }, { clave: 'arbitros', titulo: 'Árbitros' },
+  { clave: 'larry', titulo: 'En Larry' }
+]
+const filtros = reactive({ busqueda: '', anio: anioActual(), torneo: '' })
 const pestana = ref('todos')
-const mostrarFiltrosMobile = ref(false)
 
 const paginaActual = ref(1)
 const registrosPorPagina = 10
@@ -379,18 +239,11 @@ const aniosDisponibles = computed(() => {
 })
 
 // Las cantidades de las pestañas acompañan a los filtros
-const coincidentes = computed(() => {
-  return informes.value.filter(inf => {
-    const matchFec = formatearFecha(inf.fecha_partido).includes(filtros.fecha)
-    const matchAnio = !filtros.anio || (inf.fecha_partido || '').substring(0, 4) === filtros.anio
-    const matchTorneo = !filtros.torneo || inf.torneo === filtros.torneo
-    const matchEnc = normalizarTexto(inf.encuentro).includes(normalizarTexto(filtros.encuentro))
-    const matchArb = normalizarTexto(inf.arbitros).includes(normalizarTexto(filtros.arbitros))
-    const matchImp = normalizarTexto(inf.implicado).includes(normalizarTexto(filtros.implicado))
-
-    return matchFec && matchAnio && matchTorneo && matchEnc && matchArb && matchImp
-  })
-})
+const coincidentes = computed(() => informes.value.filter(inf =>
+  (!filtros.anio || (inf.fecha_partido || '').substring(0, 4) === filtros.anio) &&
+  (!filtros.torneo || inf.torneo === filtros.torneo) &&
+  coincideEnTexto([formatearFecha(inf.fecha_partido), inf.encuentro, inf.arbitros, inf.implicado, inf.categoria, `#${inf.id}`], filtros.busqueda)
+))
 const pestanas = computed(() => PESTANAS_INFORMES.map(({ clave, etiqueta, cumple }) => ({ clave, etiqueta, cantidad: coincidentes.value.filter(cumple).length })))
 const informesFiltrados = computed(() => coincidentes.value.filter(PESTANAS_INFORMES.find(p => p.clave === pestana.value).cumple))
 
@@ -582,25 +435,9 @@ onMounted(() => {
 /* ====================================================
    ESTILOS GENERALES
    ==================================================== */
-
-.min-w-0 { min-width: 0; }
-
-/* ====================================================
-   TABLA CON COLUMNAS FIJAS Y SIN LÍNEAS
-   ==================================================== */
-
 .form-switch .form-check-input:checked {
   background-color: #198754;
   border-color: #198754;
-}
-
-@media (min-width: 768px) {  .col-acciones { left: 50px; min-width: 100px !important; max-width: 100px !important; }
-  .col-fecha    {
-    left: 150px;
-    min-width: 110px !important;
-    max-width: 110px !important;
-    box-shadow: 4px 0 8px -4px rgba(0,0,0,0.1);
-  }
 }
 
 </style>

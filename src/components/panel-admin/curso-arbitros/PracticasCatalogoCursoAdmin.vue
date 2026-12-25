@@ -63,18 +63,18 @@
             <!-- ============ FILTROS ============ -->
             <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center px-3 py-2 border-bottom bg-light small">
               <div class="busqueda-wrap">
-                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="Buscar aspirante..." aria-label="Buscar aspirante">
+                <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" placeholder="Buscar aspirante" aria-label="Buscar aspirante">
                 <button v-if="filtros.texto" class="btn-limpiar-busqueda" @click="filtros.texto = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <select v-model="filtros.uso" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Uso del catálogo">
+              <select v-model="filtros.uso" class="form-select campo-filtro shadow-none w-auto" aria-label="Uso del catálogo">
                 <option value="">Todos</option>
                 <option value="practican">Practican</option>
                 <option value="mes">Practicaron este mes</option>
                 <option value="nunca">Nunca practicaron</option>
               </select>
-              <select v-model="filtros.orden" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Ordenar">
+              <select v-model="filtros.orden" class="form-select campo-filtro shadow-none w-auto" aria-label="Ordenar">
                 <option value="apellido">Orden: apellido</option>
                 <option value="practicas">Orden: más prácticas</option>
                 <option value="ultima">Orden: última práctica</option>

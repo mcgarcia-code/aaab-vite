@@ -12,7 +12,7 @@
       class="mb-3"
       :pestanas="[{ clave: 'enviado', etiqueta: 'Pendientes', cantidad: pendientes || null }, { clave: 'aprobado', etiqueta: 'Aprobadas' }, { clave: 'rechazado', etiqueta: 'Rechazadas' }]"
     />
-    <input v-model="busqueda" type="search" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar por nombre, DNI o lo que pidió" aria-label="Buscar por nombre, DNI o lo que pidió">
+    <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none mb-2" placeholder="Buscar por nombre, DNI o lo que pidió" aria-label="Buscar por nombre, DNI o lo que pidió">
     <p v-if="!cargando && !errorCarga && total" class="small text-muted mb-3">{{ total }} {{ total === 1 ? 'solicitud' : 'solicitudes' }}</p>
 
     <EstadoCargando v-if="cargando" texto="Cargando solicitudes" />
@@ -52,7 +52,7 @@
 
         <div v-if="enRechazo === sol.id" class="mt-3 pt-3 border-top text-start">
           <label :for="'motivo-rechazo-' + sol.id" class="small fw-bold text-dark mb-1">Motivo del rechazo *</label>
-          <textarea :id="'motivo-rechazo-' + sol.id" v-model="motivo" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: El DNI no coincide con la documentación presentada..."></textarea>
+          <textarea :id="'motivo-rechazo-' + sol.id" v-model="motivo" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: El DNI no coincide con la documentación presentada"></textarea>
           <small class="text-muted d-block mt-1">El árbitro lo va a ver en su panel y le llega por aviso y email.</small>
           <div class="d-flex gap-2 mt-2 justify-content-end">
             <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold" :disabled="guardando" @click="enRechazo = null">Cancelar</button>

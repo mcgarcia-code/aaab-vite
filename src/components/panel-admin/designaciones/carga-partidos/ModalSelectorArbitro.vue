@@ -52,8 +52,8 @@
       v-model="texto"
       aria-label="Buscar por apellido o nombre"
       type="text"
-      class="form-control shadow-none border-secondary-subtle mb-3"
-      placeholder="Buscar por apellido o nombre..."
+      class="form-control campo-filtro shadow-none mb-3"
+      placeholder="Buscar por apellido o nombre"
     >
 
     <PestanasSeccion v-if="pestanas.length" :model-value="pestana" :pestanas="pestanas" llenar class="mb-2" @update:model-value="emit('update:pestana', $event)" />

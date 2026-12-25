@@ -15,7 +15,7 @@
             <input aria-label="Buscar por árbitro o motivo"
               v-model="filtro"
               class="form-control form-control-lg buscador-publico shadow-lg"
-              placeholder="🔍 Buscar por árbitro o motivo..."
+              placeholder="🔍 Buscar por árbitro o motivo"
             >
           </div>
 

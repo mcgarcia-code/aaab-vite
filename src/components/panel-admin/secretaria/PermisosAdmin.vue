@@ -6,11 +6,9 @@
 
         <!-- HEADER RESPONSIVO -->
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Usuarios del panel y sus roles · Total: {{ usuariosFiltrados.length }} usuarios · {{ cantidadActivos }} activos</p>
+          <p class="seccion-descripcion">Usuarios del panel y sus roles · Total: {{ usuariosFiltrados.length }} {{ usuariosFiltrados.length === 1 ? 'usuario' : 'usuarios' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerUsuarios" />
@@ -19,138 +17,39 @@
           </div>
         </div>
 
-        <!-- PANEL DE FILTROS -->
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none d-md-block']">
-          <div class="d-flex justify-content-between align-items-center d-md-none mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Usuarios</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-12 col-md-6">
-              <input aria-label="Nombre o email" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="Nombre o email...">
-            </div>
-            <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por rol" v-model="filtros.rol" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Cargo</option>
-                <option v-for="r in rolesEnLista" :key="r" :value="r">{{ etiquetaRol(r) }}</option>
-              </select>
-            </div>
-            <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Estado</option>
-                <option value="1">Activos</option>
-                <option value="0">Desactivados</option>
-              </select>
-            </div>
-            <div class="col-12 d-md-none mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando usuarios" />
 
           <template v-else>
-            <!-- TABLA (Solo Escritorio) -->
-            <div class="d-none d-md-block table-responsive border rounded shadow-sm">
-              <table class="table table-hover align-middle mb-0 texto-075">
-                <thead class="table-light">
-                  <tr>
-                    <th class="py-3 ps-3 text-uppercase text-muted texto-075" style="width: 1px;">ID</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Acciones</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Nombre</th>
-                    <th class="py-3 text-uppercase text-muted texto-075">Usuario</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Cargo</th>
-                    <th class="py-3 text-center text-uppercase text-muted texto-075">Estado</th>
-                    <th class="py-3 pe-3 text-uppercase text-muted texto-075">Categorías que ve</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="u in usuariosPaginados" :key="u.id" :class="{ 'opacity-50': !esActivo(u) }">
-                    <td class="ps-3 text-muted fw-bold font-monospace">{{ u.id }}</td>
-                    <td class="text-center">
-                      <div v-if="puedeGestionar(u)" class="d-flex justify-content-center gap-1">
-                        <button @click="abrirModalEdicion(u)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark" title="Editar Usuario">
-                          <i class="bi bi-pencil texto-16px"></i>
-                        </button>
-                        <button @click="abrirModalPassword(u)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-warning" title="Cambiar Contraseña">
-                          <i class="bi bi-key texto-16px"></i>
-                        </button>
-                        <button v-if="!esUsuarioActual(u)" @click="confirmarCambioEstado(u)" :class="['btn btn-light btn-sm border shadow-sm rounded p-1', esActivo(u) ? 'text-danger' : 'text-success']" :title="esActivo(u) ? 'Desactivar' : 'Activar'">
-                          <i class="texto-16px" :class="['bi', esActivo(u) ? 'bi-person-x' : 'bi-person-plus']"></i>
-                        </button>
-                      </div>
-                      <span v-else class="text-muted small fw-bold">SOLO ADMIN</span>
-                    </td>
-                    <td class="fw-bold text-uppercase text-dark">
-                      {{ u.nombre || 'Sin nombre' }}
-                      <span v-if="esUsuarioActual(u)" class="badge-status-sm vos ms-1">VOS</span>
-                    </td>
-                    <td class="text-muted">{{ u.usuario }}</td>
-                    <td class="text-center">
-                      <span class="badge-status-sm rol">{{ etiquetaRol(u.rol).toUpperCase() }}</span>
-                    </td>
-                    <td class="text-center">
-                      <span :class="['estado-pill', esActivo(u) ? 'estado-verde' : 'estado-gris']">{{ esActivo(u) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                    </td>
-                    <td class="pe-3 text-muted">{{ categoriasDeUsuario(u).join(' · ') }}</td>
-                  </tr>
-                </tbody>
-              </table>
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, email o cargo" aria-label="Buscar por nombre, email o cargo">
+              <select v-model="filtros.rol" class="form-select campo-filtro shadow-none" aria-label="Filtrar por cargo">
+                <option value="">Todos los cargos</option>
+                <option v-for="r in rolesEnLista" :key="r" :value="r">{{ etiquetaRol(r) }}</option>
+              </select>
             </div>
 
-            <!-- CARDS (Solo Celular) -->
-            <div class="d-md-none p-3 bg-light">
-              <div v-for="u in usuariosPaginados" :key="'mob-' + u.id" class="card shadow-sm mb-3 border-light-subtle rounded-3" :class="{ 'opacity-50': !esActivo(u) }">
+            <PestanasSeccion v-model="filtros.estado" :pestanas="pestanas" class="mb-3" />
 
-                <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start gap-2">
-                  <div class="text-uppercase text-dark fw-bold text-break texto-105">
-                    {{ u.nombre || 'Sin nombre' }}
-                    <span v-if="esUsuarioActual(u)" class="badge-status-sm vos ms-1">VOS</span>
-                  </div>
-                  <div class="small text-muted fw-bold font-monospace">#{{ u.id }}</div>
-                </div>
-
-                <div class="card-body pt-0 px-3 pb-3">
-                  <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-                    <span class="text-muted small text-break">{{ u.usuario }}</span>
-                    <span class="texto-07" :class="['estado-pill', esActivo(u) ? 'estado-verde' : 'estado-gris']">{{ esActivo(u) ? 'ACTIVO' : 'INACTIVO' }}</span>
-                  </div>
-
-                  <div class="bg-light p-2 rounded border small mb-3">
-                    <div class="d-flex justify-content-between gap-2 mb-1">
-                      <span class="text-muted">Cargo:</span>
-                      <span class="fw-bold text-dark text-end">{{ etiquetaRol(u.rol) }}</span>
-                    </div>
-                    <div class="d-flex justify-content-between gap-2">
-                      <span class="text-muted">Ve:</span>
-                      <span class="fw-bold text-dark text-end">{{ categoriasDeUsuario(u).join(' · ') }}</span>
-                    </div>
-                  </div>
-
-                  <div v-if="puedeGestionar(u)" class="d-flex gap-2">
-                    <button @click="abrirModalEdicion(u)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> Editar
-                    </button>
-                    <button @click="abrirModalPassword(u)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center" title="Cambiar Contraseña">
-                      <i class="bi bi-key texto-18px"></i>
-                    </button>
-                    <button v-if="!esUsuarioActual(u)" @click="confirmarCambioEstado(u)" :class="['btn btn-sm shadow-sm px-3 d-flex justify-content-center align-items-center', esActivo(u) ? 'btn-outline-danger' : 'btn-outline-success']" :title="esActivo(u) ? 'Desactivar' : 'Activar'">
-                      <i class="texto-18px" :class="['bi', esActivo(u) ? 'bi-person-x' : 'bi-person-plus']"></i>
-                    </button>
-                  </div>
-                  <div v-else class="text-muted small fw-bold text-center">SOLO UN ADMIN PUEDE MODIFICARLO</div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- EMPTY STATE -->
-            <EstadoVacio v-if="usuariosPaginados.length === 0" :error="errorCarga" @reintentar="obtenerUsuarios" icono="bi-search" titulo="No se encontraron usuarios" />
+            <ListaRegistros :filas="usuariosPaginados" :columnas="COLUMNAS" vacio="No hay usuarios con esos filtros" :error="errorCarga" @reintentar="obtenerUsuarios">
+              <template #nombre="{ fila: u }">
+                <div class="fw-bold">{{ u.nombre || 'Sin nombre' }}<span v-if="esUsuarioActual(u)" class="estado-pill estado-azul ms-2">Vos</span></div>
+                <div class="text-muted small">{{ u.usuario }}</div>
+              </template>
+              <template #cargo="{ fila: u }">{{ etiquetaRol(u.rol) }}</template>
+              <template #ve="{ fila: u }"><span class="text-muted small">{{ categoriasDeUsuario(u).join(' · ') }}</span></template>
+              <template #estado="{ fila: u }"><span :class="['estado-pill', esActivo(u) ? 'estado-verde' : 'estado-gris']">{{ esActivo(u) ? 'Activo' : 'Desactivado' }}</span></template>
+              <template #acciones="{ fila: u }">
+                <template v-if="puedeGestionar(u)">
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar a ${u.nombre || u.usuario}`" @click="abrirModalEdicion(u)">Editar</button>
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Cambiar la contraseña de ${u.nombre || u.usuario}`" @click="abrirModalPassword(u)">Contraseña</button>
+                  <button v-if="!esUsuarioActual(u)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :class="{ 'text-danger': esActivo(u) }" :aria-label="`${esActivo(u) ? 'Desactivar' : 'Activar'} a ${u.nombre || u.usuario}`" @click="confirmarCambioEstado(u)">{{ esActivo(u) ? 'Desactivar' : 'Activar' }}</button>
+                </template>
+                <span v-else class="text-muted small">Solo lo cambia un administrador</span>
+              </template>
+            </ListaRegistros>
 
             <!-- PAGINACIÓN -->
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
@@ -176,7 +75,7 @@
         <div class="row g-3">
           <div class="col-12">
             <label class="small fw-bold text-dark mb-1">Nombre *</label>
-            <input aria-label="Nombre" v-model.trim="form.nombre" type="text" maxlength="100" class="form-control shadow-none border-secondary-subtle" :class="{ 'is-invalid': errores.nombre }" placeholder="Ej: Tesorería, Comisión de Ética...">
+            <input aria-label="Nombre" v-model.trim="form.nombre" type="text" maxlength="100" class="form-control shadow-none border-secondary-subtle" :class="{ 'is-invalid': errores.nombre }" placeholder="Ej: Tesorería, Comisión de Ética">
             <div class="invalid-feedback">{{ errores.nombre }}</div>
           </div>
 
@@ -196,7 +95,7 @@
 
           <div v-if="!form.esAdmin" class="col-12">
             <label class="small fw-bold text-dark mb-1">Cargo *</label>
-            <input aria-label="Cargo" v-model="form.rol" type="text" maxlength="40" list="cargosExistentes" autocomplete="off" class="form-control shadow-none border-secondary-subtle" :class="{ 'is-invalid': errores.rol }" :disabled="editandoseASiMismo" placeholder="Ej: Tesorero, Contador...">
+            <input aria-label="Cargo" v-model="form.rol" type="text" maxlength="40" list="cargosExistentes" autocomplete="off" class="form-control shadow-none border-secondary-subtle" :class="{ 'is-invalid': errores.rol }" :disabled="editandoseASiMismo" placeholder="Ej: Tesorero, Contador">
             <datalist id="cargosExistentes">
               <option v-for="c in cargosExistentes" :key="c" :value="c">{{ etiquetaRol(c) }}</option>
             </datalist>
@@ -319,14 +218,15 @@
 </template>
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, inject, onMounted, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { auth } from '@/api/auth'
@@ -454,19 +354,15 @@ const alCambiarAdmin = () => {
   delete errores.modulos
 }
 
-const cantidadActivos = computed(() => listaUsuarios.value.filter(esActivo).length)
+const COLUMNAS = [{ clave: 'nombre', titulo: 'Usuario' }, { clave: 'cargo', titulo: 'Cargo' }, { clave: 've', titulo: 'Secciones que ve' }]
+const ESTADOS = [{ clave: '1', etiqueta: 'Activos' }, { clave: '0', etiqueta: 'Desactivados' }]
+const enEstado = (u, estado) => String(Number(u.activo)) === estado
+const usuariosBuscados = computed(() => listaUsuarios.value.filter(u =>
+  (!filtros.rol || u.rol === filtros.rol) && coincideEnTexto([u.nombre, u.usuario, etiquetaRol(u.rol)], filtros.busqueda)
+))
+const pestanas = computed(() => pestanasPorEstado(ESTADOS, usuariosBuscados.value, enEstado, filtros.estado, 'Todos'))
+const usuariosFiltrados = computed(() => usuariosBuscados.value.filter(u => !filtros.estado || enEstado(u, filtros.estado)))
 
-const usuariosFiltrados = computed(() => {
-  const busqueda = normalizarTexto(filtros.busqueda)
-  return listaUsuarios.value.filter(u => {
-    if (busqueda && !normalizarTexto(`${u.nombre} ${u.usuario}`).includes(busqueda)) return false
-    if (filtros.rol && u.rol !== filtros.rol) return false
-    if (filtros.estado !== '' && String(Number(u.activo)) !== filtros.estado) return false
-    return true
-  })
-})
-
-const mostrarFiltrosMobile = ref(false)
 const paginaActual = ref(1)
 const registrosPorPagina = 15
 
@@ -479,10 +375,9 @@ watch(filtros, () => {
 
 
 
-const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
-const limpiarFiltros = () => {
-  Object.assign(filtros, { busqueda: '', rol: '', estado: '' })
-}
+// Al entrar y al limpiar se ven los activos
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { estado: '1' }))
+const limpiarFiltros = () => Object.assign(filtros, { busqueda: '', rol: '', estado: '1' })
 
 const limpiarErrores = (obj) => Object.keys(obj).forEach(k => delete obj[k])
 
@@ -660,17 +555,7 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-
-.badge-status-sm {
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  white-space: nowrap;
-  display: inline-block;
-}
-.rol { background: var(--o-rojo-fondo, #fee2e2); color: var(--o-rojo-texto, #b91c1c); border: 1px solid var(--o-rojo-borde, #fecaca); }
+<style scoped>.rol { background: var(--o-rojo-fondo, #fee2e2); color: var(--o-rojo-texto, #b91c1c); border: 1px solid var(--o-rojo-borde, #fecaca); }
 .vos { background: var(--o-azul-fondo, #e0e7ff); color: var(--o-azul-texto, #4338ca); border: 1px solid var(--o-azul-borde, #c7d2fe); }
 
 </style>

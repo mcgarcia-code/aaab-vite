@@ -5,10 +5,10 @@
 
       <!-- ENCABEZADO -->
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-        <p class="seccion-descripcion">Las observaciones que cargaste</p>
+        <p class="seccion-descripcion">Las observaciones que cargaste · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
 
-        <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
-          <BotonHerramienta tipo="limpiar" :disabled="!busqueda" @click="limpiarFiltros" />
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
           <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
 
@@ -16,123 +16,47 @@
         </div>
       </div>
 
-      <div class="card-body bg-white p-0">
+      <div class="card-body bg-white p-3">
 
         <!-- SPINNER DE CARGA -->
         <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
         <EstadoError v-else-if="errorCarga" @reintentar="obtenerObservaciones" />
 
         <template v-else>
-          <!-- FILTRO DE BÚSQUEDA -->
-          <div class="p-3 p-md-4 border-bottom bg-light">
-            <div class="input-group shadow-sm rounded-pill overflow-hidden border border-secondary-subtle bg-white">
-              <span class="input-group-text bg-white border-0 text-muted ps-3"><i class="bi bi-search"></i></span>
-              <input aria-label="Buscar por árbitro, categoría o partido"
-                v-model="busqueda"
-                type="text"
-                class="form-control border-0 py-2 shadow-none"
-                placeholder="Buscar por árbitro, categoría o partido..."
-              >
-            </div>
+          <div class="barra-filtros mb-3">
+            <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro, categoría o partido" aria-label="Buscar por árbitro, categoría o partido">
+            <select v-model="filtros.anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
+                <option value="">Todos los años</option>
+                <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
+              </select>
           </div>
 
-          <!-- TABLA (Escritorio) -->
-          <div class="table-responsive d-none d-md-block">
-            <table class="table table-hover align-middle mb-0 texto-08">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 text-uppercase text-muted ps-3" style="width: 110px;">Fecha</th>
-                  <th class="py-3 text-uppercase text-muted">Árbitro Evaluado</th>
-                  <th class="py-3 text-uppercase text-muted">Categoría / Partido</th>
-                  <th class="py-3 text-center text-uppercase text-muted" style="width: 90px;">Puntaje</th>
-                  <th class="py-3 text-center text-uppercase text-muted" style="width: 140px;">Estado</th>
-                  <th class="py-3 text-center text-uppercase text-muted pe-3" style="width: 200px;">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="obs in observacionesPaginadas" :key="obs.id">
-                  <td class="fw-bold text-muted ps-3">{{ formatearFecha(obs.fecha_partido) }}</td>
-                  <td class="fw-bold text-uppercase text-dark">
-                    <div>{{ obs.arb1 }}</div>
-                    <div v-if="obs.arb2 && obs.ref2_id">{{ obs.arb2 }}</div>
-                  </td>
-                  <td class="text-dark">
-                    <div class="fw-bold">{{ obs.categoria || obs.categoria_edad || '-' }}</div>
-                    <div class="text-muted">{{ obs.equipo_local }} vs {{ obs.equipo_visitante }}</div>
-                  </td>
-                  <td class="text-center fw-bold text-danger">{{ obs.puntaje_final ?? '-' }}</td>
-                  <td class="text-center">
-                    <span :class="badgeEstado(obs.estado)">
-                      {{ etiquetaEstado(obs.estado) }}
-                    </span>
-                    <i v-if="obs.comentario_estado" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
-                    <i v-if="respondioCoordinacion(obs)" class="bi bi-chat-dots-fill text-primary ms-1" title="La coordinación te respondió" aria-label="La coordinación te respondió"></i>
-                  </td>
-                  <td class="text-center pe-3">
-                    <div class="d-flex justify-content-center gap-1">
-                      <!-- Ver detalle: siempre disponible -->
-                      <button class="btn btn-sm btn-light border shadow-sm rounded-pill px-2 d-flex align-items-center gap-1 text-secondary" @click="verDetalle(obs)" :disabled="cargandoDetalleId === obs.id" title="Ver detalle">
-                        <span v-if="cargandoDetalleId === obs.id" class="spinner-border spinner-border-sm"></span>
-                        <i v-else class="bi bi-eye texto-16px"></i>
-                      </button>
-                      <!-- Anular: sólo si está pendiente -->
-                      <button v-if="esPendiente(obs)" class="btn btn-sm btn-outline-danger shadow-sm rounded-pill px-2 d-flex align-items-center gap-1" @click="pedirAnular(obs)" title="Anular observación">
-                        <i class="bi bi-slash-circle texto-16px"></i>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr v-if="observacionesPaginadas.length === 0">
-                  <td colspan="6" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No has cargado observaciones" /></td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <PestanasSeccion v-model="filtros.estado" :pestanas="pestanasEstado" class="mb-3" />
 
-          <!-- CARDS (Celular) -->
-          <div class="d-md-none p-3 bg-light">
-            <div v-for="obs in observacionesPaginadas" :key="'mob-' + obs.id" class="card shadow-sm mb-3 border-light-subtle rounded-3">
-              <div class="card-body p-3">
-                <div class="d-flex justify-content-between align-items-start mb-2">
-                  <div class="fw-bold text-uppercase text-dark lh-12" style="font-size: 1rem;">
-                    <div>{{ obs.arb1 }}</div>
-                    <div v-if="obs.arb2 && obs.ref2_id">{{ obs.arb2 }}</div>
-                  </div>
-                  <div class="d-flex align-items-center gap-1 flex-shrink-0">
-                    <i v-if="obs.comentario_estado" class="bi bi-chat-left-text-fill text-danger" title="Tiene comentarios de la revisión"></i>
-                    <i v-if="respondioCoordinacion(obs)" class="bi bi-chat-dots-fill text-primary" title="La coordinación te respondió" aria-label="La coordinación te respondió"></i>
-                    <span :class="badgeEstado(obs.estado)">
-                      {{ etiquetaEstado(obs.estado) }}
-                    </span>
-                  </div>
-                </div>
-                <div class="text-muted fw-bold mb-2 texto-08">
-                  {{ formatearFecha(obs.fecha_partido) }} <span class="mx-1">•</span> {{ obs.categoria || obs.categoria_edad || '-' }}
-                </div>
-                <div class="text-dark small mb-2">{{ obs.equipo_local }} vs {{ obs.equipo_visitante }}</div>
-                <div class="d-flex justify-content-between align-items-center border-top pt-2">
-                  <span class="fw-bold text-danger small">Puntaje: {{ obs.puntaje_final ?? '-' }}</span>
-                  <div class="d-flex gap-1">
-                    <button type="button" aria-label="Ver detalle" title="Ver detalle" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold d-flex align-items-center gap-1 text-secondary" @click="verDetalle(obs)" :disabled="cargandoDetalleId === obs.id">
-                      <span v-if="cargandoDetalleId === obs.id" class="spinner-border spinner-border-sm"></span>
-                      <i v-else class="bi bi-eye texto-16px"></i>
-                    </button>
-                    <button type="button" aria-label="Anular observación" title="Anular observación" v-if="esPendiente(obs)" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-bold d-flex align-items-center gap-1" @click="pedirAnular(obs)">
-                      <i class="bi bi-slash-circle texto-16px"></i>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div v-if="observacionesPaginadas.length === 0" class="text-center p-4 bg-white rounded-3 shadow-sm border">
-              <i class="bi bi-search text-muted opacity-50 d-block mb-2 texto-40px"></i>
-              <p class="text-muted m-0 fw-bold">No has cargado observaciones.</p>
-            </div>
-          </div>
+          <ListaRegistros :filas="observacionesPaginadas" :columnas="COLUMNAS" :vacio="observaciones.length ? 'No hay observaciones con esos filtros' : 'Todavía no cargaste observaciones'">
+            <template #arbitros="{ fila: obs }">
+              <div class="fw-bold">{{ obs.arb1 }}</div>
+              <div v-if="obs.arb2 && obs.ref2_id" class="fw-bold">{{ obs.arb2 }}</div>
+              <div class="text-muted small">#{{ obs.id }} · {{ formatearFecha(obs.fecha_partido) }}</div>
+            </template>
+            <template #partido="{ fila: obs }">
+              <div class="fw-semibold">{{ obs.equipo_local }} vs {{ obs.equipo_visitante }}</div>
+              <div class="text-muted small">{{ obs.categoria || obs.categoria_edad || '-' }}</div>
+            </template>
+            <template #puntaje="{ fila: obs }"><span class="d-lg-none text-muted">Puntaje: </span><span class="fw-bold">{{ obs.puntaje_final ?? '-' }}</span></template>
+            <template #estado="{ fila: obs }">
+              <span :class="badgeEstado(obs.estado)">{{ etiquetaEstado(obs.estado) }}</span>
+              <i v-if="obs.comentario_estado" class="bi bi-chat-left-text text-muted ms-1" title="Tiene comentarios de la revisión" role="img" aria-label="Tiene comentarios de la revisión"></i>
+              <div v-if="respondioCoordinacion(obs)" class="small fw-bold text-primary mt-1">Te respondieron</div>
+            </template>
+            <template #acciones="{ fila: obs }">
+              <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="cargandoDetalleId === obs.id" :aria-label="`Ver la observación ${obs.id}`" @click="verDetalle(obs)"><span v-if="cargandoDetalleId === obs.id" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Ver</button>
+              <button v-if="esPendiente(obs)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold text-danger px-3" :aria-label="`Anular la observación ${obs.id}`" @click="pedirAnular(obs)">Anular</button>
+            </template>
+          </ListaRegistros>
 
           <!-- PAGINACIÓN -->
-          <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="my-4" />
+          <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
         </template>
       </div>
     </div>
@@ -279,16 +203,18 @@
 </template>
 
 <script setup>
-import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, computed, watch, onMounted, inject } from 'vue'
+import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ConversacionObservacion from '@/components/comunes/ConversacionObservacion.vue'
 import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import { anioActual, conAnioActual } from '@/utils/anios'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
 import { api } from '@/api/api'
@@ -308,7 +234,14 @@ useHead({
   ]
 })
 
-const busqueda = ref('')
+const COLUMNAS = [{ clave: 'arbitros', titulo: 'Árbitros' }, { clave: 'partido', titulo: 'Partido' }, { clave: 'puntaje', titulo: 'Puntaje' }]
+const ESTADOS = [
+  { clave: 'pendiente', etiqueta: 'Pendientes' },
+  { clave: 'aprobada', etiqueta: 'Aprobadas' },
+  { clave: 'rechazada', etiqueta: 'Rechazadas' },
+  { clave: 'anulada', etiqueta: 'Anuladas', soloSiHay: true }
+]
+const filtros = reactive({ busqueda: '', estado: '', anio: anioActual() })
 const observaciones = ref([])
 
 // Conversación con la coordinación: aviso en el listado si la coordinación escribió algo que todavía no vio
@@ -358,10 +291,10 @@ const nombresArbitros = (o) => {
 
 const etiquetaEstado = (estado) => {
   const e = (estado || 'pendiente').toLowerCase()
-  if (e === 'aprobada') return 'APROBADA'
-  if (e === 'rechazada') return 'RECHAZADA'
-  if (e === 'anulada') return 'ANULADA'
-  return 'PENDIENTE'
+  if (e === 'aprobada') return 'Aprobada'
+  if (e === 'rechazada') return 'Rechazada'
+  if (e === 'anulada') return 'Anulada'
+  return 'Pendiente'
 }
 
 const badgeEstado = (estado) => {
@@ -384,25 +317,23 @@ const avisoComentario = (estado) => {
 
 const esPendiente = (obs) => (obs.estado || 'pendiente').toLowerCase() === 'pendiente'
 
-const observacionesFiltradas = computed(() => {
-  const q = normalizarTexto(busqueda.value)
-  if (!q) return observaciones.value
-  return observaciones.value.filter((obs) => {
-    const texto = `${obs.arb1 || ''} ${obs.arb2 || ''} ${obs.categoria || ''} ${obs.categoria_edad || ''} ${obs.equipo_local || ''} ${obs.equipo_visitante || ''}`
-    return normalizarTexto(texto).includes(q)
-  })
-})
+const anioDe = (obs) => (obs.fecha_partido || '').substring(0, 4)
+const aniosDisponibles = computed(() => conAnioActual(new Set(observaciones.value.map(anioDe).filter(Boolean))))
+const enEstado = (obs, estado) => (obs.estado || 'pendiente').toLowerCase() === estado
+const observacionesBuscadas = computed(() => observaciones.value.filter(obs =>
+  (!filtros.anio || anioDe(obs) === filtros.anio) &&
+  coincideEnTexto([obs.arb1, obs.arb2, obs.categoria, obs.categoria_edad, obs.equipo_local, obs.equipo_visitante, formatearFecha(obs.fecha_partido), `#${obs.id}`], filtros.busqueda)
+))
+const pestanasEstado = computed(() => pestanasPorEstado(ESTADOS, observacionesBuscadas.value, enEstado, filtros.estado))
+const observacionesFiltradas = computed(() => observacionesBuscadas.value.filter(obs => !filtros.estado || enEstado(obs, filtros.estado)))
 
 const { totalPaginas, paginados: observacionesPaginadas } = usePaginacion(observacionesFiltradas, registrosPorPagina, paginaActual)
 
 
-watch(busqueda, () => { paginaActual.value = 1 })
+watch(filtros, () => { paginaActual.value = 1 })
 
-const limpiarFiltros = () => {
-  busqueda.value = ''
-  paginaActual.value = 1
-}
-
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
+const limpiarFiltros = () => Object.assign(filtros, { busqueda: '', estado: '', anio: anioActual() })
 
 // -------------------- DESCARGA EXCEL --------------------
 const descargandoId = ref(null)
@@ -531,7 +462,3 @@ onMounted(() => {
   obtenerTorneos()
 })
 </script>
-
-<style scoped>
-
-</style>

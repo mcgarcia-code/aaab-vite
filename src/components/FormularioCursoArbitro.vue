@@ -26,7 +26,7 @@
             type="text"
             maxlength="40"
             autocomplete="username"
-            placeholder="ej: juan.perez"
+            placeholder="Ej: juan.perez"
             class="form-control"
             :class="clase('usuario')"
           >

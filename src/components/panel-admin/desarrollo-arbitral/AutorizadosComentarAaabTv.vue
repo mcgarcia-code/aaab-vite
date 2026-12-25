@@ -11,7 +11,7 @@
         <label for="autorizados-buscar" class="visually-hidden">Buscar árbitro</label>
         <div class="input-group">
           <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-          <input id="autorizados-buscar" v-model="busqueda" type="search" class="form-control" placeholder="Buscar por apellido o nombre" autocomplete="off">
+          <input id="autorizados-buscar" v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por apellido o nombre" autocomplete="off">
         </div>
       </div>
       <div class="col-12 col-md-6">

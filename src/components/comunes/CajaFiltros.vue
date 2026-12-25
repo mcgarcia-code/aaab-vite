@@ -5,11 +5,11 @@
       <div class="row g-2">
         <div v-for="c in s.campos" :key="c.campo" class="col-6 col-md-4 col-xl-2">
           <label :for="`${prefijo}-${c.campo}`" class="small fw-bold mb-1">{{ c.etiqueta }}</label>
-          <select v-if="c.opciones" :id="`${prefijo}-${c.campo}`" :value="filtros[c.campo] ?? ''" class="form-select form-select-sm shadow-none" @change="filtros[c.campo] = $event.target.value">
+          <select v-if="c.opciones" :id="`${prefijo}-${c.campo}`" :value="filtros[c.campo] ?? ''" class="form-select campo-filtro shadow-none" @change="filtros[c.campo] = $event.target.value">
             <option value="">Todos</option>
             <option v-for="o in c.opciones" :key="o.valor" :value="o.valor">{{ o.texto }}</option>
           </select>
-          <input v-else :id="`${prefijo}-${c.campo}`" v-model="filtros[c.campo]" class="form-control form-control-sm shadow-none" :placeholder="c.ejemplo">
+          <input v-else :id="`${prefijo}-${c.campo}`" v-model="filtros[c.campo]" class="form-control campo-filtro shadow-none" :placeholder="c.ejemplo">
         </div>
       </div>
     </fieldset>

@@ -6,7 +6,7 @@
               <!-- Barra de herramientas: búsqueda + descargar + leyenda, igual que la Planilla General -->
               <div class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 border-bottom bg-light small">
                 <div class="busqueda-wrap">
-                  <input v-model="filtroAlumno" class="form-control shadow-none control-barra" placeholder="Buscar alumno..." aria-label="Buscar alumno">
+                  <input v-model="filtroAlumno" class="form-control campo-filtro shadow-none" placeholder="Buscar alumno" aria-label="Buscar alumno">
                   <button v-if="filtroAlumno" class="btn-limpiar-busqueda" @click="filtroAlumno = ''" title="Limpiar búsqueda" type="button">
                     <i class="bi bi-x-lg"></i>
                   </button>

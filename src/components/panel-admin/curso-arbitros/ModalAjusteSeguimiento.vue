@@ -33,7 +33,7 @@
       </div>
 
       <label for="ajuste-motivo" class="form-label small fw-bold text-dark">Motivo</label>
-      <textarea id="ajuste-motivo" v-model.trim="motivo" rows="2" maxlength="255" class="form-control" :class="{ 'is-invalid': intento && motivo.length < 3 }" placeholder="Ej.: fue a 2 encuentros que no se cargaron"></textarea>
+      <textarea id="ajuste-motivo" v-model.trim="motivo" rows="2" maxlength="255" class="form-control" :class="{ 'is-invalid': intento && motivo.length < 3 }" placeholder="Ej: fue a 2 encuentros que no se cargaron"></textarea>
       <div class="form-text">El ajuste reemplaza al valor calculado en la planilla, la ficha, el tablero y lo que ve el alumno. Queda en el historial.</div>
     </div>
     <template #footer="{ cerrar }">

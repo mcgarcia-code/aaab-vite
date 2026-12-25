@@ -26,7 +26,7 @@
               <button type="button" class="btn btn-light border btn-sm rounded-pill fw-bold px-3" @click="abrirVista({ todas: '1', estado: 'sinCorrecta' })">{{ totalSinCorrecta === 1 ? 'Verla' : 'Verlas juntas' }}</button>
             </div>
             <form class="d-flex gap-2 mb-3" role="search" @submit.prevent="abrirVista({ todas: '1', buscar: busquedaGeneral.trim() || undefined })">
-              <input v-model="busquedaGeneral" type="search" class="form-control shadow-none" placeholder="Buscar en todas las reglas: texto o número (8.12)" aria-label="Buscar en todas las reglas">
+              <input v-model="busquedaGeneral" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar en todas las reglas: texto o número (8.12)" aria-label="Buscar en todas las reglas">
               <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4 flex-shrink-0">{{ busquedaGeneral.trim() ? 'Buscar' : 'Ver todas' }}</button>
             </form>
             <div class="row g-2 mb-3">
@@ -70,12 +70,12 @@
             </button>
             <span class="fw-bold text-dark fs-6 me-2"><i class="bi text-danger me-1" :class="vista.icono"></i>{{ vista.titulo }}</span>
             <div class="busqueda-wrap">
-              <input v-model="filtros.texto" class="form-control form-control-sm shadow-none" :placeholder="vista.buscar" aria-label="Buscar pregunta">
+              <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" :placeholder="vista.buscar" aria-label="Buscar pregunta">
               <button v-if="filtros.texto" class="btn-limpiar-busqueda" type="button" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" @click="filtros.texto = ''">
                 <i class="bi bi-x-lg"></i>
               </button>
             </div>
-            <select v-model="filtros.estado" class="form-select form-select-sm shadow-none w-auto" aria-label="Filtrar preguntas">
+            <select v-model="filtros.estado" class="form-select campo-filtro shadow-none w-auto" aria-label="Filtrar preguntas">
               <option value="">Todas</option>
               <option value="sinCorrecta">Sin respuesta correcta</option>
               <option value="sinIngles">Sin traducción al inglés</option>

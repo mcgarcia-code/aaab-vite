@@ -173,9 +173,9 @@
                 <input aria-label="Buscar partido"
                   v-model="filtroBusqueda"
                   type="text"
-                  class="form-control border-start-0 shadow-none"
+                  class="form-control campo-filtro border-start-0 shadow-none"
                   :class="{ 'border-end-0': filtroBusqueda.length > 0 }"
-                  placeholder="Buscar cancha, equipo, delegado o árbitro..."
+                  placeholder="Buscar cancha, equipo, delegado o árbitro"
                 >
                 <button
                   v-if="filtroBusqueda.length > 0"

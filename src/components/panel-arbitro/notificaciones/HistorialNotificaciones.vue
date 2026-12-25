@@ -6,9 +6,7 @@
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
         <p class="seccion-descripcion">Revisá todos tus avisos y alertas pasadas</p>
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-          <button v-if="hayNuevas" type="button" class="btn btn-outline-secondary btn-sm fw-bold" :disabled="marcando" @click="marcarTodas">
-            <span v-if="marcando" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span><i v-else class="bi bi-check2-all me-1" aria-hidden="true"></i> Marcar todas como leídas
-          </button>
+          <BotonHerramienta v-if="hayNuevas" tipo="enlace" icono="bi-check2-all" texto="Marcar todas como leídas" :solo-icono-en-celular="false" :cargando="marcando" @click="marcarTodas" />
           <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
         </div>
       </div>

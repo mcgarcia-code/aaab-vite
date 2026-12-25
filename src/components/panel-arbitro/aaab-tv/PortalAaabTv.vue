@@ -6,7 +6,7 @@
             </p>
             <div class="d-flex flex-column flex-md-row gap-2 mb-3">
               <!-- Qué se mira: un canal, lo propio, una colección oficial o una de mis listas -->
-              <select v-model="vistaActiva" class="form-select shadow-sm border-secondary-subtle fw-semibold control-barra selector-vista" aria-label="Qué ver">
+              <select v-model="vistaActiva" class="form-select shadow-sm border-secondary-subtle fw-semibold campo-filtro selector-vista" aria-label="Qué ver">
                 <optgroup label="Canales">
                   <option v-for="c in canalesConPublico" :key="claveCanal(c.idGrupo)" :value="claveCanal(c.idGrupo)">{{ c.nombre }}</option>
                 </optgroup>
@@ -27,10 +27,10 @@
                 </optgroup>
               </select>
               <div class="input-group shadow-sm buscador">
-                <span class="input-group-text bg-white control-barra"><i class="bi bi-search" aria-hidden="true"></i></span>
-                <input v-model="busqueda" type="search" class="form-control border-start-0 control-barra" aria-label="Buscar clips" placeholder="Buscar por título, descripción o partido">
+                <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none border-start-0" aria-label="Buscar clips" placeholder="Buscar por título, descripción o partido">
               </div>
-              <BotonHerramienta tipo="nuevo" :texto="puedePublicar ? 'Analizar y publicar' : 'Analizar un partido'" icono="bi-camera-reels" :solo-icono-en-celular="false" @click="emit('ir-estudio')" />
+              <BotonHerramienta tipo="nuevo" class="flex-shrink-0" :texto="puedePublicar ? 'Analizar y publicar' : 'Analizar un partido'" icono="bi-camera-reels" :solo-icono-en-celular="false" @click="emit('ir-estudio')" />
             </div>
 
             <!-- ============ VISTA PARTIDO: todos los clips del partido sobre su línea de tiempo ============ -->
@@ -94,15 +94,15 @@
 
             <!-- Más filtros: árbitro involucrado y valoración de la decisión (solo si hay de qué elegir) -->
             <div v-if="arbitrosDeVista.length || decisionesDeVista.length || esMisClips" class="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <select v-if="esMisClips" v-model="quienDecidio" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por quién decidió">
+              <select v-if="esMisClips" v-model="quienDecidio" class="form-select campo-filtro shadow-none filtro" aria-label="Filtrar por quién decidió">
                 <option value="">Todas las jugadas</option>
                 <option value="yo">Decidí yo</option>
               </select>
-              <select v-if="arbitrosDeVista.length" v-model="arbitroActivo" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por árbitro">
+              <select v-if="arbitrosDeVista.length" v-model="arbitroActivo" class="form-select campo-filtro shadow-none filtro" aria-label="Filtrar por árbitro">
                 <option value="">Todos los árbitros</option>
                 <option v-for="a in arbitrosDeVista" :key="a.id" :value="String(a.id)">{{ a.nombre }}</option>
               </select>
-              <select v-if="decisionesDeVista.length" v-model="decisionActiva" class="form-select form-select-sm shadow-sm filtro" aria-label="Filtrar por decisión">
+              <select v-if="decisionesDeVista.length" v-model="decisionActiva" class="form-select campo-filtro shadow-none filtro" aria-label="Filtrar por decisión">
                 <option value="">Todas las decisiones</option>
                 <option v-for="d in decisionesDeVista" :key="d" :value="d">Decisión {{ DECISIONES[d].etiqueta.toLowerCase() }}</option>
               </select>

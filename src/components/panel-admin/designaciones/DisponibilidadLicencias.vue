@@ -8,8 +8,6 @@
           <p class="seccion-descripcion">Quién puede dirigir cada fecha · Total: {{ arbitrosFiltrados.length }} árbitros<template v-if="semanaDesignados"> · Designados de la semana {{ semanaDesignados }}</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="limpiar" texto="Limpiar tildes" icono="bi-square" class="d-none d-md-inline-flex" @click="solicitarLimpiarChecks" />
@@ -21,48 +19,26 @@
           </div>
         </div>
 
-        <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none']">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <span class="small fw-bold text-dark text-uppercase">Filtrar Árbitros</span>
-            <button type="button" aria-label="Cerrar filtros" title="Cerrar filtros" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm"></button>
-          </div>
-
-          <div class="row g-2">
-            <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido..."></div>
-            <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre..."></div>
-            <div class="col-6">
-              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Activo</option><option value="1">Sólo activos</option><option value="0">Sólo inactivos</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Licencia</option><option value="sin_licencia">Sin licencia</option><option value="aprobada">Aprobada</option><option value="indeterminada">Indeterminada</option><option value="rechazada">Rechazada</option><option value="pendiente">Pendiente</option><option value="sancion_vigente">Sanción vigente</option><option value="sancion_proceso">Sanción en proceso</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Designado sáb</option><option value="1">Designados</option><option value="0">No designados</option>
-              </select>
-            </div>
-            <div class="col-6">
-              <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-dark">
-                <option value="">Designado dom</option><option value="1">Designados</option><option value="0">No designados</option>
-              </select>
-            </div>
-            <div class="col-12 mt-2">
-              <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card-body p-0 p-md-3 bg-white">
+        <div class="card-body p-3 bg-white">
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando árbitros" />
 
           <template v-else>
-          <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-container">
+          <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, grupo, zona o club" aria-label="Buscar por nombre, grupo, zona o club">
+              <select v-model="filtros.grupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por grupo">
+                <option value="">Todos los grupos</option>
+                <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
+              </select>
+              <BotonHerramienta tipo="filtros" texto="Más filtros" :cantidad="filtrosActivos" :solo-icono-en-celular="false" :aria-expanded="mostrarFiltros" @click="mostrarFiltros = !mostrarFiltros" />
+            </div>
+
+            <CajaFiltros v-if="mostrarFiltros" v-model:filtros="filtros" :secciones="seccionesFiltros" prefijo="filtro-disponibilidad" class="mb-3" />
+
+            <PestanasSeccion v-model="filtros.licencia" :pestanas="pestanas" class="mb-3" />
+
+            <div class="d-none d-md-block table-responsive border rounded shadow-sm tabla-container">
             <table class="table table-hover align-middle mb-0 text-nowrap tabla-fija texto-075">
               <thead class="table-light">
                 <tr>
@@ -90,66 +66,6 @@
                   <th class="py-3 text-center text-uppercase text-muted">Familiares / DT</th>
                   <th class="py-3 text-center text-uppercase text-muted">Detalle Familiares / DT</th>
                   <th class="py-3 text-center text-uppercase text-muted">Observaciones</th>
-                </tr>
-                <tr class="bg-light">
-                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
-                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
-                  <td class="p-2 border-bottom border-2 text-center col-fija col-sab">
-                    <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option><option value="1">SI</option><option value="0">NO</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2 text-center col-fija col-dom">
-                    <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option><option value="1">SI</option><option value="0">NO</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2 col-fija col-licencia">
-                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todas</option><option value="sin_licencia">SIN LIC.</option><option value="aprobada">Aprobada</option><option value="indeterminada">Indeterminada</option><option value="rechazada">Rechazada</option><option value="pendiente">Pendiente</option><option value="sancion_vigente">Sanción vig.</option><option value="sancion_proceso">Sanc. proc.</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option><option value="1">SÍ</option><option value="0">NO</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option><option value="1">SÍ</option><option value="0">NO</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option>
-                      <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option>
-                      <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por movilidad" v-model="filtros.movilidad" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del sábado" v-model="filtros.disponibilidad_sabado" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por disponibilidad del domingo" v-model="filtros.disponibilidad_domingo" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por si juega handball" v-model="filtros.juega_handball" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dónde juega" v-model="filtros.donde_juega" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por categoría en la que juega" v-model="filtros.categoria_handball" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por si tiene familiares en el handball" v-model="filtros.tiene_familiares" class="form-select form-select-sm shadow-none text-dark">
-                      <option value="">Todos</option><option value="SI">SÍ</option><option value="NO">NO</option>
-                    </select>
-                  </td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por familiares" v-model="filtros.familiares_texto" class="form-control form-control-sm shadow-none"></td>
-                  <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por observaciones" v-model="filtros.observaciones" class="form-control form-control-sm shadow-none"></td>
                 </tr>
               </thead>
               <tbody>
@@ -210,7 +126,7 @@
             </table>
           </div>
 
-          <div class="d-md-none p-3 bg-light">
+          <div class="d-md-none">
             <div v-for="a in arbitrosPaginados" :key="'mob-'+a.id" class="card shadow-sm mb-3 rounded-3 border-light-subtle" :class="obtenerClaseFila(a)">
 
               <div class="card-header bg-white border-bottom-0 pb-1 px-3 pt-3 d-flex justify-content-between align-items-start rounded-top-3">
@@ -283,16 +199,18 @@
 
 
 <script setup>
-import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import CajaFiltros from '@/components/comunes/CajaFiltros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg } from '@/utils/fechas'
 import { abrirWhatsApp } from '@/utils/whatsapp'
-import { normalizarTexto } from '@/utils/texto'
+import { coincideEnTexto, normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -314,10 +232,10 @@ const toast = inject('toast')
 
 const arbitros = ref([])
 const cargando = ref(false)
-const mostrarFiltrosMobile = ref(false)
+const mostrarFiltros = ref(false)
 
 const filtros = reactive({
-  apellido: '', nombre: '', licencia: '', es_activo: '',
+  busqueda: '', licencia: '', es_activo: '',
   apto_medico: '',
   grupo: '', subgrupo: '', zona: '', movilidad: '',
   disponibilidad_sabado: '', disponibilidad_domingo: '',
@@ -348,6 +266,35 @@ const opcionesSubgrupo = computed(() => {
   }
   return vistos.sort((a, b) => a.localeCompare(b, 'es'))
 })
+
+// "Más filtros": lo que no está a la vista
+const SI_NO = [{ valor: 'SI', texto: 'Sí' }, { valor: 'NO', texto: 'No' }]
+const UNO_CERO = [{ valor: '1', texto: 'Sí' }, { valor: '0', texto: 'No' }]
+const DISPONIBILIDAD = [{ valor: 'FT', texto: 'Todo el día (FT)' }, { valor: 'OTROS', texto: 'Con horario (Otros)' }, { valor: 'NO', texto: 'No' }]
+const seccionesFiltros = computed(() => [
+  { titulo: 'Designación y disponibilidad', campos: [
+    { campo: 'designado_sabado', etiqueta: 'Designado sáb.', opciones: UNO_CERO },
+    { campo: 'designado_domingo', etiqueta: 'Designado dom.', opciones: UNO_CERO },
+    { campo: 'disponibilidad_sabado', etiqueta: 'Disponible sáb.', opciones: DISPONIBILIDAD },
+    { campo: 'disponibilidad_domingo', etiqueta: 'Disponible dom.', opciones: DISPONIBILIDAD },
+    { campo: 'es_activo', etiqueta: 'Activo', opciones: UNO_CERO },
+    { campo: 'apto_medico', etiqueta: 'Apto médico', opciones: UNO_CERO }
+  ] },
+  { titulo: 'Datos', campos: [
+    { campo: 'subgrupo', etiqueta: 'Subgrupo', opciones: opcionesSubgrupo.value.map(s => ({ valor: s, texto: s })) },
+    { campo: 'zona', etiqueta: 'Zona' },
+    { campo: 'movilidad', etiqueta: 'Movilidad' },
+    { campo: 'observaciones', etiqueta: 'Observaciones' }
+  ] },
+  { titulo: 'Vínculos', campos: [
+    { campo: 'juega_handball', etiqueta: 'Juega', opciones: SI_NO },
+    { campo: 'donde_juega', etiqueta: 'Club' },
+    { campo: 'categoria_handball', etiqueta: 'Categoría' },
+    { campo: 'tiene_familiares', etiqueta: 'Familiares / DT', opciones: SI_NO },
+    { campo: 'familiares_texto', etiqueta: 'Detalle familiares / DT' }
+  ] }
+])
+const filtrosActivos = computed(() => seccionesFiltros.value.flatMap(s => s.campos).filter(c => filtros[c.campo]).length)
 
 const obtenerGrupos = async () => {
   try {
@@ -578,29 +525,39 @@ const obtenerTextoLicencia = (a) => {
 }
 
 
-const arbitrosFiltrados = computed(() => {
+// Pestañas: licencia o sanción en la semana elegida
+const LICENCIAS = [
+  { clave: 'sin_licencia', etiqueta: 'Sin licencia' },
+  { clave: 'aprobada', etiqueta: 'Aprobada' },
+  { clave: 'indeterminada', etiqueta: 'Indeterminada', soloSiHay: true },
+  { clave: 'pendiente', etiqueta: 'Pendiente' },
+  { clave: 'rechazada', etiqueta: 'Rechazada', soloSiHay: true },
+  { clave: 'sancion_vigente', etiqueta: 'Sanción vigente', soloSiHay: true },
+  { clave: 'sancion_proceso', etiqueta: 'Sanción en proceso', soloSiHay: true }
+]
+const tiene = (cantidad) => Number(cantidad || 0) > 0
+const enLicencia = (a, clave) => ({
+  aprobada: tiene(a.tiene_aprobada),
+  indeterminada: tiene(a.licencia_indeterminada),
+  rechazada: tiene(a.tiene_rechazada),
+  pendiente: tiene(a.tiene_pendiente),
+  sancion_vigente: a.sancion_vigente === true,
+  sancion_proceso: a.sancion_proceso === true,
+  sin_licencia: ![a.tiene_aprobada, a.tiene_rechazada, a.tiene_pendiente, a.licencia_indeterminada].some(tiene)
+}[clave])
+
+const APARTE = ['busqueda', 'licencia', 'apto_medico', 'designado_sabado', 'designado_domingo']
+const EXACTOS = ['grupo', 'subgrupo', 'tiene_familiares', 'juega_handball', 'disponibilidad_sabado', 'disponibilidad_domingo']
+const arbitrosBuscados = computed(() => {
   const filtrados = arbitros.value.filter(a => {
+    if (!coincideEnTexto([a.apellido, a.nombre, a.grupo, a.subgrupo, a.zona, a.donde_juega], filtros.busqueda)) return false
     const cumpleTexto = Object.keys(filtros).every(key => {
-      if (!filtros[key] || key === 'licencia' || key === 'apto_medico' || key === 'designado_sabado' || key === 'designado_domingo') return true
+      if (!filtros[key] || APARTE.includes(key)) return true
       if (key === 'es_activo') return String(a[key]) === filtros[key]
-      // Grupo y subgrupo salen de un select: comparacion exacta.
-      if (key === 'grupo' || key === 'subgrupo' || key === 'tiene_familiares') return normalizarTexto(a[key]) === normalizarTexto(filtros[key])
+      // Los que se eligen de una lista: comparación exacta
+      if (EXACTOS.includes(key)) return normalizarTexto(a[key]) === normalizarTexto(filtros[key])
       return normalizarTexto(a[key]).includes(normalizarTexto(filtros[key]))
     })
-
-    let cumpleLicencia = true
-    if (filtros.licencia === 'aprobada') cumpleLicencia = Number(a.tiene_aprobada || 0) > 0
-    else if (filtros.licencia === 'indeterminada') cumpleLicencia = Number(a.licencia_indeterminada || 0) > 0
-    else if (filtros.licencia === 'rechazada') cumpleLicencia = Number(a.tiene_rechazada || 0) > 0
-    else if (filtros.licencia === 'pendiente') cumpleLicencia = Number(a.tiene_pendiente || 0) > 0
-    else if (filtros.licencia === 'sancion_vigente') cumpleLicencia = a.sancion_vigente === true
-    else if (filtros.licencia === 'sancion_proceso') cumpleLicencia = a.sancion_proceso === true
-    else if (filtros.licencia === 'sin_licencia') {
-      cumpleLicencia = Number(a.tiene_aprobada || 0) === 0 &&
-                       Number(a.tiene_rechazada || 0) === 0 &&
-                       Number(a.tiene_pendiente || 0) === 0 &&
-                       Number(a.licencia_indeterminada || 0) === 0
-    }
 
     let cumpleApto = true
     if (filtros.apto_medico !== '') {
@@ -618,7 +575,7 @@ const arbitrosFiltrados = computed(() => {
       cumpleDesignadoDom = (filtros.designado_domingo === '1') === estaDesignado(a.id, 'D')
     }
 
-    return cumpleTexto && cumpleLicencia && cumpleApto && cumpleDesignadoSab && cumpleDesignadoDom
+    return cumpleTexto && cumpleApto && cumpleDesignadoSab && cumpleDesignadoDom
   })
 
   return filtrados.sort((a, b) => {
@@ -627,6 +584,9 @@ const arbitrosFiltrados = computed(() => {
     return compApellido
   })
 })
+
+const pestanas = computed(() => pestanasPorEstado(LICENCIAS, arbitrosBuscados.value, enLicencia, filtros.licencia, 'Todos'))
+const arbitrosFiltrados = computed(() => arbitrosBuscados.value.filter(a => !filtros.licencia || enLicencia(a, filtros.licencia)))
 
 const { totalPaginas, paginados: arbitrosPaginados } = usePaginacion(arbitrosFiltrados, registrosPorPagina, paginaActual)
 

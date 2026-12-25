@@ -7,7 +7,7 @@
         <p class="seccion-descripcion">Asistencia a reuniones y exámenes</p>
         <div class="d-flex align-items-center gap-2">
           <label for="rendimiento-anio" class="small fw-bold text-muted text-uppercase m-0 text-nowrap">Año:</label>
-          <select id="rendimiento-anio" v-model="filtroAño" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark" :disabled="cargando">
+          <select id="rendimiento-anio" v-model="filtroAño" class="form-select campo-filtro shadow-none w-auto" :disabled="cargando">
             <option value="">Todos</option>
             <option v-for="a in añosDisponibles" :key="a" :value="a">{{ a }}</option>
           </select>

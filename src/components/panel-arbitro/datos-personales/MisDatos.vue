@@ -51,7 +51,7 @@
             <div class="col-12 col-md-3">
                 <label class="small text-muted mb-1 d-block">Fecha de Nacimiento</label>
                 <div v-if="edicionAbierta" class="date-custom-wrapper" :data-date="arbitro.fecha_nacimiento ? mostrarFechaArg(arbitro.fecha_nacimiento) : 'Seleccionar fecha'">
-                    <input aria-label="Fecha de Nacimiento" type="date" v-model="arbitro.fecha_nacimiento" class="form-control form-control-sm input-fecha-nativa">
+                    <input aria-label="Fecha de Nacimiento" type="date" v-model="arbitro.fecha_nacimiento" class="form-control input-fecha-nativa">
                 </div>
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">
                     {{ mostrarFechaArg(arbitro.fecha_nacimiento) }}
@@ -59,17 +59,17 @@
             </div>
             <div class="col-12 col-md-5">
                 <label class="small text-muted mb-1 d-block">Email</label>
-                <input aria-label="Email" v-if="edicionAbierta" v-model.trim="arbitro.email" type="email" maxlength="100" class="form-control form-control-sm">
+                <input aria-label="Email" v-if="edicionAbierta" v-model.trim="arbitro.email" type="email" maxlength="100" class="form-control" placeholder="Ej: nombre@correo.com">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded text-break">{{ arbitro.email }}</span>
             </div>
             <div class="col-12 col-md-4">
                 <label class="small text-muted mb-1 d-block">Celular</label>
-                <input aria-label="Celular" v-if="edicionAbierta" v-model.trim="arbitro.celular" type="tel" maxlength="30" class="form-control form-control-sm">
+                <input aria-label="Celular" v-if="edicionAbierta" v-model.trim="arbitro.celular" type="tel" maxlength="30" class="form-control" placeholder="Ej: 11 1234 5678">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.celular }}</span>
             </div>
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Género</label>
-                <select aria-label="Género" v-if="edicionAbierta" v-model="arbitro.genero" class="form-select form-select-sm">
+                <select aria-label="Género" v-if="edicionAbierta" v-model="arbitro.genero" class="form-select">
                     <option value="">Seleccionar...</option>
                     <option value="masculino">Masculino</option>
                     <option value="femenino">Femenino</option>
@@ -81,25 +81,25 @@
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Fecha de Ingreso a la AAAB</label>
                 <div v-if="edicionAbierta" class="date-custom-wrapper" :data-date="arbitro.fecha_ingreso ? mostrarFechaArg(arbitro.fecha_ingreso) : 'Seleccionar fecha'">
-                    <input aria-label="Fecha de Ingreso a la AAAB" type="date" v-model="arbitro.fecha_ingreso" class="form-control form-control-sm input-fecha-nativa">
+                    <input aria-label="Fecha de Ingreso a la AAAB" type="date" v-model="arbitro.fecha_ingreso" class="form-control input-fecha-nativa">
                 </div>
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.fecha_ingreso ? mostrarFechaArg(arbitro.fecha_ingreso) : '-' }}</span>
             </div>
             <div class="col-12">
                 <label class="small text-muted mb-1 d-block">Dirección Residencial</label>
-                <input aria-label="Dirección Residencial" v-if="edicionAbierta" v-model="arbitro.direccion" type="text" class="form-control form-control-sm">
+                <input aria-label="Dirección Residencial" v-if="edicionAbierta" v-model="arbitro.direccion" type="text" class="form-control" placeholder="Calle, número, piso y depto.">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.direccion }}</span>
             </div>
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Provincia</label>
-                <select aria-label="Provincia" v-if="edicionAbierta" v-model="arbitro.provincia" class="form-select form-select-sm">
+                <select aria-label="Provincia" v-if="edicionAbierta" v-model="arbitro.provincia" class="form-select">
                     <option v-for="p in opciones.provincias" :key="p.id" :value="p.id">{{ p.nombre }}</option>
                 </select>
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.nombre_provincia }}</span>
             </div>
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Localidad</label>
-                <select aria-label="Localidad" v-if="edicionAbierta" v-model="arbitro.localidad" class="form-select form-select-sm">
+                <select aria-label="Localidad" v-if="edicionAbierta" v-model="arbitro.localidad" class="form-select">
                     <option v-for="l in localidadesFiltradas" :key="l.id" :value="l.id">{{ l.nombre }}</option>
                 </select>
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.nombre_localidad }}</span>
@@ -110,12 +110,12 @@
         <div class="row g-3 border-bottom pb-5">
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Tel. de Emergencia</label>
-                <input aria-label="Tel. de Emergencia" v-if="edicionAbierta" v-model="arbitro.telefonocontacto" type="text" class="form-control form-control-sm">
+                <input aria-label="Tel. de Emergencia" v-if="edicionAbierta" v-model="arbitro.telefonocontacto" type="text" class="form-control" placeholder="Ej: 11 1234 5678">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.telefonocontacto }}</span>
             </div>
             <div class="col-12 col-md-6">
                 <label class="small text-muted mb-1 d-block">Parentesco</label>
-                <input aria-label="Parentesco" v-if="edicionAbierta" v-model="arbitro.parentescocontacto" type="text" class="form-control form-control-sm">
+                <input aria-label="Parentesco" v-if="edicionAbierta" v-model="arbitro.parentescocontacto" type="text" class="form-control" placeholder="Ej: Madre, pareja, hermano">
                 <span v-else class="fw-bold text-dark d-block p-2 bg-light rounded">{{ arbitro.parentescocontacto }}</span>
             </div>
         </div>
@@ -124,11 +124,11 @@
         <div class="row g-3 align-items-end">
             <div class="col-12 col-md-4">
                 <label for="mis-datos-password" class="small text-muted mb-1 d-block">Nueva Contraseña</label>
-                <InputPassword id="mis-datos-password" v-model="nuevaPassword" autocomplete="new-password" maxlength="72" class="form-control form-control-sm py-2" :placeholder="`Mínimo ${LARGO_MINIMO_PASSWORD} caracteres`" />
+                <InputPassword id="mis-datos-password" v-model="nuevaPassword" autocomplete="new-password" maxlength="72" class="form-control" :placeholder="`Mínimo ${LARGO_MINIMO_PASSWORD} caracteres`" />
             </div>
             <div class="col-12 col-md-4">
                 <label for="mis-datos-password-repetida" class="small text-muted mb-1 d-block">Repetir Nueva Contraseña</label>
-                <InputPassword id="mis-datos-password-repetida" v-model="passwordRepetida" autocomplete="new-password" maxlength="72" class="form-control form-control-sm py-2" />
+                <InputPassword id="mis-datos-password-repetida" v-model="passwordRepetida" autocomplete="new-password" maxlength="72" class="form-control" />
             </div>
             <div class="col-12 col-md-4">
                 <button @click="cambiarPassword" class="btn btn-light border btn-sm w-100 fw-bold py-2 shadow-sm" :disabled="cargando || !nuevaPassword">
@@ -217,7 +217,7 @@
                 v-model="solicitudCambio"
                 class="form-control mb-3 custom-textarea p-3"
                 rows="3"
-                placeholder="Ej: Hola, necesito corregir mi DNI, el correcto es..."
+                placeholder="Ej: Hola, necesito corregir mi DNI, el correcto es"
             ></textarea>
 
             <button
@@ -474,7 +474,7 @@ const claseEstadoSolicitud = (estado) => (estado ? 'estado-' + estado : 'estado-
 /* ====================================================
    ESTILOS BASE Y COMPONENTES
    ==================================================== */
-.form-control-sm, .form-select-sm {
+.form-control, .form-select {
   border-radius: 8px;
   padding: 0.5rem;
 }

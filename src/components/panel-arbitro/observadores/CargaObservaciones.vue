@@ -45,7 +45,7 @@
 
             <div v-if="formulario.partido_categoria === 'Mayores'" class="mb-3 animate__animated animate__fadeIn">
               <label class="form-label fw-bold text-uppercase small text-dark">Competencia Mayores *</label>
-              <select aria-label="Competencia Mayores" @change='seleccionarCategoria()' v-model="formulario.inf_nivel" class="form-select shadow-sm border-secondary-subtle" required>
+              <select aria-label="Competencia Mayores" @change='seleccionarCategoria()' v-model="formulario.inf_nivel" class="form-select shadow-none" required>
                 <option value="" disabled>Seleccione competencia</option>
                 <option v-for="(div, k) in divisionesMayores" :key="k" :value="div.idCategoria">{{ div.division }}</option>
               </select>
@@ -54,14 +54,14 @@
             <div v-if="formulario.partido_categoria === 'Inferiores'" class="row g-3 mb-3 animate__animated animate__fadeIn">
               <div class="col-12 col-md-8">
                 <label class="form-label fw-bold text-uppercase small text-dark">Categoría Específica *</label>
-                <select aria-label="Categoría Específica" @change='setDivisiones()' v-model="formulario.id_categoria_especifica" class="form-select shadow-sm border-secondary-subtle" required :disabled="cargandoCategorias">
+                <select aria-label="Categoría Específica" @change='setDivisiones()' v-model="formulario.id_categoria_especifica" class="form-select shadow-none" required :disabled="cargandoCategorias">
                   <option value="" disabled>{{ cargandoCategorias ? 'Cargando...' : 'Seleccione Categoría' }}</option>
                   <option v-for="(cat, k) in listas.divisiones_categorias" :key="k" :value="k">{{ cat.categoria }}</option>
                 </select>
               </div>
               <div class="col-12 col-md-4">
                 <label class="form-label fw-bold text-uppercase small text-dark">Nivel *</label>
-                <select aria-label="Nivel" @change='seleccionarCategoria()' v-model="formulario.inf_nivel" class="form-select shadow-sm border-secondary-subtle" required>
+                <select aria-label="Nivel" @change='seleccionarCategoria()' v-model="formulario.inf_nivel" class="form-select shadow-none" required>
                   <option value="" disabled>Nivel</option>
                   <option v-for="opt in listas.divisiones" :key="opt.idCategoria" :value="opt.idCategoria">{{ opt.division }}</option>
                 </select>
@@ -70,7 +70,7 @@
 
             <div class="mb-3 animate__animated animate__fadeIn">
               <label class="form-label fw-bold text-uppercase small text-dark">Torneo *</label>
-              <select aria-label="Torneo" v-model="formulario.id_torneo" class="form-select shadow-sm border-secondary-subtle" required :disabled="cargandoTorneos">
+              <select aria-label="Torneo" v-model="formulario.id_torneo" class="form-select shadow-none" required :disabled="cargandoTorneos">
                 <option value="" disabled>{{ cargandoTorneos ? 'Cargando...' : 'Seleccione torneo' }}</option>
                 <option v-for="t in torneos" :key="t.id" :value="t.id">{{ t.nombre }}</option>
               </select>
@@ -78,12 +78,12 @@
 
             <div v-if="idCategoria" class="mb-3 animate__animated animate__fadeIn">
               <label class="form-label fw-bold text-uppercase small text-dark">Fecha del Partido *</label>
-              <input aria-label="Fecha del Partido" type="date" @change="obtenerPartidos()" v-model="fechaPartido" class="form-control shadow-sm border-secondary-subtle" required>
+              <input aria-label="Fecha del Partido" type="date" @change="obtenerPartidos()" v-model="fechaPartido" class="form-control shadow-none" required>
             </div>
 
             <div v-if="fechaPartido" class="mb-3 animate__animated animate__fadeIn">
               <label class="form-label fw-bold text-uppercase small text-dark">Partido *</label>
-              <select aria-label="Partido" v-model="idPartido" class="form-select shadow-sm border-secondary-subtle" required :disabled="cargandoPartidos">
+              <select aria-label="Partido" v-model="idPartido" class="form-select shadow-none" required :disabled="cargandoPartidos">
                 <option value="" disabled>{{ cargandoPartidos ? 'Cargando...' : (partidos.length ? 'Seleccione partido' : 'No hay partidos para esa fecha') }}</option>
                 <option v-for="p in partidos" :key="p.id" :value="p.id">{{ p.local }} vs {{ p.visitante }}</option>
               </select>
