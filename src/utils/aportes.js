@@ -1,0 +1,36 @@
+// Aportes (tesorería): montos, meses y avisos de lo que quedó sin cobrar. Lo usan Movimientos y Cierres.
+import { MESES } from '@/utils/fechas'
+
+// 1234.5 → "$1.234,50" · -1234.5 → "-$1.234,50"
+export const dinero = (monto) => {
+  const numero = Number(monto) || 0
+  return `${numero < 0 ? '-' : ''}$${Math.abs(numero).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+// "2026-10" → "octubre de 2026"
+export const nombreMes = (periodo) => {
+  const [anio, mes] = String(periodo || '').split('-')
+  const nombre = MESES[Number(mes) - 1]
+  return nombre ? `${nombre.toLowerCase()} de ${anio}` : String(periodo || '')
+}
+
+export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`
+
+const NOMBRES_VALORES = { valor_observador: 'Observador', valor_mesa_arbitral: 'Mesa arbitral', valor_delegado: 'Delegado televisado' }
+
+// Lo que quedó sin cobrar al calcular un mes, para revisarlo antes de cerrarlo (r: respuesta de generarAportesPeriodo)
+export const alertasDeAportes = (r) => {
+  const alertas = (r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`)
+  if (r?.reuniones_sin_valor) alertas.push(`Reuniones: no tienen valor cargado (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
+  if (r?.rechazados) alertas.push(`${plural(r.rechazados, 'designación rechazada', 'designaciones rechazadas')} sin reemplazo: no se cobran.`)
+  if (r?.sin_publicar) alertas.push(`${plural(r.sin_publicar, 'partido ya jugado', 'partidos ya jugados')} sin publicar: sin aportes hasta que se publique.`)
+  return alertas
+}
+
+// Saldo de una persona: positivo = debe, negativo = tiene a favor
+export const estadoSaldo = (saldo) => {
+  const numero = Math.round((Number(saldo) || 0) * 100)
+  if (numero > 0) return { texto: 'Debe', clase: 'text-danger' }
+  if (numero < 0) return { texto: 'A favor', clase: 'text-success' }
+  return { texto: 'Al día', clase: 'text-muted' }
+}

@@ -8,6 +8,24 @@
     :zIndex="zIndex"
     @close="emit('close')"
   >
+    <!-- Delegado: televisado o interno (cambia lo que se le carga en Aportes) -->
+    <div v-if="tipoDelegado" class="mb-3">
+      <div class="btn-group btn-group-sm w-100" role="group" aria-label="Tipo de delegado">
+        <button
+          v-for="t in TIPOS_DELEGADO"
+          :key="t.etiqueta"
+          type="button"
+          class="btn fw-bold"
+          :class="tipoDelegado.televisado === t.televisado ? 'btn-dark' : 'btn-outline-secondary'"
+          :aria-pressed="tipoDelegado.televisado === t.televisado"
+          @click="tipoDelegado.televisado !== t.televisado && emit('tipo-delegado', t.televisado)"
+        ><i class="bi me-1" :class="t.icono"></i>{{ t.etiqueta }}</button>
+      </div>
+      <p class="small text-muted mb-0 mt-1">
+        {{ tipoDelegado.televisado ? 'No paga aporte: se le carga un crédito.' : 'Paga aporte, igual que un árbitro.' }}<template v-if="tipoDelegado.nombre"> Asignado: <strong>{{ tipoDelegado.nombre }}</strong>.</template>
+      </p>
+    </div>
+
     <!-- Segundo delegado técnico (solo en casos excepcionales) -->
     <div v-if="segundoDelegado" class="mb-3">
       <template v-if="segundoDelegado.modo === 'delegado'">
@@ -217,6 +235,10 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { TRAMOS_NOTAS } from '@/composables/useOrdenMerito'
 
+const TIPOS_DELEGADO = [
+  { televisado: false, etiqueta: 'Interno', icono: 'bi-person-badge' },
+  { televisado: true, etiqueta: 'Televisado', icono: 'bi-tv' }
+]
 const TIPOS_MERITO = [{ clave: 'nivel', etiqueta: 'Nivel' }, { clave: 'notas', etiqueta: 'Notas' }]
 
 // Elegir árbitro (o persona de mesa / observador) para un partido.
@@ -245,6 +267,8 @@ const props = defineProps({
   textoSinArbitro: { type: String, default: 'Sin Árbitro' },
   // Opción de segundo delegado técnico: { modo: 'delegado' | 'delegado_2', nombre } o null
   segundoDelegado: { type: Object, default: null },
+  // Al elegir un delegado: { televisado, nombre } (nombre = el que ya está asignado) o null
+  tipoDelegado: { type: Object, default: null },
   // Repetición de equipos (árbitro 1 y 2): { umbral, porArbitro: { id: [{ equipo, cantidad, ultima }] } } o null
   repeticiones: { type: Object, default: null }
 })
@@ -261,7 +285,7 @@ watch(() => props.show, (visible) => { if (!visible) historial.value = null })
 
 const emit = defineEmits([
   'close', 'asignar', 'sin-arbitro', 'externo', 'update:busqueda', 'update:pestana', 'update:grupo', 'update:tipoMerito',
-  'segundo-delegado', 'delegado-principal', 'quitar-segundo-delegado'
+  'segundo-delegado', 'delegado-principal', 'quitar-segundo-delegado', 'tipo-delegado'
 ])
 
 const texto = computed({

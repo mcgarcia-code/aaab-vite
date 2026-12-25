@@ -1,99 +1,103 @@
 <template>
   <div class="full-screen-wrapper px-3 px-md-4">
     <div class="admin-panel animate__animated animate__fadeIn">
-
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Cerrar el período e historial · Total: {{ cierres.length }} cierres realizados</p>
-
+          <p class="seccion-descripcion">Cierre mensual de aportes · Total: {{ plural(cierres.length, 'mes cerrado', 'meses cerrados') }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerCierres" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando || cargandoPrevia" @click="actualizar" />
           </div>
         </div>
 
-        <div class="bg-light p-3 border-bottom">
-          <div class="row g-2 align-items-end">
-            <div class="col-8 col-md-3">
-              <label class="small fw-bold text-dark mb-1 d-block">Período a cerrar</label>
-              <input aria-label="Período a cerrar" type="month" v-model="periodoCerrar" class="form-control form-control-sm shadow-none">
-            </div>
-            <div class="col-12 col-md-3">
-              <div class="form-check form-switch mb-1">
-                <input id="notificarArbitros" type="checkbox" v-model="notificarArbitros" class="form-check-input">
-                <label for="notificarArbitros" class="form-check-label small fw-bold text-dark">Notificar a los árbitros</label>
+        <div class="card-body p-3 bg-white">
+          <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" />
+
+          <!-- CERRAR EL MES -->
+          <template v-if="pestana === 'cerrar'">
+            <EstadoCargando v-if="cargandoPrevia" texto="Calculando el mes" />
+            <EstadoVacio v-else-if="!previa" error icono="bi-calendar-x" titulo="No se pudo calcular el mes" @reintentar="obtenerPrevia" />
+            <EstadoVacio
+              v-else-if="!previa.terminado"
+              icono="bi-calendar-check"
+              titulo="No hay meses para cerrar"
+              :mensaje="`El próximo es ${nombreMes(previa.periodo)} y se cierra cuando termine.`"
+            />
+
+            <template v-else>
+              <h2 class="h6 fw-bold mb-1">Vista previa de {{ nombreMes(previa.periodo) }}</h2>
+              <p class="small text-muted mb-3">
+                Todavía no se guardó nada. Los meses se cierran en orden y, al cerrar, los aportes se ponen al día solos.
+                <template v-if="cambios">Se van a actualizar: {{ cambios }}.</template>
+              </p>
+
+              <dl class="row g-2 mb-3">
+                <div v-for="t in totales" :key="t.titulo" class="col-6 col-lg-3">
+                  <div class="border rounded-3 p-2 p-md-3 h-100">
+                    <dt class="small text-muted fw-normal">{{ t.titulo }}</dt>
+                    <dd class="fw-bold mb-0 text-break">{{ t.valor }}</dd>
+                  </div>
+                </div>
+              </dl>
+
+              <div v-if="alertas.length" class="alert alert-warning small mb-3" role="status">
+                <strong>Revisá antes de cerrar:</strong>
+                <ul class="mb-0 ps-3">
+                  <li v-for="a in alertas" :key="a">{{ a }}</li>
+                </ul>
               </div>
-            </div>
-            <div class="col-4 col-md-3">
-              <button @click="confirmarCierre" :disabled="!periodoCerrar || cerrando" class="btn btn-danger rounded-pill btn-sm w-100 fw-bold shadow-sm">
-                <span v-if="cerrando" class="spinner-border spinner-border-sm me-1"></span>
-                Cerrar Período
-              </button>
-            </div>
-          </div>
-        </div>
 
-        <div class="card-body p-0 p-md-3 bg-white">
-          <EstadoCargando v-if="cargando" texto="Cargando cierres" />
+              <div class="barra-filtros mb-3">
+                <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro" aria-label="Buscar por árbitro">
+              </div>
 
-          <EstadoVacio v-else-if="cierresOrdenados.length === 0" :error="errorCarga" @reintentar="obtenerCierres" icono="bi-calendar3" titulo="Todavía no se realizó ningún cierre" />
+              <ListaRegistros :filas="paginados" :columnas="COLUMNAS_PREVIA" icono="bi-people" :vacio="previa.arbitros.length ? 'Nadie coincide con la búsqueda' : 'No hay movimientos en este mes'">
+                <template #arbitro="{ fila: a }"><span class="fw-bold">{{ a.arbitro }}</span></template>
+                <template #debitos="{ fila: a }"><span class="d-lg-none text-muted">Débitos: </span>{{ dinero(a.debitos) }}</template>
+                <template #creditos="{ fila: a }"><span class="d-lg-none text-muted">Créditos: </span>{{ dinero(a.creditos) }}</template>
+                <template #anterior="{ fila: a }"><span class="d-lg-none text-muted">Saldo anterior: </span>{{ dinero(a.saldo_anterior) }}</template>
+                <template #final="{ fila: a }">
+                  <span class="d-lg-none text-muted">Saldo final: </span>
+                  <strong :class="estadoSaldo(a.saldo_acumulado).clase">{{ dinero(Math.abs(a.saldo_acumulado)) }}</strong>
+                  <span class="small text-muted ms-1">{{ estadoSaldo(a.saldo_acumulado).texto }}</span>
+                </template>
+              </ListaRegistros>
+              <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
 
+              <div class="border-top pt-3 mt-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+                <div class="form-check form-switch mb-0">
+                  <input id="notificarArbitros" v-model="notificarArbitros" type="checkbox" class="form-check-input">
+                  <label for="notificarArbitros" class="form-check-label small fw-bold">Avisar a cada persona su saldo</label>
+                </div>
+                <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="cerrando" @click="confirmarCierre">
+                  <span v-if="cerrando" class="spinner-border spinner-border-sm me-2"></span>{{ cerrando ? 'Cerrando...' : `Cerrar ${nombreMes(previa.periodo)}` }}
+                </button>
+              </div>
+            </template>
+          </template>
+
+          <!-- MESES CERRADOS -->
           <template v-else>
-          <!-- Celular: tarjetas con PDF y Excel a la vista (el menú desplegable queda cortado dentro de la tabla) -->
-          <ul class="list-unstyled mb-0 d-md-none">
-            <li v-for="c in cierresOrdenados" :key="'cel-' + c.id" class="border-bottom p-3 d-flex align-items-center gap-2">
-              <div class="flex-grow-1 min-w-0">
-                <span class="fw-bold text-dark d-block">{{ c.periodo }}</span>
-                <span class="small text-muted d-block">Cerrado el {{ c.fecha_cierre }}<template v-if="c.cerrado_por"> · {{ c.cerrado_por }}</template></span>
-              </div>
-              <span v-if="descargando[c.periodo]" class="spinner-border spinner-border-sm text-secondary flex-shrink-0"></span>
-              <template v-else>
-                <button class="btn btn-light border shadow-sm boton-tactil text-danger flex-shrink-0" @click="descargar(c, 'pdf')" title="Descargar PDF" aria-label="Descargar PDF"><i class="bi bi-file-earmark-pdf fs-5"></i></button>
-                <button class="btn btn-light border shadow-sm boton-tactil text-success flex-shrink-0" @click="descargar(c, 'excel')" title="Descargar Excel" aria-label="Descargar Excel"><i class="bi bi-table fs-5"></i></button>
+            <EstadoCargando v-if="cargando" texto="Cargando cierres" />
+            <ListaRegistros v-else :filas="cierres" :columnas="COLUMNAS_CIERRES" icono="bi-calendar3" :error="errorCarga" vacio="Todavía no se cerró ningún mes" @reintentar="obtenerCierres">
+              <template #mes="{ fila: c }"><span class="fw-bold mes">{{ nombreMes(c.periodo) }}</span></template>
+              <template #fecha="{ fila: c }"><span class="d-lg-none text-muted">Cerrado el </span>{{ fechaHoraArg(c.fecha_cierre) }}</template>
+              <template #persona="{ fila: c }"><span class="d-lg-none text-muted">Por: </span>{{ c.cerrado_por || '-' }}</template>
+              <template #acciones="{ fila: c }">
+                <button
+                  v-for="f in FORMATOS"
+                  :key="f.clave"
+                  type="button"
+                  class="btn btn-light btn-sm border rounded-pill fw-bold px-3"
+                  :disabled="!!descargando"
+                  :aria-label="`Descargar ${f.etiqueta} de ${nombreMes(c.periodo)}`"
+                  @click="descargar(c, f)"
+                >
+                  <span v-if="descargando === c.periodo + f.clave" class="spinner-border spinner-border-sm me-1"></span>
+                  <i v-else class="bi me-1" :class="f.icono" aria-hidden="true"></i>{{ f.etiqueta }}
+                </button>
               </template>
-            </li>
-          </ul>
-          <div class="table-responsive planilla-scroll border rounded shadow-sm d-none d-md-block">
-            <table class="table table-hover align-middle mb-0 texto-085">
-              <thead class="table-light">
-                <tr>
-                  <th class="py-3 text-uppercase text-muted">Período</th>
-                  <th class="py-3 text-uppercase text-muted">Fecha de Cierre</th>
-                  <th class="py-3 text-uppercase text-muted">Cerrado por</th>
-                  <th class="py-3 text-center text-uppercase text-muted">Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in cierresOrdenados" :key="c.id">
-                  <td class="fw-bold text-dark">{{ c.periodo }}</td>
-                  <td>{{ c.fecha_cierre }}</td>
-                  <td>{{ c.cerrado_por || '-' }}</td>
-                  <td class="text-center">
-                    <div class="dropdown">
-                      <button class="btn btn-light btn-sm border shadow-sm rounded p-1 text-dark dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" :disabled="!!descargando[c.periodo]" title="Descargar detalle" aria-label="Descargar detalle">
-                        <span v-if="descargando[c.periodo]" class="spinner-border spinner-border-sm"></span>
-                        <i v-else class="bi bi-download align-middle texto-16px"></i>
-                      </button>
-                      <ul class="dropdown-menu dropdown-menu-end shadow">
-                        <li>
-                          <button class="dropdown-item d-flex align-items-center gap-2" @click="descargar(c, 'pdf')">
-                            <i class="bi bi-file-earmark-pdf fs-6 text-danger"></i>
-                            <span class="small fw-bold">PDF</span>
-                          </button>
-                        </li>
-                        <li>
-                          <button class="dropdown-item d-flex align-items-center gap-2" @click="descargar(c, 'excel')">
-                            <i class="bi bi-table fs-6 text-success"></i>
-                            <span class="small fw-bold">Excel</span>
-                          </button>
-                        </li>
-                      </ul>
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+            </ListaRegistros>
           </template>
         </div>
       </div>
@@ -102,46 +106,101 @@
 </template>
 
 <script setup>
+import { ref, computed, watch, onMounted, inject } from 'vue'
+import { useHead } from '@unhead/vue'
+import { api } from '@/api/api'
+import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
-import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
-import { ref, reactive, computed, onMounted, inject } from 'vue'
-import { api } from '@/api/api'
-import { useHead } from '@unhead/vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { usePaginacion } from '@/composables/usePaginacion'
+import { alertasDeAportes, dinero, estadoSaldo, nombreMes, plural } from '@/utils/aportes'
+import { fechaHoraArg } from '@/utils/fechas'
+import { normalizarTexto } from '@/utils/texto'
 
-useHead({ title: 'Cierre Mensual | AAAB' })
+useHead({ title: 'Cierre mensual | AAAB' })
+
+const PESTANAS = [
+  { clave: 'cerrar', etiqueta: 'Cerrar el mes', icono: 'bi-lock' },
+  { clave: 'cerrados', etiqueta: 'Meses cerrados', icono: 'bi-calendar3' }
+]
+const COLUMNAS_PREVIA = [
+  { clave: 'arbitro', titulo: 'Árbitro' },
+  { clave: 'debitos', titulo: 'Débitos' },
+  { clave: 'creditos', titulo: 'Créditos' },
+  { clave: 'anterior', titulo: 'Saldo anterior' },
+  { clave: 'final', titulo: 'Saldo final' }
+]
+const COLUMNAS_CIERRES = [
+  { clave: 'mes', titulo: 'Mes' },
+  { clave: 'fecha', titulo: 'Fecha de cierre' },
+  { clave: 'persona', titulo: 'Cerrado por' }
+]
+const FORMATOS = [
+  { clave: 'pdf', etiqueta: 'PDF', icono: 'bi-file-earmark-pdf text-danger', extension: 'pdf' },
+  { clave: 'excel', etiqueta: 'Excel', icono: 'bi-file-earmark-excel text-success', extension: 'xlsx' }
+]
 
 const notificar = inject('notificar')
 const toast = inject('toast')
 
-const cargando = ref(false)
+const pestana = ref('cerrar')
+
+/* ====================================================
+   VISTA PREVIA: el back hace la cuenta completa y no guarda nada
+   ==================================================== */
+const previa = ref(null) // { periodo, terminado, generacion, arbitros, saldo_total }
+const cargandoPrevia = ref(false)
 const cerrando = ref(false)
-const descargando = reactive({})
-const cierres = ref([])
 const notificarArbitros = ref(true)
-const periodoCerrar = ref(new Date().toISOString().slice(0, 7))
+const busqueda = ref('')
 
-const cierresOrdenados = computed(() => [...cierres.value].sort((a, b) => b.periodo.localeCompare(a.periodo)))
-
-const errorCarga = ref(false)
-const obtenerCierres = async () => {
-  errorCarga.value = false
-  cargando.value = true
+const obtenerPrevia = async () => {
+  cargandoPrevia.value = true
   try {
-    const res = await api.get({ entity: 'tesoreria', action: 'obtenerCierres', payload: {} })
-    if (res.ok) cierres.value = Array.isArray(res.payload) ? res.payload : []
-    else errorCarga.value = true
+    const res = await api.get({ entity: 'tesoreria', action: 'obtenerVistaPreviaCierre', payload: {} })
+    previa.value = res.ok ? { ...res.payload, arbitros: (res.payload.arbitros || []).map(a => ({ ...a, id: a.id_arbitro })) } : null
+  } catch (err) {
+    console.error('Error al calcular el cierre:', err)
+    previa.value = null
   } finally {
-    cargando.value = false
+    cargandoPrevia.value = false
   }
 }
 
+const alertas = computed(() => alertasDeAportes(previa.value?.generacion))
+const cambios = computed(() => {
+  const g = previa.value?.generacion || {}
+  return [
+    g.generados && plural(g.generados, 'aporte nuevo', 'aportes nuevos'),
+    g.actualizados && plural(g.actualizados, 'corregido', 'corregidos'),
+    g.anulados && plural(g.anulados, 'anulado', 'anulados')
+  ].filter(Boolean).join(', ')
+})
+const sumar = (campo) => (previa.value?.arbitros || []).reduce((total, a) => total + Number(a[campo]), 0)
+const totales = computed(() => [
+  { titulo: 'Personas', valor: previa.value?.arbitros.length || 0 },
+  { titulo: 'Débitos', valor: dinero(sumar('debitos')) },
+  { titulo: 'Créditos', valor: dinero(sumar('creditos')) },
+  { titulo: 'Saldo del mes', valor: dinero(previa.value?.saldo_total) }
+])
+
+const filtrados = computed(() => {
+  const texto = normalizarTexto(busqueda.value)
+  return (previa.value?.arbitros || []).filter(a => normalizarTexto(a.arbitro).includes(texto))
+})
+const { paginaActual, totalPaginas, paginados } = usePaginacion(filtrados, 20)
+watch(busqueda, () => { paginaActual.value = 1 })
+
 const confirmarCierre = () => {
   notificar({
-    titulo: `Cerrar el período ${periodoCerrar.value}?`,
-    mensaje: 'Esta acción es irreversible: los movimientos pendientes del período se consolidarán en el saldo de cada árbitro y no podrán modificarse. ' +
-      (notificarArbitros.value ? 'Se notificará a los árbitros por mail y en la web.' : 'No se notificará a los árbitros.'),
+    titulo: `¿Cerrar ${nombreMes(previa.value.periodo)}?`,
+    mensaje: 'No se puede deshacer: los movimientos del mes pasan al saldo de cada persona y no se pueden modificar. Lo que haya que corregir después se carga como ajuste en el mes siguiente. ' +
+      (notificarArbitros.value ? 'Cada persona recibe un aviso y un mail con su saldo.' : 'No se avisa a nadie.'),
     tipo: 'danger',
+    textoConfirmar: 'Cerrar el mes',
     alConfirmar: cerrarPeriodo
   })
 }
@@ -149,42 +208,67 @@ const confirmarCierre = () => {
 const cerrarPeriodo = async () => {
   cerrando.value = true
   try {
-    const res = await api.post({ entity: 'tesoreria', action: 'cerrarPeriodo', payload: { periodo: periodoCerrar.value, notificar: notificarArbitros.value } })
-    if (res.ok && res.payload?.success !== false) {
-      await obtenerCierres()
-      toast({ titulo: 'Período cerrado', mensaje: `Árbitros procesados: ${res.payload.arbitros_procesados}`, tipo: 'success' })
-    } else {
-      toast({ titulo: 'Error', mensaje: res.payload?.mensaje || res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
+    const { periodo, saldo_total: saldoTotal } = previa.value
+    const res = await api.post({ entity: 'tesoreria', action: 'cerrarPeriodo', payload: { periodo, saldoTotal, notificar: notificarArbitros.value } })
+    if (!res.ok || res.payload?.success === false) {
+      toast({ titulo: 'No se cerró el mes', mensaje: res.payload?.mensaje || res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
+      if (res.payload?.success === false) await obtenerPrevia()
+      return
     }
-  } catch {
-    toast({ titulo: 'Error', mensaje: 'Fallo de conexión.', tipo: 'danger' })
+    toast({ titulo: 'Mes cerrado', mensaje: `${nombreMes(periodo)}: ${plural(res.payload.arbitros_procesados, 'persona', 'personas')}.`, tipo: 'success' })
+    pestana.value = 'cerrados'
+    await actualizar()
+  } catch (err) {
+    console.error('Error al cerrar el mes:', err)
+    toast({ titulo: 'Error', mensaje: 'Falló la conexión. Tocá Actualizar para ver si el mes se cerró antes de volver a intentar.', tipo: 'danger' })
   } finally {
     cerrando.value = false
   }
 }
 
-const descargar = async (c, formato) => {
-  const esExcel = formato === 'excel'
-  descargando[c.periodo] = true
+/* ====================================================
+   MESES CERRADOS
+   ==================================================== */
+const cierres = ref([]) // el back los manda del más nuevo al más viejo
+const cargando = ref(false)
+const errorCarga = ref(false)
+const descargando = ref('')
+
+const obtenerCierres = async () => {
+  errorCarga.value = false
+  cargando.value = true
+  try {
+    const res = await api.get({ entity: 'tesoreria', action: 'obtenerCierres', payload: {} })
+    if (res.ok) cierres.value = Array.isArray(res.payload) ? res.payload : []
+    else errorCarga.value = true
+  } catch (err) {
+    console.error('Error al cargar los cierres:', err)
+    errorCarga.value = true
+  } finally {
+    cargando.value = false
+  }
+}
+
+const descargar = async (cierre, formato) => {
+  descargando.value = cierre.periodo + formato.clave
   try {
     await api.getFile({
       entity: 'tesoreria',
       action: 'descargarCierre',
-      payload: { periodo: c.periodo, ...(esExcel ? { formato: 'excel' } : {}) }
-    }, `cierre_${c.periodo}.${esExcel ? 'xlsx' : 'pdf'}`)
-  } catch (e) {
-    toast({ titulo: 'Error', mensaje: e?.message || 'No se pudo descargar el archivo', tipo: 'danger' })
+      payload: { periodo: cierre.periodo, formato: formato.clave }
+    }, `cierre_${cierre.periodo}.${formato.extension}`)
+  } catch (err) {
+    toast({ titulo: 'Error', mensaje: err?.message || 'No se pudo descargar el archivo.', tipo: 'danger' })
   } finally {
-    delete descargando[c.periodo]
+    descargando.value = ''
   }
 }
 
-onMounted(obtenerCierres)
+const actualizar = () => Promise.all([obtenerPrevia(), obtenerCierres()])
+onMounted(actualizar)
 </script>
 
 <style scoped>
-.min-w-0 { min-width: 0; }
-/* Tamaño cómodo para tocar con el dedo */
-.boton-tactil { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
-
+.mes::first-letter { text-transform: uppercase; }
+.mes { display: inline-block; }
 </style>

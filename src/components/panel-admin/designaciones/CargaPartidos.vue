@@ -305,6 +305,7 @@
       :permite-externo="permiteExterno"
       :texto-sin-arbitro="SIN_ARBITRO"
       :segundo-delegado="opcionSegundoDelegado"
+      :tipo-delegado="tipoDelegado"
       :repeticiones="repeticionesSelector"
       @close="cerrarSelectorArbitro"
       @asignar="asignarArbitro"
@@ -313,6 +314,7 @@
       @segundo-delegado="elegirSegundoDelegado"
       @delegado-principal="volverADelegadoPrincipal"
       @quitar-segundo-delegado="quitarSegundoDelegado"
+      @tipo-delegado="cambiarTipoDelegado"
     />
     <ModalAvisos
       :show="!!preguntaDesignacion"
@@ -463,7 +465,7 @@ const {
 const {
   seleccionArbitro, parejas, mostrarSelectorArbitro, busquedaArbitro, tituloSelector, arbitrosFiltrados, permiteSinArbitro, permiteExterno, zIndexSelector, repeticionesSelector,
   abrirSelectorArbitro, cerrarSelectorArbitro, asignarArbitro, asignarSinArbitro, asignarArbitroLibre,
-  opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado,
+  opcionSegundoDelegado, elegirSegundoDelegado, volverADelegadoPrincipal, quitarSegundoDelegado, tipoDelegado, cambiarTipoDelegado,
   preguntaDesignacion, responderPregunta, cargarParejas, textoPersonasAvisadas,
   mostrarModalMesa, partidoMesa, abrirModalMesa, cerrarModalMesa, abrirSelectorMesa,
   mostrarSelectorColor, tituloSelectorColor, abrirSelectorColor, cerrarSelectorColor, asignarColor,

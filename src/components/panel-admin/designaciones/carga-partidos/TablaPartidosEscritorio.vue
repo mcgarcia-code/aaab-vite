@@ -151,7 +151,7 @@
                   :class="[colorClaseDelegado(p), { 'externo': esExternoRol(p, 'delegado'), 'vacio': !p.delegado }]"
                   :title="tituloCeldaRol(p, 'delegado') + (p.delegado_2 ? ' · ' + tituloCeldaRol(p, 'delegado_2') : '')"
                 >
-                  <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'delegado')" />{{ p.delegado || '— Asignar —' }}
+                  <MarcaConfirmacion :confirmacion="confirmacionDe(p, 'delegado')" /><i v-if="p.delegado && esTelevisado(p, 'delegado')" class="bi bi-tv me-1" aria-label="Televisado"></i>{{ p.delegado || '— Asignar —' }}
                   <span
                     v-if="p.delegado_2"
                     class="badge rounded-pill border text-bg-light ms-1"
@@ -209,7 +209,7 @@
 <script setup>
 import {
   estadoDesignacion, tituloEstado, cantidadAvisos, etiquetaAvisos, textoAvisos,
-  colorClase, colorClaseDelegado, esSinArbitro, esExterno, esSinMatch, tituloCelda,
+  colorClase, colorClaseDelegado, esTelevisado, esSinArbitro, esExterno, esSinMatch, tituloCelda,
   esExternoRol, tituloCeldaRol, tieneMesa, tituloMesa, confirmacionDe, confirmacionMesa, tituloConfirmacion
 } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 import MarcaConfirmacion from '@/components/panel-admin/designaciones/carga-partidos/MarcaConfirmacion.vue'

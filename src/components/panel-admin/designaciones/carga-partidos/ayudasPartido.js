@@ -206,8 +206,11 @@ export const tituloCeldaRol = (p, tipo) => {
   const nombre = p[campos.nombre]
   const etiqueta = campos.etiqueta
   if (!nombre) return 'Asignar ' + etiqueta.toLowerCase()
-  return etiqueta + ': ' + nombre
+  return etiqueta + (esTelevisado(p, tipo) ? ' (televisado)' : '') + ': ' + nombre
 }
+
+// Delegado televisado: cobra un crédito. El interno paga aporte, como los árbitros. tipo: 'delegado' | 'delegado_2'
+export const esTelevisado = (p, tipo) => Number(p[tipo + '_televisado']) === 1
 
 /* ====================================================
    MESA DE CONTROL

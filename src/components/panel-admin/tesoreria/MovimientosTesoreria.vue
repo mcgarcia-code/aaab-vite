@@ -30,6 +30,12 @@
               </button>
             </div>
           </div>
+          <div v-if="alertasGeneracion.length" class="alert alert-warning small mt-3 mb-0" role="status">
+            <strong>Revisá antes de cerrar {{ periodoGenerado }}:</strong>
+            <ul class="mb-0 ps-3">
+              <li v-for="a in alertasGeneracion" :key="a">{{ a }}</li>
+            </ul>
+          </div>
         </div>
 
         <!-- FILTROS -->
@@ -381,6 +387,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { cargarExcelJS } from '@/utils/librerias'
 import { api } from '@/api/api'
+import { alertasDeAportes } from '@/utils/aportes'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
@@ -496,10 +503,13 @@ const cargarArbitros = async () => {
   }
 }
 
+// Lo que quedó sin cobrar en la última generación, para revisarlo antes de cerrar el mes
+const periodoGenerado = ref('')
+const alertasGeneracion = ref([])
 const confirmarGenerar = () => {
   notificar({
     titulo: 'Generar aportes del período?',
-    mensaje: `Se generarán los movimientos de las designaciones publicadas de ${periodoGenerar.value} y se recalcularán los que sigan pendientes (por ejemplo, si cambió el porcentaje de un árbitro). Los movimientos ya cerrados no se modifican. Puede ejecutarse varias veces sin duplicar.`,
+    mensaje: `Se calculan los aportes de los partidos publicados de ${periodoGenerar.value}. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
     tipo: 'success',
     alConfirmar: generarAportes
   })
@@ -510,8 +520,10 @@ const generarAportes = async () => {
   try {
     const res = await api.post({ entity: 'tesoreria', action: 'generarAportesPeriodo', payload: { periodo: periodoGenerar.value } })
     if (res.ok) {
+      periodoGenerado.value = periodoGenerar.value
+      alertasGeneracion.value = alertasDeAportes(res.payload)
       await obtenerMovimientos()
-      toast({ titulo: 'Aportes calculados', mensaje: `Generados: ${res.payload.generados} · Actualizados: ${res.payload.actualizados ?? 0} · Anulados por suspensión: ${res.payload.anulados ?? 0} · Exentos: ${res.payload.exentos ?? 0} · Sin cambios u omitidos: ${res.payload.omitidos}`, tipo: 'success' })
+      toast({ titulo: 'Aportes calculados', mensaje: `Generados: ${res.payload.generados} · Actualizados: ${res.payload.actualizados} · Anulados: ${res.payload.anulados} · Sin cambios: ${res.payload.sin_cambios} · Exentos: ${res.payload.exentos}`, tipo: 'success' })
     } else {
       toast({ titulo: 'Error', mensaje: res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
     }
