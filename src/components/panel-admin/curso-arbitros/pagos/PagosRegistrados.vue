@@ -3,22 +3,31 @@
     <ListaRegistros :filas="pagos" :columnas="COLUMNAS" icono="bi-cash-stack" :error="error" :vacio="vacio" @reintentar="emit('cambio')">
       <template #alumno="{ fila: p }"><span class="fw-bold">{{ p.alumno }}</span></template>
       <template #cuotas="{ fila: p }"><span class="d-lg-none text-muted">Cuotas: </span>{{ nombresMeses(p.meses) }}</template>
-      <template #fecha="{ fila: p }">{{ fechaArg(p.fecha) }}</template>
+      <template #fecha="{ fila: p }">
+        <div>{{ fechaArg(p.fecha) }}</div>
+        <div v-if="p.registrado_por" class="text-muted small">Registró {{ p.registrado_por }}</div>
+      </template>
       <template #medio="{ fila: p }">
         <div>{{ nombreMedio(p.medio) }}</div>
         <div v-if="p.comprobante" class="text-muted small">Comprobante {{ p.comprobante }}</div>
         <div v-if="p.descripcion" class="text-muted small">{{ p.descripcion }}</div>
         <div v-if="p.motivo_anulacion" class="text-danger small">Anulado: {{ p.motivo_anulacion }}</div>
+        <details v-if="p.cambios?.length" class="small text-muted">
+          <summary>Modificado{{ p.cambios.length > 1 ? ` ${p.cambios.length} veces` : '' }}</summary>
+          <div v-for="(c, i) in p.cambios" :key="i" class="mt-1">{{ fechaArg(c.fecha) }}, {{ c.usuario || 'sin usuario' }}: {{ c.detalle }}</div>
+        </details>
       </template>
-      <template #registro="{ fila: p }"><span class="d-lg-none text-muted">Registrado por: </span>{{ p.registrado_por || '-' }}</template>
       <template #estado="{ fila: p }">
         <strong :class="{ 'text-decoration-line-through text-muted': p.estado === 'anulado' }">{{ dinero(p.monto) }}</strong>
         <span v-if="p.estado === 'anulado'" class="small text-muted d-block">Anulado</span>
       </template>
       <template #acciones="{ fila: p }">
-        <button v-if="p.tiene_archivo" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el comprobante de ${p.alumno}`" @click="visto = p">Ver comprobante</button>
+        <button v-if="p.tiene_archivo" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el comprobante de ${p.alumno}`" @click="visto = p">Comprobante</button>
         <button v-else-if="p.estado !== 'anulado'" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="!!adjuntando" :aria-label="`Adjuntar el comprobante de ${p.alumno}`" @click="elegirComprobante(p)">
           <span v-if="adjuntando === p.id" class="spinner-border spinner-border-sm me-1"></span>Adjuntar
+        </button>
+        <button v-if="p.estado !== 'anulado'" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="!!abriendo" :aria-label="`Modificar el pago de ${p.alumno}`" @click="modificar(p)">
+          <span v-if="abriendo === p.id" class="spinner-border spinner-border-sm me-1"></span>Modificar
         </button>
         <button v-if="p.estado !== 'anulado'" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular el pago de ${p.alumno}`" @click="abrirAnular(p)">Anular</button>
       </template>
@@ -67,21 +76,21 @@ import { nombreMedio, nombresMeses } from '@/utils/cuotasCurso'
 import { fechaArg } from '@/utils/fechas'
 import { prepararArchivo } from '@/utils/imagenes'
 
-// pagos: los de la página. Emite "cambio" cuando hay que volver a pedirlos
+// pagos: los de la página. Emite "cambio" cuando hay que volver a pedirlos y "modificar" con el pago
+// y las cuotas del alumno, para abrir el formulario
 defineProps({
   pagos: { type: Array, required: true },
   error: { type: Boolean, default: false },
   vacio: { type: String, required: true }
 })
-const emit = defineEmits(['cambio'])
+const emit = defineEmits(['cambio', 'modificar'])
 const toast = inject('toast')
 
 const COLUMNAS = [
   { clave: 'alumno', titulo: 'Alumno' },
   { clave: 'cuotas', titulo: 'Cuotas' },
   { clave: 'fecha', titulo: 'Fecha' },
-  { clave: 'medio', titulo: 'Medio' },
-  { clave: 'registro', titulo: 'Registrado por' }
+  { clave: 'medio', titulo: 'Medio' }
 ]
 
 const visto = ref(null)
@@ -113,6 +122,15 @@ const adjuntar = async (evento) => {
   } finally {
     adjuntando.value = null
   }
+}
+
+const abriendo = ref(null)
+const modificar = async (p) => {
+  abriendo.value = p.id
+  const res = await api.get({ entity: 'pagos_curso_arbitro', action: 'obtenerPagoCurso', payload: { id: p.id } })
+  abriendo.value = null
+  if (res.ok) emit('modificar', { alumno: p.alumno, cuotas: res.payload.cuotas, pago: p })
+  else toast({ titulo: 'No se pudo abrir el pago', mensaje: res.message || 'Probá de nuevo.', tipo: 'danger' })
 }
 
 const aAnular = ref(null)

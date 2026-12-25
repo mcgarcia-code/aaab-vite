@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debeDe, errorDePagoCuota, estadoCuota, sumar, totalConBeca } from '@/utils/cuotasCurso'
+import { debeDe, errorDePagoCuota, estadoCuota, situacionCuotas, sumar, totalConBeca } from '@/utils/cuotasCurso'
 
 const cuotas = [
   { mes: 4, debe: 0, estado: 'pagada', vencida: false },
@@ -22,6 +22,11 @@ describe('cuotas del curso', () => {
     const valores = Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map(m => [m, 80000]))
     expect(totalConBeca(valores, 1, 12, 25)).toEqual({ total: 640000, paga: 480000 })
     expect(totalConBeca(valores, 10, 12, 0)).toEqual({ total: 160000, paga: 160000 })
+  })
+  it('le dice al alumno qué debe o cuándo vence lo próximo', () => {
+    expect(situacionCuotas(cuotas)).toMatchObject({ detalle: 'Vencido: mayo, junio', clase: 'text-danger' })
+    expect(situacionCuotas(cuotas.slice(3))).toMatchObject({ titulo: 'Estás al día', detalle: expect.stringContaining('de julio, vence el 10/7') })
+    expect(situacionCuotas(cuotas.slice(0, 1)).titulo).toBe('No debés nada')
   })
   it('valida el pago', () => {
     expect(error({})).toBe('')

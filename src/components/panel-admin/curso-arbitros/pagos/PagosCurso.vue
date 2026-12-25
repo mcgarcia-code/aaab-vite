@@ -61,7 +61,7 @@
             <p class="small text-muted mb-3">
               <template v-for="(t, i) in totalesPagos" :key="t.clave"><template v-if="i"> · </template>{{ t.etiqueta }}: <strong class="text-dark text-nowrap">{{ dinero(t.total) }}</strong></template>
             </p>
-            <PagosRegistrados :pagos="pagosPagina" :vacio="pagos.length ? 'No hay pagos con esos filtros' : `No hay pagos registrados del curso ${anio}`" @cambio="cargar" />
+            <PagosRegistrados :pagos="pagosPagina" :vacio="pagos.length ? 'No hay pagos con esos filtros' : `No hay pagos registrados del curso ${anio}`" @cambio="cargar" @modificar="aPagar = $event" />
             <BarraPaginacion v-model="paginaPagos" :total="totalPaginasPagos" class="mt-4 mb-3" />
           </template>
 
@@ -91,7 +91,7 @@ import ModalPagoCuota from '@/components/panel-admin/curso-arbitros/pagos/ModalP
 import PagosRegistrados from '@/components/panel-admin/curso-arbitros/pagos/PagosRegistrados.vue'
 import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/PlanillaCuotas.vue'
 import ValoresCuotas from '@/components/panel-admin/curso-arbitros/pagos/ValoresCuotas.vue'
-import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
+import { ESTADOS_CURSO, MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -173,9 +173,11 @@ const meses = computed(() => [...new Set(Object.values(valores.value).flatMap(v 
 const SITUACIONES = [
   { clave: 'debe', etiqueta: 'Con cuotas vencidas' },
   { clave: 'aldia', etiqueta: 'Al día' },
-  { clave: 'becado', etiqueta: 'Becados' }
+  { clave: 'becado', etiqueta: 'Becados' },
+  { clave: 'baja', etiqueta: 'Dados de baja' }
 ]
 const estaEn = (a, situacion) => {
+  if (situacion === 'baja') return a.estado === 'baja'
   if (situacion === 'becado') return esBecado(a)
   return situacion === 'debe' ? a.vencido > 0 : !esBecado(a) && !(a.vencido > 0)
 }
@@ -212,7 +214,8 @@ watch([filtros, anio], () => {
 const descripcion = computed(() => {
   if (pestana.value === 'valores') return `Valor de cada cuota · Se pagan del 1 al ${DIA_VENCE} de cada mes`
   if (pestana.value === 'pagos') return `Pagos del curso ${anio.value} · Total: ${plural(pagosFiltrados.value.length, 'pago', 'pagos')}`
-  return `${plural(alumnosFiltrados.value.length, 'alumno', 'alumnos')} · Vencido: ${dinero(sumar(alumnosFiltrados.value.map(a => a.vencido)))}`
+  const bajas = alumnosFiltrados.value.filter(a => a.estado === 'baja').length
+  return `${plural(alumnosFiltrados.value.length, 'alumno', 'alumnos')}${bajas ? ` (${plural(bajas, 'baja', 'bajas')})` : ''} · Vencido: ${dinero(sumar(alumnosFiltrados.value.map(a => a.vencido)))}`
 })
 
 /* ====================================================
@@ -222,17 +225,17 @@ const exportarExcel = async () => {
   const esCuotas = pestana.value === 'cuotas'
   const { libro, hoja } = await crearPlanillaExcel(esCuotas ? 'Cuotas' : 'Pagos')
   if (esCuotas) {
-    hoja.addRow(['Alumno', 'DNI', 'Curso', 'Beca %', ...meses.value.map(m => MESES[m - 1]), 'Pagado', 'Vencido'])
+    hoja.addRow(['Alumno', 'DNI', 'Curso', 'Estado', 'Fecha de baja', 'Beca %', ...meses.value.map(m => MESES[m - 1]), 'Pagado', 'Vencido'])
     alumnosFiltrados.value.forEach(a => hoja.addRow([
-      a.alumno, a.dni, MODALIDADES_CURSO[a.modalidad]?.corta || '', a.beca,
+      a.alumno, a.dni, MODALIDADES_CURSO[a.modalidad]?.corta || '', ESTADOS_CURSO[a.estado]?.etiqueta || '', a.fechaBaja ? fechaArg(a.fechaBaja) : '', a.beca,
       ...meses.value.map(m => {
         const cuota = a.cuotas.find(c => c.mes === m)
         return cuota ? estadoCuota(cuota).etiqueta : '-'
       }),
       a.pagado, a.vencido
     ]))
-    anchosColumnasExcel(hoja, [36, 14, 12, 10, ...meses.value.map(() => 15), 16, 16])
-    const montos = 5 + meses.value.length
+    anchosColumnasExcel(hoja, [36, 14, 12, 14, 16, 10, ...meses.value.map(() => 15), 16, 16])
+    const montos = 7 + meses.value.length
     ;[montos, montos + 1].forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
   } else {
     hoja.addRow(['Alumno', 'Cuotas', 'Fecha', 'Medio', 'Monto', 'Comprobante', 'Observación', 'Registrado por', 'Estado'])

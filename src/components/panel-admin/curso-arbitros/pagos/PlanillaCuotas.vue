@@ -17,7 +17,11 @@
         </thead>
         <tbody>
           <tr v-for="a in alumnos" :key="a.id">
-            <td class="ps-3 col-alumno"><span class="fw-bold d-block">{{ a.alumno }}</span><span class="small text-muted">{{ detalle(a) }}</span></td>
+            <td class="ps-3 col-alumno">
+              <span class="fw-bold d-block">{{ a.alumno }}</span>
+              <span v-if="a.estado === 'baja'" class="small fw-bold text-danger d-block">{{ textoBaja(a) }}</span>
+              <span class="small text-muted">{{ detalle(a) }}</span>
+            </td>
             <td v-for="mes in meses" :key="mes" class="text-center px-1">
               <span v-if="cuota(a, mes)" class="cuota" :class="estadoCuota(cuota(a, mes)).clase" :title="titulo(cuota(a, mes))"><i class="bi" :class="estadoCuota(cuota(a, mes)).icono" aria-hidden="true"></i><span class="visually-hidden">{{ titulo(cuota(a, mes)) }}</span></span>
               <span v-else class="text-muted" title="No le corresponde">-</span>
@@ -38,7 +42,7 @@
     <ul class="d-lg-none list-unstyled d-flex flex-column gap-2 mb-0">
       <li v-for="a in alumnos" :key="a.id" class="border rounded-3 p-3 bg-white">
         <div class="d-flex justify-content-between gap-2">
-          <div class="text-break"><span class="fw-bold d-block">{{ a.alumno }}</span><span class="small text-muted">{{ detalle(a) }}</span></div>
+          <div class="text-break"><span class="fw-bold d-block">{{ a.alumno }}</span><span v-if="a.estado === 'baja'" class="small fw-bold text-danger d-block">{{ textoBaja(a) }}</span><span class="small text-muted">{{ detalle(a) }}</span></div>
           <div v-if="a.vencido > 0" class="text-end flex-shrink-0"><strong class="text-danger">{{ dinero(a.vencido) }}</strong><span class="small text-muted d-block">Vencido</span></div>
         </div>
         <div class="d-flex flex-wrap gap-2 mt-3">
@@ -57,10 +61,10 @@
 </template>
 
 <script setup>
-import { ESTADOS_CURSO, MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
+import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { dinero, porcentaje } from '@/utils/aportes'
 import { LEYENDA_CUOTAS, estadoCuota } from '@/utils/cuotasCurso'
-import { MESES, MESES_CORTOS } from '@/utils/fechas'
+import { MESES, MESES_CORTOS, fechaArg } from '@/utils/fechas'
 
 // alumnos: los de la página. meses: los que se cobran en alguno de los dos cursos
 defineProps({
@@ -74,10 +78,12 @@ const puedePagar = (a) => a.cuotas.some(c => c.debe > 0)
 
 const detalle = (a) => [
   MODALIDADES_CURSO[a.modalidad]?.corta || 'Sin curso',
-  a.estado === 'baja' && ESTADOS_CURSO.baja.etiqueta,
   a.desdeManual && `Desde ${MESES[a.desdeManual - 1].toLowerCase()}`,
+  (a.hastaManual || a.hasta < 12) && `Hasta ${MESES[(a.hastaManual || a.hasta) - 1].toLowerCase()}`,
   a.beca > 0 && `Beca ${porcentaje(a.beca)}`
 ].filter(Boolean).join(' · ')
+
+const textoBaja = (a) => (a.fechaBaja ? `Baja el ${fechaArg(a.fechaBaja)}` : 'Baja')
 
 const titulo = (c) => {
   const estado = `${MESES[c.mes - 1]}: ${estadoCuota(c).etiqueta.toLowerCase()}`

@@ -1,15 +1,15 @@
 // Cuotas del curso de árbitros: cómo se muestra cada una y qué falta para registrar un pago.
-import { MEDIOS_PAGO, errorDePago } from '@/utils/aportes'
+import { MEDIOS_PAGO, dinero, errorDePago } from '@/utils/aportes'
 import { MESES } from '@/utils/fechas'
 
 export const DIA_VENCE = 10 // se pagan del 1 al 10 (el back usa el mismo día)
 
 const ESTADOS = {
-  pagada: { etiqueta: 'Pagada', icono: 'bi-check-lg', clase: 'cuota-verde' },
-  becada: { etiqueta: 'Becada', icono: 'bi-award', clase: 'cuota-gris' },
-  parcial: { etiqueta: 'Pagó una parte', icono: 'bi-circle-half', clase: 'cuota-ambar' },
-  vencida: { etiqueta: 'Vencida', icono: 'bi-exclamation-lg', clase: 'cuota-roja' },
-  pendiente: { etiqueta: 'Pendiente', icono: 'bi-clock', clase: 'cuota-gris' }
+  pagada: { etiqueta: 'Pagada', icono: 'bi-check-lg', clase: 'cuota-verde', pildora: 'estado-verde' },
+  becada: { etiqueta: 'Becada', icono: 'bi-award', clase: 'cuota-gris', pildora: 'estado-violeta' },
+  parcial: { etiqueta: 'Pagó una parte', icono: 'bi-circle-half', clase: 'cuota-ambar', pildora: 'estado-ambar' },
+  vencida: { etiqueta: 'Vencida', icono: 'bi-exclamation-lg', clase: 'cuota-roja', pildora: 'estado-rojo' },
+  pendiente: { etiqueta: 'Pendiente', icono: 'bi-clock', clase: 'cuota-gris', pildora: 'estado-gris' }
 }
 export const LEYENDA_CUOTAS = Object.entries(ESTADOS).map(([clave, e]) => ({ clave, ...e }))
 
@@ -33,6 +33,15 @@ export const totalConBeca = (valores, desde, hasta, beca) => {
 }
 
 export const debeDe = (cuotas, meses) => sumar(cuotas.filter(c => meses.includes(c.mes)).map(c => c.debe))
+
+// Lo primero que ve el alumno: qué debe hoy o cuándo vence lo próximo
+export const situacionCuotas = (cuotas, diaVence = DIA_VENCE) => {
+  const vencidas = cuotas.filter(c => c.vencida)
+  if (vencidas.length) return { titulo: `Debés ${dinero(sumar(vencidas.map(c => c.debe)))}`, detalle: `Vencido: ${nombresMeses(vencidas.map(c => c.mes)).toLowerCase()}`, clase: 'text-danger' }
+  const proxima = cuotas.find(c => c.debe > 0)
+  if (proxima) return { titulo: 'Estás al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${diaVence}/${proxima.mes}`, clase: 'text-success' }
+  return { titulo: 'No debés nada', detalle: 'No te quedan cuotas por pagar', clase: 'text-success' }
+}
 
 // El monto cubre las cuotas elegidas en orden: solo la última puede quedar paga en parte
 export const errorDePagoCuota = (form, cuotas, hoy) => {
