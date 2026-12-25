@@ -35,3 +35,19 @@ export const comprimirImagen = async (original) => {
   const nombre = original.name.replace(/\.[^.]+$/, '') + '.jpg'
   return new File([blob], nombre, { type: 'image/jpeg' })
 }
+
+const MAX_BYTES = 5 * 1024 * 1024
+
+// Deja listo para subir un comprobante: el PDF tal cual y la foto achicada. Tira un error con el mensaje para mostrar
+export const prepararArchivo = async (original) => {
+  if (original.type === 'application/pdf') {
+    if (original.size > MAX_BYTES) throw new Error('El PDF supera los 5 MB. Probá con una foto.')
+    return original
+  }
+  if (!original.type.startsWith('image/')) throw new Error('Ese archivo no es una foto ni un PDF.')
+  try {
+    return await comprimirImagen(original)
+  } catch {
+    throw new Error('No se pudo leer la foto. Probá con otra (JPG o PNG) o con un PDF.')
+  }
+}

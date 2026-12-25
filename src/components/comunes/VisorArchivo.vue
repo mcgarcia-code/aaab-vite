@@ -1,11 +1,11 @@
 <template>
-  <ModalBase :show="show" :titulo="titulo" icono="bi-heart-pulse" color-icono="bg-danger-subtle text-danger" max-width="760px" @close="emit('close')">
+  <ModalBase :show="show" :titulo="titulo" :icono="icono" color-icono="bg-danger-subtle text-danger" max-width="760px" @close="emit('close')">
     <EstadoCargando v-if="cargando" texto="Abriendo el archivo" />
     <EstadoError v-else-if="error" titulo="No se pudo abrir el archivo" :mensaje="error" @reintentar="cargar" />
     <template v-else-if="url">
       <slot name="encabezado"></slot>
-      <img v-if="!esPdf" :src="url" alt="Apto médico" class="visor-imagen rounded border">
-      <iframe v-else :src="url" title="Apto médico (PDF)" class="visor-pdf rounded border d-none d-md-block"></iframe>
+      <img v-if="!esPdf" :src="url" :alt="titulo" class="visor-imagen rounded border">
+      <iframe v-else :src="url" :title="`${titulo} (PDF)`" class="visor-pdf rounded border d-none d-md-block"></iframe>
       <p v-if="esPdf" class="small text-muted text-center mt-2 mb-0 d-md-none">En el celular, el PDF se abre con el botón de abajo.</p>
       <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
         <a :href="url" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm fw-bold rounded-pill px-3">
@@ -29,14 +29,16 @@ import ModalBase from '@/components/ModalBase.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 
-// Muestra el archivo de un apto médico. Los archivos no son públicos: se piden con el token
-// (verMiAptoMedico para el propio, verAptoMedico desde Secretaría) y se muestran desde la memoria del navegador
+// Muestra un archivo privado (apto médico, comprobante de pago): se pide con el token a entity/accion
+// y se muestra desde la memoria del navegador
 const props = defineProps({
   show: Boolean,
-  idApto: { type: Number, default: 0 },
-  accion: { type: String, default: 'verMiAptoMedico' },
-  titulo: { type: String, default: 'Apto médico' },
-  temporada: { type: [Number, String], default: '' }
+  id: { type: Number, default: 0 },
+  entity: { type: String, required: true },
+  accion: { type: String, required: true },
+  titulo: { type: String, required: true },
+  icono: { type: String, default: 'bi-file-earmark' },
+  nombre: { type: String, default: 'archivo' } // con el que se descarga, sin extensión
 })
 const emit = defineEmits(['close'])
 
@@ -45,7 +47,7 @@ const tipo = ref('')
 const cargando = ref(false)
 const error = ref('')
 const esPdf = computed(() => tipo.value.includes('pdf'))
-const nombreDescarga = computed(() => `apto-medico${props.temporada ? '-' + props.temporada : ''}.${esPdf.value ? 'pdf' : 'jpg'}`)
+const nombreDescarga = computed(() => `${props.nombre}.${esPdf.value ? 'pdf' : 'jpg'}`)
 
 const liberar = () => {
   if (url.value) URL.revokeObjectURL(url.value)
@@ -56,7 +58,7 @@ const cargar = async () => {
   liberar()
   error.value = ''
   cargando.value = true
-  const res = await api.obtenerArchivo({ entity: 'aptos_medicos', action: props.accion, payload: { id: props.idApto } })
+  const res = await api.obtenerArchivo({ entity: props.entity, action: props.accion, payload: { id: props.id } })
   cargando.value = false
   if (!res.ok) {
     error.value = res.message
@@ -66,8 +68,8 @@ const cargar = async () => {
   url.value = URL.createObjectURL(res.blob)
 }
 
-watch(() => [props.show, props.idApto], ([visible]) => {
-  if (visible && props.idApto) cargar()
+watch(() => [props.show, props.id], ([visible]) => {
+  if (visible && props.id) cargar()
   else if (!visible) liberar()
 }, { immediate: true })
 

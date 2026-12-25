@@ -47,6 +47,9 @@
           <input id="pagoComprobante" v-model.trim="form.comprobante" maxlength="80" class="form-control shadow-none" placeholder="Opcional: recibo u operación">
         </div>
         <div class="col-12">
+          <CampoArchivo v-model="archivo" etiqueta="Adjuntar comprobante" />
+        </div>
+        <div class="col-12">
           <label for="pagoObservacion" class="small fw-bold mb-1">Observación</label>
           <input id="pagoObservacion" v-model.trim="form.descripcion" maxlength="255" class="form-control shadow-none" placeholder="Opcional">
         </div>
@@ -82,6 +85,7 @@
 import { ref, reactive, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
+import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MEDIOS_PAGO, dinero, errorDePago, estadoSaldo } from '@/utils/aportes'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
@@ -93,14 +97,16 @@ const toast = inject('toast')
 
 const formVacio = () => ({ medio: '', monto: '', fecha: hoyISO(), comprobante: '', descripcion: '', notificar: true })
 const form = reactive(formVacio())
+const archivo = ref(null) // foto o PDF del comprobante
 const error = ref('')
 const repetido = ref(false)
 const guardando = ref(false)
 
-const { hayCambios } = useCambiosSinGuardar(form, () => !!props.persona)
+const { hayCambios } = useCambiosSinGuardar(() => ({ ...form, archivo: archivo.value?.name }), () => !!props.persona)
 
 watch(() => props.persona, () => {
   Object.assign(form, formVacio())
+  archivo.value = null
   error.value = ''
   repetido.value = false
 })
@@ -123,11 +129,10 @@ const guardar = async (confirmado = false) => {
 
   guardando.value = true
   try {
-    const res = await api.post({
-      entity: 'tesoreria',
-      action: 'registrarPago',
-      payload: { ...form, monto: Number(form.monto), id_arbitro: props.persona.id, repetido: confirmado }
-    })
+    const datos = new FormData()
+    datos.append('payload', JSON.stringify({ ...form, monto: Number(form.monto), id_arbitro: props.persona.id, repetido: confirmado }))
+    if (archivo.value) datos.append('archivo', archivo.value)
+    const res = await api.postFile({ entity: 'tesoreria', action: 'registrarPago', payload: datos })
     if (res.ok && res.payload?.success) {
       toast({ titulo: 'Pago registrado', mensaje: `${props.persona.arbitro}: ${dinero(form.monto)}.`, tipo: 'success' })
       emit('guardado')

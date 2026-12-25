@@ -78,6 +78,10 @@
                   <span v-if="ETIQUETAS_ESTADO[p.estado]" class="small text-muted d-block">{{ ETIQUETAS_ESTADO[p.estado] }}</span>
                 </template>
                 <template #acciones="{ fila: p }">
+                  <button v-if="Number(p.tiene_archivo)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el comprobante de ${p.arbitro}`" @click="pagoVisto = p">Ver comprobante</button>
+                  <button v-else-if="p.estado !== 'anulado'" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="!!adjuntando" :aria-label="`Adjuntar el comprobante de ${p.arbitro}`" @click="elegirComprobante(p)">
+                    <span v-if="adjuntando === p.id" class="spinner-border spinner-border-sm me-1"></span>Adjuntar
+                  </button>
                   <button v-if="p.estado === 'pendiente'" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :disabled="!!anulando" :aria-label="`Anular el pago de ${p.arbitro}`" @click="confirmarAnular(p)">
                     <span v-if="anulando === p.id" class="spinner-border spinner-border-sm me-1"></span>Anular
                   </button>
@@ -90,6 +94,17 @@
       </div>
     </div>
 
+    <input ref="entradaComprobante" type="file" accept="image/*,application/pdf" class="d-none" aria-label="Comprobante del pago" @change="adjuntarComprobante">
+    <VisorArchivo
+      :show="!!pagoVisto"
+      :id="pagoVisto?.id || 0"
+      entity="tesoreria"
+      accion="verComprobantePago"
+      icono="bi-receipt"
+      :titulo="`Comprobante de ${pagoVisto?.arbitro || ''}`"
+      :nombre="`comprobante-${pagoVisto?.id || ''}`"
+      @close="pagoVisto = null"
+    />
     <ModalPago :persona="personaPago" @close="personaPago = null" @guardado="alGuardarPago" />
   </div>
 </template>
@@ -104,6 +119,7 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import ModalPago from '@/components/panel-admin/tesoreria/estado-cuenta/ModalPago.vue'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
@@ -112,6 +128,7 @@ import { anioActual, conAnioActual } from '@/utils/anios'
 import { MEDIOS_PAGO, dinero, estadoSaldo, plural } from '@/utils/aportes'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import { prepararArchivo } from '@/utils/imagenes'
 import { normalizarTexto } from '@/utils/texto'
 
 useHead({ title: 'Estado de cuenta | AAAB' })
@@ -234,6 +251,38 @@ watch(filtros, () => {
 const alGuardarPago = () => {
   personaPago.value = null
   actualizar()
+}
+
+// Comprobante de un pago ya registrado: se ve, o se adjunta si no lo tiene
+const pagoVisto = ref(null)
+const adjuntando = ref(null)
+const entradaComprobante = ref(null)
+let pagoSinComprobante = null
+
+const elegirComprobante = (p) => {
+  pagoSinComprobante = p
+  entradaComprobante.value?.click()
+}
+
+const adjuntarComprobante = async (evento) => {
+  const elegido = evento.target.files?.[0]
+  evento.target.value = ''
+  const p = pagoSinComprobante
+  if (!elegido || !p) return
+  adjuntando.value = p.id
+  try {
+    const datos = new FormData()
+    datos.append('payload', JSON.stringify({ id: p.id }))
+    datos.append('archivo', await prepararArchivo(elegido))
+    const res = await api.postFile({ entity: 'tesoreria', action: 'adjuntarComprobantePago', payload: datos })
+    if (!res.ok) throw new Error(res.message || 'El servidor rechazó el archivo.')
+    toast({ titulo: 'Comprobante adjuntado', mensaje: `${p.arbitro}: ${dinero(p.monto)}.`, tipo: 'success' })
+    await obtenerPagos()
+  } catch (err) {
+    toast({ titulo: 'No se adjuntó el comprobante', mensaje: err.message, tipo: 'danger' })
+  } finally {
+    adjuntando.value = null
+  }
 }
 
 const confirmarAnular = (p) => {

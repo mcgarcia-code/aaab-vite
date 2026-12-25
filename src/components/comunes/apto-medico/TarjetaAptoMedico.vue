@@ -70,10 +70,13 @@
       </div>
     </template>
 
-    <VisorAptoMedico
+    <VisorArchivo
       :show="mostrarVisor"
-      :id-apto="actual?.id || 0"
-      :temporada="datos?.temporada"
+      :id="actual?.id || 0"
+      entity="aptos_medicos"
+      accion="verMiAptoMedico"
+      icono="bi-heart-pulse"
+      :nombre="`apto-medico-${datos?.temporada || ''}`"
       :titulo="`Mi apto médico ${datos?.temporada || ''}`"
       @close="mostrarVisor = false"
     />
@@ -84,7 +87,7 @@
 import { comprimirImagen } from '@/utils/imagenes'
 import { ref, computed, onMounted, onUnmounted, inject } from 'vue'
 import { api } from '@/api/api'
-import VisorAptoMedico from '@/components/comunes/apto-medico/VisorAptoMedico.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 
 // Apto médico de la temporada del árbitro o del alumno del curso (el back sabe quién es por el token).
 // Emite "estado" con true / false (vigente) para que la pantalla actualice su resumen

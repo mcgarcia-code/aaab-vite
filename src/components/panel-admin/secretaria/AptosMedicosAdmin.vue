@@ -62,11 +62,13 @@
     </div>
 
     <!-- REVISAR / VER -->
-    <VisorAptoMedico
+    <VisorArchivo
       :show="!!seleccionado"
-      :id-apto="seleccionado?.id || 0"
+      :id="seleccionado?.id || 0"
+      entity="aptos_medicos"
       accion="verAptoMedico"
-      :temporada="seleccionado?.temporada"
+      icono="bi-heart-pulse"
+      :nombre="`apto-medico-${seleccionado?.temporada || ''}`"
       :titulo="seleccionado ? `${seleccionado.apellido}, ${seleccionado.nombre}` : ''"
       @close="seleccionado = null"
     >
@@ -92,7 +94,7 @@
           <i class="bi bi-slash-circle me-1"></i>Anular la aprobación
         </button>
       </template>
-    </VisorAptoMedico>
+    </VisorArchivo>
 
     <!-- MOTIVO DEL RECHAZO -->
     <ModalBase
@@ -141,7 +143,7 @@ import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/Fich
 import RecordarAptoMedico from '@/components/panel-admin/secretaria/RecordarAptoMedico.vue'
 import { textoHace } from '@/utils/recordatorioConfirmacion'
 import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
-import VisorAptoMedico from '@/components/comunes/apto-medico/VisorAptoMedico.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 
 // Misma pantalla para los dos: árbitros (Secretaría) y alumnos del curso (Curso de Árbitros)
 const props = defineProps({
