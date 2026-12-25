@@ -8,8 +8,8 @@
           <p class="seccion-descripcion">Datos de los miembros · Total: {{ datosFiltrados.length }} {{ datosFiltrados.length === 1 ? 'registro' : 'registros' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
             <BotonHerramienta tipo="excel" :disabled="!datosFiltrados.length" @click="exportarExcel" />
           </div>
         </div>

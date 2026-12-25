@@ -1,0 +1,158 @@
+/* =========================================================
+   Inicio de los tres paneles (árbitro, alumno del curso y gestión).
+   Se usa con <style scoped src> en cada uno.
+   ========================================================= */
+.area-hero { grid-area: hero; }
+.area-rapidos { grid-area: rapidos; }
+.area-avisos { grid-area: avisos; }
+
+@media (min-width: 992px) {
+  /* La tarjeta de avisos toma la altura de la designación (no flota)
+     y si tiene muchos eventos, scrollea por dentro */
+  .area-avisos { position: relative; min-height: 320px; }
+  .area-avisos .tarjeta-avisos {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .area-avisos .avisos-scroll {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  .avisos-scroll::-webkit-scrollbar { width: 5px; }
+  .avisos-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 12px; }
+}
+
+/* ============ TARJETA PRINCIPAL (próxima designación, próxima clase) ============ */
+.tarjeta-hero {
+  background: var(--o-tarjeta, #fff);
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--o-texto, #0f172a);
+}
+
+.hero-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--o-texto-medio, #475569);
+}
+
+.hero-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--o-ambar-fondo, #fef3c7);
+  color: var(--o-ambar-texto, #92400e);
+  padding: 4px 10px;
+  border-radius: 50rem;
+  white-space: nowrap;
+}
+
+.bloque-fecha {
+  width: 64px;
+  min-width: 64px;
+  height: 76px;
+  border-radius: 16px;
+  background: #0f172a;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.bloque-fecha-vacio { background: var(--o-chip, #f1f5f9); color: var(--o-texto-suave, #64748b); }
+.bloque-dia { font-size: 0.75rem; font-weight: 600; color: var(--o-texto-suave, #94a3b8); }
+.bloque-numero { font-size: 1.75rem; font-weight: 800; line-height: 1.1; }
+.bloque-mes { font-size: 0.75rem; font-weight: 700; color: #f87171; }
+
+.min-w-0 { min-width: 0; }
+
+.hero-partido {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.hero-dato {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--o-texto-medio, #475569);
+}
+
+.link-mapa {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--o-rojo-texto, #b91c1c);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.link-mapa::before { content: '·'; color: var(--o-texto-suave, #94a3b8); margin-right: 6px; }
+.link-mapa:hover { text-decoration: underline; }
+
+.link-hero {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--o-rojo-texto, #b91c1c);
+  text-decoration: none;
+}
+.link-hero:hover { text-decoration: underline; }
+
+/* ============ AVISOS ============ */
+.tarjeta-avisos {
+  background: var(--o-tarjeta, #fff);
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--o-texto, #0f172a);
+}
+
+.titulo-avisos {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* ============ EVENTOS ============ */
+.evento {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--o-borde, #e2e8f0);
+}
+.evento:first-child { border-top: none; }
+
+.cal-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--o-chip, #f1f5f9);
+  border-radius: 12px;
+  min-width: 48px;
+  height: 48px;
+}
+.cal-box .day { font-weight: 800; font-size: 1rem; line-height: 1; color: var(--o-texto, #0f172a); }
+.cal-box .month { font-size: 0.7rem; font-weight: 700; color: var(--o-rojo-texto, #b91c1c); margin-top: 2px; }
+.today-bg { background: #dc2626; }
+.today-bg .day, .today-bg .month { color: #fff; }
+
+.event-info { flex: 1; min-width: 0; }
+.event-info strong {
+  font-size: 0.85rem;
+  color: var(--o-texto, #0f172a);
+  display: block;
+  line-height: 1.25;
+}
+.event-info p {
+  font-size: 0.8rem;
+  color: var(--o-texto-medio, #475569);
+  margin: 2px 0 0;
+}
+
+.empty-msg { font-size: 0.8rem; color: var(--o-texto-suave, #64748b); font-style: italic; padding: 12px 0 4px; margin: 0; }

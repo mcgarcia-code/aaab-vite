@@ -37,14 +37,14 @@
             @click="cerrar"
             class="btn btn-light border rounded-pill px-4 fw-bold w-100 w-sm-auto"
           >
-            {{ textoCancelar || 'CANCELAR' }}
+            {{ textoCancelar || 'Cancelar' }}
           </button>
 
           <button
             @click="handleAccion"
             class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto hover-elevate"
           >
-            {{ textoConfirmar || (tieneAccion ? (tipo === 'danger' ? 'CONTINUAR' : 'CONFIRMAR') : 'ACEPTAR') }}
+            {{ textoConfirmar || (tieneAccion ? (tipo === 'danger' ? 'Continuar' : 'Confirmar') : 'Aceptar') }}
           </button>
         </div>
 

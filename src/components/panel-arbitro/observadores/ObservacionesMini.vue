@@ -8,13 +8,13 @@
         <p class="seccion-descripcion">Observaciones del curso de árbitros</p>
 
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
-          <select v-model="anio" class="form-select shadow-none text-uppercase text-dark control-barra" style="width: 100px;" aria-label="Año">
+          <select v-model="anio" class="form-select shadow-none text-dark control-barra" style="width: 100px;" aria-label="Año">
             <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
           </select>
 
-          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-
           <BotonHerramienta tipo="limpiar" :disabled="!busqueda" @click="busqueda = ''" />
+
+          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
 
           <BotonHerramienta tipo="nuevo" texto="Nueva observación" @click="abrirNueva" />
         </div>
@@ -35,7 +35,7 @@
                 v-model="busqueda"
                 type="text"
                 class="form-control border-0 py-2 shadow-none"
-                placeholder="BUSCAR POR ASPIRANTE, CATEGORÍA O ENCUENTRO..."
+                placeholder="Buscar por aspirante, categoría o encuentro..."
                 aria-label="Buscar"
               >
             </div>
@@ -55,7 +55,7 @@
               </thead>
               <tbody>
                 <tr v-for="obs in observacionesPaginadas" :key="obs.id">
-                  <td class="fw-bold text-muted ps-3">{{ fechaDMA(obs.fecha_partido) }}</td>
+                  <td class="fw-bold text-muted ps-3">{{ fechaArg(obs.fecha_partido) }}</td>
                   <td class="fw-bold text-uppercase text-dark">
                     <div>{{ obs.apellido }}, {{ obs.nombre }}</div>
                     <div class="text-muted fw-normal text-capitalize" style="font-size: 0.7rem;">{{ MODALIDADES_CURSO[obs.modalidad_curso]?.etiqueta }}</div>
@@ -85,10 +85,7 @@
                   </td>
                 </tr>
                 <tr v-if="observacionesPaginadas.length === 0">
-                  <td colspan="5" class="py-5 text-center text-muted border-0 bg-white">
-                    <i class="bi bi-search d-block fs-1 mb-2"></i>
-                    <p class="m-0 fw-bold">No cargaste observaciones del curso.</p>
-                  </td>
+                  <td colspan="5" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No cargaste observaciones del curso" /></td>
                 </tr>
               </tbody>
             </table>
@@ -106,7 +103,7 @@
                   </div>
                 </div>
                 <div class="text-muted fw-bold mb-2 texto-08">
-                  {{ fechaDMA(obs.fecha_partido) }} <span class="mx-1">•</span> {{ obs.categoria || '-' }}
+                  {{ fechaArg(obs.fecha_partido) }} <span class="mx-1">•</span> {{ obs.categoria || '-' }}
                 </div>
                 <div class="text-dark small mb-2">{{ obs.encuentro }}</div>
                 <div class="d-flex justify-content-end align-items-center border-top pt-2 gap-1">
@@ -143,7 +140,7 @@
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
           <div>
             <p class="m-0 fw-bold small text-dark">Observación #{{ detalle.id }}</p>
-            <p class="m-0 text-muted small">{{ fechaDMA(detalle.fecha_partido) }} — Curso de Árbitros</p>
+            <p class="m-0 text-muted small">{{ fechaArg(detalle.fecha_partido) }} — Curso de Árbitros</p>
           </div>
           <span class="align-self-center" :class="estadoDe(detalle).clase">{{ estadoDe(detalle).etiqueta }}</span>
         </div>
@@ -179,8 +176,8 @@
 
         <!-- Acciones (dentro del cuerpo para que se vean también en mobile) -->
         <div class="d-flex flex-column flex-sm-row gap-2 mt-4">
-          <button v-if="esPendiente(detalle)" @click="editarDesdeDetalle" class="btn btn-danger rounded-pill px-4 fw-bold order-1 order-sm-2 flex-sm-grow-1">EDITAR</button>
-          <button @click="detalle = null" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">CERRAR</button>
+          <button v-if="esPendiente(detalle)" @click="editarDesdeDetalle" class="btn btn-danger rounded-pill px-4 fw-bold order-1 order-sm-2 flex-sm-grow-1">Editar</button>
+          <button @click="detalle = null" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">Cerrar</button>
         </div>
       </div>
     </ModalBase>
@@ -190,6 +187,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -203,7 +201,7 @@ import ModalObservacionCurso from '@/components/ModalObservacionCurso.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
 
 useHead({ title: 'Observaciones del Curso | AAAB' })
@@ -280,7 +278,7 @@ const alGuardar = async (f) => {
 const confirmarEliminar = (o) => {
   notificar({
     titulo: '¿Borrar observación?',
-    mensaje: `${o.apellido}, ${o.nombre} · ${o.encuentro} (${fechaDMA(o.fecha_partido)}).`,
+    mensaje: `${o.apellido}, ${o.nombre} · ${o.encuentro} (${fechaArg(o.fecha_partido)}).`,
     tipo: 'danger',
     alConfirmar: async () => {
       try {

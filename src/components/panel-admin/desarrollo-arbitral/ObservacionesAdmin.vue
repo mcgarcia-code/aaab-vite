@@ -9,17 +9,17 @@
           <p class="seccion-descripcion">Seguimiento de las observaciones · Total: {{ observacionesFiltradas.length }} registros</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Recargar -->
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
-
             <!-- Botón Filtros (Solo Móvil) -->
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
-            <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirModalCarga" />
+            <!-- Botón Recargar -->
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
 
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
+
+            <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirModalCarga" />
           </div>
         </div>
 
@@ -32,36 +32,36 @@
 
           <div class="row g-2 flex-md-nowrap">
             <div class="col-6 col-md-2">
-              <input aria-label="Observador" v-model="filtros.nombre_observador" class="form-control form-control-sm shadow-none" placeholder="OBSERVADOR...">
+              <input aria-label="Observador" v-model="filtros.nombre_observador" class="form-control form-control-sm shadow-none" placeholder="Observador...">
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Árbitros observados" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="ÁRBITROS OBSERVADOS...">
+              <input aria-label="Árbitros observados" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="Árbitros observados...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Competencia" v-model="filtros.competencia" class="form-control form-control-sm shadow-none" placeholder="COMPETENCIA...">
+              <input aria-label="Competencia" v-model="filtros.competencia" class="form-control form-control-sm shadow-none" placeholder="Competencia...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Categoría" v-model="filtros.categoria" class="form-control form-control-sm shadow-none" placeholder="CATEGORÍA...">
+              <input aria-label="Categoría" v-model="filtros.categoria" class="form-control form-control-sm shadow-none" placeholder="Categoría...">
             </div>
             <div class="col-12 col-md-1">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="aprobada">APROBADA</option>
-                <option value="rechazada">RECHAZADA</option>
-                <option value="anulada">ANULADA</option>
-                <option v-if="esCoordinacion" value="respuesta">RESPONDIÓ EL OBSERVADOR</option>
+              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Estado</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="aprobada">Aprobada</option>
+                <option value="rechazada">Rechazada</option>
+                <option value="anulada">Anulada</option>
+                <option v-if="esCoordinacion" value="respuesta">Respondió el observador</option>
               </select>
             </div>
             <div class="col-6 col-md-1">
-              <select v-model="filtros.mes" class="form-select form-select-sm shadow-none text-uppercase text-dark" aria-label="Filtrar por mes">
-                <option value="">MES</option>
+              <select v-model="filtros.mes" class="form-select form-select-sm shadow-none text-dark" aria-label="Filtrar por mes">
+                <option value="">Mes</option>
                 <option v-for="m in MESES" :key="m.valor" :value="m.valor">{{ m.nombre }}</option>
               </select>
             </div>
             <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
               </select>
             </div>
@@ -127,10 +127,7 @@
                     <td class="text-center pe-3 text-muted">{{ formatearFechaHora(o.creado_en) }}</td>
                   </tr>
                   <tr v-if="observacionesPaginadas.length === 0">
-                    <td colspan="10" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-clipboard-x d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">No hay ninguna observación registrada.</p>
-                    </td>
+                    <td colspan="10" class="border-0 bg-white"><EstadoVacio icono="bi-clipboard-x" titulo="No hay ninguna observación registrada" /></td>
                   </tr>
                 </tbody>
               </table>
@@ -242,9 +239,9 @@
         </div>
       </div>
       <template #footer="{ cerrar }">
-        <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">CANCELAR</button>
+        <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">Cancelar</button>
         <button @click="guardarCambiosGestion" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm flex-grow-1" :disabled="cargando">
-          <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span> GUARDAR
+          <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span> Guardar
         </button>
       </template>
     </ModalBase>
@@ -442,10 +439,10 @@
 
         <!-- Botones de Acción Formulario -->
         <div class="d-flex gap-3 mt-2 px-3 px-md-4 pb-2">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1 border">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1 border">Cancelar</button>
           <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm flex-grow-1" :disabled="procesandoCarga || !archivoObservacion || analizando || !previewValida">
             <span v-if="procesandoCarga" class="spinner-border spinner-border-sm me-2"></span>
-            {{ procesandoCarga ? 'GUARDANDO...' : 'GUARDAR OBSERVACIÓN' }}
+            {{ procesandoCarga ? 'Guardando...' : 'Guardar observación' }}
           </button>
         </div>
       </form>
@@ -492,7 +489,7 @@
               </td>
             </tr>
             <tr v-if="historialSeleccionado.length === 0">
-              <td colspan="6" class="text-center py-4 text-muted">No hay registros previos en el historial.</td>
+              <td colspan="6" class="border-0 bg-white"><EstadoVacio icono="bi-inbox" titulo="No hay registros previos en el historial" /></td>
             </tr>
           </tbody>
         </table>
@@ -500,9 +497,7 @@
 
       <!-- Historial Móvil -->
       <div class="d-md-none">
-        <div v-if="historialSeleccionado.length === 0" class="text-center py-4 text-muted">
-          No hay registros en el historial.
-        </div>
+        <EstadoVacio v-if="historialSeleccionado.length === 0" icono="bi-inbox" titulo="No hay registros en el historial" />
         <div v-for="h in historialSeleccionado" :key="'hmob-'+h.id" class="border border-light-subtle rounded-3 p-3 shadow-sm bg-light mb-3">
           <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-2">
             <div class="fw-bold lh-sm text-dark pe-2" style="font-size: 0.9rem;">
@@ -641,20 +636,19 @@
           <button @click="descargarObservacionExcel(detalle)" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm order-1 order-sm-2 flex-sm-grow-1 d-flex align-items-center justify-content-center gap-2" :disabled="descargandoId === detalle.id">
             <span v-if="descargandoId === detalle.id" class="spinner-border spinner-border-sm"></span>
             <i v-else class="bi bi-file-earmark-excel"></i>
-            DESCARGAR EXCEL
+            Descargar excel
           </button>
-          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">CERRAR</button>
+          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">Cerrar</button>
         </div>
       </div>
-      <div v-else class="text-center py-4">
-        <span class="spinner-border text-danger"></span>
-      </div>
+      <EstadoCargando v-else texto="Cargando observación" />
     </ModalBase>
 
   </div>
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -1228,6 +1222,7 @@ const verHistorial = (obs) => {
 /* ====================================================
    UTILIDADES COMPARTIDAS
    ==================================================== */
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
 const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual() }
 
 const exportarExcel = async () => {

@@ -6,11 +6,11 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Asistencia, mini y exámenes · {{ filas.length }} alumnos · parcialitos, teórico final, práctico, físico y nota final</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="filtros.modalidad" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 150px;" aria-label="Curso">
-              <option value="">CURSO</option>
-              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta.toUpperCase() }}</option>
+            <select v-model="filtros.modalidad" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
+              <option value="">Curso</option>
+              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
             </select>
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
@@ -26,21 +26,21 @@
             <!-- Barra de herramientas: búsqueda + filtro + descargar + leyenda, igual que la planilla de Exámenes -->
             <div class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 border-bottom bg-light small">
               <div class="busqueda-wrap">
-                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="BUSCAR ALUMNO..." aria-label="Buscar alumno">
+                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="Buscar alumno..." aria-label="Buscar alumno">
                 <button v-if="filtros.texto" class="btn-limpiar-busqueda" @click="filtros.texto = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <select v-model="filtros.notaFinal" class="form-select form-select-sm shadow-none text-uppercase text-dark w-auto" aria-label="Nota final">
-                <option value="">NOTA FINAL</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="aprobado">APROBÓ</option>
-                <option value="desaprobado">DESAPROBÓ</option>
+              <select v-model="filtros.notaFinal" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Nota final">
+                <option value="">Nota final</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="aprobado">Aprobó</option>
+                <option value="desaprobado">Desaprobó</option>
               </select>
               <!-- Qué le falta aprobar o cumplir (desaprobado o todavía sin rendir) -->
-              <select v-model="filtros.debe" class="form-select form-select-sm shadow-none text-uppercase text-dark w-auto" aria-label="Qué debe">
-                <option value="">DEBE…</option>
-                <option v-for="(d, clave) in DEBE" :key="clave" :value="clave">{{ d.etiqueta.toUpperCase() }}</option>
+              <select v-model="filtros.debe" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Qué debe">
+                <option value="">Debe…</option>
+                <option v-for="(d, clave) in DEBE" :key="clave" :value="clave">{{ d.etiqueta }}</option>
               </select>
               <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!filas.length || generandoExcel" @click="exportarExcel" />
               <span class="text-muted text-nowrap">{{ filas.length }} alumnos</span>
@@ -53,7 +53,7 @@
               </span>
             </div>
 
-            <div v-if="!filas.length" class="text-center py-5 text-muted fw-bold">No hay alumnos para mostrar.</div>
+            <EstadoVacio v-if="!filas.length" icono="bi-inbox" titulo="No hay alumnos para mostrar" />
             <template v-else>
             <!-- ESCRITORIO -->
             <div class="d-none d-lg-block tabla-scroll">
@@ -203,10 +203,10 @@
         <div class="form-text">Se actualiza el estado en Legajos del Curso, queda en el historial y se le avisa al aspirante por notificación y email.</div>
       </div>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="button" @click="guardarNotaFinal" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardandoNotaFinal">
           <span v-if="guardandoNotaFinal" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </template>
     </ModalBase>
@@ -220,6 +220,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'

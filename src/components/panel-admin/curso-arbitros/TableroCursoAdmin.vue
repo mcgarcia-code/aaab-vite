@@ -142,10 +142,10 @@
         <div class="form-text">Cada alumno pasa a Aprobado, recibe el aviso por notificación y email, ve el acceso para registrarse como árbitro y puede descargar su certificado. Queda en el historial de cada uno.</div>
       </div>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="button" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="aprobandoLote || !seleccionLote.length" @click="aprobarLote">
           <span v-if="aprobandoLote" class="spinner-border spinner-border-sm me-1"></span>
-          APROBAR {{ seleccionLote.length }}
+          Aprobar {{ seleccionLote.length }}
         </button>
       </template>
     </ModalBase>

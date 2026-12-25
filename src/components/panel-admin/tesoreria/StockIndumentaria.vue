@@ -9,12 +9,12 @@
           <p class="seccion-descripcion">Talles, ingresos y cantidades · Total: {{ stockFiltrado.length }} modelos</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="obtenerStock" />
-
-            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
-            <BotonHerramienta tipo="nuevo" texto="Nuevo item" icono="bi-plus-square" @click="abrirModalNuevo" />
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonHerramienta tipo="nuevo" texto="Nuevo item" icono="bi-plus-square" @click="abrirModalNuevo" />
           </div>
         </div>
 
@@ -160,10 +160,10 @@
       </div>
 
       <template #footer="{ cerrar }">
-        <button @click="cerrar" class="btn btn-light border-0 px-4 fw-bold rounded-pill">CANCELAR</button>
+        <button @click="cerrar" class="btn btn-light border-0 px-4 fw-bold rounded-pill">Cancelar</button>
         <button @click="guardarCambios" class="btn btn-danger px-4 fw-bold shadow-sm rounded-pill" :disabled="cargando">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-          GUARDAR CAMBIOS
+          Guardar cambios
         </button>
       </template>
     </ModalBase>

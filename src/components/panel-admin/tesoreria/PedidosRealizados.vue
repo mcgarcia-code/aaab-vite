@@ -8,8 +8,8 @@
           <p class="seccion-descripcion">Solicitudes y entregas · Total: {{ comprasFiltradas.length }} {{ comprasFiltradas.length === 1 ? 'pedido' : 'pedidos' }}<template v-if="deuda"> · Falta cobrar {{ pesos(deuda) }}</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerPedidos()" />
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerPedidos()" />
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
         </div>

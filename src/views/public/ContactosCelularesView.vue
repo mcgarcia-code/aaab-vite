@@ -15,11 +15,11 @@
           </div>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
           </div>
         </div>
 
@@ -31,16 +31,16 @@
 
           <div class="row g-2">
             <div class="col-6 col-md-3">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO...">
+              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE...">
+              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="GRUPO...">
+              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="Grupo...">
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Subgrupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="SUBGRUPO...">
+              <input aria-label="Subgrupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="Subgrupo...">
             </div>
             <div class="col-12 d-md-none mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
@@ -136,6 +136,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -173,6 +174,7 @@ const filtros = reactive({
 const paginaActual = ref(1)
 const registrosPorPagina = 8
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => filtros[k] = '')
 
 const toast = inject('toast')

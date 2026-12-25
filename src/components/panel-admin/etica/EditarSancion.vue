@@ -53,9 +53,9 @@
     </form>
 
     <template #footer="{ cerrar }">
-      <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100" @click="cerrar">CANCELAR</button>
+      <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100" @click="cerrar">Cancelar</button>
       <button type="submit" form="formSancion" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
-        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>{{ guardando ? 'GUARDANDO...' : 'GUARDAR' }}
+        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>{{ guardando ? 'Guardando...' : 'Guardar' }}
       </button>
     </template>
   </ModalBase>

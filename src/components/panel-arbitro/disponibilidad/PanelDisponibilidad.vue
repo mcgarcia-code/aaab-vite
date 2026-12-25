@@ -48,7 +48,7 @@
             <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_sabado" class="form-select form-select-sm">
               <option value="NO">NO</option>
               <option value="FT">FT (Full Time)</option>
-              <option value="OTROS">OTROS</option>
+              <option value="OTROS">Otros</option>
             </select>
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_sabado }}</div>
           </div>
@@ -71,7 +71,7 @@
             <select aria-label="Disponibilidad" v-if="edicionAbierta" v-model="arbitro.disponibilidad_domingo" class="form-select form-select-sm">
               <option value="NO">NO</option>
               <option value="FT">FT (Full Time)</option>
-              <option value="OTROS">OTROS</option>
+              <option value="OTROS">Otros</option>
             </select>
             <div v-else class="p-2 bg-light rounded fw-bold text-dark">{{ arbitro.disponibilidad_domingo }}</div>
           </div>
@@ -164,7 +164,7 @@
 
         <button v-if="edicionAbierta" @click="guardarCambios" class="btn btn-danger rounded-pill w-100 fw-bold shadow-sm py-3 py-md-2" :disabled="cargando">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-          ACTUALIZAR DISPONIBILIDAD
+          Actualizar disponibilidad
         </button>
       </div>
     </div>
@@ -226,10 +226,7 @@
                 </div>
 
                 <EstadoError v-else-if="errorHistorial" @reintentar="obtenerHistorialRectificaciones" />
-                <div v-else class="text-center py-5 text-muted small bg-light">
-                    <i class="bi bi-clock-history opacity-50 d-block mb-2" style="font-size: 32px;"></i>
-                    Sin solicitudes previas de disponibilidad.
-                </div>
+                <EstadoVacio v-else icono="bi-clock-history" titulo="Sin solicitudes previas de disponibilidad" />
             </div>
         </div>
 
@@ -245,7 +242,7 @@
                 <h6 class="text-white fw-bold small mb-2 text-uppercase">Informar cambio urgente</h6>
                 <textarea aria-label="Detallá aquí tu cambio de horarios" v-model="solicitudCambio" class="form-control mb-3 custom-textarea p-3" rows="3" placeholder="Detallá aquí tu cambio de horarios..."></textarea>
                 <button @click="enviarSolicitudRectificacion" class="btn btn-danger rounded-pill w-100 fw-bold py-3 py-md-2 shadow" :disabled="cargando || !solicitudCambio">
-                    ENVIAR SOLICITUD FORMAL
+                    Enviar solicitud formal
                 </button>
             </div>
         </div>
@@ -255,6 +252,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, onMounted, watch, inject } from 'vue'
 import { auth } from '@/api/auth'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'

@@ -9,6 +9,8 @@
           <p class="seccion-descripcion">Datos y disponibilidad de los árbitros · Total: {{ totalFiltrados }} {{ totalFiltrados === 1 ? 'árbitro' : 'árbitros' }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="cargarDatos" />
 
@@ -19,11 +21,9 @@
             <BotonHerramienta :tipo="edicionAbierta ? 'nuevo' : 'enlace'" :texto="edicionAbierta ? 'Cerrar edición' : 'Abrir edición'"
                               :icono="edicionAbierta ? 'bi-unlock' : 'bi-lock'" @click="toggleEdicionGlobal" />
 
-            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="excel" @click="exportarExcel" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo árbitro" icono="bi-person-plus" @click="crearNuevo" />
-
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
         </div>
 
@@ -73,8 +73,8 @@
         </div>
       </div>
       <template #footer>
-        <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
-        <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100">DESCARGAR EXCEL</button>
+        <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
+        <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100">Descargar excel</button>
       </template>
     </ModalBase>
 
@@ -119,7 +119,7 @@
             <button type="button" @click="confirmarGenerarPassword" :disabled="generandoPassword || !formModal.id" class="btn btn-outline-danger w-100 fw-bold d-flex align-items-center justify-content-center gap-2">
               <span v-if="generandoPassword" class="spinner-border spinner-border-sm"></span>
               <i v-else class="bi bi-key-fill"></i>
-              GENERAR CONTRASEÑA (DNI)
+              Generar contraseña (DNI)
             </button>
             <small class="text-muted d-block mt-1">La contraseña pasa a ser el DNI registrado, solo números.</small>
           </div>
@@ -216,7 +216,7 @@
           <div class="col-md-2">
             <label class="small fw-bold text-dark mb-1">Sáb. Disp.</label>
             <select aria-label="Sáb. Disp." v-model="formModal.disponibilidad_sabado" class="form-select shadow-none border-secondary-subtle">
-              <option value="FT">FT</option><option value="NO">NO</option><option value="OTROS">OTROS</option>
+              <option value="FT">FT</option><option value="NO">NO</option><option value="OTROS">Otros</option>
             </select>
           </div>
           <div class="col-md-2"><label class="small fw-bold text-dark mb-1">Sáb. Desde</label><input aria-label="Sáb. Desde" type="time" v-model="formModal.disponibilidad_sabado_desde" class="form-control shadow-none border-secondary-subtle"></div>
@@ -224,7 +224,7 @@
           <div class="col-md-2">
             <label class="small fw-bold text-dark mb-1">Dom. Disp.</label>
             <select aria-label="Dom. Disp." v-model="formModal.disponibilidad_domingo" class="form-select shadow-none border-secondary-subtle">
-              <option value="FT">FT</option><option value="NO">NO</option><option value="OTROS">OTROS</option>
+              <option value="FT">FT</option><option value="NO">NO</option><option value="OTROS">Otros</option>
             </select>
           </div>
           <div class="col-md-2"><label class="small fw-bold text-dark mb-1">Dom. Desde</label><input aria-label="Dom. Desde" type="time" v-model="formModal.disponibilidad_domingo_desde" class="form-control shadow-none border-secondary-subtle"></div>
@@ -311,14 +311,14 @@
                 </div>
                 <button v-if="puedeDarDeBaja" type="button" @click="confirmarReactivar" :disabled="cambiandoBaja" class="btn btn-success fw-bold flex-shrink-0">
                   <span v-if="cambiandoBaja" class="spinner-border spinner-border-sm me-1"></span>
-                  <i v-else class="bi bi-unlock-fill me-1"></i>REACTIVAR USUARIO
+                  <i v-else class="bi bi-unlock-fill me-1"></i>Reactivar usuario
                 </button>
               </div>
               <template v-else-if="!pidiendoBaja">
                 <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
                   <small class="text-muted flex-grow-1">Puede entrar a su usuario. La baja temporal le corta el acceso (aunque tenga la sesión abierta) hasta que lo reactiven. No es lo mismo que Inactivo.</small>
                   <button type="button" @click="pedirBaja" class="btn btn-outline-danger fw-bold flex-shrink-0">
-                    <i class="bi bi-lock-fill me-1"></i>DAR DE BAJA TEMPORALMENTE
+                    <i class="bi bi-lock-fill me-1"></i>Dar de baja temporalmente
                   </button>
                 </div>
               </template>
@@ -327,10 +327,10 @@
                 <textarea id="motivo-baja" v-model="motivoBaja" maxlength="255" rows="2" class="form-control shadow-none border-secondary-subtle mb-2" placeholder="Ej.: falta de pago, sanción, pedido personal…"></textarea>
                 <small class="text-muted d-block mb-2">No se le avisa al árbitro. Se aplica en el momento, sin tocar Guardar cambios.</small>
                 <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
-                  <button type="button" @click="pidiendoBaja = false; motivoBaja = ''" :disabled="cambiandoBaja" class="btn btn-light border fw-bold">NO DAR DE BAJA</button>
+                  <button type="button" @click="pidiendoBaja = false; motivoBaja = ''" :disabled="cambiandoBaja" class="btn btn-light border fw-bold">No dar de baja</button>
                   <button type="button" @click="cambiarBajaTemporal(true)" :disabled="cambiandoBaja" class="btn btn-danger fw-bold">
                     <span v-if="cambiandoBaja" class="spinner-border spinner-border-sm me-1"></span>
-                    CONFIRMAR BAJA
+                    Confirmar baja
                   </button>
                 </div>
               </div>
@@ -341,10 +341,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-md-0">CANCELAR</button>
+        <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-md-0">Cancelar</button>
         <button type="submit" form="formArbitro" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="cargando">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ modoModal === 'editar' ? 'GUARDAR CAMBIOS' : 'CREAR ÁRBITRO' }}
+          {{ modoModal === 'editar' ? 'Guardar cambios' : 'Crear árbitro' }}
         </button>
       </template>
     </ModalBase>

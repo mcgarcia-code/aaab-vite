@@ -8,9 +8,9 @@
         <p class="seccion-descripcion">Las observaciones que cargaste</p>
 
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
-          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
-
           <BotonHerramienta tipo="limpiar" :disabled="!busqueda" @click="limpiarFiltros" />
+
+          <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
 
           <BotonHerramienta tipo="nuevo" texto="Nueva observación" @click="$router.push('/panel-arbitro/observaciones/carga')" />
         </div>
@@ -31,7 +31,7 @@
                 v-model="busqueda"
                 type="text"
                 class="form-control border-0 py-2 shadow-none"
-                placeholder="BUSCAR POR ÁRBITRO, CATEGORÍA O PARTIDO..."
+                placeholder="Buscar por árbitro, categoría o partido..."
               >
             </div>
           </div>
@@ -83,10 +83,7 @@
                   </td>
                 </tr>
                 <tr v-if="observacionesPaginadas.length === 0">
-                  <td colspan="6" class="py-5 text-center text-muted border-0 bg-white">
-                    <i class="bi bi-search d-block fs-1 mb-2"></i>
-                    <p class="m-0 fw-bold">No has cargado observaciones.</p>
-                  </td>
+                  <td colspan="6" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No has cargado observaciones" /></td>
                 </tr>
               </tbody>
             </table>
@@ -248,14 +245,12 @@
           <button @click="descargarExcel(detalle)" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm order-1 order-sm-2 flex-sm-grow-1 d-flex align-items-center justify-content-center gap-2" :disabled="descargandoId === detalle.id">
             <span v-if="descargandoId === detalle.id" class="spinner-border spinner-border-sm"></span>
             <i v-else class="bi bi-file-earmark-excel"></i>
-            DESCARGAR EXCEL
+            Descargar excel
           </button>
-          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">CERRAR</button>
+          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">Cerrar</button>
         </div>
       </div>
-      <div v-else class="text-center py-4">
-        <span class="spinner-border text-danger"></span>
-      </div>
+      <EstadoCargando v-else texto="Cargando observación" />
     </ModalBase>
 
     <!-- ==========================================
@@ -273,9 +268,9 @@
         </div>
       </div>
       <template #footer>
-        <button @click="cerrarAnular" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">CANCELAR</button>
+        <button @click="cerrarAnular" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">Cancelar</button>
         <button @click="confirmarAnular" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm flex-grow-1" :disabled="anulando">
-          <span v-if="anulando" class="spinner-border spinner-border-sm me-1"></span> ANULAR
+          <span v-if="anulando" class="spinner-border spinner-border-sm me-1"></span> Anular
         </button>
       </template>
     </ModalBase>
@@ -284,6 +279,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'

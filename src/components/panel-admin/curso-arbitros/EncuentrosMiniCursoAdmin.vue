@@ -6,7 +6,7 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Convocatoria y asistencia · {{ fechas.length }} {{ fechas.length === 1 ? 'fecha' : 'fechas' }} · {{ encuentros.length }} sedes en {{ anio }} · solo para aspirantes del curso anual</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
@@ -31,7 +31,7 @@
               <div class="alert alert-warning py-2 px-3 small mb-0" role="status">
                 <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i>
                 <strong>{{ fechasSinMarcar.length === 1 ? 'Hay 1 fecha pasada' : `Hay ${fechasSinMarcar.length} fechas pasadas` }} con asistencia sin marcar:</strong>
-                <button v-for="f in fechasSinMarcar" :key="f.fecha" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold ms-2 my-1" @click="fechaSeleccionada = f.fecha">{{ fechaDMA(f.fecha) }} · {{ f.sinMarcar }} sin marcar</button>
+                <button v-for="f in fechasSinMarcar" :key="f.fecha" type="button" class="btn btn-sm btn-light border rounded-pill fw-bold ms-2 my-1" @click="fechaSeleccionada = f.fecha">{{ fechaArg(f.fecha) }} · {{ f.sinMarcar }} sin marcar</button>
               </div>
             </div>
             <div v-for="f in fechas" :key="f.fecha" class="col-12 col-md-6 col-xl-4">
@@ -118,10 +118,10 @@
         <div v-else class="form-text">Después entrás a la fecha y agregás las sedes.</div>
       </form>
       <template #footer>
-        <button type="button" @click="mostrarModalFecha = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="mostrarModalFecha = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formFechaMini" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardandoFecha">
           <span v-if="guardandoFecha" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </template>
     </ModalBase>
@@ -175,10 +175,10 @@
         </div>
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formEncuentroMini" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </template>
     </ModalBase>
@@ -209,7 +209,7 @@ import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import ModalAsistenciaCurso from '@/components/panel-admin/curso-arbitros/ModalAsistenciaCurso.vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { fechaLargaClase, hoyIso } from '@/composables/useCronogramaCurso'
 
 useHead({ title: 'Encuentros de Mini | AAAB' })

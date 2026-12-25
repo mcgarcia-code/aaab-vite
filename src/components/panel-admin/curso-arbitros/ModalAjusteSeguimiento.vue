@@ -38,11 +38,11 @@
     </div>
     <template #footer="{ cerrar }">
       <div class="d-flex flex-column flex-sm-row gap-2 w-100">
-        <button v-if="manualActual" type="button" class="btn btn-outline-secondary rounded-pill px-3 fw-bold w-100" :disabled="guardando" @click="guardar(null)">VOLVER AL AUTOMÁTICO</button>
-        <button v-else type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100" @click="cerrar">CANCELAR</button>
+        <button v-if="manualActual" type="button" class="btn btn-outline-secondary rounded-pill px-3 fw-bold w-100" :disabled="guardando" @click="guardar(null)">Volver al automático</button>
+        <button v-else type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100" @click="cerrar">Cancelar</button>
         <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando" @click="guardar(valor)">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </div>
     </template>

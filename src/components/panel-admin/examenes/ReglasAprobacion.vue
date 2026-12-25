@@ -20,7 +20,7 @@
           <header class="d-flex justify-content-between align-items-start gap-2 mb-3">
             <div>
               <span class="badge mb-1" :class="ESTADOS[r.estado].clase">{{ ESTADOS[r.estado].etiqueta }}</span>
-              <div class="fw-bold">{{ r.esInicial ? 'Regla inicial' : `Desde el ${fechaDMA(r.vigenciaDesde)}` }}</div>
+              <div class="fw-bold">{{ r.esInicial ? 'Regla inicial' : `Desde el ${fechaArg(r.vigenciaDesde)}` }}</div>
             </div>
             <div class="d-flex gap-1">
               <button type="button" class="btn btn-light btn-sm border" title="Editar regla" aria-label="Editar regla" @click="abrirEditar(r)"><i class="bi bi-pencil"></i></button>
@@ -82,10 +82,10 @@
         </template>
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0" @click="cerrar">CANCELAR</button>
+        <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0" @click="cerrar">Cancelar</button>
         <button type="submit" form="formReglaExamen" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </template>
     </ModalBase>
@@ -102,7 +102,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { hoyIso } from '@/composables/useCronogramaCurso'
 import { useReglasExamen, reglaVigente, textoEdades, errorTramos, GENEROS_FISICO, NIVEL_MAXIMO_FISICO } from '@/composables/useReglasExamen'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 // Reglas de aprobación de un tipo de examen, por fecha desde la que se aplican.
 // La usan las dos Configuración de exámenes: la de los árbitros (HabilitacionExamenes.vue) y la del curso
@@ -152,7 +152,7 @@ const { hayCambios } = useCambiosSinGuardar(form, mostrarModal)
 const errorVigencia = computed(() => {
   const { id, vigenciaDesde } = form.value
   if (!vigenciaDesde) return 'Elegí la fecha.'
-  if (inicial.value && inicial.value.id !== id && vigenciaDesde < inicial.value.vigenciaDesde) return `Tiene que ser posterior al ${fechaDMA(inicial.value.vigenciaDesde)}.`
+  if (inicial.value && inicial.value.id !== id && vigenciaDesde < inicial.value.vigenciaDesde) return `Tiene que ser posterior al ${fechaArg(inicial.value.vigenciaDesde)}.`
   return propias.value.some(r => r.id !== id && r.vigenciaDesde === vigenciaDesde) ? 'Ya hay una regla que empieza ese día.' : ''
 })
 const errorPorcentaje = computed(() => {
@@ -189,7 +189,7 @@ const guardar = async () => {
   try {
     const res = await api.post({ entity: 'reglas_examenes', action: 'guardarReglaExamen', payload: form.value })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la regla')
-    toast({ titulo: 'Guardado', mensaje: `La regla se aplica a los exámenes desde el ${fechaDMA(form.value.vigenciaDesde)}.`, tipo: 'success' })
+    toast({ titulo: 'Guardado', mensaje: `La regla se aplica a los exámenes desde el ${fechaArg(form.value.vigenciaDesde)}.`, tipo: 'success' })
     mostrarModal.value = false
     await cargar()
   } catch (e) {
@@ -215,7 +215,7 @@ const borrar = async (r) => {
 
 const confirmarBorrar = (r) => notificar({
   titulo: '¿Borrar regla?',
-  mensaje: `La que empieza el ${fechaDMA(r.vigenciaDesde)}. Los exámenes desde esa fecha pasan a usar la regla anterior. No se borra ningún resultado cargado.`,
+  mensaje: `La que empieza el ${fechaArg(r.vigenciaDesde)}. Los exámenes desde esa fecha pasan a usar la regla anterior. No se borra ningún resultado cargado.`,
   tipo: 'danger',
   alConfirmar: () => borrar(r),
 })

@@ -10,7 +10,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
@@ -26,44 +26,44 @@
 
           <div class="row g-2">
             <div class="col-6">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO...">
+              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
             </div>
             <div class="col-6">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE...">
+              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ACTIVO</option>
-                <option value="1">SÓLO ACTIVOS</option>
-                <option value="0">SÓLO INACTIVOS</option>
+              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Activo</option>
+                <option value="1">Sólo activos</option>
+                <option value="0">Sólo inactivos</option>
               </select>
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">APTO</option>
-                <option value="1">SÓLO APTOS</option>
-                <option value="0">NO APTOS</option>
+              <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Apto</option>
+                <option value="1">Sólo aptos</option>
+                <option value="0">No aptos</option>
               </select>
             </div>
             <div class="col-12">
-              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">LICENCIA/SANCIÓN</option>
-                <option value="sin_licencia">SIN LICENCIA</option>
-                <option value="aprobada">APROBADA</option>
-                <option value="rechazada">RECHAZADA</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="sancion_vigente">SANCIÓN VIGENTE</option>
-                <option value="sancion_proceso">SANCIÓN EN PROCESO</option>
+              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Licencia/sanción</option>
+                <option value="sin_licencia">Sin licencia</option>
+                <option value="aprobada">Aprobada</option>
+                <option value="rechazada">Rechazada</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="sancion_vigente">Sanción vigente</option>
+                <option value="sancion_proceso">Sanción en proceso</option>
               </select>
             </div>
             <div class="col-6">
-              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="GRUPO">
+              <input aria-label="Grupo" v-model="filtros.grupo" class="form-control form-control-sm shadow-none" placeholder="Grupo">
             </div>
             <div class="col-6">
-              <input aria-label="Sub-grupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="SUB-GRUPO">
+              <input aria-label="Sub-grupo" v-model="filtros.subgrupo" class="form-control form-control-sm shadow-none" placeholder="Sub-grupo">
             </div>
             <div class="col-12">
-              <input aria-label="Zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none" placeholder="ZONA...">
+              <input aria-label="Zona" v-model="filtros.zona" class="form-control form-control-sm shadow-none" placeholder="Zona...">
             </div>
             <div class="col-12 mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
@@ -101,31 +101,31 @@
                   <th class="py-3 text-center text-uppercase text-muted">Observaciones</th>
                 </tr>
                 <tr class="bg-light">
-                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
                   <td class="p-2 border-bottom border-2 col-fija col-licencia">
-                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODAS</option>
+                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todas</option>
                       <option value="sin_licencia">SIN LIC.</option>
-                      <option value="aprobada">APROBADA</option>
-                      <option value="rechazada">RECHAZADA</option>
-                      <option value="pendiente">PENDIENTE</option>
-                      <option value="sancion_vigente">SANCIÓN VIG.</option>
-                      <option value="sancion_proceso">SANC. PROC.</option>
+                      <option value="aprobada">Aprobada</option>
+                      <option value="rechazada">Rechazada</option>
+                      <option value="pendiente">Pendiente</option>
+                      <option value="sancion_vigente">Sanción vig.</option>
+                      <option value="sancion_proceso">Sanc. proc.</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option>
+                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option>
                       <option value="1">SÍ</option>
                       <option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option>
+                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option>
                       <option value="1">SÍ</option>
                       <option value="0">NO</option>
                     </select>
@@ -194,10 +194,7 @@
                 </tr>
                 <tr v-if="!cargando && errorCarga"><td colspan="21"><EstadoError @reintentar="cargarDatos" /></td></tr>
                 <tr v-else-if="!cargando && arbitrosPaginados.length === 0">
-                  <td colspan="21" class="text-center py-5 text-muted">
-                    <i class="bi bi-search d-block mb-2 texto-40px"></i>
-                    <p class="m-0 fw-bold">No se encontraron registros.</p>
-                  </td>
+                  <td colspan="21" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No se encontraron registros" /></td>
                 </tr>
               </tbody>
             </table>
@@ -292,9 +289,9 @@
       </div>
 
       <template #footer>
-        <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="!algunaSeleccionada">
-          <i class="bi bi-file-earmark-excel me-1"></i> DESCARGAR EXCEL
+          <i class="bi bi-file-earmark-excel me-1"></i> Descargar excel
         </button>
       </template>
     </ModalBase>
@@ -303,6 +300,8 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, onMounted, computed, reactive, watch } from 'vue'
@@ -488,6 +487,7 @@ const arbitrosFiltrados = computed(() => {
 const { totalPaginas, paginados: arbitrosPaginados } = usePaginacion(arbitrosFiltrados, registrosPorPagina, paginaActual)
 
 // ─── Paginación y filtros ─────────────────────────────────────────
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => (filtros[k] = ''))
 
 

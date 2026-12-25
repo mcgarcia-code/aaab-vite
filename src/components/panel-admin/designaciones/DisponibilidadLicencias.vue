@@ -8,14 +8,14 @@
           <p class="seccion-descripcion">Quién puede dirigir cada fecha · Total: {{ arbitrosFiltrados.length }} árbitros<template v-if="semanaDesignados"> · Designados de la semana {{ semanaDesignados }}</template></p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Recargar -->
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
             <BotonHerramienta tipo="limpiar" texto="Limpiar tildes" icono="bi-square" class="d-none d-md-inline-flex" @click="solicitarLimpiarChecks" />
+
+            <!-- Botón Recargar -->
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
@@ -28,26 +28,26 @@
           </div>
 
           <div class="row g-2">
-            <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO..."></div>
-            <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE..."></div>
+            <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido..."></div>
+            <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre..."></div>
             <div class="col-6">
-              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ACTIVO</option><option value="1">SÓLO ACTIVOS</option><option value="0">SÓLO INACTIVOS</option>
+              <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Activo</option><option value="1">Sólo activos</option><option value="0">Sólo inactivos</option>
               </select>
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">LICENCIA</option><option value="sin_licencia">SIN LICENCIA</option><option value="aprobada">APROBADA</option><option value="indeterminada">INDETERMINADA</option><option value="rechazada">RECHAZADA</option><option value="pendiente">PENDIENTE</option><option value="sancion_vigente">SANCIÓN VIGENTE</option><option value="sancion_proceso">SANCIÓN EN PROCESO</option>
+              <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Licencia</option><option value="sin_licencia">Sin licencia</option><option value="aprobada">Aprobada</option><option value="indeterminada">Indeterminada</option><option value="rechazada">Rechazada</option><option value="pendiente">Pendiente</option><option value="sancion_vigente">Sanción vigente</option><option value="sancion_proceso">Sanción en proceso</option>
               </select>
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">DESIGNADO SÁB</option><option value="1">DESIGNADOS</option><option value="0">NO DESIGNADOS</option>
+              <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Designado sáb</option><option value="1">Designados</option><option value="0">No designados</option>
               </select>
             </div>
             <div class="col-6">
-              <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">DESIGNADO DOM</option><option value="1">DESIGNADOS</option><option value="0">NO DESIGNADOS</option>
+              <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Designado dom</option><option value="1">Designados</option><option value="0">No designados</option>
               </select>
             </div>
             <div class="col-12 mt-2">
@@ -92,43 +92,43 @@
                   <th class="py-3 text-center text-uppercase text-muted">Observaciones</th>
                 </tr>
                 <tr class="bg-light">
-                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
-                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR.."></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-apellido"><input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
+                  <td class="p-2 border-bottom border-2 col-fija col-nombre"><input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar.."></td>
                   <td class="p-2 border-bottom border-2 text-center col-fija col-sab">
-                    <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option><option value="1">SI</option><option value="0">NO</option>
+                    <select aria-label="Filtrar por designado el sábado" v-model="filtros.designado_sabado" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option><option value="1">SI</option><option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2 text-center col-fija col-dom">
-                    <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option><option value="1">SI</option><option value="0">NO</option>
+                    <select aria-label="Filtrar por designado el domingo" v-model="filtros.designado_domingo" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option><option value="1">SI</option><option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2 col-fija col-licencia">
-                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODAS</option><option value="sin_licencia">SIN LIC.</option><option value="aprobada">APROBADA</option><option value="indeterminada">INDETERMINADA</option><option value="rechazada">RECHAZADA</option><option value="pendiente">PENDIENTE</option><option value="sancion_vigente">SANCIÓN VIG.</option><option value="sancion_proceso">SANC. PROC.</option>
+                    <select aria-label="Filtrar por licencia" v-model="filtros.licencia" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todas</option><option value="sin_licencia">SIN LIC.</option><option value="aprobada">Aprobada</option><option value="indeterminada">Indeterminada</option><option value="rechazada">Rechazada</option><option value="pendiente">Pendiente</option><option value="sancion_vigente">Sanción vig.</option><option value="sancion_proceso">Sanc. proc.</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2"></td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option><option value="1">SÍ</option><option value="0">NO</option>
+                    <select aria-label="Filtrar por activo" v-model="filtros.es_activo" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option><option value="1">SÍ</option><option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option><option value="1">SÍ</option><option value="0">NO</option>
+                    <select aria-label="Filtrar por apto médico" v-model="filtros.apto_medico" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option><option value="1">SÍ</option><option value="0">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option>
+                    <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option>
                       <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option>
+                    <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option>
                       <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
                     </select>
                   </td>
@@ -144,8 +144,8 @@
                   <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por dónde juega" v-model="filtros.donde_juega" class="form-control form-control-sm shadow-none"></td>
                   <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por categoría en la que juega" v-model="filtros.categoria_handball" class="form-control form-control-sm shadow-none"></td>
                   <td class="p-2 border-bottom border-2">
-                    <select aria-label="Filtrar por si tiene familiares en el handball" v-model="filtros.tiene_familiares" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                      <option value="">TODOS</option><option value="SI">SÍ</option><option value="NO">NO</option>
+                    <select aria-label="Filtrar por si tiene familiares en el handball" v-model="filtros.tiene_familiares" class="form-select form-select-sm shadow-none text-dark">
+                      <option value="">Todos</option><option value="SI">SÍ</option><option value="NO">NO</option>
                     </select>
                   </td>
                   <td class="p-2 border-bottom border-2"><input aria-label="Filtrar por familiares" v-model="filtros.familiares_texto" class="form-control form-control-sm shadow-none"></td>
@@ -204,10 +204,7 @@
                 </tr>
 
                 <tr v-if="arbitrosPaginados.length === 0">
-                  <td colspan="24" class="text-center py-5 text-muted bg-white border-0">
-                    <i class="bi bi-search d-block mb-2 fs-1 opacity-50"></i>
-                    <p class="m-0 fw-bold">No se encontraron registros.</p>
-                  </td>
+                  <td colspan="24" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No se encontraron registros" /></td>
                 </tr>
               </tbody>
             </table>
@@ -286,6 +283,7 @@
 
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -537,6 +535,7 @@ const obtenerClaseFila = (a) => {
   return ''
 }
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.keys(filtros).forEach(k => filtros[k] = '')
 
 const mostrarFechaArg = (fecha) => fechaArg(fecha)

@@ -6,11 +6,11 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Cronograma y exámenes por clase · {{ clasesVisibles.length }} clases en {{ anio }}<template v-if="clasesSinAsistencia.length"> · <span class="text-danger fw-bold"><i class="bi bi-exclamation-triangle-fill"></i> {{ clasesSinAsistencia.length }} {{ clasesSinAsistencia.length === 1 ? 'clase dictada' : 'clases dictadas' }} sin asistencia</span></template></p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="filtroCurso" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 150px;" aria-label="Curso">
-              <option value="">CURSO</option>
-              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta.toUpperCase() }}</option>
+            <select v-model="filtroCurso" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
+              <option value="">Curso</option>
+              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
             </select>
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar(anio); planillaRef?.recargar()" />
@@ -40,10 +40,7 @@
 
         <div v-else class="card-body p-3 bg-white">
           <EstadoCargando v-if="cargando" texto="Cargando clases" />
-          <div v-else-if="!clasesVisibles.length" class="text-center py-5 text-muted">
-            <i class="bi bi-calendar-x d-block fs-1 mb-2 opacity-50"></i>
-            <span class="fw-bold">Todavía no hay clases cargadas para {{ anio }}.</span>
-          </div>
+          <EstadoVacio v-else-if="!clasesVisibles.length" icono="bi-calendar-x" :titulo="`Todavía no hay clases cargadas para ${anio}`" />
           <div v-else class="accordion">
             <div v-for="grupo in mesesAcordeon" :key="grupo.mes" class="accordion-item">
               <h2 class="accordion-header">
@@ -162,10 +159,10 @@
         </div>
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formClaseCurso" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ guardando ? 'GUARDANDO...' : 'GUARDAR' }}
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
         </button>
       </template>
     </ModalBase>
@@ -186,7 +183,7 @@
           <div v-if="claseExamen" class="text-muted small mt-1">{{ fechaLargaClase(claseExamen.fecha) }} · {{ claseExamen.titulo }}</div>
         </div>
       </template>
-      <div v-if="cargandoExamen" class="text-center py-4"><span class="spinner-border text-dark"></span><p class="text-muted mt-2 mb-0 fw-bold small">Cargando examen...</p></div>
+      <EstadoCargando v-if="cargandoExamen" texto="Cargando examen" />
       <form v-else id="formExamenClase" class="text-start" novalidate @submit.prevent="guardarExamen">
         <div v-if="otrosExamenesClase.length" class="small text-muted mb-2">
           <i class="bi bi-collection me-1"></i> La clase también tiene:
@@ -224,7 +221,7 @@
             <label for="ex-final-original" class="form-label small fw-bold text-dark">{{ esFisico ? 'Físico final' : 'Teórico final' }} que se recupera *</label>
             <select id="ex-final-original" v-model="formExamen.idExamenFinal" class="form-select" :class="{ 'is-invalid': intentoExamen && !formExamen.idExamenFinal }">
               <option :value="null" disabled>Seleccionar...</option>
-              <option v-for="fin in finalesDisponibles" :key="fin.id" :value="fin.id">{{ fechaDMA(fin.fecha) }} · {{ fin.titulo }} · {{ fin.desaprobados }} para recuperar</option>
+              <option v-for="fin in finalesDisponibles" :key="fin.id" :value="fin.id">{{ fechaArg(fin.fecha) }} · {{ fin.titulo }} · {{ fin.desaprobados }} para recuperar</option>
             </select>
           </template>
         </div>
@@ -233,7 +230,7 @@
           <select id="ex-recup-anterior" v-model="formExamen.idRecuperatorioAnterior" class="form-select">
             <option :value="null">Todos los presentes que deben parcialitos</option>
             <option v-for="r in recuperatoriosAnteriores" :key="r.id" :value="r.id">
-              Los que desaprobaron o faltaron al de {{ fechaDMA(r.fecha) }}{{ r.clase ? ' · ' + r.clase : '' }} ({{ r.desaprobados }})
+              Los que desaprobaron o faltaron al de {{ fechaArg(r.fecha) }}{{ r.clase ? ' · ' + r.clase : '' }} ({{ r.desaprobados }})
             </option>
           </select>
           <div class="form-text">
@@ -284,10 +281,10 @@
         </template>
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formExamenClase" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardandoExamen || cargandoExamen">
           <span v-if="guardandoExamen" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR EXAMEN
+          Guardar examen
         </button>
       </template>
     </ModalBase>
@@ -295,6 +292,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -308,7 +306,7 @@ import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import ModalAsistenciaCurso from '@/components/panel-admin/curso-arbitros/ModalAsistenciaCurso.vue'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { normalizarRegla } from '@/utils/cuestionarios'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { useCronogramaCurso, fechaLargaClase, horarioClase, esClasePasada, hoyIso } from '@/composables/useCronogramaCurso'

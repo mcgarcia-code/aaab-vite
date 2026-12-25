@@ -18,7 +18,7 @@ import ModalSeguimientoExamen from '@/components/comunes/seguimiento-examenes/Mo
 import { useSeguimientoExamenes } from '@/composables/useSeguimientoExamenes'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { textoReglas } from '@/utils/cuestionarios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 // Seguimiento paso a paso de los aspirantes del curso:
 // tipo 'curso' → exámenes online (pestaña de Exámenes del curso, tabla examenes_online_seguimiento)
@@ -59,8 +59,8 @@ const nombreExamen = (i) => (props.tipo === 'practica'
   ? `Práctica · ${i.cantidad} preguntas · ${i.idioma === 'en' ? 'Inglés' : 'Español'}`
   : i.examen)
 const detalleExamen = (i) => (props.tipo === 'practica'
-  ? `${textoReglas(i.reglas || [])} · ${fechaDMA(i.fecha)}`
-  : fechaDMA(i.fecha))
+  ? `${textoReglas(i.reglas || [])} · ${fechaArg(i.fecha)}`
+  : fechaArg(i.fecha))
 
 const filasTabla = computed(() => intentos.value.map(i => ({
   ...i,

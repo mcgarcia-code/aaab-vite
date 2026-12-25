@@ -9,17 +9,17 @@
           <p class="seccion-descripcion">Licencias e inasistencias · Total: {{ licenciasFiltradas.length }} licencias</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Recargar (Movido acá) -->
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerLicencias" />
-
             <!-- Botón Filtros (Solo Móvil) -->
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
-            <BotonHerramienta tipo="nuevo" texto="Nueva licencia" icono="bi-person-plus" @click="abrirModalNuevo" />
+            <!-- Botón Recargar (Movido acá) -->
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerLicencias" />
 
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
+
+            <BotonHerramienta tipo="nuevo" texto="Nueva licencia" icono="bi-person-plus" @click="abrirModalNuevo" />
           </div>
         </div>
 
@@ -32,32 +32,32 @@
 
           <div class="row g-2">
             <div class="col-6 col-md-2">
-              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO...">
+              <input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="NOMBRE...">
+              <input aria-label="Nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Nombre...">
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="pendiente">PENDIENTE</option>
-                <option value="aprobada">APROBADA</option>
-                <option value="rechazada">RECHAZADA</option>
-                <option value="anulada">ANULADA</option>
-                <option value="borrada">BORRADA</option>
+              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Estado</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="aprobada">Aprobada</option>
+                <option value="rechazada">Rechazada</option>
+                <option value="anulada">Anulada</option>
+                <option value="borrada">Borrada</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="F. solicitud" type="text" v-model="filtros.fecha_solicitud" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. SOLICITUD">
+              <input aria-label="F. solicitud" type="text" v-model="filtros.fecha_solicitud" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. solicitud">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="F. ausencia o indeterminada" type="text" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. AUSENCIA O INDETERMINADA">
+              <input aria-label="F. ausencia o indeterminada" type="text" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="F. ausencia o indeterminada">
             </div>
             <div class="col-12 d-md-none mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
@@ -146,7 +146,7 @@
                   <!-- Botones Acciones -->
                   <div class="d-flex gap-2">
                     <button @click="editarLicencia(lic)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> EDITAR
+                      <i class="bi bi-pencil texto-16px"></i> Editar
                     </button>
                     <button type="button" aria-label="Ver historial de la licencia" title="Ver historial de la licencia" @click="verHistorialLicencia(lic)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center">
                       <i class="bi bi-search texto-18px"></i>
@@ -267,10 +267,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formLicencia" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="cargando">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ modoModal === 'editar' ? 'GUARDAR CAMBIOS' : 'CREAR LICENCIA' }}
+          {{ modoModal === 'editar' ? 'Guardar cambios' : 'Crear licencia' }}
         </button>
       </template>
     </ModalBase>
@@ -292,13 +292,9 @@
         </div>
       </template>
 
-      <div v-if="cargandoHistorial" class="text-center py-5">
-        <span class="spinner-border text-warning"></span>
-      </div>
+      <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
 
-      <div v-else-if="historialLicencia.length === 0" class="text-center py-4 text-muted bg-light border rounded">
-        No hay registros en el historial.
-      </div>
+      <EstadoVacio v-else-if="historialLicencia.length === 0" icono="bi-inbox" titulo="No hay registros en el historial" />
 
       <div v-else>
         <!-- Tabla Historial (Escritorio) -->
@@ -349,6 +345,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -732,6 +729,7 @@ const exportarExcel = async () => {
   URL.revokeObjectURL(url)
 }
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
 const limpiarFiltros = () => {
   filtros.nombre = ''; filtros.apellido = ''; filtros.estado = ''; filtros.fecha = ''; filtros.fecha_solicitud = ''; filtros.anio = anioActual()
 }

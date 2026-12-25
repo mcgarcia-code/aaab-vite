@@ -27,7 +27,7 @@
                 </div>
                 <p class="small text-muted"><i class="bi bi-envelope me-1" aria-hidden="true"></i>Queda en proceso y se le avisa al árbitro para que mande su descargo. En el sitio web se publica recién cuando la resolvés.</p>
                 <button type="submit" class="btn btn-danger w-100 fw-bold rounded-pill py-2" :disabled="guardando">
-                  <span v-if="guardando" class="spinner-border spinner-border-sm me-2"></span>{{ guardando ? 'REGISTRANDO...' : 'REGISTRAR SANCIÓN' }}
+                  <span v-if="guardando" class="spinner-border spinner-border-sm me-2"></span>{{ guardando ? 'Registrando...' : 'Registrar sanción' }}
                 </button>
               </form>
             </div>

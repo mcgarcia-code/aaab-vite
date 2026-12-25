@@ -112,7 +112,7 @@
           <div v-for="d in fila.detalleExamenes" :key="'ex-' + d.examen.id" class="fila-detalle d-flex justify-content-between align-items-start gap-2">
             <div class="min-w-0 small">
               <div class="fw-bold text-dark text-break">{{ d.examen.titulo }}</div>
-              <div class="text-muted">{{ ETIQUETAS_TIPO_EXAMEN[d.examen.tipo] }} · {{ fechaDMA(d.examen.fecha) }}<template v-if="d.examen.online"> · online</template></div>
+              <div class="text-muted">{{ ETIQUETAS_TIPO_EXAMEN[d.examen.tipo] }} · {{ fechaArg(d.examen.fecha) }}<template v-if="d.examen.online"> · online</template></div>
             </div>
             <div class="text-end flex-shrink-0">
               <div class="fw-bold small">{{ d.nota ? textoNotaExamen({ ...d.examen, ...d.nota }) : '—' }}</div>
@@ -129,7 +129,7 @@
             <div v-for="e in examenesOtrosAnios" :key="'hx-' + e.id" class="fila-detalle d-flex justify-content-between align-items-start gap-2">
               <div class="min-w-0 small">
                 <div class="fw-bold text-dark text-break">{{ e.titulo }}</div>
-                <div class="text-muted">{{ e.anio }} · {{ ETIQUETAS_TIPO_EXAMEN[e.tipo] || e.tipo }} · {{ fechaDMA(e.fecha) }}</div>
+                <div class="text-muted">{{ e.anio }} · {{ ETIQUETAS_TIPO_EXAMEN[e.tipo] || e.tipo }} · {{ fechaArg(e.fecha) }}</div>
               </div>
               <span v-if="e.ausente" class="estado-pill estado-naranja flex-shrink-0">Ausente</span>
               <span v-else-if="e.aprobado === true" class="estado-pill estado-aprobado flex-shrink-0">Aprobado</span>
@@ -164,7 +164,7 @@
         <div v-if="!fila?.detalleClases.length" class="small text-muted fst-italic mb-3">Todavía no hay clases dictadas.</div>
         <div v-else class="d-flex flex-column gap-1 mb-3">
           <div v-for="d in fila.detalleClases" :key="'cl-' + d.clase.id" class="fila-detalle d-flex justify-content-between align-items-center gap-2">
-            <span class="small min-w-0"><strong>{{ fechaDMA(d.clase.fecha) }}</strong> · {{ d.clase.titulo }}</span>
+            <span class="small min-w-0"><strong>{{ fechaArg(d.clase.fecha) }}</strong> · {{ d.clase.titulo }}</span>
             <span class="badge flex-shrink-0" :class="claseAsistencia(d.asistencia)">{{ textoAsistencia(d.asistencia) }}</span>
           </div>
         </div>
@@ -173,7 +173,7 @@
           <div v-if="!fila?.detalleMini.length" class="small text-muted fst-italic mb-3">No fue convocado/a a encuentros de mini.</div>
           <div v-else class="d-flex flex-column gap-1 mb-3">
             <div v-for="m in fila.detalleMini" :key="'mi-' + m.idEncuentro" class="fila-detalle d-flex justify-content-between align-items-center gap-2">
-              <span class="small min-w-0"><strong>{{ fechaDMA(m.fecha) }}</strong> · {{ m.titulo }}</span>
+              <span class="small min-w-0"><strong>{{ fechaArg(m.fecha) }}</strong> · {{ m.titulo }}</span>
               <span class="badge flex-shrink-0" :class="claseAsistencia(m.asistencia)">{{ textoAsistencia(m.asistencia) }}</span>
             </div>
           </div>
@@ -194,7 +194,7 @@
             <h2 class="accordion-header">
               <button type="button" class="accordion-button" :class="{ collapsed: observacionAbierta !== o.id }" @click="observacionAbierta = observacionAbierta === o.id ? null : o.id">
                 <span class="d-flex flex-wrap align-items-center gap-2 min-w-0">
-                  <span class="text-nowrap">{{ fechaDMA(o.fecha_partido) }}</span>
+                  <span class="text-nowrap">{{ fechaArg(o.fecha_partido) }}</span>
                   <span class="text-break">{{ TIPOS_OBSERVACION_CURSO[o.tipo]?.etiqueta || o.tipo }}<template v-if="o.encuentro"> · {{ o.encuentro }}</template></span>
                   <span :class="(ESTADOS_REVISION_OBSERVACION[o.estado_revision] || ESTADOS_REVISION_OBSERVACION.pendiente).clase">{{ (ESTADOS_REVISION_OBSERVACION[o.estado_revision] || ESTADOS_REVISION_OBSERVACION.pendiente).etiqueta }}</span>
                 </span>
@@ -261,7 +261,7 @@
     </div>
 
     <template #footer>
-      <button type="button" @click="emit('close')" class="btn btn-danger rounded-pill px-4 fw-bold w-100">CERRAR</button>
+      <button type="button" @click="emit('close')" class="btn btn-danger rounded-pill px-4 fw-bold w-100">Cerrar</button>
     </template>
   </ModalBase>
 
@@ -285,7 +285,7 @@ import { RESULTADOS, NOTA_FINAL, ETIQUETAS_TIPO_EXAMEN, armarSeguimiento, notaFi
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
 import { textoNotaExamen } from '@/composables/useExamenesCurso'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION, TIPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
-import { fechaDMA, fechaHoraDMA } from '@/utils/fechas'
+import { fechaArg, fechaHoraDMA } from '@/utils/fechas'
 
 const props = defineProps({
   // Id del alumno (registro_curso_arbitro); null = cerrada
@@ -398,7 +398,7 @@ const datosLegajo = computed(() => {
   if (!l) return []
   return [
     { etiqueta: 'DNI', valor: l.dni },
-    { etiqueta: 'Fecha de nacimiento', valor: fechaDMA(l.fecha_nacimiento) },
+    { etiqueta: 'Fecha de nacimiento', valor: fechaArg(l.fecha_nacimiento) },
     { etiqueta: 'Género', valor: GENEROS_CURSO.find(g => g.valor === l.genero)?.etiqueta || l.genero },
     { etiqueta: 'Celular', valor: l.celular },
     { etiqueta: 'Email', valor: l.email },

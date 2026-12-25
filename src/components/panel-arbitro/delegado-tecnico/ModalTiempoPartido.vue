@@ -40,7 +40,7 @@
       </div>
     </div>
     <template #footer>
-      <button type="button" class="btn btn-light border rounded-pill fw-bold px-4" @click="emit('close')">CANCELAR</button>
+      <button type="button" class="btn btn-light border rounded-pill fw-bold px-4" @click="emit('close')">Cancelar</button>
       <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 shadow-sm" @click="emit('guardar')">{{ textoGuardar }}</button>
     </template>
   </ModalBase>

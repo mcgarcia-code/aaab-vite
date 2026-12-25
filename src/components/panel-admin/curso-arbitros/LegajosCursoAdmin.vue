@@ -7,10 +7,10 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Inscriptos del curso · Total: {{ legajosFiltrados.length }} {{ legajosFiltrados.length === 1 ? 'inscripto' : 'inscriptos' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
-            <BotonHerramienta tipo="nuevo" texto="Nuevo inscripto" icono="bi-person-plus" @click="abrirNuevo" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
             <BotonHerramienta tipo="excel" :disabled="!legajosFiltrados.length" @click="exportarExcel" />
+            <BotonHerramienta tipo="nuevo" texto="Nuevo inscripto" icono="bi-person-plus" @click="abrirNuevo" />
           </div>
         </div>
 
@@ -68,10 +68,10 @@
         />
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formLegajoCurso" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ guardando ? 'GUARDANDO...' : 'GUARDAR' }}
+          {{ guardando ? 'Guardando...' : 'Guardar' }}
         </button>
       </template>
     </ModalBase>

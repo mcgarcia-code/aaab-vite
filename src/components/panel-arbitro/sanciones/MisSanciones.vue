@@ -52,7 +52,7 @@
                       <span v-if="s.tiene_nuevos && s.estado_dinamico == 3" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
                     </button>
                     <button v-if="s.estado_dinamico == 1" @click="abrirApelar(s)" class="btn btn-sm btn-danger rounded-pill fw-bold w-100 text-white">
-                      APELAR
+                      Apelar
                     </button>
                   </div>
                 </div>
@@ -107,7 +107,7 @@
                     <span v-if="s.tiene_nuevos && s.estado_dinamico == 3" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
                   </button>
                   <button v-if="s.estado_dinamico == 1" @click="abrirApelar(s)" class="btn btn-sm btn-danger rounded-pill fw-bold w-100 text-white">
-                    <i class="bi bi-envelope"></i> APELAR A CD
+                    <i class="bi bi-envelope"></i> Apelar a CD
                   </button>
                 </div>
               </div>
@@ -137,7 +137,7 @@
       </template>
 
       <div class="chat-container bg-light border rounded p-3 mb-3 overflow-y-auto" style="height: 300px;">
-        <div v-if="cargandoDescargos" class="text-center mt-4"><span class="spinner-border text-danger"></span></div>
+        <EstadoCargando v-if="cargandoDescargos" texto="Cargando mensajes" />
         <EstadoError v-else-if="errorDescargos" @reintentar="cargarDescargos(sancionActiva.id)" />
         <div v-else-if="historialDescargos.length === 0" class="text-center text-muted mt-4">
           {{ sancionActiva?.estado_dinamico == 3 ? 'No hay mensajes aún. Enviá tu descargo inicial.' : 'No se registraron descargos durante el proceso.' }}
@@ -188,11 +188,11 @@
         <div v-if="sancionActiva?.estado_dinamico == 3" class="w-100 d-flex justify-content-end gap-2">
           <button @click="enviarDescargo" class="btn btn-danger rounded-pill fw-bold" :disabled="enviandoDescargo || (!nuevoMensaje && !fileInput?.files?.length)">
             <span v-if="enviandoDescargo" class="spinner-border spinner-border-sm me-1"></span>
-            ENVIAR DESCARGO
+            Enviar descargo
           </button>
         </div>
         <div v-else class="w-100 d-flex justify-content-center">
-           <button @click="mostrarModalDescargo = false; obtenerSancionesLocales()" class="btn btn-light border rounded-pill px-4 fw-bold shadow-sm">CERRAR</button>
+           <button @click="mostrarModalDescargo = false; obtenerSancionesLocales()" class="btn btn-light border rounded-pill px-4 fw-bold shadow-sm">Cerrar</button>
         </div>
       </template>
     </ModalBase>
@@ -229,7 +229,7 @@
       <template #footer>
         <div class="w-100 d-flex justify-content-center">
           <button @click="mostrarModalApelar = false" class="btn btn-danger rounded-pill px-5 fw-bold shadow-sm">
-            ENTENDIDO
+            Entendido
           </button>
         </div>
       </template>

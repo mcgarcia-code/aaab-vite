@@ -56,8 +56,8 @@
       </div>
     </div>
     <template #footer="{ cerrar }">
-      <button type="button" class="btn btn-light border rounded-pill fw-bold px-4" @click="cerrar">CANCELAR</button>
-      <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 shadow-sm" @click="emit('guardar')">GUARDAR</button>
+      <button type="button" class="btn btn-light border rounded-pill fw-bold px-4" @click="cerrar">Cancelar</button>
+      <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 shadow-sm" @click="emit('guardar')">Guardar</button>
     </template>
   </ModalBase>
 </template>

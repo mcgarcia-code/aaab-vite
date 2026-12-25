@@ -226,9 +226,9 @@
         </div>
       </div>
       <template #footer>
-        <button @click="cerrarAnular" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">CANCELAR</button>
+        <button @click="cerrarAnular" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1">Cancelar</button>
         <button @click="confirmarAnular" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm flex-grow-1" :disabled="anulando">
-          <span v-if="anulando" class="spinner-border spinner-border-sm me-1"></span> ANULAR
+          <span v-if="anulando" class="spinner-border spinner-border-sm me-1"></span> Anular
         </button>
       </template>
     </ModalBase>

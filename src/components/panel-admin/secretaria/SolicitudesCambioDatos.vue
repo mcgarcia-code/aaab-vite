@@ -42,10 +42,10 @@
 
             <div v-if="sol.estado === 'enviado'" class="d-flex flex-wrap flex-md-nowrap gap-2 mt-2 w-100 justify-content-start justify-content-md-end">
               <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center gap-1 fw-bold flex-fill" title="Abrir legajo para editar" @click="emit('legajo', sol)">
-                <i class="bi bi-pencil texto-16px"></i> LEGAJO
+                <i class="bi bi-pencil texto-16px"></i> Legajo
               </button>
-              <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold flex-fill" :disabled="guardando" @click="abrirRechazo(sol)">RECHAZAR</button>
-              <button type="button" class="btn btn-sm btn-success fw-bold flex-fill" :disabled="guardando" @click="cambiarEstado(sol, 'aprobado')">APROBAR</button>
+              <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold flex-fill" :disabled="guardando" @click="abrirRechazo(sol)">Rechazar</button>
+              <button type="button" class="btn btn-sm btn-success fw-bold flex-fill" :disabled="guardando" @click="cambiarEstado(sol, 'aprobado')">Aprobar</button>
             </div>
           </div>
         </div>
@@ -55,10 +55,10 @@
           <textarea :id="'motivo-rechazo-' + sol.id" v-model="motivo" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: El DNI no coincide con la documentación presentada..."></textarea>
           <small class="text-muted d-block mt-1">El árbitro lo va a ver en su panel y le llega por aviso y email.</small>
           <div class="d-flex gap-2 mt-2 justify-content-end">
-            <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold" :disabled="guardando" @click="enRechazo = null">CANCELAR</button>
+            <button type="button" class="btn btn-sm btn-light border rounded-pill px-3 fw-bold" :disabled="guardando" @click="enRechazo = null">Cancelar</button>
             <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold" :disabled="motivo.trim().length < 5 || guardando" @click="cambiarEstado(sol, 'rechazado')">
               <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-              CONFIRMAR RECHAZO
+              Confirmar rechazo
             </button>
           </div>
         </div>

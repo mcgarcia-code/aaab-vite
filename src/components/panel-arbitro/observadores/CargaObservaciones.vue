@@ -213,7 +213,7 @@
               <button type="button" class="btn btn-danger rounded-pill fw-bold px-4 py-2 shadow-sm"
                 :disabled="procesandoCarga || !archivoObservacion || analizando || !previewValida" @click="cargarObservacionExcel">
                 <span v-if="procesandoCarga" class="spinner-border spinner-border-sm me-2"></span>
-                {{ procesandoCarga ? 'GUARDANDO...' : 'GUARDAR OBSERVACIÓN' }}
+                {{ procesandoCarga ? 'Guardando...' : 'Guardar observación' }}
               </button>
             </div>
           </div>

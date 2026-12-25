@@ -6,12 +6,12 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Observaciones de los aspirantes · {{ observacionesFiltradas.length }} observaciones de partidos {{ anio ? 'en ' + anio : 'de todos los años' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
-              <option :value="0">TODOS</option>
+              <option :value="0">Todos</option>
             </select>
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
             <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!observacionesFiltradas.length" @click="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirNueva" />
           </div>
@@ -19,17 +19,17 @@
 
         <div class="bg-light p-3 border-bottom">
           <div class="row g-2">
-            <div class="col-12 col-md-4"><input aria-label="Buscar aspirante, encuentro u observador" v-model="filtros.texto" class="form-control form-control-sm shadow-none" placeholder="BUSCAR ASPIRANTE, ENCUENTRO U OBSERVADOR..."></div>
+            <div class="col-12 col-md-4"><input aria-label="Buscar aspirante, encuentro u observador" v-model="filtros.texto" class="form-control form-control-sm shadow-none" placeholder="Buscar aspirante, encuentro u observador..."></div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por modalidad" v-model="filtros.modalidad" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">CURSO</option>
-                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta.toUpperCase() }}</option>
+              <select aria-label="Filtrar por modalidad" v-model="filtros.modalidad" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Curso</option>
+                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-uppercase text-dark" aria-label="Tipo">
-                <option value="">TIPO</option>
-                <option v-for="(t, clave) in TIPOS_OBSERVACION_CURSO" :key="clave" :value="clave">{{ t.etiqueta.toUpperCase() }}</option>
+              <select v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-dark" aria-label="Tipo">
+                <option value="">Tipo</option>
+                <option v-for="(t, clave) in TIPOS_OBSERVACION_CURSO" :key="clave" :value="clave">{{ t.etiqueta }}</option>
               </select>
             </div>
           </div>
@@ -69,7 +69,7 @@
                         </button>
                       </div>
                     </td>
-                    <td class="fw-bold text-dark">{{ fechaDMA(o.fecha_partido) }}</td>
+                    <td class="fw-bold text-dark">{{ fechaArg(o.fecha_partido) }}</td>
                     <td class="fw-bold text-dark text-uppercase"><button type="button" class="boton-nombre" title="Ver ficha" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }}</button></td>
                     <td class="text-center"><span class="badge" :class="MODALIDADES_CURSO[o.modalidad_curso]?.clase">{{ MODALIDADES_CURSO[o.modalidad_curso]?.corta }}</span></td>
                     <td class="text-center"><span class="badge" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span></td>
@@ -79,10 +79,7 @@
                     <td class="text-center"><span :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span></td>
                   </tr>
                   <tr v-if="!observacionesFiltradas.length">
-                    <td colspan="9" class="text-center py-5 text-muted border-0">
-                      <i class="bi bi-search d-block fs-1 mb-2 opacity-50"></i>
-                      <span class="fw-bold">No hay observaciones para mostrar.</span>
-                    </td>
+                    <td colspan="9" class="border-0 bg-white"><EstadoVacio icono="bi-search" titulo="No hay observaciones para mostrar" /></td>
                   </tr>
                 </tbody>
               </table>
@@ -95,7 +92,7 @@
                     <button type="button" class="boton-nombre fw-bold text-uppercase" @click="fichaId = o.id_alumno">{{ o.apellido }}, {{ o.nombre }} <i class="bi bi-chevron-right small"></i></button>
                     <span class="flex-shrink-0" :class="estadoDe(o).clase">{{ estadoDe(o).etiqueta }}</span>
                   </div>
-                  <div><span class="badge me-1" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span>{{ fechaDMA(o.fecha_partido) }} · {{ o.encuentro }}</div>
+                  <div><span class="badge me-1" :class="claseTipo(o)">{{ etiquetaTipo(o) }}</span>{{ fechaArg(o.fecha_partido) }} · {{ o.encuentro }}</div>
                   <div v-if="o.observador" class="text-muted">Observador/a: {{ o.observador }}</div>
                   <div v-if="o.categoria" class="text-muted">{{ o.categoria }}</div>
                   <div class="d-flex gap-2 mt-3">
@@ -128,7 +125,7 @@
         <div class="row g-2 mb-3 small">
           <div class="col-6 col-md-3">
             <div class="dato-etiqueta">Fecha</div>
-            <div class="fw-bold text-dark">{{ fechaDMA(verObservacion.fecha_partido) }}</div>
+            <div class="fw-bold text-dark">{{ fechaArg(verObservacion.fecha_partido) }}</div>
           </div>
           <div class="col-6 col-md-5">
             <div class="dato-etiqueta">Encuentro</div>
@@ -183,8 +180,8 @@
         </div>
       </div>
       <template #footer="{ cerrar }">
-        <button type="button" @click="editarDesdeVer" class="btn btn-outline-secondary rounded-pill px-4 fw-bold w-100 mb-2 mb-sm-0">EDITAR</button>
-        <button type="button" @click="cerrar" class="btn btn-danger rounded-pill px-4 fw-bold w-100">CERRAR</button>
+        <button type="button" @click="editarDesdeVer" class="btn btn-outline-secondary rounded-pill px-4 fw-bold w-100 mb-2 mb-sm-0">Editar</button>
+        <button type="button" @click="cerrar" class="btn btn-danger rounded-pill px-4 fw-bold w-100">Cerrar</button>
       </template>
     </ModalBase>
 
@@ -194,6 +191,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -209,7 +207,7 @@ import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/Fich
 import ModalObservacionCurso from '@/components/ModalObservacionCurso.vue'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION, TIPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA, fechaHoraDMA } from '@/utils/fechas'
+import { fechaArg, fechaHoraDMA } from '@/utils/fechas'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { normalizarTexto } from '@/utils/texto'
 
@@ -266,7 +264,7 @@ const exportarExcel = async () => {
       ...CAMPOS_OBSERVACION_CURSO.map(c => [c.etiqueta, 40])
     ].map(([header, width]) => ({ header, key: header, width }))
     observacionesFiltradas.value.forEach(o => hoja.addRow([
-      `${o.apellido}, ${o.nombre}`, MODALIDADES_CURSO[o.modalidad_curso]?.corta, fechaDMA(o.fecha_partido), etiquetaTipo(o), o.encuentro, o.categoria, o.observador,
+      `${o.apellido}, ${o.nombre}`, MODALIDADES_CURSO[o.modalidad_curso]?.corta, fechaArg(o.fecha_partido), etiquetaTipo(o), o.encuentro, o.categoria, o.observador,
       estadoDe(o).etiqueta, o.motivo_revision, ...CAMPOS_OBSERVACION_CURSO.map(c => o[c.columna])
     ]))
     pintarCabeceraExcel(hoja, 30)
@@ -361,7 +359,7 @@ const alGuardar = async (f) => {
 const confirmarEliminar = (o) => {
   notificar({
     titulo: '¿Borrar observación?',
-    mensaje: `${o.apellido}, ${o.nombre} · ${o.encuentro} (${fechaDMA(o.fecha_partido)}).`,
+    mensaje: `${o.apellido}, ${o.nombre} · ${o.encuentro} (${fechaArg(o.fecha_partido)}).`,
     tipo: 'danger',
     alConfirmar: async () => {
       try {

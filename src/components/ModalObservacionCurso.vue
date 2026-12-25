@@ -92,10 +92,10 @@
       </div>
     </form>
     <template #footer="{ cerrar }">
-      <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+      <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
       <button type="submit" form="formObservacionCurso" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
         <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-        GUARDAR
+        Guardar
       </button>
     </template>
   </ModalBase>
@@ -110,7 +110,7 @@ import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { CAMPOS_OBSERVACION_CURSO, TIPOS_OBSERVACION_CURSO, observacionCursoVacia, observacionCursoDesdeFila } from '@/composables/useObservacionesCurso'
 import { fechaLargaClase } from '@/composables/useCronogramaCurso'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 const props = defineProps({
   observacion: { type: Object, default: null },
@@ -189,7 +189,7 @@ const encuentroElegido = computed(() => encuentros.value.find(e => e.id === form
 
 const textoEncuentro = (e) => {
   const profesores = e.docentes.length ? ` · Prof. ${e.docentes.map(d => d.nombre).join(', ')}` : ''
-  return `${fechaDMA(e.fecha)}${e.hora ? ' ' + e.hora : ''} · ${e.titulo}${e.lugar ? ' (' + e.lugar + ')' : ''}${profesores}`
+  return `${fechaArg(e.fecha)}${e.hora ? ' ' + e.hora : ''} · ${e.titulo}${e.lugar ? ' (' + e.lugar + ')' : ''}${profesores}`
 }
 
 const cargarEncuentros = async (idAlumno) => {

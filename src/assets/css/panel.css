@@ -53,7 +53,8 @@
 
 /* Las secciones ya vienen dentro del contenedor del panel:
    sin el padding extra de su propio container-fluid */
-.panel-contenido > .container-fluid {
+.panel-contenido > .container-fluid,
+.panel-contenido > .grupo-pantallas > .container-fluid {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }

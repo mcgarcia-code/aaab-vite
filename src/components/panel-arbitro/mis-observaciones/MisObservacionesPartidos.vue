@@ -10,8 +10,8 @@
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
           <div class="d-flex align-items-center gap-1">
             <label class="text-muted small text-nowrap mb-0">Año:</label>
-            <select aria-label="Año" v-model="filtroAnio" class="form-select form-select-sm shadow-none text-uppercase text-dark" style="min-width: 110px;">
-              <option value="">TODOS</option>
+            <select aria-label="Año" v-model="filtroAnio" class="form-select form-select-sm shadow-none text-dark" style="min-width: 110px;">
+              <option value="">Todos</option>
               <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
             </select>
           </div>
@@ -138,12 +138,10 @@
 
         <!-- Acciones (mobile-first) -->
         <div class="d-flex mt-4">
-          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold w-100">CERRAR</button>
+          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold w-100">Cerrar</button>
         </div>
       </div>
-      <div v-else class="text-center py-4">
-        <span class="spinner-border text-danger"></span>
-      </div>
+      <EstadoCargando v-else texto="Cargando observación" />
     </ModalBase>
 
   </div>

@@ -29,7 +29,7 @@
         :disabled="state.activeTTO !== null || finalizado || state.breakActive"
         @click="emit('iniciar-pausar')"
       >
-        {{ corriendo ? '⏸ PAUSAR' : '▶ INICIAR' }}
+        {{ corriendo ? '⏸ Pausar' : '▶ Iniciar' }}
       </button>
       <div class="row g-2">
         <div class="col-6 col-md-4">

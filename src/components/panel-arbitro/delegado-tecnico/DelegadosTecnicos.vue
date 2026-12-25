@@ -7,10 +7,10 @@
         <p class="seccion-descripcion">Planilla digital</p>
         <div class="d-flex flex-wrap gap-2 justify-content-md-end">
           <button type="button" class="btn btn-light border rounded-pill px-3 py-2 fw-bold shadow-sm d-flex align-items-center texto-085" @click="abrirConfig">
-            <i class="bi bi-gear-fill me-2"></i> CONFIG
+            <i class="bi bi-gear-fill me-2"></i> Config
           </button>
           <button type="button" class="btn btn-danger rounded-pill px-3 py-2 fw-bold shadow-sm d-flex align-items-center texto-085" @click="resetMatch">
-            <i class="bi bi-arrow-counterclockwise me-2"></i> REINICIAR
+            <i class="bi bi-arrow-counterclockwise me-2"></i> Reiniciar
           </button>
         </div>
       </div>

@@ -47,7 +47,7 @@
                 <input aria-label="Buscar árbitro"
                   v-model="busqueda"
                   class="form-control shadow-none control-barra"
-                  placeholder="BUSCAR ÁRBITRO..."
+                  placeholder="Buscar árbitro..."
                 >
                 <button
                   v-if="busqueda"
@@ -163,7 +163,7 @@
 
             <!-- Celular y app: una tarjeta por árbitro, como las planillas del curso -->
             <div class="d-lg-none d-flex flex-column gap-3 p-3">
-              <div v-if="!arbitrosVisibles.length" class="text-center py-4 text-muted fst-italic small">No hay árbitros para mostrar en este grupo.</div>
+              <EstadoVacio v-if="!arbitrosVisibles.length" icono="bi-inbox" titulo="No hay árbitros para mostrar en este grupo" />
               <div v-for="a in arbitrosVisibles" :key="'m-' + a.id" class="card border-light-subtle shadow-sm rounded-3">
                 <div class="card-body p-3 small">
                   <div class="fw-bold text-dark text-uppercase mb-1"><button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button></div>
@@ -238,6 +238,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, nextTick, inject } from 'vue'

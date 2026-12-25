@@ -7,11 +7,11 @@
           <p v-if="pestana === 'practicas'" class="seccion-descripcion">Aspirantes que practican con el catálogo de preguntas desde su panel · {{ alumnos.length }} aspirantes</p>
           <p v-else class="seccion-descripcion">Prácticas del catálogo de los aspirantes paso a paso: qué marcaron en cada momento, desde qué dispositivo y si las retomaron</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="filtros.modalidad" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 150px;" aria-label="Curso">
-              <option value="">CURSO</option>
-              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta.toUpperCase() }}</option>
+            <select v-model="filtros.modalidad" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
+              <option value="">Curso</option>
+              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
             </select>
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año del curso">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año del curso">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargandoPestana" @click="actualizar" />
@@ -63,27 +63,27 @@
             <!-- ============ FILTROS ============ -->
             <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center px-3 py-2 border-bottom bg-light small">
               <div class="busqueda-wrap">
-                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="BUSCAR ASPIRANTE..." aria-label="Buscar aspirante">
+                <input v-model="filtros.texto" class="form-control shadow-none control-barra" placeholder="Buscar aspirante..." aria-label="Buscar aspirante">
                 <button v-if="filtros.texto" class="btn-limpiar-busqueda" @click="filtros.texto = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
-              <select v-model="filtros.uso" class="form-select form-select-sm shadow-none text-uppercase text-dark w-auto" aria-label="Uso del catálogo">
-                <option value="">TODOS</option>
-                <option value="practican">PRACTICAN</option>
-                <option value="mes">PRACTICARON ESTE MES</option>
-                <option value="nunca">NUNCA PRACTICARON</option>
+              <select v-model="filtros.uso" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Uso del catálogo">
+                <option value="">Todos</option>
+                <option value="practican">Practican</option>
+                <option value="mes">Practicaron este mes</option>
+                <option value="nunca">Nunca practicaron</option>
               </select>
-              <select v-model="filtros.orden" class="form-select form-select-sm shadow-none text-uppercase text-dark w-auto" aria-label="Ordenar">
-                <option value="apellido">ORDEN: APELLIDO</option>
-                <option value="practicas">ORDEN: MÁS PRÁCTICAS</option>
-                <option value="ultima">ORDEN: ÚLTIMA PRÁCTICA</option>
-                <option value="promedio">ORDEN: PROMEDIO</option>
+              <select v-model="filtros.orden" class="form-select form-select-sm shadow-none text-dark w-auto" aria-label="Ordenar">
+                <option value="apellido">Orden: apellido</option>
+                <option value="practicas">Orden: más prácticas</option>
+                <option value="ultima">Orden: última práctica</option>
+                <option value="promedio">Orden: promedio</option>
               </select>
               <span class="text-muted text-nowrap">{{ filas.length }} aspirantes</span>
             </div>
 
-            <div v-if="!filas.length" class="text-center py-5 text-muted fw-bold">No hay aspirantes para mostrar.</div>
+            <EstadoVacio v-if="!filas.length" icono="bi-inbox" titulo="No hay aspirantes para mostrar" />
             <template v-else>
               <!-- ESCRITORIO -->
               <div class="d-none d-lg-block tabla-scroll">
@@ -191,7 +191,7 @@
 
         <!-- Más falladas -->
         <div v-else>
-          <p v-if="!detalle.falladas.length" class="text-muted text-center py-4 m-0">No tiene preguntas erradas.</p>
+          <EstadoVacio v-if="!detalle.falladas.length" icono="bi-inbox" titulo="No tiene preguntas erradas" />
           <div v-else class="d-flex flex-column gap-2">
             <div v-for="(f, i) in detalle.falladas" :key="f.id" class="fila-practica borde-mal p-2 rounded-3 border small">
               <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -216,6 +216,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { useHead } from '@unhead/vue'

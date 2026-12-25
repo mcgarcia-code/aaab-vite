@@ -9,17 +9,17 @@
           <p class="seccion-descripcion">Datos fiscales de clubes · Total: {{ totalFiltrados }} clubes</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Recargar (Agregado aquí respetando diseño) -->
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-
             <!-- Botón Filtros (Solo Móvil) -->
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
 
-            <BotonHerramienta tipo="nuevo" texto="Nuevo club" icono="bi-building-add" @click="crearNuevo" />
+            <!-- Botón Recargar (Agregado aquí respetando diseño) -->
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
+
+            <BotonHerramienta tipo="nuevo" texto="Nuevo club" icono="bi-building-add" @click="crearNuevo" />
           </div>
         </div>
 
@@ -32,26 +32,26 @@
 
           <div class="row g-2">
             <div class="col-12 col-md-3">
-              <input aria-label="Buscar club" v-model="filtros.club" class="form-control form-control-sm shadow-none" placeholder="BUSCAR CLUB...">
+              <input aria-label="Buscar club" v-model="filtros.club" class="form-control form-control-sm shadow-none" placeholder="Buscar club...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Forma de pago" v-model="filtros.forma_de_pago" class="form-control form-control-sm shadow-none" placeholder="FORMA DE PAGO...">
+              <input aria-label="Forma de pago" v-model="filtros.forma_de_pago" class="form-control form-control-sm shadow-none" placeholder="Forma de pago...">
             </div>
             <div class="col-6 col-md-2">
               <input aria-label="Cuit" v-model="filtros.cuit" class="form-control form-control-sm shadow-none" placeholder="CUIT...">
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por condición fiscal" v-model="filtros.condicion" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">CONDICIÓN IVA</option>
-                <option value="Consumidor Final">CONSUMIDOR FINAL</option>
-                <option value="Exento">EXENTO</option>
-                <option value="Responsable Inscripto">RESP. INSCRIPTO</option>
-                <option value="Inscripto">INSCRIPTO</option>
-                <option value="Monotributo">MONOTRIBUTO</option>
+              <select aria-label="Filtrar por condición fiscal" v-model="filtros.condicion" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Condición IVA</option>
+                <option value="Consumidor Final">Consumidor final</option>
+                <option value="Exento">Exento</option>
+                <option value="Responsable Inscripto">Resp. inscripto</option>
+                <option value="Inscripto">Inscripto</option>
+                <option value="Monotributo">Monotributo</option>
               </select>
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Email" v-model="filtros.email" class="form-control form-control-sm shadow-none" placeholder="EMAIL...">
+              <input aria-label="Email" v-model="filtros.email" class="form-control form-control-sm shadow-none" placeholder="Email...">
             </div>
             <div class="col-12 d-md-none mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">
@@ -109,10 +109,7 @@
                     <td class="text-dark">{{ inst.celular || '-' }}</td>
                   </tr>
                   <tr v-if="institucionesPaginadas.length === 0">
-                    <td colspan="8" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-building-x d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">No se encontraron instituciones.</p>
-                    </td>
+                    <td colspan="8" class="border-0 bg-white"><EstadoVacio icono="bi-building-x" titulo="No se encontraron instituciones" /></td>
                   </tr>
                 </tbody>
               </table>
@@ -147,7 +144,7 @@
 
                   <div class="d-flex gap-2">
                     <button @click="editarInstitucion(inst)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> EDITAR
+                      <i class="bi bi-pencil texto-16px"></i> Editar
                     </button>
                     <button type="button" aria-label="Eliminar institución" title="Eliminar institución" @click="confirmarEliminacion(inst.id)" class="btn btn-sm btn-outline-danger shadow-sm px-3 d-flex justify-content-center align-items-center">
                       <i class="bi bi-trash texto-18px"></i>
@@ -249,11 +246,11 @@
 
       <template #footer="{ cerrar }">
         <div class="w-100 d-flex justify-content-center gap-3">
-          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-50">CANCELAR</button>
+          <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-50">Cancelar</button>
 
           <button type="submit" form="formInstitucion" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-50" :disabled="cargando">
             <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span>
-            {{ modoModal === 'editar' ? 'GUARDAR CAMBIOS' : 'CREAR INSTITUCIÓN' }}
+            {{ modoModal === 'editar' ? 'Guardar cambios' : 'Crear institución' }}
           </button>
         </div>
       </template>
@@ -262,6 +259,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -443,6 +441,7 @@ const eliminarInstitucion = async (id) => {
   }
 }
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => {
   Object.keys(filtros).forEach(key => (filtros[key] = ''))
 }

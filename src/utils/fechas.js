@@ -1,4 +1,4 @@
-// Fechas en formato dd-mm-aaaa (el formato que se muestra en el curso de árbitros).
+// Fechas en formato dd-mm-aaaa: solo lo usa Aportes. En el resto del sitio va fechaArg (dd/mm/aaaa).
 // Aceptan "aaaa-mm-dd" y "aaaa-mm-dd hh:mm[:ss]" tal como vienen del backend.
 
 export const fechaDMA = (valor) => {
@@ -9,10 +9,11 @@ export const fechaDMA = (valor) => {
   return `${dia.padStart(2, '0')}-${mes.padStart(2, '0')}-${anio}`
 }
 
+// "dd/mm/aaaa hh:mm", o vacío si no hay fecha
 export const fechaHoraDMA = (valor) => {
   if (!valor) return ''
   const [, hora] = String(valor).split(' ')
-  return hora ? `${fechaDMA(valor)} ${hora.substring(0, 5)}` : fechaDMA(valor)
+  return hora ? `${fechaArg(valor)} ${hora.substring(0, 5)}` : fechaArg(valor)
 }
 
 // Fecha "aaaa-mm-dd[ hh:mm]" o "dd/mm/aa[aa]" a timestamp (medianoche local). 0 si no se puede leer.

@@ -8,11 +8,11 @@
           <p class="seccion-descripcion">Avisos, reuniones y noticias · {{ cantidadEventos }} eventos en la vista</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="!!calendario?.cargando" @click="calendario?.recargar()" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltrosTabla" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltrosTabla" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="!!calendario?.cargando" @click="calendario?.recargar()" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo evento" icono="bi-bell" @click="abrirModalNuevo()" />
           </div>
@@ -26,37 +26,37 @@
 
           <div class="row g-2">
             <div class="col-12 col-md-2">
-              <input aria-label="Buscar tema o descripcion" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="BUSCAR TEMA O DESCRIPCION...">
+              <input aria-label="Buscar tema o descripcion" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="Buscar tema o descripción...">
             </div>
             <div class="col-6 col-md-2">
               <input aria-label="Filtrar por fecha" type="date" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center">
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por categoría" v-model="filtros.categoria" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">CATEGORÍA</option>
-                <option value="reunion">REUNION</option>
-                <option value="recordatorio">RECORDATORIO</option>
-                <option value="urgente">URGENTE</option>
-                <option value="asamblea">ASAMBLEA GENERAL</option>
-                <option value="recuperatorio">RECUPERATORIO</option>
-                <option value="clase_curso">CLASE DEL CURSO</option>
+              <select aria-label="Filtrar por categoría" v-model="filtros.categoria" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Categoría</option>
+                <option value="reunion">Reunión</option>
+                <option value="recordatorio">Recordatorio</option>
+                <option value="urgente">Urgente</option>
+                <option value="asamblea">Asamblea general</option>
+                <option value="recuperatorio">Recuperatorio</option>
+                <option value="clase_curso">Clase del curso</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">GRUPO</option>
+              <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Grupo</option>
                 <option v-for="g in opcionesGrupo" :key="g" :value="g">{{ g }}</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">SUBGRUPO</option>
+              <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Subgrupo</option>
                 <option v-for="s in opcionesSubgrupo" :key="s" :value="s">{{ s }}</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
               </select>
             </div>
@@ -88,10 +88,10 @@
                     <i class="bi bi-calendar3"></i>
                   </button>
                   <button type="button" class="btn btn-success btn-sm fw-bold flex-grow-1" :disabled="resolviendo === r.id" @click="confirmarAprobacion(r)">
-                    <i class="bi bi-check-lg me-1"></i>APROBAR
+                    <i class="bi bi-check-lg me-1"></i>Aprobar
                   </button>
                   <button type="button" class="btn btn-outline-danger btn-sm fw-bold flex-grow-1" :disabled="resolviendo === r.id" @click="abrirRechazo(r)">
-                    <i class="bi bi-x-lg me-1"></i>RECHAZAR
+                    <i class="bi bi-x-lg me-1"></i>Rechazar
                   </button>
                 </div>
               </div>
@@ -213,10 +213,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formEvento" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : (modoEdicion ? 'GUARDAR CAMBIOS' : 'PUBLICAR EVENTO') }}
+          {{ procesando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Publicar evento') }}
         </button>
       </template>
     </ModalBase>
@@ -241,10 +241,10 @@
         <small class="text-muted d-block mt-1">Se le envía por email al coordinador del grupo para que reprograme la reunión.</small>
       </div>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="button" @click="rechazar" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="motivoRechazo.trim().length < 5 || !!resolviendo">
           <span v-if="resolviendo" class="spinner-border spinner-border-sm me-1"></span>
-          RECHAZAR
+          Rechazar
         </button>
       </template>
     </ModalBase>
@@ -252,6 +252,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { conAnioActual } from '@/utils/anios'
 import { ref, reactive, onMounted, inject, computed, watch } from 'vue'
@@ -361,6 +362,7 @@ watch(() => filtros.anio, (a) => {
   calendario.value?.irAFecha(Number(a) === anioActual ? [new Date().getFullYear(), String(new Date().getMonth() + 1).padStart(2, "0"), String(new Date().getDate()).padStart(2, "0")].join("-") : `${a}-01-01`)
 })
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual }))
 const limpiarFiltrosTabla = () => {
   Object.assign(filtros, { busqueda: '', anio: String(new Date().getFullYear()), fecha: '', categoria: '', grupo: '', subgrupo: '' })
 }

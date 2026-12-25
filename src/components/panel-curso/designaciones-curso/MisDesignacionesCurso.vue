@@ -78,7 +78,7 @@
             <template v-else>
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                 <label for="desig-curso-anio" class="small fw-bold text-muted text-uppercase mb-0">Filtrar por año:</label>
-                <select id="desig-curso-anio" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-uppercase text-dark">
+                <select id="desig-curso-anio" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark">
                   <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
                 </select>
               </div>

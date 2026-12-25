@@ -7,26 +7,26 @@
         <button type="button" @click="mostrarFiltrosMobile = false" class="btn-close btn-sm" aria-label="Cerrar filtros"></button>
       </div>
       <div class="row g-2">
-        <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="APELLIDO..."></div>
-        <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre"   class="form-control form-control-sm shadow-none" placeholder="NOMBRE..."></div>
+        <div class="col-6"><input aria-label="Apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Apellido..."></div>
+        <div class="col-6"><input aria-label="Nombre" v-model="filtros.nombre"   class="form-control form-control-sm shadow-none" placeholder="Nombre..."></div>
         <div class="col-6">
-          <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-            <option value="">GRUPO</option>
+          <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
+            <option value="">Grupo</option>
             <option v-for="g in GRUPOS" :key="g" :value="g">{{ g }}</option>
           </select>
         </div>
         <div class="col-6">
-          <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-            <option value="">SUBGRUPO</option>
+          <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
+            <option value="">Subgrupo</option>
             <option v-for="sg in SUBGRUPOS" :key="sg" :value="sg">{{ sg }}</option>
           </select>
         </div>
         <div class="col-12" v-if="modoReunion">
-          <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-            <option value="">ASISTENCIA</option>
-            <option value="presente">SOLO PRESENTES</option>
-            <option value="ausente">SOLO AUSENTES</option>
-            <option value="sin_registro">SIN REGISTRO</option>
+          <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-dark">
+            <option value="">Asistencia</option>
+            <option value="presente">Solo presentes</option>
+            <option value="ausente">Solo ausentes</option>
+            <option value="sin_registro">Sin registro</option>
           </select>
         </div>
         <div class="col-12 mt-2">
@@ -58,20 +58,20 @@
               <td class="p-2 align-middle text-center border-bottom border-2 col-fija col-id"></td>
               <td class="p-2 border-bottom border-2 col-fija col-acciones"></td>
               <td class="p-2 border-bottom border-2 col-fija col-apellido">
-                <input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="FILTRAR..">
+                <input aria-label="Filtrar por apellido" v-model="filtros.apellido" class="form-control form-control-sm shadow-none" placeholder="Filtrar..">
               </td>
               <td class="p-2 border-bottom border-2 col-fija col-nombre">
-                <input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="FILTRAR..">
+                <input aria-label="Filtrar por nombre" v-model="filtros.nombre" class="form-control form-control-sm shadow-none" placeholder="Filtrar..">
               </td>
               <td class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                  <option value="">TODOS</option>
+                <select aria-label="Filtrar por grupo" v-model="filtros.grupo" class="form-select form-select-sm shadow-none text-dark">
+                  <option value="">Todos</option>
                   <option v-for="g in GRUPOS" :key="g" :value="g">{{ g }}</option>
                 </select>
               </td>
               <td class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                  <option value="">TODOS</option>
+                <select aria-label="Filtrar por subgrupo" v-model="filtros.subgrupo" class="form-select form-select-sm shadow-none text-dark">
+                  <option value="">Todos</option>
                   <option v-for="sg in SUBGRUPOS" :key="sg" :value="sg">{{ sg }}</option>
                 </select>
               </td>
@@ -80,11 +80,11 @@
               </td>
               <td v-if="modoReunion && $slots['encabezado-extra']" class="p-2 border-bottom border-2"></td>
               <td v-if="modoReunion" class="p-2 border-bottom border-2">
-                <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                  <option value="">TODAS</option>
-                  <option value="presente">SOLO PRESENTES</option>
-                  <option value="ausente">SOLO AUSENTES</option>
-                  <option value="sin_registro">SIN REGISTRO</option>
+                <select aria-label="Filtrar por asistencia" v-model="filtros.asistencia" class="form-select form-select-sm shadow-none text-dark">
+                  <option value="">Todas</option>
+                  <option value="presente">Solo presentes</option>
+                  <option value="ausente">Solo ausentes</option>
+                  <option value="sin_registro">Sin registro</option>
                 </select>
               </td>
             </tr>

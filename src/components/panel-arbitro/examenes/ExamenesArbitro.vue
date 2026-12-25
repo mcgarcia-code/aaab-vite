@@ -83,7 +83,7 @@
           </h5>
           <div class="d-flex align-items-center gap-2">
             <label for="mis-examenes-anio" class="small fw-bold text-muted text-uppercase mb-0">Año:</label>
-            <select id="mis-examenes-anio" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-uppercase text-dark">
+            <select id="mis-examenes-anio" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark">
               <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
             </select>
           </div>
@@ -118,7 +118,7 @@
             <div class="flex-grow-1 min-w-0">
               <!-- Fecha posicionada dentro de la Card -->
               <div class="text-secondary small fw-medium mb-1 d-flex align-items-center gap-1">
-                <i class="bi bi-calendar-event"></i> {{ fechaDMA(ex.fecha) }}
+                <i class="bi bi-calendar-event"></i> {{ fechaArg(ex.fecha) }}
               </div>
 
               <!-- Título del examen -->
@@ -164,7 +164,7 @@ import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { api, listaDe } from '@/api/api'
 import ExamenOnlineRunner from '@/components/comunes/examenes/ExamenOnlineRunner.vue'
 

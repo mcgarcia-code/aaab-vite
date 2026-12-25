@@ -7,10 +7,10 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Sanciones vigentes e históricas · Total: {{ filtradas.length }} {{ filtradas.length === 1 ? 'sanción' : 'sanciones' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSanciones" />
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
-            <BotonHerramienta v-if="tienePermiso('cargar_sancion')" tipo="nuevo" texto="Nueva sanción" icono="bi-plus-circle" @click="$router.push('/panel-admin/tribunal/cargar-sancion')" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSanciones" />
             <BotonHerramienta tipo="excel" :disabled="!filtradas.length" @click="exportarExcel" />
+            <BotonHerramienta v-if="tienePermiso('cargar_sancion')" tipo="nuevo" texto="Nueva sanción" icono="bi-plus-circle" @click="$router.push('/panel-admin/tribunal/cargar-sancion')" />
           </div>
         </div>
 

@@ -1,6 +1,6 @@
 import { ref, computed } from 'vue'
 import { api } from '@/api/api'
-import { fechaDMA, MESES } from '@/utils/fechas'
+import { fechaArg, MESES } from '@/utils/fechas'
 
 // Cronograma anual del curso (tabla cronograma_curso_arbitro).
 // Lo usan CronogramaCursoAdmin.vue (carga) y CronogramaCurso.vue (alumnos).
@@ -15,7 +15,7 @@ export const hoyIso = () => {
 export const fechaLargaClase = (fecha) => {
   const d = new Date(`${fecha}T00:00:00`)
   if (isNaN(d)) return fecha
-  return `${DIAS[d.getDay()]} ${fechaDMA(fecha)}`
+  return `${DIAS[d.getDay()]} ${fechaArg(fecha)}`
 }
 
 export const horarioClase = (c) => {

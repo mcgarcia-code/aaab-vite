@@ -9,11 +9,11 @@
           <p class="seccion-descripcion">Informes arbitrales · Total: {{ informesFiltrados.length }} registros</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerInformes" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerInformes" />
 
             <BotonHerramienta tipo="excel" :disabled="!informesFiltrados.length" @click="exportarExcel" />
 
@@ -33,23 +33,23 @@
               <input aria-label="Fecha (DD/MM/AAAA)" v-model="filtros.fecha" class="form-control form-control-sm shadow-none text-md-center" placeholder="DD/MM/AAAA">
             </div>
             <div class="col-6 col-md-3">
-              <input aria-label="Encuentro" v-model="filtros.encuentro" class="form-control form-control-sm shadow-none" placeholder="ENCUENTRO...">
+              <input aria-label="Encuentro" v-model="filtros.encuentro" class="form-control form-control-sm shadow-none" placeholder="Encuentro...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Árbitros" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="ÁRBITROS...">
+              <input aria-label="Árbitros" v-model="filtros.arbitros" class="form-control form-control-sm shadow-none" placeholder="Árbitros...">
             </div>
             <div class="col-6 col-md-2">
-              <input aria-label="Implicado" v-model="filtros.implicado" class="form-control form-control-sm shadow-none" placeholder="IMPLICADO...">
+              <input aria-label="Implicado" v-model="filtros.implicado" class="form-control form-control-sm shadow-none" placeholder="Implicado...">
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por torneo" v-model="filtros.torneo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">TORNEO</option>
+              <select aria-label="Filtrar por torneo" v-model="filtros.torneo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Torneo</option>
                 <option v-for="t in opcionesTorneo" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option>
               </select>
             </div>
             <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
               </select>
             </div>
@@ -138,10 +138,7 @@
                     <td class="text-center pe-3 text-muted">{{ formatearFechaHora(inf.creado_en) }}</td>
                   </tr>
                   <tr v-if="informesPaginados.length === 0">
-                    <td colspan="11" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-clipboard-check d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">{{ informes.length ? 'No hay informes con esos filtros.' : 'Todavía no hay informes cargados.' }}</p>
-                    </td>
+                    <td colspan="11" class="border-0 bg-white"><EstadoVacio icono="bi-clipboard-check" :titulo="informes.length ? 'No hay informes con esos filtros' : 'Todavía no hay informes cargados'" /></td>
                   </tr>
                 </tbody>
               </table>
@@ -294,12 +291,12 @@
             <span v-if="guardandoAdmin" class="spinner-border spinner-border-sm"></span>
             <i v-else class="bi bi-floppy texto-18px"></i> Guardar cambios
           </button>
-          <button @click="cancelarEdicionAdmin" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1" :disabled="guardandoAdmin">CANCELAR</button>
+          <button @click="cancelarEdicionAdmin" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1" :disabled="guardandoAdmin">Cancelar</button>
         </template>
 
         <!-- Modo lectura: solo cerrar (PDF y editar están en las acciones de la tabla) -->
         <template v-else>
-          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1">CERRAR</button>
+          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1">Cerrar</button>
         </template>
       </template>
     </ModalBase>
@@ -311,6 +308,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -398,6 +396,7 @@ const informesFiltrados = computed(() => coincidentes.value.filter(PESTANAS_INFO
 
 const { totalPaginas, paginados: informesPaginados } = usePaginacion(informesFiltrados, registrosPorPagina, paginaActual)
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }) || pestana.value !== 'todos')
 const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual(); pestana.value = 'todos' }
 
 watch([filtros, pestana], () => { paginaActual.value = 1 }, { deep: true })

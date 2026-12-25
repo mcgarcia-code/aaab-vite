@@ -21,7 +21,7 @@
             <input :id="`unificar-${ev.id}`" class="form-check-input" type="checkbox" :checked="elegido(ev.id)" @change="alternar(ev)">
             <label :for="`unificar-${ev.id}`" class="form-check-label d-block">
               <span class="fw-bold d-block nombre-evento">{{ ev.partido || 'Partido sin nombre' }}</span>
-              <span class="small text-muted">{{ fechaDMA(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'situación' : 'situaciones' }}</span>
+              <span class="small text-muted">{{ fechaArg(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'situación' : 'situaciones' }}</span>
             </label>
           </div>
           <template v-if="elegido(ev.id)">
@@ -66,7 +66,7 @@
 import { ref, reactive, computed, watch, inject } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useAaabTv, PARTES_PARTIDO, MODO_UNIFICADO, errorUnificacion, parteDesdeTitulo, eventosDelMismoPartido } from '@/composables/useAaabTv'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 // Une los eventos de un mismo partido (cada tiempo se marca aparte) en un evento nuevo para las estadísticas
 const props = defineProps({

@@ -27,15 +27,12 @@
           y tu <strong class="text-dark">DNI</strong> como contraseña. Te recomendamos cambiarla desde tu panel.
         </p>
         <router-link to="/login-arbitro" class="btn btn-danger fw-bold px-4 py-2 rounded-pill">
-          <i class="bi bi-box-arrow-in-right me-1"></i> IR A INICIAR SESIÓN
+          <i class="bi bi-box-arrow-in-right me-1"></i> Ir a iniciar sesión
         </router-link>
       </div>
 
       <!-- CARGANDO DATOS -->
-      <div v-else-if="cargandoDatos" class="card-body text-center py-5">
-        <span class="spinner-border text-danger"></span>
-        <p class="text-muted fw-bold small mt-3 mb-0">Cargando formulario...</p>
-      </div>
+      <EstadoCargando v-else-if="cargandoDatos" texto="Cargando formulario" />
 
       <!-- FORMULARIO -->
       <form v-else class="card-body p-3 p-md-4" novalidate @submit.prevent="enviarRegistro">
@@ -236,10 +233,10 @@
         </div>
 
         <div class="d-flex flex-column flex-md-row gap-2 justify-content-md-end border-top pt-3">
-          <router-link to="/" class="btn btn-light border fw-bold px-4 py-2 rounded-3 order-2 order-md-1">CANCELAR</router-link>
+          <router-link to="/" class="btn btn-light border fw-bold px-4 py-2 rounded-3 order-2 order-md-1">Cancelar</router-link>
           <button type="submit" class="btn btn-danger fw-bold px-4 py-2 rounded-pill order-1 order-md-2" :disabled="enviando">
             <span v-if="enviando" class="spinner-border spinner-border-sm me-1"></span>
-            {{ enviando ? 'ENVIANDO...' : 'ENVIAR REGISTRO' }}
+            {{ enviando ? 'Enviando...' : 'Enviar registro' }}
           </button>
         </div>
       </form>
@@ -248,6 +245,7 @@
 </template>
 
 <script setup>
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, reactive, computed, watch, onMounted, inject, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'

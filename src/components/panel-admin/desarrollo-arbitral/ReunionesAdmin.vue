@@ -56,7 +56,7 @@
                   </div>
                   <div class="d-flex gap-2">
                     <BotonHerramienta tipo="filtros" class="d-md-none flex-shrink-0" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" @click="limpiarFiltros" />
+                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" :disabled="!hayFiltros" @click="limpiarFiltros" />
                     <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
                   </div>
                 </div>
@@ -85,16 +85,16 @@
           <div class="d-flex gap-2 align-items-stretch">
             <select
               v-model="mesDisertantes"
-              class="form-select shadow-sm border-secondary-subtle fw-semibold select-mes text-uppercase text-dark"
+              class="form-select shadow-sm border-secondary-subtle fw-semibold select-mes text-dark"
               :disabled="cargandoInicial || cargandoDisertantes"
               aria-label="Filtrar por mes"
             >
-              <option value="">MES</option>
+              <option value="">Mes</option>
               <option v-for="m in MESES_DISERTANTES" :key="m.valor" :value="m.valor">{{ m.nombre }}</option>
             </select>
             <select
               v-model="anioDisertantes"
-              class="form-select shadow-sm border-secondary-subtle fw-semibold select-anio text-uppercase text-dark"
+              class="form-select shadow-sm border-secondary-subtle fw-semibold select-anio text-dark"
               :disabled="cargandoInicial || cargandoDisertantes"
               aria-label="Filtrar por año"
             >
@@ -107,10 +107,7 @@
         <div class="card-body p-0 p-md-3 bg-white">
           <EstadoCargando v-if="cargandoInicial || cargandoDisertantes" texto="Cargando reuniones" />
 
-          <div v-else-if="!filasDisertantesFiltradas.length" class="text-center py-5 text-muted">
-            <i class="bi bi-calendar-x opacity-50 d-block mb-2" style="font-size: 36px;"></i>
-            <span class="fw-bold small">No hay reuniones{{ mesDisertantes ? ' en el mes elegido' : '' }}.</span>
-          </div>
+          <EstadoVacio v-else-if="!filasDisertantesFiltradas.length" icono="bi-calendar-x" :titulo="`No hay reuniones${mesDisertantes ? ' en el mes elegido' : ''}`" />
 
           <template v-else>
             <div class="d-none d-md-block table-responsive border rounded shadow-sm">
@@ -195,6 +192,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import TablaAsistenciaReunion from '@/components/comunes/reuniones/TablaAsistenciaReunion.vue'
@@ -225,7 +223,7 @@ const {
   cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile,
   nombreGrupo, modoReunion, resumenReunionActual, totalFiltrados,
   obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
-  limpiarAsistencias, limpiarFiltros, cargarArbitrosReunion
+  limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion
 } = asistencia
 
 // ─── Estado propio ───────────────────────────────────────────────

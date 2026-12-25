@@ -9,14 +9,14 @@
           <p class="seccion-descripcion">Pedidos de los coordinadores · Total: {{ solicitudesFiltradas.length }} de {{ solicitudes.length }} solicitudes</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <!-- Botón Actualizar -->
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSolicitudes" />
-
             <!-- Botón Filtros (Solo Móvil) -->
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
             <!-- Botón Limpiar filtros -->
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
+            <!-- Botón Actualizar -->
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSolicitudes" />
 
             <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!solicitudesFiltradas.length" @click="exportarExcel" />
 
@@ -35,52 +35,52 @@
           <div class="row g-2">
             <!-- Árbitro/s -->
             <div class="col-6 col-md-2">
-              <input aria-label="Árbitro" v-model="filtros.arbitro" type="text" class="form-control form-control-sm shadow-none" placeholder="ÁRBITRO...">
+              <input aria-label="Árbitro" v-model="filtros.arbitro" type="text" class="form-control form-control-sm shadow-none" placeholder="Árbitro...">
             </div>
 
             <!-- Solicitud (tipo) -->
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por tipo" v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">SOLICITUD</option>
-                <option value="no_designar">NO SER DESIGNADO A CLUB</option>
-                <option value="no_designar_arbitro">NO SER DESIGNADO CON ÁRBITRO</option>
+              <select aria-label="Filtrar por tipo" v-model="filtros.tipo" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Solicitud</option>
+                <option value="no_designar">No ser designado a club</option>
+                <option value="no_designar_arbitro">No ser designado con árbitro</option>
               </select>
             </div>
 
             <!-- Árbitro a evitar -->
             <div class="col-6 col-md-2">
-              <input aria-label="No designado con" v-model="filtros.arbitroPar" type="text" class="form-control form-control-sm shadow-none" placeholder="NO DESIGNADO CON...">
+              <input aria-label="No designado con" v-model="filtros.arbitroPar" type="text" class="form-control form-control-sm shadow-none" placeholder="No designado con...">
             </div>
 
             <!-- Club -->
             <div class="col-6 col-md-2">
-              <input aria-label="Club" v-model="filtros.club" type="text" class="form-control form-control-sm shadow-none" placeholder="CLUB...">
+              <input aria-label="Club" v-model="filtros.club" type="text" class="form-control form-control-sm shadow-none" placeholder="Club...">
             </div>
 
             <!-- Rama -->
             <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por rama" v-model="filtros.rama" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">RAMA</option>
-                <option value="F">FEMENINA</option>
-                <option value="M">MASCULINA</option>
+              <select aria-label="Filtrar por rama" v-model="filtros.rama" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Rama</option>
+                <option value="F">Femenina</option>
+                <option value="M">Masculina</option>
               </select>
             </div>
 
             <!-- Estado -->
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="creado">CREADO</option>
-                <option value="vigente">VIGENTE</option>
-                <option value="cumplida">CUMPLIDA</option>
-                <option value="borrado">BORRADO</option>
+              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Estado</option>
+                <option value="creado">Creado</option>
+                <option value="vigente">Vigente</option>
+                <option value="cumplida">Cumplida</option>
+                <option value="borrado">Borrado</option>
               </select>
             </div>
 
             <!-- Año -->
             <div class="col-6 col-md-1">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
               </select>
             </div>
@@ -173,10 +173,7 @@
                     </td>
                   </tr>
                   <tr v-if="solicitudesPaginadas.length === 0">
-                    <td colspan="10" class="py-5 text-center text-muted border-0 bg-white">
-                      <i class="bi bi-inbox d-block fs-1 mb-2"></i>
-                      <p class="m-0 fw-bold">{{ hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros.' : 'No hay solicitudes cargadas.' }}</p>
-                    </td>
+                    <td colspan="10" class="border-0 bg-white"><EstadoVacio icono="bi-inbox" :titulo="hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros' : 'No hay solicitudes cargadas'" /></td>
                   </tr>
                 </tbody>
               </table>
@@ -230,10 +227,7 @@
                   </div>
                 </div>
               </div>
-              <div v-if="solicitudesPaginadas.length === 0" class="text-center py-5 text-muted">
-                <i class="bi bi-inbox d-block fs-1 mb-2"></i>
-                <p class="m-0 fw-bold">{{ hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros.' : 'No hay solicitudes cargadas.' }}</p>
-              </div>
+              <EstadoVacio v-if="solicitudesPaginadas.length === 0" icono="bi-inbox" :titulo="hayFiltrosActivos ? 'No hay solicitudes que coincidan con los filtros' : 'No hay solicitudes cargadas'" />
             </div>
 
             <!-- PAGINACIÓN -->
@@ -261,7 +255,7 @@
           <label class="form-label fw-bold small text-uppercase text-muted mb-2">
             Árbitro/s <span class="text-danger">*</span>
           </label>
-          <input aria-label="Árbitro/s" v-model="filtroArbitro" class="form-control form-control-sm shadow-none mb-2" placeholder="BUSCAR ÁRBITRO POR APELLIDO O NOMBRE...">
+          <input aria-label="Árbitro/s" v-model="filtroArbitro" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre...">
           <div class="border rounded p-2 bg-light overflow-y-auto" style="max-height: 200px;">
             <div v-for="a in arbitrosFiltrados" :key="a.id" class="form-check">
               <input class="form-check-input shadow-none" type="checkbox" :id="'arb-'+a.id" :value="a.id" v-model="form.arbitros">
@@ -294,7 +288,7 @@
           <label class="form-label fw-bold small text-uppercase text-muted mb-2">
             Árbitro con el que no ser designado <span class="text-danger">*</span>
           </label>
-          <input aria-label="Árbitro con el que no ser designado" v-model="filtroArbitroPar" class="form-control form-control-sm shadow-none mb-2" placeholder="BUSCAR ÁRBITRO POR APELLIDO O NOMBRE...">
+          <input aria-label="Árbitro con el que no ser designado" v-model="filtroArbitroPar" class="form-control form-control-sm shadow-none mb-2" placeholder="Buscar árbitro por apellido o nombre...">
           <div class="border rounded p-2 bg-light overflow-y-auto" style="max-height: 200px;">
             <div v-for="a in arbitrosParFiltrados" :key="'par-'+a.id" class="form-check">
               <input class="form-check-input shadow-none" type="radio" :id="'arbpar-'+a.id" :value="a.id" v-model="form.id_arbitro_par">
@@ -385,10 +379,10 @@
 
       <template #footer="{ cerrar }">
         <div class="d-flex flex-column flex-sm-row gap-2 justify-content-center w-100">
-          <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">CANCELAR</button>
+          <button @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 w-sm-auto">Cancelar</button>
           <button @click="guardarSolicitud" :disabled="guardando" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100 w-sm-auto d-flex align-items-center justify-content-center gap-2">
             <span v-if="guardando" class="spinner-border spinner-border-sm"></span>
-            {{ modoModal === 'editar' ? 'GUARDAR CAMBIOS' : 'GUARDAR SOLICITUD' }}
+            {{ modoModal === 'editar' ? 'Guardar cambios' : 'Guardar solicitud' }}
           </button>
         </div>
       </template>
@@ -398,6 +392,8 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -466,6 +462,7 @@ const filtros = reactive({
   anio: anioActual(),
 })
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
 const limpiarFiltros = () => {
   filtros.arbitro = ''
   filtros.tipo = ''

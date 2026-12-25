@@ -1,7 +1,7 @@
 <template>
   <!-- Pantallas del panel del curso agrupadas en pestañas (Agenda, Mi progreso).
        Las pestañas se dibujan dentro de la tarjeta de cada pantalla (PestanasGrupo). -->
-  <div>
+  <div class="grupo-pantallas">
     <KeepAlive>
       <component :is="actual.componente" v-if="actual" :key="actual.instancia || actual.clave" v-bind="actual.props || {}" />
     </KeepAlive>

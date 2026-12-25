@@ -22,7 +22,7 @@
               v-model="busqueda"
               type="text"
               class="form-control border-0 py-2 py-md-3 bg-light shadow-none input-filtro-custom"
-              placeholder="BUSCAR POR PRENDA O ESTADO..."
+              placeholder="Buscar por prenda o estado..."
             >
           </div>
         </div>

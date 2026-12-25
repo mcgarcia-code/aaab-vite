@@ -10,8 +10,8 @@
         <div class="d-flex flex-wrap gap-2 align-items-center mt-2 mt-md-0">
           <div class="d-flex align-items-center gap-1">
             <label for="obs-curso-anio" class="text-muted small text-nowrap mb-0">Año:</label>
-            <select id="obs-curso-anio" v-model="filtroAnio" class="form-select form-select-sm shadow-none text-uppercase text-dark" style="min-width: 110px;">
-              <option value="">TODOS</option>
+            <select id="obs-curso-anio" v-model="filtroAnio" class="form-select form-select-sm shadow-none text-dark" style="min-width: 110px;">
+              <option value="">Todos</option>
               <option v-for="anio in aniosDisponibles" :key="anio" :value="anio">{{ anio }}</option>
             </select>
           </div>
@@ -48,7 +48,7 @@
                     <div class="d-flex justify-content-between align-items-start mb-2 border-bottom pb-2 gap-2">
                       <div class="min-w-0">
                         <div class="text-dark fw-bold small mb-1">
-                          <i class="bi bi-calendar3 me-1 text-muted"></i>{{ fechaDMA(obs.fecha_partido) }}
+                          <i class="bi bi-calendar3 me-1 text-muted"></i>{{ fechaArg(obs.fecha_partido) }}
                         </div>
                         <div class="text-muted small text-truncate">{{ esAmistoso(obs) ? 'Partido amistoso' : 'Encuentro de mini' }}</div>
                       </div>
@@ -82,7 +82,7 @@
         <!-- Datos básicos -->
         <div class="bg-light p-3 rounded border mb-3 border-secondary-subtle">
           <p class="m-0 small text-dark"><strong class="text-muted">Tipo:</strong> {{ esAmistoso(detalle) ? 'Partido amistoso' : 'Encuentro de mini' }}</p>
-          <p class="m-0 small text-dark mt-1"><strong class="text-muted">Día:</strong> {{ fechaDMA(detalle.fecha_partido) }}</p>
+          <p class="m-0 small text-dark mt-1"><strong class="text-muted">Día:</strong> {{ fechaArg(detalle.fecha_partido) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">{{ esAmistoso(detalle) ? 'Partido' : 'Encuentro' }}:</strong> {{ detalle.encuentro }}</p>
           <p v-if="esAmistoso(detalle)" class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ detalle.categoria || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">{{ etiquetaObservador(detalle) }}:</strong> {{ detalle.observador || '-' }}</p>
@@ -108,7 +108,7 @@
 
         <!-- Acciones (mobile-first) -->
         <div class="d-flex mt-4">
-          <button @click="detalle = null" class="btn btn-light border rounded-pill px-4 fw-bold w-100">CERRAR</button>
+          <button @click="detalle = null" class="btn btn-light border rounded-pill px-4 fw-bold w-100">Cerrar</button>
         </div>
       </div>
     </ModalBase>
@@ -127,7 +127,7 @@ import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { CAMPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { anioActual, conAnioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'Mis Observaciones | Curso AAAB' })
 

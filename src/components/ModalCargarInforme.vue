@@ -136,7 +136,7 @@
         <span v-if="guardandoCarga" class="spinner-border spinner-border-sm"></span>
         <i v-else class="bi bi-floppy" aria-hidden="true"></i> Cargar informe
       </button>
-      <button @click="intentarCerrar" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1" :disabled="guardandoCarga">CANCELAR</button>
+      <button @click="intentarCerrar" class="btn btn-light border rounded-pill px-4 fw-bold flex-grow-1" :disabled="guardandoCarga">Cancelar</button>
     </template>
   </ModalBase>
 </template>

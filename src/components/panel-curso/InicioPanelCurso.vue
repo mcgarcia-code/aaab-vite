@@ -85,21 +85,7 @@
       <div class="tarjeta-avisos">
         <h2 class="titulo-avisos mb-3">Avisos y eventos</h2>
 
-        <div class="tabs-avisos" role="tablist">
-          <button
-            v-for="tab in tabs"
-            :key="tab.clave"
-            type="button"
-            role="tab"
-            :aria-selected="tabActiva === tab.clave"
-            @click="tabActiva = tab.clave"
-            class="tab-btn"
-            :class="{ activa: tabActiva === tab.clave }"
-          >
-            {{ tab.etiqueta }}
-            <span v-if="tab.cantidad > 0" class="tab-badge">{{ tab.cantidad }}</span>
-          </button>
-        </div>
+        <PestanasAvisos v-model="tabActiva" :pestanas="tabs" />
 
         <div class="avisos-scroll">
           <EstadoCargando v-if="cargando" texto="Cargando avisos" />
@@ -155,6 +141,7 @@ import { CLAVE_PRECARGA_REGISTRO, precargaRegistroArbitro } from '@/composables/
 import { horarioClase } from '@/composables/useCronogramaCurso'
 import { useModulosCurso, ITEM_REGISTRO_ARBITRO } from '@/composables/useModulosCurso'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import PestanasAvisos from '@/components/comunes/PestanasAvisos.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import BotonVerTodos from '@/components/comunes/BotonVerTodos.vue'
 import MiCursoInicio from '@/components/panel-curso/MiCursoInicio.vue'
@@ -196,7 +183,7 @@ const cumpleanosProximos = computed(() => {
 const tabActiva = ref('clases')
 const tabs = computed(() => [
   { clave: 'clases', etiqueta: 'Clases', cantidad: otrasClases.value.length },
-  { clave: 'cumpleanos', etiqueta: 'Cumpleaños', cantidad: cumpleanosProximos.value.length }
+  { clave: 'cumpleanos', etiqueta: 'Cumples', cantidad: cumpleanosProximos.value.length }
 ])
 
 // Pestañas desplegadas con "Ver todos" (solo celular: ahí la lista no scrollea por dentro)
@@ -264,6 +251,7 @@ const cargarInicio = async () => {
 onMounted(cargarInicio)
 </script>
 
+<style scoped src="@/assets/css/inicio.css"></style>
 <style scoped>
 /* ============ LAYOUT (mobile first) ============ */
 /* Celular: próxima clase → mi curso → accesos → avisos */
@@ -277,10 +265,7 @@ onMounted(cargarInicio)
     "avisos";
   gap: 24px;
 }
-.area-hero { grid-area: hero; }
 .area-curso { grid-area: curso; }
-.area-rapidos { grid-area: rapidos; }
-.area-avisos { grid-area: avisos; }
 
 /* Escritorio: próxima clase y Mi curso a la izquierda, avisos a la derecha (los avisos no flotan),
    los accesos rápidos debajo a todo el ancho */
@@ -293,94 +278,8 @@ onMounted(cargarInicio)
       "rapidos rapidos";
     align-items: start;
   }
-  .area-avisos { position: relative; min-height: 320px; align-self: stretch; }
-  .area-avisos .tarjeta-avisos {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .area-avisos .avisos-scroll {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
+  .area-avisos { align-self: stretch; }
 }
-
-.min-w-0 { min-width: 0; }
-
-/* ============ PRÓXIMA CLASE ============ */
-.tarjeta-hero {
-  background: var(--o-tarjeta, #fff);
-  border-radius: 16px;
-  padding: 16px;
-  color: var(--o-texto, #0f172a);
-}
-
-.hero-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--o-texto-medio, #475569);
-}
-
-.hero-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  background: var(--o-ambar-fondo, #fef3c7);
-  color: var(--o-ambar-texto, #92400e);
-  padding: 4px 10px;
-  border-radius: 50rem;
-  white-space: nowrap;
-}
-
-.bloque-fecha {
-  width: 64px;
-  min-width: 64px;
-  height: 76px;
-  border-radius: 16px;
-  background: #0f172a;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.bloque-fecha-vacio { background: var(--o-chip, #f1f5f9); color: var(--o-texto-suave, #64748b); }
-.bloque-dia { font-size: 0.75rem; font-weight: 600; color: var(--o-texto-suave, #94a3b8); }
-.bloque-numero { font-size: 1.75rem; font-weight: 800; line-height: 1.1; }
-.bloque-mes { font-size: 0.75rem; font-weight: 700; color: #f87171; }
-
-.hero-partido { font-size: 1rem; font-weight: 800; line-height: 1.25; }
-
-.hero-dato {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  color: var(--o-texto-medio, #475569);
-}
-
-.link-mapa {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--o-rojo-texto, #b91c1c);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.link-mapa::before { content: '·'; color: var(--o-texto-suave, #94a3b8); margin-right: 6px; }
-.link-mapa:hover { text-decoration: underline; }
-
-.link-hero {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--o-rojo-texto, #b91c1c);
-  text-decoration: none;
-}
-.link-hero:hover { text-decoration: underline; }
 
 .aviso-registro {
   display: flex;
@@ -395,99 +294,4 @@ onMounted(cargarInicio)
 }
 .aviso-registro > .bi:first-child { font-size: 1.5rem; color: var(--o-verde-texto, #059669); }
 .aviso-registro:hover { background: var(--o-verde-fondo, #d1fae5); color: #064e3b; }
-
-/* ============ AVISOS ============ */
-.tarjeta-avisos {
-  background: var(--o-tarjeta, #fff);
-  border-radius: 16px;
-  padding: 16px;
-  color: var(--o-texto, #0f172a);
-}
-
-.titulo-avisos { font-size: 1rem; font-weight: 800; }
-
-.tabs-avisos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  background: var(--o-chip, #f1f5f9);
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 4px;
-}
-
-.tab-btn {
-  border: none;
-  background: transparent;
-  min-height: 40px;
-  padding: 6px 4px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--o-texto-medio, #475569);
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.tab-btn:hover { color: var(--o-texto, #0f172a); }
-.tab-btn:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
-.tab-btn.activa {
-  background: var(--o-tarjeta, #fff);
-  color: var(--o-texto, #0f172a);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
-}
-
-.tab-badge {
-  background-color: var(--o-chip, #e2e8f0);
-  color: var(--o-texto-medio, #334155);
-  padding: 1px 6px;
-  border-radius: 12px;
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-.tab-btn.activa .tab-badge { background: #0f172a; color: #fff; }
-
-.evento {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--o-borde, #e2e8f0);
-  color: var(--o-texto, #0f172a);
-}
-.evento:first-child { border-top: none; }
-
-.cal-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--o-chip, #f1f5f9);
-  border-radius: 12px;
-  min-width: 48px;
-  height: 48px;
-}
-.cal-box .day { font-weight: 800; font-size: 1rem; line-height: 1; color: var(--o-texto, #0f172a); }
-.cal-box .month { font-size: 0.7rem; font-weight: 700; color: var(--o-rojo-texto, #b91c1c); margin-top: 2px; }
-.today-bg { background: #dc2626; }
-.today-bg .day, .today-bg .month { color: #fff; }
-
-.event-info { flex: 1; min-width: 0; }
-.event-info strong {
-  font-size: 0.85rem;
-  color: var(--o-texto, #0f172a);
-  display: block;
-  line-height: 1.25;
-}
-.event-info p {
-  font-size: 0.8rem;
-  color: var(--o-texto-medio, #475569);
-  margin: 2px 0 0;
-}
-
-.empty-msg { font-size: 0.8rem; color: var(--o-texto-suave, #64748b); font-style: italic; padding: 12px 0 4px; margin: 0; }
-
 </style>

@@ -7,9 +7,9 @@
       <small class="text-muted d-block mt-1">Lo ve en su panel y le llega como aviso y por email.</small>
     </form>
     <template #footer="{ cerrar }">
-      <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold w-100" :disabled="guardando" @click="cerrar">CANCELAR</button>
+      <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold w-100" :disabled="guardando" @click="cerrar">Cancelar</button>
       <button type="submit" form="formRechazarLicencia" class="btn btn-danger rounded-pill px-4 fw-bold w-100" :disabled="guardando || motivo.trim().length < 5">
-        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>RECHAZAR
+        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>Rechazar
       </button>
     </template>
   </ModalBase>

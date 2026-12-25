@@ -39,7 +39,7 @@
 
         <button :disabled="cargando" type="submit" class="btn btn-danger w-100 fw-bold py-3 mt-2 rounded-pill shadow-sm btn-login">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-          {{ cargando ? 'INGRESANDO...' : 'ENTRAR AL PORTAL' }}
+          {{ cargando ? 'Ingresando...' : 'Entrar al portal' }}
         </button>
 
         <div class="text-center mt-3">

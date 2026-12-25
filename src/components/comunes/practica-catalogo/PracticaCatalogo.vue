@@ -169,10 +169,7 @@
               </button>
             </div>
 
-            <div v-if="!practicasFiltradas.length" class="text-center py-5 px-3 text-muted bg-light rounded-3">
-              <i class="bi bi-journal-x opacity-50 d-block mb-2 fs-1"></i>
-              <p class="m-0 fw-bold">No hiciste prácticas en {{ mesFiltro ? MESES[mesFiltro - 1].toLowerCase() + ' de ' : '' }}{{ anioSeleccionado }}.</p>
-            </div>
+            <EstadoVacio v-if="!practicasFiltradas.length" icono="bi-journal-x" :titulo="`No hiciste prácticas en ${mesFiltro ? MESES[mesFiltro - 1].toLowerCase() + ' de ' : ''}${anioSeleccionado}`" />
 
             <div v-else class="d-flex flex-column gap-2">
               <button v-for="p in practicasFiltradas" :key="p.id" type="button"
@@ -196,11 +193,7 @@
           <div v-else-if="pestana === 'falladas'">
             <p class="small text-muted mb-3">Las preguntas en las que más te equivocaste en todas tus prácticas. Repasalas antes de la próxima.</p>
 
-            <div v-if="!estadisticas.falladas.length" class="text-center py-5 px-3 text-muted bg-light rounded-3">
-              <i class="bi bi-emoji-smile opacity-50 d-block mb-2 fs-1"></i>
-              <p class="m-0 fw-bold">Todavía no hay preguntas erradas.</p>
-              <p class="small m-0 mt-1">Cuando termines prácticas, acá vas a ver las que más te cuestan.</p>
-            </div>
+            <EstadoVacio v-if="!estadisticas.falladas.length" icono="bi-emoji-smile" titulo="Todavía no hay preguntas erradas" mensaje="Cuando termines prácticas, acá vas a ver las que más te cuestan" />
 
             <div v-else class="d-flex flex-column gap-2">
               <div v-for="(f, i) in estadisticas.falladas" :key="f.id" class="historial-card borde-mal shadow-sm p-3">
@@ -231,6 +224,7 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { useHead } from '@unhead/vue'

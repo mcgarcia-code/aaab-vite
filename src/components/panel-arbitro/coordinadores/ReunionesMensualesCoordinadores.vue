@@ -53,7 +53,7 @@
                   </div>
                   <div class="d-flex gap-2">
                     <BotonHerramienta tipo="filtros" class="d-md-none flex-shrink-0 control-encabezado" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
-                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" @click="limpiarFiltros" />
+                    <BotonHerramienta tipo="limpiar" class="flex-shrink-0" :disabled="!hayFiltros" @click="limpiarFiltros" />
                     <BotonHerramienta tipo="actualizar" class="flex-shrink-0" :cargando="cargandoInicial || cargandoArbitros" @click="recargar" />
                     <BotonHerramienta tipo="nuevo" texto="Nueva reunión" class="flex-shrink-0" @click="abrirModalNuevaReunion" />
                   </div>
@@ -128,7 +128,7 @@
             Reprogramala para que vuelva a revisión.
           </div>
           <button v-if="puedeModificarReunion" type="button" class="btn btn-danger rounded-pill btn-sm fw-bold flex-shrink-0" @click="abrirModalEditarReunion">
-            <i class="bi bi-calendar-plus me-1"></i>REPROGRAMAR
+            <i class="bi bi-calendar-plus me-1"></i>Reprogramar
           </button>
         </div>
 
@@ -283,10 +283,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formNuevaReunion" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesandoReunion || !misGrupos.length">
           <span v-if="procesandoReunion" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesandoReunion ? 'GUARDANDO...' : (modoEdicionReunion ? 'GUARDAR CAMBIOS' : 'PUBLICAR REUNIÓN') }}
+          {{ procesandoReunion ? 'Guardando...' : (modoEdicionReunion ? 'Guardar cambios' : 'Publicar reunión') }}
         </button>
       </template>
     </ModalBase>
@@ -348,10 +348,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formProgramarExamen" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="habilitandoExamen || cargandoReglas || !programacionValida">
           <span v-if="habilitandoExamen" class="spinner-border spinner-border-sm me-1"></span>
-          {{ habilitandoExamen ? 'HABILITANDO...' : 'HABILITAR EXAMEN' }}
+          {{ habilitandoExamen ? 'Habilitando...' : 'Habilitar examen' }}
         </button>
       </template>
     </ModalBase>
@@ -434,7 +434,7 @@ const {
   asistencias, cargandoInicial, cargandoArbitros, paginaActual, mostrarFiltrosMobile,
   nombreGrupo, modoReunion, resumenReunionActual, totalFiltrados,
   obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
-  limpiarAsistencias, limpiarFiltros, cargarArbitrosReunion
+  limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion
 } = asistencia
 const notificar = inject('notificar')
 

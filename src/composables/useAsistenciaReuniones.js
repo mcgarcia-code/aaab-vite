@@ -3,6 +3,7 @@
 // árbitro) y totales de presentes/ausentes. Lo que es propio de cada pantalla (cómo se arma
 // el selector de reuniones, disertantes, crear reuniones, examen) queda en cada componente.
 //  - accionArbitros: 'todos' (admin, getArbitrosBasico cacheado) | 'grupos' (coordinador)
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import { ref, reactive, computed, watch } from 'vue'
 import { api, listaDe } from '@/api/api'
 import { normalizarTexto } from '@/utils/texto'
@@ -167,6 +168,7 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
     arbitrosReunion.value = []
   }
 
+  const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
   const limpiarFiltros = () => Object.keys(filtros).forEach(k => (filtros[k] = ''))
 
   // Árbitros convocados a un evento con su asistencia ya cargada.
@@ -224,6 +226,6 @@ export function useAsistenciaReuniones({ toast, accionArbitros = 'todos' }) {
     GRUPOS, SUBGRUPOS, nombreGrupo, modoReunion, resumenReunionActual, resumenAsistencia,
     totalFiltrados, totalPaginas, arbitrosPaginados,
     obtenerGrupos, cargarArbitros, cargarAsistenciasGlobales,
-    limpiarAsistencias, limpiarFiltros, cargarArbitrosReunion, guardarAsistencia
+    limpiarAsistencias, hayFiltros, limpiarFiltros, cargarArbitrosReunion, guardarAsistencia
   }
 }

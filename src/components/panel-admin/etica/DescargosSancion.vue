@@ -38,12 +38,12 @@
 
     <template #footer="{ cerrar }">
       <template v-if="abierta">
-        <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-bold w-100" @click="resolver">RESOLVER SANCIÓN</button>
+        <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-bold w-100" @click="resolver">Resolver sanción</button>
         <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="enviando || (!mensaje.trim() && !cantidadArchivos)" @click="enviar">
-          <span v-if="enviando" class="spinner-border spinner-border-sm me-1"></span>RESPONDER AL ÁRBITRO
+          <span v-if="enviando" class="spinner-border spinner-border-sm me-1"></span>Responder al árbitro
         </button>
       </template>
-      <button v-else type="button" class="btn btn-light border rounded-pill px-5 fw-bold" @click="cerrar">CERRAR</button>
+      <button v-else type="button" class="btn btn-light border rounded-pill px-5 fw-bold" @click="cerrar">Cerrar</button>
     </template>
   </ModalBase>
 </template>

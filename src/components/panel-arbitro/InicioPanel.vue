@@ -127,21 +127,7 @@
 
         <EstadoError v-if="errorAvisos" titulo="No se pudieron cargar los avisos" @reintentar="cargarAvisos" />
         <template v-else>
-        <div class="tabs-avisos" role="tablist">
-          <button
-            v-for="tab in tabs"
-            :key="tab.clave"
-            type="button"
-            role="tab"
-            :aria-selected="tabActiva === tab.clave"
-            @click="tabActiva = tab.clave"
-            class="tab-btn"
-            :class="{ activa: tabActiva === tab.clave }"
-          >
-            <span class="tab-texto">{{ tab.etiqueta }}</span>
-            <span v-if="tab.cantidad > 0" class="tab-badge">{{ tab.cantidad }}</span>
-          </button>
-        </div>
+        <PestanasAvisos v-model="tabActiva" :pestanas="tabs" />
 
         <!-- Celular: sin scroll propio (el dedo siempre desliza la página); se ven los primeros
              LIMITE_AVISOS y el resto con "Ver todos". Escritorio: scroll por dentro, como siempre -->
@@ -217,6 +203,7 @@ import { textoPlano } from '@/utils/texto'
 import { auth } from '@/api/auth'
 import AccesosRapidos from '@/components/comunes/AccesosRapidos.vue'
 import BotonVerTodos from '@/components/comunes/BotonVerTodos.vue'
+import PestanasAvisos from '@/components/comunes/PestanasAvisos.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import { useModulosArbitro } from '@/composables/useModulosArbitro'
 
@@ -514,6 +501,7 @@ onMounted(() => {
 })
 </script>
 
+<style scoped src="@/assets/css/inicio.css"></style>
 <style scoped>
 /* ============ LAYOUT (mobile first) ============ */
 /* Celular: designación → accesos → avisos (los módulos están en la pestaña Menú) */
@@ -526,9 +514,6 @@ onMounted(() => {
     "avisos";
   gap: 24px;
 }
-.area-hero { grid-area: hero; }
-.area-rapidos { grid-area: rapidos; }
-.area-avisos { grid-area: avisos; }
 
 /* Escritorio (con menú lateral): designación y avisos lado a lado,
    los accesos rápidos debajo a todo el ancho. Los módulos van en el menú lateral */
@@ -539,85 +524,9 @@ onMounted(() => {
       "hero avisos"
       "rapidos rapidos";
   }
-  /* La tarjeta de avisos toma la altura de la designación (no flota)
-     y si tiene muchos eventos, scrollea por dentro */
-  .area-avisos { position: relative; min-height: 320px; }
-  .area-avisos .tarjeta-avisos {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .area-avisos .avisos-scroll {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #cbd5e1 transparent;
-  }
-  .avisos-scroll::-webkit-scrollbar { width: 5px; }
-  .avisos-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 12px; }
 }
 
 /* ============ PROXIMA DESIGNACION ============ */
-.tarjeta-hero {
-  background: var(--o-tarjeta, #fff);
-  border-radius: 16px;
-  padding: 16px;
-  color: var(--o-texto, #0f172a);
-}
-
-.hero-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--o-texto-medio, #475569);
-}
-
-.hero-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  background: var(--o-ambar-fondo, #fef3c7);
-  color: var(--o-ambar-texto, #92400e);
-  padding: 4px 10px;
-  border-radius: 50rem;
-  white-space: nowrap;
-}
-
-.bloque-fecha {
-  width: 64px;
-  min-width: 64px;
-  height: 76px;
-  border-radius: 16px;
-  background: #0f172a;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.bloque-fecha-vacio { background: var(--o-chip, #f1f5f9); color: var(--o-texto-suave, #64748b); }
-.bloque-dia { font-size: 0.75rem; font-weight: 600; color: var(--o-texto-suave, #94a3b8); }
-.bloque-numero { font-size: 1.75rem; font-weight: 800; line-height: 1.1; }
-.bloque-mes { font-size: 0.75rem; font-weight: 700; color: #f87171; }
-
-.min-w-0 { min-width: 0; }
-
-.hero-partido {
-  font-size: 1rem;
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.hero-dato {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  color: var(--o-texto-medio, #475569);
-}
-
 .hero-categoria {
   align-self: flex-start;
   font-size: 0.75rem;
@@ -637,16 +546,6 @@ onMounted(() => {
   border-radius: 8px;
 }
 
-.link-mapa {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--o-rojo-texto, #b91c1c);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.link-mapa::before { content: '·'; color: var(--o-texto-suave, #94a3b8); margin-right: 6px; }
-.link-mapa:hover { text-decoration: underline; }
-
 .otras-designaciones {
   display: block;
   margin-top: 10px;
@@ -657,14 +556,6 @@ onMounted(() => {
   text-decoration: none;
 }
 .otras-designaciones:hover { color: var(--o-texto, #0f172a); text-decoration: underline; }
-
-.link-hero {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--o-rojo-texto, #b91c1c);
-  text-decoration: none;
-}
-.link-hero:hover { text-decoration: underline; }
 
 /* ============ SIGUIENTES DESIGNACIONES (escritorio) ============ */
 .siguientes { margin-top: 14px; }
@@ -684,135 +575,7 @@ onMounted(() => {
 .siguiente .bi { color: var(--o-texto-suave, #94a3b8); font-size: 0.75rem; }
 
 /* ============ AVISOS ============ */
-.tarjeta-avisos {
-  background: var(--o-tarjeta, #fff);
-  border-radius: 16px;
-  padding: 16px;
-  color: var(--o-texto, #0f172a);
-}
-
-.titulo-avisos {
-  font-size: 1rem;
-  font-weight: 800;
-}
-
-/* Cada pestaña toma el ancho de su texto ("Recordatorios" es más larga que "Cumples"):
-   con tercios fijos, en celular el texto se desbordaba y se pisaba con la pestaña de al lado */
-.tabs-avisos {
-  display: flex;
-  gap: 4px;
-  background: var(--o-chip, #f1f5f9);
-  border-radius: 12px;
-  padding: 4px;
-  margin-bottom: 4px;
-}
-
-.tab-btn {
-  flex: 1 1 auto;
-  min-width: 0;
-  white-space: nowrap;
-  border: none;
-  background: transparent;
-  min-height: 40px;
-  padding: 6px 6px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--o-texto-medio, #475569);
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-.tab-btn:hover { color: var(--o-texto, #0f172a); }
-.tab-btn:focus-visible { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 1px; }
-.tab-btn.activa {
-  background: var(--o-tarjeta, #fff);
-  color: var(--o-texto, #0f172a);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
-}
-
-/* Si en un celular muy angosto igual no entra, el texto se corta con "…" en vez de pisarse */
-.tab-texto {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tab-badge {
-  flex-shrink: 0;
-  background-color: var(--o-chip, #e2e8f0);
-  color: var(--o-texto-medio, #334155);
-  padding: 1px 6px;
-  border-radius: 12px;
-  font-size: 0.7rem;
-  font-weight: 800;
-}
-.tab-btn.activa .tab-badge { background: #0f172a; color: #fff; }
-
-/* Celular: texto + número no entran en el ancho, así que el número pasa a un globito
-   en la esquina de la pestaña y los tres textos se leen completos (probado a 320px) */
-.tab-btn { position: relative; }
-@media (max-width: 575.98px) {
-  .tabs-avisos { padding-top: 6px; }
-  .tab-btn { padding: 6px 4px; }
-  .tab-badge {
-    position: absolute;
-    top: -5px;
-    right: -2px;
-    z-index: 1;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.65rem;
-    line-height: 1;
-    box-shadow: 0 0 0 2px var(--o-chip, #f1f5f9);
-  }
-}
-
 /* ============ EVENTOS ============ */
-.evento {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--o-borde, #e2e8f0);
-}
-.evento:first-child { border-top: none; }
-
-.cal-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background: var(--o-chip, #f1f5f9);
-  border-radius: 12px;
-  min-width: 48px;
-  height: 48px;
-}
-.cal-box .day { font-weight: 800; font-size: 1rem; line-height: 1; color: var(--o-texto, #0f172a); }
-.cal-box .month { font-size: 0.7rem; font-weight: 700; color: var(--o-rojo-texto, #b91c1c); margin-top: 2px; }
-.today-bg { background: #dc2626; }
-.today-bg .day, .today-bg .month { color: #fff; }
-
-.event-info { flex: 1; min-width: 0; }
-.event-info strong {
-  font-size: 0.85rem;
-  color: var(--o-texto, #0f172a);
-  display: block;
-  line-height: 1.25;
-}
-.event-info p {
-  font-size: 0.8rem;
-  color: var(--o-texto-medio, #475569);
-  margin: 2px 0 0;
-}
-
 .badge-coordina {
   display: inline-block;
   font-size: 0.75rem;
@@ -865,6 +628,5 @@ onMounted(() => {
   font-size: 0.8rem;
   margin: 8px 0;
 }
-.empty-msg { font-size: 0.8rem; color: var(--o-texto-suave, #64748b); font-style: italic; padding: 12px 0 4px; margin: 0; }
 
 </style>

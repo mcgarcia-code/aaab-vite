@@ -46,7 +46,7 @@
                 <i :class="['bi', estadoEvento(ev).icono]" aria-hidden="true"></i> {{ estadoEvento(ev).texto }}
               </span>
               <div class="small text-muted mt-1">
-                {{ fechaDMA(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
+                {{ fechaArg(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
               </div>
               <div class="small text-muted">Guardado el {{ fechaGuardado(ev.guardadoEl) }}</div>
             </div>
@@ -422,7 +422,7 @@
 
 <script setup>
 import { ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { crearZip, descargarBlob } from '@/utils/zip'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'

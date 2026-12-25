@@ -7,8 +7,8 @@
         <p class="seccion-descripcion">Asistencia a reuniones y exámenes</p>
         <div class="d-flex align-items-center gap-2">
           <label for="rendimiento-anio" class="small fw-bold text-muted text-uppercase m-0 text-nowrap">Año:</label>
-          <select id="rendimiento-anio" v-model="filtroAño" class="form-select form-select-sm shadow-none w-auto fw-bold text-uppercase text-dark" :disabled="cargando">
-            <option value="">TODOS</option>
+          <select id="rendimiento-anio" v-model="filtroAño" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark" :disabled="cargando">
+            <option value="">Todos</option>
             <option v-for="a in añosDisponibles" :key="a" :value="a">{{ a }}</option>
           </select>
           <BotonHerramienta tipo="actualizar" class="ms-auto" :cargando="cargando" @click="cargarDatos" />
@@ -76,7 +76,7 @@
                   <div v-for="r in reunionesFiltradas" :key="r.id_evento" class="fila-item d-flex justify-content-between align-items-center gap-2">
                     <div class="min-w-0">
                       <div class="fw-bold text-dark small text-break">{{ r.titulo || 'Reunión General' }}</div>
-                      <div class="text-muted texto-075">{{ fechaGuiones(r.fecha_reunion) }}</div>
+                      <div class="text-muted texto-075">{{ formatFecha(r.fecha_reunion) }}</div>
                     </div>
                     <span class="badge flex-shrink-0" :class="claseAsistencia(r.asistencia)">{{ textoAsistencia(r.asistencia) }}</span>
                   </div>
@@ -102,7 +102,7 @@
                     <div class="d-flex justify-content-between align-items-start gap-2">
                       <div class="min-w-0">
                         <div class="fw-bold text-dark small text-break">{{ ex.titulo || 'Evaluación General' }}</div>
-                        <div class="text-muted texto-075">{{ fechaGuiones(ex.fecha_examen) }}</div>
+                        <div class="text-muted texto-075">{{ formatFecha(ex.fecha_examen) }}</div>
                       </div>
                       <span class="badge flex-shrink-0" :class="badgeTipo(ex.tipo)">{{ ex.tipo === 'recuperatorio' ? 'Recuperatorio' : 'Asamblea General' }}</span>
                     </div>
@@ -206,9 +206,6 @@ const getNota = (detalle) => {
   if (!detalle || !detalle.calificacion || detalle.estado === 'no lo hizo' || detalle.estado === 'ausente') return null
   return detalle.calificacion
 }
-
-// dd/mm/aaaa → dd-mm-aaaa
-const fechaGuiones = (f) => formatFecha(f).replace(/\//g, '-')
 
 const textoAsistencia = (a) => {
   const estado = normalizarAsistencia(a)

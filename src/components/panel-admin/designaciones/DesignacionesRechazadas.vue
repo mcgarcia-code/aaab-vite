@@ -14,11 +14,11 @@
           </p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerRechazos" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerRechazos" />
 
             <BotonHerramienta tipo="excel" @click="exportarExcel" />
           </div>
@@ -33,28 +33,28 @@
 
           <div class="row g-2">
             <div class="col-6 col-md-3">
-              <input aria-label="Árbitro (apellido o nombre)" v-model="filtros.arbitro" class="form-control form-control-sm shadow-none" placeholder="ÁRBITRO (APELLIDO O NOMBRE)...">
+              <input aria-label="Árbitro (apellido o nombre)" v-model="filtros.arbitro" class="form-control form-control-sm shadow-none" placeholder="Árbitro (apellido o nombre)...">
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">AÑO</option>
+              <select aria-label="Filtrar por año" v-model="filtros.anio" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Año</option>
                 <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="creado">CREADO</option>
-                <option value="justificado">JUSTIFICADO</option>
-                <option value="injustificado">INJUSTIFICADO</option>
-                <option value="borrado">BORRADO</option>
+              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Estado</option>
+                <option value="creado">Creado</option>
+                <option value="justificado">Justificado</option>
+                <option value="injustificado">Injustificado</option>
+                <option value="borrado">Borrado</option>
               </select>
             </div>
             <div class="col-6 col-md-2">
-              <select aria-label="Filtrar por función" v-model="filtros.funcion" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">FUNCIÓN</option>
-                <option value="arbitro">ÁRBITRO</option>
-                <option value="delegado">DELEGADO TÉCNICO</option>
+              <select aria-label="Filtrar por función" v-model="filtros.funcion" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Función</option>
+                <option value="arbitro">Árbitro</option>
+                <option value="delegado">Delegado técnico</option>
               </select>
             </div>
             <div class="col-12 d-md-none mt-2">
@@ -157,11 +157,11 @@
                 </div>
 
                 <button v-if="puedeReemplazar(r)" @click="buscarReemplazo(r)" class="btn btn-sm btn-danger w-100 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold mb-2">
-                  <i class="bi bi-person-plus texto-16px"></i> BUSCAR REEMPLAZO
+                  <i class="bi bi-person-plus texto-16px"></i> Buscar reemplazo
                 </button>
                 <div class="d-flex gap-2">
                   <button @click="editarRechazo(r)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                    <i class="bi bi-pencil texto-16px"></i> RESOLVER
+                    <i class="bi bi-pencil texto-16px"></i> Resolver
                   </button>
                   <button type="button" aria-label="Ver historial del rechazo" title="Ver historial del rechazo" @click="verHistorialRechazo(r)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center">
                     <i class="bi bi-search texto-18px"></i>
@@ -248,10 +248,10 @@
       </div>
 
       <template #footer>
-        <button type="button" @click="cerrarModal" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0" :disabled="guardando">CANCELAR</button>
+        <button type="button" @click="cerrarModal" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0" :disabled="guardando">Cancelar</button>
         <button type="button" @click="confirmarEdicion" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR CAMBIOS
+          Guardar cambios
         </button>
       </template>
     </ModalBase>
@@ -273,13 +273,9 @@
         </div>
       </template>
 
-      <div v-if="cargandoHistorial" class="text-center py-5">
-        <span class="spinner-border text-warning"></span>
-      </div>
+      <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
 
-      <div v-else-if="historial.length === 0" class="text-center py-4 text-muted bg-light border rounded">
-        Este árbitro no tiene otros rechazos registrados.
-      </div>
+      <EstadoVacio v-else-if="historial.length === 0" icono="bi-inbox" titulo="Este árbitro no tiene otros rechazos registrados" />
 
       <div v-else>
         <!-- Tabla Historial (Escritorio) -->
@@ -336,6 +332,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -601,6 +598,7 @@ const exportarExcel = async () => {
   URL.revokeObjectURL(url)
 }
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
 const limpiarFiltros = () => {
   filtros.arbitro = ''; filtros.estado = ''; filtros.funcion = ''; filtros.anio = anioActual()
 }

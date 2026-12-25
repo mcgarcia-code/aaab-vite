@@ -30,7 +30,7 @@
                 <label class="form-check-label text-muted" for="chkSoloActivos">Solo activos</label>
               </div>
               <div class="busqueda-wrap">
-                <input aria-label="Buscar árbitro" v-model="busqueda" class="form-control shadow-none control-barra" placeholder="BUSCAR ÁRBITRO...">
+                <input aria-label="Buscar árbitro" v-model="busqueda" class="form-control shadow-none control-barra" placeholder="Buscar árbitro...">
                 <button v-if="busqueda" class="btn-limpiar-busqueda" @click="busqueda = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
@@ -100,7 +100,7 @@
 
             <!-- Celular y app: una tarjeta por árbitro, como las planillas del curso -->
             <div class="d-lg-none d-flex flex-column gap-3 p-3">
-              <div v-if="!arbitrosVisibles.length" class="text-center py-4 text-muted fst-italic small">No hay árbitros para mostrar en este grupo.</div>
+              <EstadoVacio v-if="!arbitrosVisibles.length" icono="bi-inbox" titulo="No hay árbitros para mostrar en este grupo" />
               <div v-for="a in arbitrosVisibles" :key="'m-' + a.id" class="card border-light-subtle shadow-sm rounded-3">
                 <div class="card-body p-3 small">
                   <div class="fw-bold text-dark text-uppercase mb-1"><button type="button" class="nombre-ficha" title="Ver la ficha del árbitro" @click="emit('ficha', a)">{{ a.apellido }}, {{ a.nombre }}</button></div>
@@ -234,20 +234,19 @@
           <button @click="descargarObservacionExcel(detalle)" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm order-1 order-sm-2 flex-sm-grow-1 d-flex align-items-center justify-content-center gap-2" :disabled="descargandoId === detalle.id">
             <span v-if="descargandoId === detalle.id" class="spinner-border spinner-border-sm"></span>
             <i v-else class="bi bi-file-earmark-excel"></i>
-            DESCARGAR EXCEL
+            Descargar excel
           </button>
-          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">CERRAR</button>
+          <button @click="cerrarDetalle" class="btn btn-light border rounded-pill px-4 fw-bold order-2 order-sm-1 flex-sm-grow-1">Cerrar</button>
         </div>
       </div>
-      <div v-else class="text-center py-4">
-        <span class="spinner-border text-danger"></span>
-      </div>
+      <EstadoCargando v-else texto="Cargando observación" />
     </ModalBase>
 
   </div>
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'

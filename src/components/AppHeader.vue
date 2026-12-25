@@ -30,10 +30,10 @@
           <!-- Usamos mt-3 mt-xl-0 para darle aire arriba en celular, pero dejamos que tenga su ancho natural -->
           <li class="nav-item mt-3 mt-xl-0">
             <RouterLink v-if="!logueado" to="/login-arbitro" class="btn btn-login-nav">
-              INICIAR SESIÓN
+              Iniciar sesión
             </RouterLink>
             <RouterLink v-else :to="rutaPanel" class="btn btn-login-nav">
-              MI PANEL
+              Mi panel
             </RouterLink>
           </li>
         </ul>

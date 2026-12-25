@@ -39,7 +39,7 @@ import TablaIntentosExamen from '@/components/comunes/seguimiento-examenes/Tabla
 import ModalSeguimientoExamen from '@/components/comunes/seguimiento-examenes/ModalSeguimientoExamen.vue'
 import { useSeguimientoExamenes, CATEGORIAS_EVENTO } from '@/composables/useSeguimientoExamenes'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'Seguimiento de exámenes | AAAB' })
 
@@ -74,7 +74,7 @@ const filasTabla = computed(() => intentos.value.map(i => ({
   clave: `${i.idExamen}-${i.idPersona}`,
   persona: `${i.apellido}, ${i.nombre}`,
   personaDetalle: i.grupo || '',
-  examenDetalle: `${CATEGORIAS_EVENTO[i.categoria] || 'Evento'} · ${fechaDMA(i.fecha)}`
+  examenDetalle: `${CATEGORIAS_EVENTO[i.categoria] || 'Evento'} · ${fechaArg(i.fecha)}`
 })))
 
 const categoriasPresentes = computed(() => [...new Set(intentos.value.map(i => i.categoria).filter(Boolean))])

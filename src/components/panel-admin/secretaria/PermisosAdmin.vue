@@ -9,11 +9,11 @@
           <p class="seccion-descripcion">Usuarios del panel y sus roles · Total: {{ usuariosFiltrados.length }} usuarios · {{ cantidadActivos }} activos</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerUsuarios" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerUsuarios" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo usuario" icono="bi-person-plus" @click="abrirModalNuevo" />
           </div>
@@ -28,19 +28,19 @@
 
           <div class="row g-2">
             <div class="col-12 col-md-6">
-              <input aria-label="Nombre o email" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="NOMBRE O EMAIL...">
+              <input aria-label="Nombre o email" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="Nombre o email...">
             </div>
             <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por rol" v-model="filtros.rol" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">CARGO</option>
-                <option v-for="r in rolesEnLista" :key="r" :value="r">{{ etiquetaRol(r).toUpperCase() }}</option>
+              <select aria-label="Filtrar por rol" v-model="filtros.rol" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Cargo</option>
+                <option v-for="r in rolesEnLista" :key="r" :value="r">{{ etiquetaRol(r) }}</option>
               </select>
             </div>
             <div class="col-6 col-md-3">
-              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-uppercase text-dark">
-                <option value="">ESTADO</option>
-                <option value="1">ACTIVOS</option>
-                <option value="0">DESACTIVADOS</option>
+              <select aria-label="Filtrar por estado" v-model="filtros.estado" class="form-select form-select-sm shadow-none text-dark">
+                <option value="">Estado</option>
+                <option value="1">Activos</option>
+                <option value="0">Desactivados</option>
               </select>
             </div>
             <div class="col-12 d-md-none mt-2">
@@ -134,7 +134,7 @@
 
                   <div v-if="puedeGestionar(u)" class="d-flex gap-2">
                     <button @click="abrirModalEdicion(u)" class="btn btn-sm btn-outline-secondary flex-grow-1 shadow-sm d-flex justify-content-center align-items-center gap-1 fw-bold">
-                      <i class="bi bi-pencil texto-16px"></i> EDITAR
+                      <i class="bi bi-pencil texto-16px"></i> Editar
                     </button>
                     <button @click="abrirModalPassword(u)" class="btn btn-sm btn-outline-warning shadow-sm px-3 d-flex justify-content-center align-items-center" title="Cambiar Contraseña">
                       <i class="bi bi-key texto-18px"></i>
@@ -272,10 +272,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formUsuarioAdmin" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : (modoEdicion ? 'GUARDAR CAMBIOS' : 'CREAR USUARIO') }}
+          {{ procesando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Crear usuario') }}
         </button>
       </template>
     </ModalBase>
@@ -308,10 +308,10 @@
       </form>
 
       <template #footer>
-        <button type="button" @click="mostrarModalPassword = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="mostrarModalPassword = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formPasswordAdmin" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : 'CAMBIAR CONTRASEÑA' }}
+          {{ procesando ? 'Guardando...' : 'Cambiar contraseña' }}
         </button>
       </template>
     </ModalBase>
@@ -319,6 +319,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -478,6 +479,7 @@ watch(filtros, () => {
 
 
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => {
   Object.assign(filtros, { busqueda: '', rol: '', estado: '' })
 }

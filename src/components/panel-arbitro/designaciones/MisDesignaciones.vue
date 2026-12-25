@@ -193,7 +193,7 @@
 
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
                 <span class="small fw-bold text-muted text-uppercase">Filtrar por año:</span>
-                <select aria-label="Filtrar por año" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-uppercase text-dark">
+                <select aria-label="Filtrar por año" v-model="anioSeleccionado" class="form-select form-select-sm shadow-none w-auto fw-bold text-dark">
                   <option v-for="a in aniosDisponibles" :key="a" :value="a">{{ a }}</option>
                 </select>
               </div>

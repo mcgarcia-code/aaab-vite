@@ -5,9 +5,9 @@
     <div class="fila-resumen">
 
     <!-- ============ PENDIENTES ============ -->
-    <section class="tarjeta-pendientes">
+    <section class="tarjeta-avisos">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="titulo-bloque m-0">Pendientes</h2>
+        <h2 class="titulo-avisos m-0">Pendientes</h2>
         <span v-if="cargandoPendientes" class="spinner-border spinner-border-sm text-secondary" role="status">
           <span class="visually-hidden">Buscando pendientes</span>
         </span>
@@ -29,10 +29,10 @@
     </section>
 
     <!-- ============ PRÓXIMOS EVENTOS ============ -->
-    <section class="tarjeta-pendientes">
+    <section class="tarjeta-avisos">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="titulo-bloque m-0">Próximos eventos</h2>
-        <RouterLink v-if="linkVerTodos" :to="linkVerTodos" class="link-ver-todos">Ver todos</RouterLink>
+        <h2 class="titulo-avisos m-0">Próximos eventos</h2>
+        <RouterLink v-if="linkVerTodos" :to="linkVerTodos" class="link-hero">Ver todos</RouterLink>
       </div>
 
       <div v-if="cargandoEventos" class="placeholder-glow py-2" aria-hidden="true">
@@ -40,14 +40,16 @@
         <span class="placeholder col-12 rounded" style="height: 44px;"></span>
       </div>
 
+      <EstadoError v-else-if="errorEventos" titulo="No se pudieron cargar los eventos" @reintentar="cargarEventos" />
+
       <template v-else>
         <div v-for="ev in proximosEventos" :key="ev.clave" class="evento">
-          <div :class="['cal-box', { hoy: ev.esHoy }]">
-            <span class="cal-dia">{{ ev.dia }}</span>
-            <span class="cal-mes">{{ ev.esHoy ? 'HOY' : ev.mes }}</span>
+          <div :class="['cal-box', { 'today-bg': ev.esHoy }]">
+            <span class="day">{{ ev.dia }}</span>
+            <span class="month">{{ ev.esHoy ? 'HOY' : ev.mes }}</span>
           </div>
-          <div class="flex-grow-1 min-w-0">
-            <span class="evento-titulo text-truncate">{{ ev.titulo }}</span>
+          <div class="event-info">
+            <strong class="text-truncate">{{ ev.titulo }}</strong>
             <span v-if="ev.hora || ev.lugar" class="evento-detalle text-truncate">
               <template v-if="ev.hora"><i class="bi bi-clock"></i> {{ ev.hora }} hs</template>
               <template v-if="ev.hora && ev.lugar"> · </template>
@@ -60,7 +62,7 @@
 
         <div v-if="!proximosEventos.length" class="al-dia">
           <i class="bi bi-calendar-x text-secondary"></i>
-          <span>{{ errorEventos || 'No hay eventos próximos.' }}</span>
+          <span>No hay eventos próximos.</span>
         </div>
       </template>
     </section>
@@ -82,6 +84,7 @@ import { RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { auth } from '@/api/auth'
+import EstadoError from '@/components/comunes/EstadoError.vue'
 import AccesosRapidos from '@/components/comunes/AccesosRapidos.vue'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 
@@ -98,7 +101,7 @@ const MAX_EVENTOS = 8
 const eventos = ref([])
 const gruposEvento = ref([])
 const cargandoEventos = ref(true)
-const errorEventos = ref('')
+const errorEventos = ref(false)
 
 const aISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
@@ -122,7 +125,7 @@ const cargarClasesCurso = async (hoy) => {
 
 const cargarEventos = async () => {
   cargandoEventos.value = true
-  errorEventos.value = ''
+  errorEventos.value = false
   const hoy = new Date()
   const hasta = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 30)
   try {
@@ -136,7 +139,7 @@ const cargarEventos = async () => {
     eventos.value = res.payload?.eventos || []
     gruposEvento.value = res.payload?.grupos || []
   } catch {
-    errorEventos.value = 'No se pudieron cargar los eventos.'
+    errorEventos.value = true
   } finally {
     cargandoEventos.value = false
   }
@@ -210,6 +213,7 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped src="@/assets/css/inicio.css"></style>
 <style scoped>
 .inicio-admin {
   display: flex;
@@ -223,49 +227,10 @@ onMounted(async () => {
 .fila-resumen {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 24px;
 }
 @media (min-width: 992px) {
   .fila-resumen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.link-ver-todos {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--o-rojo-texto, #b91c1c);
-  text-decoration: none;
-}
-.link-ver-todos:hover { text-decoration: underline; }
-
-.evento {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--o-borde, #e2e8f0);
-}
-.evento:first-of-type { border-top: 0; }
-
-.cal-box {
-  width: 48px;
-  min-width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--o-chip, #f1f5f9);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.cal-dia { font-size: 1rem; font-weight: 800; color: var(--o-texto, #0f172a); line-height: 1; }
-.cal-mes { font-size: 0.7rem; font-weight: 700; color: var(--o-rojo-texto, #b91c1c); margin-top: 2px; }
-.cal-box.hoy { background: #dc2626; }
-.cal-box.hoy .cal-dia, .cal-box.hoy .cal-mes { color: #fff; }
-
-.evento-titulo {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 700;
 }
 
 .evento-detalle {
@@ -286,18 +251,6 @@ onMounted(async () => {
 }
 
 /* ============ PENDIENTES ============ */
-.tarjeta-pendientes {
-  background: var(--o-tarjeta, #fff);
-  border-radius: 16px;
-  padding: 16px;
-  color: var(--o-texto, #0f172a);
-}
-
-.titulo-bloque {
-  font-size: 1rem;
-  font-weight: 800;
-}
-
 .pendiente {
   display: flex;
   align-items: center;

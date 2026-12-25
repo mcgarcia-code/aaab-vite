@@ -93,7 +93,7 @@
           <label class="form-check-label" for="solo-marcados">Ver solo los marcados</label>
         </div>
         <input aria-label="Buscar por apellido" v-model="busquedaArbitro" type="search" class="form-control form-control-sm buscador-arbitro"
-               placeholder="BUSCAR POR APELLIDO...">
+               placeholder="Buscar por apellido...">
       </div>
       <div class="arbitros-tabla-wrap mb-2">
         <table class="table table-sm align-middle mb-0">

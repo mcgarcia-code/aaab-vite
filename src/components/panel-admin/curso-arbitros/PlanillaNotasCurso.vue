@@ -6,7 +6,7 @@
               <!-- Barra de herramientas: búsqueda + descargar + leyenda, igual que la Planilla General -->
               <div class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 border-bottom bg-light small">
                 <div class="busqueda-wrap">
-                  <input v-model="filtroAlumno" class="form-control shadow-none control-barra" placeholder="BUSCAR ALUMNO..." aria-label="Buscar alumno">
+                  <input v-model="filtroAlumno" class="form-control shadow-none control-barra" placeholder="Buscar alumno..." aria-label="Buscar alumno">
                   <button v-if="filtroAlumno" class="btn-limpiar-busqueda" @click="filtroAlumno = ''" title="Limpiar búsqueda" type="button">
                     <i class="bi bi-x-lg"></i>
                   </button>
@@ -33,7 +33,7 @@
                   <span><i class="bi bi-exclamation-triangle-fill text-warning"></i> No coincide con la asistencia</span>
                 </span>
               </div>
-              <div v-if="!alumnosPlanilla.length" class="text-center py-5 text-muted fw-bold">No hay alumnos regulares para mostrar.</div>
+              <EstadoVacio v-if="!alumnosPlanilla.length" icono="bi-inbox" titulo="No hay alumnos regulares para mostrar" />
               <template v-else>
                 <div class="d-none d-lg-block tabla-scroll">
                   <table class="tabla-excel">
@@ -44,7 +44,7 @@
                         <th v-for="e in columnasPlanilla" :key="'th-' + e.id" class="th-evento" :title="e.clase ? e.titulo + ' · ' + e.clase : e.titulo">
                           <div class="fw-bold text-uppercase texto-recortado">{{ e.titulo }}</div>
                           <div class="fecha-evento">
-                            {{ etiquetaColumna(e) }} · {{ fechaDMA(e.fecha) }}
+                            {{ etiquetaColumna(e) }} · {{ fechaArg(e.fecha) }}
                             <i v-if="!e.idClase" class="bi bi-link-45deg text-danger" title="Sin clase asociada: la asistencia no se sincroniza con este examen"></i>
                           </div>
                         </th>
@@ -83,7 +83,7 @@
                       <div v-for="e in columnasPlanilla.filter(e => correspondeExamen(e, a))" :key="'plme-' + a.id + '-' + e.id" class="fila-planilla d-flex justify-content-between align-items-center gap-2">
                         <div class="min-w-0">
                           <div class="text-dark text-break">{{ e.titulo }}</div>
-                          <div class="text-muted" style="font-size: 0.7rem;">{{ etiquetaColumna(e) }} · {{ fechaDMA(e.fecha) }}</div>
+                          <div class="text-muted" style="font-size: 0.7rem;">{{ etiquetaColumna(e) }} · {{ fechaArg(e.fecha) }}</div>
                           <div v-if="inconsistencia(e, a)" class="text-warning-emphasis fw-semibold" style="font-size: 0.7rem;">
                             <i class="bi bi-exclamation-triangle-fill text-warning"></i> {{ inconsistencia(e, a) }}
                           </div>
@@ -106,11 +106,12 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { api } from '@/api/api'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { formatoNota } from '@/composables/useExamenesCurso'
@@ -294,7 +295,7 @@ const descargarExcelPlanilla = async () => {
     hoja.addRow([
       'ALUMNO',
       'CURSO',
-      ...columnas.map(e => `${e.titulo}\n${etiquetaColumna(e)} · ${fechaDMA(e.fecha)}`),
+      ...columnas.map(e => `${e.titulo}\n${etiquetaColumna(e)} · ${fechaArg(e.fecha)}`),
       'APROBADOS'
     ])
     alumnosPlanilla.value.forEach(a => {

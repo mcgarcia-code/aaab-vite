@@ -49,7 +49,7 @@
               <div class="bg-white p-1 border rounded shadow-sm">
                 <qrcode-vue :value="textoQr" :size="70" level="H" />
               </div>
-              <div class="text-center text-md-start fw-bold texto-065 lh-12" style="color: #444;">
+              <div class="text-center text-md-start fw-bold texto-065 lh-12" style="color: var(--o-texto-medio, #444);">
                 ASOCIACIÓN ARGENTINA<br>DE ÁRBITROS DE HANDBALL
               </div>
               <div class="text-center text-md-end fw-bold text-muted texto-075">
@@ -64,7 +64,7 @@
         <button class="btn btn-danger rounded-pill fw-bold shadow py-3 w-100 d-flex justify-content-center align-items-center btn-download" @click="descargar" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-2"></span>
           <i v-else class="bi bi-download me-2"></i>
-          {{ procesando ? 'PROCESANDO...' : 'DESCARGAR IMAGEN' }}
+          {{ procesando ? 'Procesando...' : 'Descargar imagen' }}
         </button>
       </div>
     </div>

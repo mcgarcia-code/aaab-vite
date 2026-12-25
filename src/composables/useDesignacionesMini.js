@@ -6,7 +6,7 @@ import logo from '@/assets/fotos/logo.png'
 import { htmlMini } from '@/utils/pdfMini'
 import { leerExcelMini, buscarPersona, escribirArbitros } from '@/utils/excelMini'
 import { normalizarTexto } from '@/utils/texto'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { useSelectorArbitro } from '@/composables/useSelectorArbitro'
 
 const TAMANO_MAXIMO = 2 * 1024 * 1024
@@ -141,7 +141,7 @@ export function useDesignacionesMini({ toast, notificar }) {
     })
     if (!datos) return
     mostrarCarga.value = false
-    toast({ titulo: d.yaCargada ? 'Fecha actualizada' : 'Fecha cargada', mensaje: `${datos.sedes.length} sedes del ${fechaDMA(datos.fecha)}.`, tipo: 'success' })
+    toast({ titulo: d.yaCargada ? 'Fecha actualizada' : 'Fecha cargada', mensaje: `${datos.sedes.length} sedes del ${fechaArg(datos.fecha)}.`, tipo: 'success' })
     await cargarFechas(datos.id)
   }
 
@@ -226,7 +226,7 @@ export function useDesignacionesMini({ toast, notificar }) {
 
   const eliminar = () => notificar({
     titulo: '¿Eliminar esta fecha de mini?',
-    mensaje: `Se elimina la del ${fechaDMA(mini.value.fecha)} con todas sus designaciones. A quienes ya la tenían publicada se les avisa.`,
+    mensaje: `Se elimina la del ${fechaArg(mini.value.fecha)} con todas sus designaciones. A quienes ya la tenían publicada se les avisa.`,
     tipo: 'danger',
     alConfirmar: async () => {
       const datos = await guardar('eliminarMini', { id: mini.value.id })

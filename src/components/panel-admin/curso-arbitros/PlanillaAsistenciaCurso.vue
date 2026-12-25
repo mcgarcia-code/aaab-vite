@@ -5,7 +5,7 @@
     <template v-else>
       <div class="d-flex flex-wrap gap-3 align-items-center px-3 py-2 border-bottom bg-light small">
         <div class="busqueda-wrap">
-          <input v-model="filtroAlumno" class="form-control shadow-none control-barra" placeholder="BUSCAR ALUMNO..." aria-label="Buscar alumno">
+          <input v-model="filtroAlumno" class="form-control shadow-none control-barra" placeholder="Buscar alumno..." aria-label="Buscar alumno">
           <button v-if="filtroAlumno" class="btn-limpiar-busqueda" @click="filtroAlumno = ''" title="Limpiar búsqueda" type="button">
             <i class="bi bi-x-lg"></i>
           </button>
@@ -19,8 +19,8 @@
           <span><span class="cuadrito cuadrito-na"></span> No le corresponde</span>
         </span>
       </div>
-      <div v-if="!clasesPlanilla.length" class="text-center py-5 text-muted fw-bold">Todavía no hay clases dictadas en {{ anio }}.</div>
-      <div v-else-if="!alumnosPlanilla.length" class="text-center py-5 text-muted fw-bold">No hay alumnos regulares para mostrar.</div>
+      <EstadoVacio v-if="!clasesPlanilla.length" icono="bi-calendar-x" :titulo="`Todavía no hay clases dictadas en ${anio}`" />
+      <EstadoVacio v-else-if="!alumnosPlanilla.length" icono="bi-inbox" titulo="No hay alumnos regulares para mostrar" />
       <template v-else>
         <div class="d-none d-lg-block tabla-scroll">
           <table class="tabla-excel">
@@ -29,7 +29,7 @@
                 <th class="col-alumno esquina">ALUMNO</th>
                 <th class="th-curso">CURSO</th>
                 <th v-for="c in clasesPlanilla" :key="'th-' + c.id" class="th-clase" :title="`${c.titulo} · ${etiquetaCurso(c.curso)} · tocá para cargar la asistencia`" role="button" @click="emit('abrir-asistencia', c)">
-                  <div class="fw-bold">{{ fechaDMA(c.fecha) }}</div>
+                  <div class="fw-bold">{{ fechaArg(c.fecha) }}</div>
                   <div class="fecha-evento texto-recortado">{{ c.titulo }}</div>
                 </th>
                 <th class="th-total">PRESENTES</th>
@@ -59,7 +59,7 @@
               </div>
               <div v-for="c in clasesPlanilla.filter(c => correspondeClase(c, a))" :key="'pame-' + a.id + '-' + c.id" class="fila-planilla d-flex justify-content-between align-items-center gap-2">
                 <div class="min-w-0">
-                  <div class="text-dark fw-semibold">{{ fechaDMA(c.fecha) }}</div>
+                  <div class="text-dark fw-semibold">{{ fechaArg(c.fecha) }}</div>
                   <div class="text-muted text-break" style="font-size: 0.7rem;">{{ c.titulo }}</div>
                 </div>
                 <span class="chip-nota flex-shrink-0" :class="claseCeldaAsistencia(c, a)">{{ textoCeldaAsistencia(c, a) || 'Sin marcar' }}</span>
@@ -73,11 +73,12 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { api } from '@/api/api'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { hoyIso } from '@/composables/useCronogramaCurso'
@@ -156,7 +157,7 @@ const claseCeldaAsistencia = (c, a) => {
 const tituloCeldaAsistencia = (c, a) => {
   if (!correspondeClase(c, a)) return 'No le corresponde'
   const p = asistenciaDe(c, a)
-  return `${fechaDMA(c.fecha)} · ${p === true ? 'Presente' : p === false ? 'Ausente' : 'Sin marcar'}`
+  return `${fechaArg(c.fecha)} · ${p === true ? 'Presente' : p === false ? 'Ausente' : 'Sin marcar'}`
 }
 
 // Presentes sobre todas las clases dictadas que le corresponden (regla común en useAsistenciaCurso)
@@ -177,7 +178,7 @@ const descargarExcelAsistencia = async () => {
     const { libro, hoja } = await crearPlanillaExcel(`Asistencia ${props.anio}`)
     const clases = clasesPlanilla.value
 
-    hoja.addRow(['ALUMNO', 'CURSO', ...clases.map(c => `${fechaDMA(c.fecha)}\n${c.titulo}`), 'PRESENTES', '% ASIST.'])
+    hoja.addRow(['ALUMNO', 'CURSO', ...clases.map(c => `${fechaArg(c.fecha)}\n${c.titulo}`), 'PRESENTES', '% ASIST.'])
     alumnosPlanilla.value.forEach(a => {
       const r = resumenAlumno(a)
       hoja.addRow([

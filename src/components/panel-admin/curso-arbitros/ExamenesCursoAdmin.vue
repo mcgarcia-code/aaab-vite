@@ -6,11 +6,11 @@
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">Exámenes y resultados · {{ anio }} · los teóricos se programan desde Clases y Asistencia</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
-            <select v-model="filtroCurso" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 150px;" aria-label="Curso">
-              <option value="">CURSO</option>
-              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta.toUpperCase() }}</option>
+            <select v-model="filtroCurso" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
+              <option value="">Curso</option>
+              <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
             </select>
-            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-uppercase text-dark control-barra" style="width: 110px;" aria-label="Año">
+            <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargandoPestana" @click="actualizar" />
@@ -53,7 +53,7 @@
                     <div class="min-w-0 flex-grow-1">
                       <h6 class="fw-bold text-dark mb-1 text-break">{{ g.examen.titulo }}</h6>
                       <div v-if="g.examen.clase" class="small text-muted text-break"><i class="bi bi-easel me-1"></i>{{ g.examen.clase }}</div>
-                      <div v-if="g.original" class="small text-warning-emphasis text-break"><i class="bi bi-arrow-repeat me-1"></i>Recupera: {{ g.original.titulo }} ({{ fechaDMA(g.original.fecha) }})</div>
+                      <div v-if="g.original" class="small text-warning-emphasis text-break"><i class="bi bi-arrow-repeat me-1"></i>Recupera: {{ g.original.titulo }} ({{ fechaArg(g.original.fecha) }})</div>
                       <div v-else-if="g.esRecuperatorio" class="small text-danger text-break"><i class="bi bi-exclamation-triangle me-1"></i>No está vinculado a un examen final activo. Volvé a guardarlo desde su clase eligiendo el final que recupera.</div>
                       <div class="d-flex flex-wrap gap-1 mt-2 etiquetas-examen">
                         <span v-if="g.esRecuperatorio" class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat me-1"></i>Recuperatorio</span>
@@ -133,7 +133,7 @@
             <label for="ex-clase" class="form-label small fw-bold text-dark">Clase del cronograma (opcional)</label>
             <select id="ex-clase" v-model="form.idClase" class="form-select">
               <option :value="null">— Sin clase asociada —</option>
-              <option v-for="c in clasesDelAnio" :key="c.id" :value="c.id">{{ fechaDMA(c.fecha) }} · {{ c.titulo }}</option>
+              <option v-for="c in clasesDelAnio" :key="c.id" :value="c.id">{{ fechaArg(c.fecha) }} · {{ c.titulo }}</option>
             </select>
           </div>
           <div v-if="form.tipo === 'teorico'" class="col-6">
@@ -147,10 +147,10 @@
         </div>
       </form>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formExamenCurso" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando">
           <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR
+          Guardar
         </button>
       </template>
     </ModalBase>
@@ -161,13 +161,13 @@
         <div class="text-center w-100">
           <span class="fw-bold fs-5">{{ esPorAspirante ? 'Resultados' : 'Notas' }}</span>
           <div v-if="examenNotas" class="text-muted small mt-1">
-            {{ TIPOS_EXAMEN[examenNotas.tipo]?.etiqueta }} · {{ examenNotas.titulo }} · {{ fechaDMA(examenNotas.fecha) }}
+            {{ TIPOS_EXAMEN[examenNotas.tipo]?.etiqueta }} · {{ examenNotas.titulo }} · {{ fechaArg(examenNotas.fecha) }}
             <template v-if="examenNotas.tipo === 'teorico'"> · nota máx. {{ formatoNota(examenNotas.notaMaxima) }} · aprueba con {{ formatoNota(examenNotas.porcentajeAprobacion) }}%</template>
             <template v-else-if="examenNotas.tipo === 'fisico'"> · {{ textoFisico('curso', examenNotas.fecha) }}</template>
           </div>
         </div>
       </template>
-      <div v-if="cargandoNotas" class="text-center py-4"><span class="spinner-border text-success"></span><p class="text-muted mt-2 mb-0 fw-bold small">Cargando notas...</p></div>
+      <EstadoCargando v-if="cargandoNotas" texto="Cargando notas" />
       <div v-else class="text-start">
         <div v-if="!notas.length" class="text-muted small fst-italic">No hay alumnos regulares de este curso para el año del examen.</div>
         <template v-else>
@@ -243,10 +243,10 @@
         </template>
       </div>
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="button" @click="guardarNotas" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardandoNotas || !notas.length">
           <span v-if="guardandoNotas" class="spinner-border spinner-border-sm me-1"></span>
-          GUARDAR NOTAS
+          Guardar notas
         </button>
       </template>
     </ModalBase>
@@ -264,7 +264,7 @@ import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { conAnioActual, anioActual } from '@/utils/anios'
-import { fechaDMA, MESES_CORTOS } from '@/utils/fechas'
+import { fechaArg, MESES_CORTOS } from '@/utils/fechas'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { formatoNota, PORCENTAJE_APROBACION_DEFECTO } from '@/composables/useExamenesCurso'
 import { useCronogramaCurso } from '@/composables/useCronogramaCurso'
@@ -433,9 +433,9 @@ const guardarExamen = async () => {
 const textoBorrarExamen = (e) => {
   const recuperatorios = examenes.value.filter(r => r.idExamenOriginal === e.id)
   const notas = [e, ...recuperatorios].reduce((total, x) => total + (x.cargadas || 0), 0)
-  const partes = [`${e.titulo} (${fechaDMA(e.fecha)}).`]
+  const partes = [`${e.titulo} (${fechaArg(e.fecha)}).`]
   if (recuperatorios.length) {
-    partes.push(`También se ${recuperatorios.length === 1 ? 'borra su recuperatorio' : 'borran sus recuperatorios'}: ${recuperatorios.map(r => `${r.titulo} (${fechaDMA(r.fecha)})`).join(', ')}.`)
+    partes.push(`También se ${recuperatorios.length === 1 ? 'borra su recuperatorio' : 'borran sus recuperatorios'}: ${recuperatorios.map(r => `${r.titulo} (${fechaArg(r.fecha)})`).join(', ')}.`)
   }
   if (notas) partes.push(`${notas === 1 ? 'Hay 1 nota cargada que se deja' : `Hay ${notas} notas cargadas que se dejan`} de ver.`)
   return partes.join(' ')

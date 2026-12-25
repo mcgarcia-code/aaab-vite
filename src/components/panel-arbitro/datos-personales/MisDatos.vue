@@ -133,7 +133,7 @@
             <div class="col-12 col-md-4">
                 <button @click="cambiarPassword" class="btn btn-light border btn-sm w-100 fw-bold py-2 shadow-sm" :disabled="cargando || !nuevaPassword">
                     <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-                    ACTUALIZAR CLAVE
+                    Actualizar clave
                 </button>
             </div>
         </div>
@@ -141,7 +141,7 @@
         <div v-if="edicionAbierta" class="mt-4 pt-4 border-top">
             <button @click="guardarCambios" class="btn btn-danger rounded-pill w-100 fw-bold shadow-sm py-3 py-md-2" :disabled="cargando">
                 <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-                GUARDAR CAMBIOS EN LEGAJO
+                Guardar cambios en legajo
             </button>
         </div>
       </div>
@@ -197,10 +197,7 @@
             </div>
 
             <EstadoError v-else-if="errorHistorial" @reintentar="obtenerHistorialRectificaciones" />
-            <div v-else class="text-center py-5 text-muted small bg-light">
-                <i class="bi bi-clock-history opacity-50 d-block mb-2" style="font-size: 32px;"></i>
-                Sin solicitudes de rectificación previas.
-            </div>
+            <EstadoVacio v-else icono="bi-clock-history" titulo="Sin solicitudes de rectificación previas" />
         </div>
     </div>
 
@@ -228,7 +225,7 @@
                 class="btn btn-danger rounded-pill w-100 fw-bold py-3 py-md-2 shadow"
                 :disabled="cargando || !solicitudCambio"
             >
-                ENVIAR SOLICITUD DE CAMBIO
+                Enviar solicitud de cambio
             </button>
         </div>
     </div>
@@ -236,8 +233,9 @@
 </template>
 
 <script setup>
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, onMounted, watch, inject } from 'vue'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { api } from '@/api/api'
 import { auth } from '@/api/auth'
 import { useHead } from '@unhead/vue'
@@ -277,7 +275,7 @@ const nuevaPassword = ref('')
 const passwordRepetida = ref('')
 const edicionAbierta = computed(() => arbitro.value.permitir_edicion == 1)
 
-const mostrarFechaArg = (fecha) => fechaDMA(fecha)
+const mostrarFechaArg = (fecha) => fechaArg(fecha)
 
 const generoLabel = (genero) => {
     const labels = { masculino: 'Masculino', femenino: 'Femenino', x: 'X', otro: 'Otro' }

@@ -8,7 +8,7 @@
       </div>
     </template>
 
-    <div v-if="cargando" class="text-center py-4"><span class="spinner-border text-success"></span><p class="text-muted mt-2 mb-0 fw-bold small">Cargando asistencia...</p></div>
+    <EstadoCargando v-if="cargando" texto="Cargando asistencia" />
     <div v-else class="text-start">
       <div v-if="!filas.length" class="text-muted small fst-italic">{{ mensajeVacio }}</div>
       <template v-else>
@@ -23,7 +23,7 @@
         <!-- Buscador y marcado masivo -->
         <div class="d-flex flex-column flex-sm-row gap-2 mb-3">
           <div class="busqueda-asistencia flex-grow-1">
-            <input v-model="busqueda" class="form-control form-control-sm shadow-none" placeholder="BUSCAR APELLIDO O NOMBRE..." aria-label="Buscar aspirante">
+            <input v-model="busqueda" class="form-control form-control-sm shadow-none" placeholder="Buscar apellido o nombre..." aria-label="Buscar aspirante">
             <button v-if="busqueda" class="btn-limpiar" @click="busqueda = ''" title="Limpiar búsqueda" type="button"><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="d-flex gap-2 flex-shrink-0">
@@ -61,16 +61,17 @@
     </div>
 
     <template #footer>
-      <button type="button" @click="intentarCerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+      <button type="button" @click="intentarCerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
       <button type="button" @click="emit('guardar', filas)" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="guardando || cargando || !filas.length">
         <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-        GUARDAR ASISTENCIA
+        Guardar asistencia
       </button>
     </template>
   </ModalBase>
 </template>
 
 <script setup>
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { ref, computed, watch, inject } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'

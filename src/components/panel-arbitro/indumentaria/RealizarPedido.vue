@@ -24,7 +24,7 @@
                 v-model="busqueda"
                 type="text"
                 class="form-control border-0 py-2 py-md-3 bg-light shadow-none input-filtro-custom"
-                placeholder="BUSCAR PRENDA O MODELO..."
+                placeholder="Buscar prenda o modelo..."
               >
             </div>
           </div>
@@ -129,7 +129,7 @@
                       :class="['btn btn-sm w-100 rounded-pill fw-bold shadow-sm py-2 d-flex align-items-center justify-content-center gap-1 mt-2', (obtenerStockMaximo(prenda) <= 0 && permitePedidoSinStock(prenda)) ? 'btn-warning text-dark' : 'btn-danger text-white']"
                     >
                       <i :class="['bi', (obtenerStockMaximo(prenda) > 0 || permitePedidoSinStock(prenda)) ? 'bi-cart-plus' : 'bi-cart-x']" style="font-size: 16px;"></i>
-                      {{ obtenerStockMaximo(prenda) > 0 ? 'AGREGAR' : (permitePedidoSinStock(prenda) ? 'ENCARGAR' : 'SIN STOCK') }}
+                      {{ obtenerStockMaximo(prenda) > 0 ? 'Agregar' : (permitePedidoSinStock(prenda) ? 'Encargar' : 'Sin stock') }}
                     </button>
                   </div>
                 </div>
@@ -203,8 +203,8 @@
       </div>
 
       <template #footer>
-        <button @click="mostrarCarrito = false" class="btn btn-light w-100 rounded-pill fw-bold border texto-08">SEGUIR MIRANDO</button>
-        <button v-if="carrito.length > 0" @click="confirmarPedido" class="btn btn-danger w-100 rounded-pill fw-bold shadow" style="font-size: 0.8rem;">FINALIZAR</button>
+        <button @click="mostrarCarrito = false" class="btn btn-light w-100 rounded-pill fw-bold border texto-08">Seguir mirando</button>
+        <button v-if="carrito.length > 0" @click="confirmarPedido" class="btn btn-danger w-100 rounded-pill fw-bold shadow" style="font-size: 0.8rem;">Finalizar</button>
       </template>
     </ModalBase>
 
@@ -236,10 +236,10 @@
       </div>
 
       <template #footer>
-        <button @click="mostrarPago = false" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1" style="background: var(--o-chip, #e2e8f0); border: 1px solid var(--o-borde, #e2e8f0);">CANCELAR</button>
+        <button @click="mostrarPago = false" class="btn btn-light rounded-pill px-4 fw-bold flex-grow-1" style="background: var(--o-chip, #e2e8f0); border: 1px solid var(--o-borde, #e2e8f0);">Cancelar</button>
         <button @click="realizarPedidoFinal" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm flex-grow-1" :disabled="cargando">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ cargando ? 'PROCESANDO' : 'CONFIRMAR' }}
+          {{ cargando ? 'Procesando' : 'Confirmar' }}
         </button>
       </template>
     </ModalBase>

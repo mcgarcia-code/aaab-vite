@@ -10,7 +10,6 @@
           </p>
 
           <div v-if="idGrupo" class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
             <BotonHerramienta
               v-if="!esAutomatico(pestana)"
               tipo="enlace"
@@ -19,6 +18,7 @@
               :solo-icono-en-celular="false"
               @click="volverAutomatico"
             />
+            <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
             <BotonHerramienta
               tipo="nuevo"
               texto="Guardar orden"

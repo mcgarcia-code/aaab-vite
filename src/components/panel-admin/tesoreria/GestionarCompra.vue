@@ -25,9 +25,9 @@
       </div>
     </form>
     <template #footer="{ cerrar }">
-      <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold w-100" :disabled="guardando" @click="cerrar">CANCELAR</button>
+      <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold w-100" :disabled="guardando" @click="cerrar">Cancelar</button>
       <button type="submit" form="formGestionarCompra" class="btn btn-danger rounded-pill px-4 fw-bold w-100" :disabled="guardando || !valido">
-        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>GUARDAR
+        <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>Guardar
       </button>
     </template>
   </ModalBase>

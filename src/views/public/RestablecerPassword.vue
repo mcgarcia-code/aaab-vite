@@ -21,7 +21,7 @@
 
         <button :disabled="cargando" type="submit" class="btn btn-danger w-100 fw-bold py-3 mt-2 rounded-pill shadow-sm btn-login">
           <span v-if="cargando" class="spinner-border spinner-border-sm me-2"></span>
-          {{ cargando ? 'GUARDANDO...' : 'GUARDAR CONTRASEÑA' }}
+          {{ cargando ? 'Guardando...' : 'Guardar contraseña' }}
         </button>
       </form>
 

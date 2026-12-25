@@ -4,9 +4,9 @@
       <select
         v-model="club"
         :aria-label="equipo === 'local' ? 'Club local' : 'Club visitante'"
-        class="form-select form-select-sm fw-bold text-center border-0 bg-light shadow-sm text-uppercase selector-club"
+        class="form-select form-select-sm fw-bold text-center border-0 bg-light shadow-sm selector-club"
       >
-        <option value="" disabled>{{ equipo === 'local' ? 'ELEGIR LOCAL' : 'ELEGIR VISITA' }}</option>
+        <option value="" disabled>{{ equipo === 'local' ? 'Elegir local' : 'Elegir visita' }}</option>
         <option v-for="c in clubes" :key="c.club_id" :value="c.club_id">
           {{ c.club_nombre }}
         </option>

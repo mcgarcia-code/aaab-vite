@@ -9,11 +9,11 @@
           <p class="seccion-descripcion">Grupos de árbitros · Total: {{ gruposFiltrados.length }} grupos</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
-            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
-
             <BotonHerramienta tipo="filtros" class="d-md-none" :solo-icono-en-celular="false" @click="mostrarFiltrosMobile = !mostrarFiltrosMobile" />
 
-            <BotonHerramienta tipo="limpiar" @click="limpiarFiltrosTabla" />
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltrosTabla" />
+
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo grupo" icono="bi-person-plus" @click="abrirModalNuevo" />
           </div>
@@ -27,7 +27,7 @@
 
           <div class="row g-2">
             <div class="col-12">
-              <input aria-label="Buscar por nombre, grupo o subgrupo" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="BUSCAR POR NOMBRE, GRUPO O SUBGRUPO...">
+              <input aria-label="Buscar por nombre, grupo o subgrupo" v-model="filtros.busqueda" class="form-control form-control-sm shadow-none" placeholder="Buscar por nombre, grupo o subgrupo...">
             </div>
             <div class="col-12 d-md-none mt-2">
               <button @click="mostrarFiltrosMobile = false" class="btn btn-danger rounded-pill w-100 btn-sm fw-bold shadow-sm py-2">Aplicar Filtros</button>
@@ -116,10 +116,10 @@
       </form>
 
       <template #footer="{ cerrar }">
-        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">CANCELAR</button>
+        <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formGrupo" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'GUARDANDO...' : (modoEdicion ? 'GUARDAR CAMBIOS' : 'CREAR GRUPO') }}
+          {{ procesando ? 'Guardando...' : (modoEdicion ? 'Guardar cambios' : 'Crear grupo') }}
         </button>
       </template>
     </ModalBase>
@@ -127,6 +127,7 @@
 </template>
 
 <script setup>
+import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -254,6 +255,7 @@ watch(totalPaginas, (nuevoTotal) => {
 })
 
 
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltrosTabla = () => {
   filtros.busqueda = ''
 }

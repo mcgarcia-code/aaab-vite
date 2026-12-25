@@ -76,10 +76,10 @@
             <input id="mdc-parentesco" v-model.trim="form.parentescoContacto" type="text" maxlength="100" class="form-control" :class="clase('parentescoContacto')">
           </div>
           <div class="col-12 d-flex flex-column flex-sm-row gap-2 justify-content-end">
-            <button type="button" @click="editando = false" class="btn btn-light border rounded-pill fw-bold px-4">CANCELAR</button>
+            <button type="button" @click="editando = false" class="btn btn-light border rounded-pill fw-bold px-4">Cancelar</button>
             <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="guardando">
               <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
-              GUARDAR CAMBIOS
+              Guardar cambios
             </button>
           </div>
         </form>
@@ -114,7 +114,7 @@
           <div class="col-12 d-flex justify-content-end">
             <button type="submit" class="btn btn-light border rounded-pill fw-bold px-4" :disabled="cambiandoPass || !pass.nueva">
               <span v-if="cambiandoPass" class="spinner-border spinner-border-sm me-1"></span>
-              CAMBIAR CONTRASEÑA
+              Cambiar contraseña
             </button>
           </div>
         </form>
@@ -131,7 +131,7 @@ import { ref, reactive, computed, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { GENEROS_CURSO, MODALIDADES_CURSO, DOMINIO_USUARIO_CURSO, textoDtClubes } from '@/composables/useCursoArbitro'
-import { fechaDMA } from '@/utils/fechas'
+import { fechaArg } from '@/utils/fechas'
 import { usePerfilCurso } from '@/composables/usePerfilCurso'
 import InputPassword from '@/components/comunes/InputPassword.vue'
 import TarjetaAptoMedico from '@/components/comunes/apto-medico/TarjetaAptoMedico.vue'
@@ -147,7 +147,6 @@ const localidades = ref([])
 const cargando = ref(true)
 
 // ─── Helpers de vista ────────────────────────────────────────────
-const fechaArg = (f) => fechaDMA(f)
 
 const datosFijos = computed(() => [
   { etiqueta: 'Apellido', valor: perfil.value.apellido },
