@@ -11,7 +11,7 @@
     <template #header>
       <div class="text-center">
         <span class="fw-bold fs-5">Cambios en meses cerrados</span>
-        <div class="text-muted small">Lo que se cobró no coincide con el partido de hoy</div>
+        <div class="text-muted small">Partidos que se modificaron después del cierre</div>
       </div>
     </template>
 
@@ -30,7 +30,8 @@
             <input v-model="elegidas" type="checkbox" class="form-check-input shadow-none flex-shrink-0" :value="c.clave">
             <span class="min-w-0 flex-grow-1">
               <span class="d-block fw-bold text-break">{{ c.arbitro }}</span>
-              <span class="d-block small text-muted text-break">{{ c.detalle }} · {{ c.motivo }}</span>
+              <span class="d-block small text-muted text-break">{{ c.detalle }}: {{ c.motivo }}</span>
+              <span class="d-block small text-break">{{ comparacion(c) }}</span>
             </span>
             <span class="text-end flex-shrink-0">
               <strong class="d-block text-nowrap" :class="c.tipo === 'debito' ? 'text-danger' : 'text-success'">{{ dinero(Math.abs(c.monto)) }}</strong>
@@ -71,7 +72,7 @@ const toast = inject('toast')
 const route = useRoute()
 const { cargarPendientes } = useModulosAdmin()
 
-const cambios = ref([]) // [{ clave, arbitro, periodo, detalle, motivo, tipo, monto }] monto con signo: positivo = débito
+const cambios = ref([]) // [{ clave, arbitro, periodo, detalle, motivo, tipo, monto }] monto, cargado y corresponde con signo: positivo = débito
 const elegidas = ref([])
 const abierto = ref(false)
 const notificar = ref(true)
@@ -93,6 +94,10 @@ onMounted(async () => {
 const todas = computed(() => elegidas.value.length === cambios.value.length)
 const grupos = computed(() => [...new Set(cambios.value.map(c => c.periodo))]
   .map(periodo => ({ periodo, cambios: cambios.value.filter(c => c.periodo === periodo) })))
+
+// Importes con signo: positivo = se le cobra, negativo = se le paga
+const enPalabras = (monto, cobrar, pagar, nada) => (!monto ? nada : `${monto > 0 ? cobrar : pagar} ${dinero(Math.abs(monto))}`)
+const comparacion = (c) => `${enPalabras(c.cargado, 'Se le cobró', 'Se le pagó', 'No tenía nada cargado')} · ${enPalabras(c.corresponde, 'Corresponde cobrarle', 'Corresponde pagarle', 'Ya no corresponde')}`
 
 const confirmarDescartar = () => {
   notificarGlobal({
