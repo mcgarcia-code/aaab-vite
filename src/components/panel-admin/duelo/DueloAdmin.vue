@@ -4,12 +4,12 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">{{ pestana === 'tabla' ? 'Posiciones de los duelos entre árbitros' : 'Cuánto se juega y qué preguntas se fallan más' }}</p>
-          <BotonHerramienta tipo="actualizar" class="align-self-center" @click="version++" />
+          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="version++" />
         </div>
         <div class="card-body p-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" aria-label="Duelo de reglamento" />
-          <TablaDuelos v-if="pestana === 'tabla'" :key="version" admin />
-          <ActividadDuelos v-else :key="`a${version}`" />
+          <TablaDuelos v-if="pestana === 'tabla'" :key="version" admin @cargando="cargando = $event" />
+          <ActividadDuelos v-else :key="`a${version}`" @cargando="cargando = $event" />
         </div>
       </div>
     </div>
@@ -31,5 +31,6 @@ const PESTANAS = [
   { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity' }
 ]
 const pestana = ref('tabla')
+const cargando = ref(true)
 const version = ref(0) // al actualizar se vuelve a cargar la pestaña abierta
 </script>

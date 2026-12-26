@@ -55,6 +55,7 @@ import { PERIODOS } from '@/utils/duelo'
 const props = defineProps({
   admin: { type: Boolean, default: false }
 })
+const emit = defineEmits(['cargando'])
 
 const VISTAS = [
   { clave: 'general', etiqueta: 'General' },
@@ -66,6 +67,7 @@ const vista = ref('general')
 const filas = ref([]) // [{ id, puesto, arbitro, grupo, yo, jugados, ganados, puntos }]
 const { paginaActual, totalPaginas, paginados } = usePaginacion(filas, 25)
 const cargando = ref(true)
+watch(cargando, v => emit('cargando', v), { immediate: true }) // el botón Actualizar está en la pantalla que la contiene
 const errorCarga = ref(false)
 const cargar = async () => {
   const pedido = periodo.value

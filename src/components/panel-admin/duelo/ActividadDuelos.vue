@@ -35,9 +35,12 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { PERIODOS } from '@/utils/duelo'
 
+const emit = defineEmits(['cargando'])
+
 const periodo = ref('mes')
 const datos = ref(null) // { jugados, participantes, esperando, anulados, preguntas }
 const cargando = ref(true)
+watch(cargando, v => emit('cargando', v), { immediate: true }) // el botón Actualizar está en la pantalla que la contiene
 const cargar = async () => {
   const pedido = periodo.value
   cargando.value = true

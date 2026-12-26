@@ -14,7 +14,7 @@
           <template v-else-if="datos">
             <ResultadosProde v-if="pestana === 'resultados'" :partidos="datos.partidos" :ahora="ahora" @guardado="alGuardar" />
             <CrucesProde v-else-if="pestana === 'cruces'" :datos="datos" @guardado="alGuardar" />
-            <ParticipantesProde v-else-if="pestana === 'participantes'" />
+            <ParticipantesProde v-else-if="pestana === 'participantes'" :key="version" />
             <PuntosProde v-else :config="datos.config" :cerrada="datos.config_cerrada" @guardado="alGuardar" />
           </template>
         </div>
@@ -49,6 +49,7 @@ const DESCRIPCIONES = {
 
 const pestana = ref('resultados')
 const datos = ref(null) // { ahora, partidos, posiciones, grupos, segunda_fase, config, config_cerrada }
+const version = ref(0) // al actualizar también se vuelve a cargar la lista de participantes
 const cargando = ref(true)
 const errorCarga = ref(false)
 const { ahora, sincronizar } = useHoraServidor()
@@ -68,6 +69,7 @@ const cargar = async () => {
   if (res.ok) {
     sincronizar(res.payload.ahora)
     datos.value = res.payload
+    version.value++
   }
   cargando.value = false
 }
