@@ -57,6 +57,13 @@ export const saldoAInformar = (saldo, informados) => {
   return Math.max(0, Math.round((Number(saldo || 0) - enRevision) * 100) / 100)
 }
 
+// Hasta cuándo se propone poder pagar: el día 10 de este mes o, si faltan menos de 5 días (o ya pasó), dentro de 10 días
+export const plazoSugerido = (hoy) => {
+  const [anio, mes, dia] = hoy.split('-').map(Number)
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia <= 5 ? 10 : dia + 10))
+  return fecha.toISOString().slice(0, 10)
+}
+
 export const MEDIOS_PAGO = [
   { clave: 'efectivo', etiqueta: 'Efectivo', icono: 'bi-cash' },
   { clave: 'transferencia', etiqueta: 'Transferencia', icono: 'bi-bank' }

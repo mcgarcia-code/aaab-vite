@@ -25,6 +25,10 @@
                 Débitos del mes: <span class="text-nowrap">{{ dinero(cuenta.debitos_pendientes) }}</span> ·
                 Créditos y pagos: <span class="text-nowrap">{{ dinero(cuenta.creditos_pendientes) }}</span>
               </p>
+              <p v-if="cuenta.plazo" class="small fw-bold mb-0 mt-2" :class="{ 'text-danger': cuenta.plazo.vencido }">
+                <template v-if="cuenta.plazo.vencido">El plazo para pagar venció el {{ fechaArg(cuenta.plazo.vence_el) }}: te faltan {{ dinero(cuenta.plazo.falta) }}.</template>
+                <template v-else>Tenés hasta el {{ fechaArg(cuenta.plazo.vence_el) }} para pagar {{ dinero(cuenta.plazo.falta) }}.<template v-if="cuenta.plazo.porcentaje"> Después se aplica un recargo del {{ porcentaje(cuenta.plazo.porcentaje) }}.</template></template>
+              </p>
               <button v-if="cuentaCobro && aInformar > 0" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 py-2 mt-3" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
             </div>
 

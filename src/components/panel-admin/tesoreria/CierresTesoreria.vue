@@ -64,7 +64,24 @@
               </ListaRegistros>
               <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
 
-              <div class="border-top pt-3 mt-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+              <div v-if="previa.recargos_sin_aplicar" class="alert alert-warning small mt-3 mb-0" role="status">
+                {{ plural(previa.recargos_sin_aplicar, 'persona no pagó', 'personas no pagaron') }} a tiempo el cierre anterior y no se resolvió su recargo. Al cerrar este mes ya no se va a poder aplicar.
+                <router-link to="/panel-admin/tesoreria/aportes-pagos/atrasos" class="fw-bold">Ver recargos por atraso</router-link>
+              </div>
+
+              <div class="border-top pt-3 mt-3 d-flex flex-wrap align-items-end gap-3">
+                <div>
+                  <label for="cierre-vence" class="form-label small fw-bold mb-1">Se puede pagar hasta el *</label>
+                  <input id="cierre-vence" v-model="plazo.vence" type="date" class="form-control form-control-sm shadow-none" :min="hoyISO()" required>
+                </div>
+                <div>
+                  <label for="cierre-recargo" class="form-label small fw-bold mb-1">Recargo si se pasa (%)</label>
+                  <input id="cierre-recargo" v-model.number="plazo.recargo" type="number" min="0" max="100" step="0.01" class="form-control form-control-sm shadow-none">
+                </div>
+                <p class="small text-muted mb-0 texto-plazo">El recargo no se cobra solo: pasada la fecha, te aparece la lista en Recargos por atraso.</p>
+              </div>
+
+              <div class="pt-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                 <div class="form-check form-switch mb-0">
                   <input id="notificarArbitros" v-model="notificarArbitros" type="checkbox" class="form-check-input">
                   <label for="notificarArbitros" class="form-check-label small fw-bold">Avisar a cada persona su saldo</label>
@@ -83,6 +100,7 @@
               <template #mes="{ fila: c }"><span class="fw-bold mes">{{ nombreMes(c.periodo) }}</span></template>
               <template #fecha="{ fila: c }"><span class="d-lg-none text-muted">Cerrado el </span>{{ fechaHoraArg(c.fecha_cierre) }}</template>
               <template #persona="{ fila: c }"><span class="d-lg-none text-muted">Por: </span>{{ c.cerrado_por || '-' }}</template>
+              <template #plazo="{ fila: c }"><span class="d-lg-none text-muted">Se paga hasta el </span>{{ fechaArg(c.vence_el, '-') }}</template>
               <template #acciones="{ fila: c }">
                 <button
                   v-for="f in FORMATOS"
@@ -106,7 +124,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, inject } from 'vue'
+import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -116,8 +134,9 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { alertasDeAportes, dinero, estadoSaldo, nombreMes, plural } from '@/utils/aportes'
-import { fechaHoraArg } from '@/utils/fechas'
+import { alertasDeAportes, dinero, estadoSaldo, nombreMes, plazoSugerido, plural } from '@/utils/aportes'
+import { fechaArg, fechaHoraArg } from '@/utils/fechas'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { normalizarTexto } from '@/utils/texto'
 
 useHead({ title: 'Cierre mensual | AAAB' })
@@ -136,7 +155,8 @@ const COLUMNAS_PREVIA = [
 const COLUMNAS_CIERRES = [
   { clave: 'mes', titulo: 'Mes' },
   { clave: 'fecha', titulo: 'Fecha de cierre' },
-  { clave: 'persona', titulo: 'Cerrado por' }
+  { clave: 'persona', titulo: 'Cerrado por' },
+  { clave: 'plazo', titulo: 'Se paga hasta' }
 ]
 const FORMATOS = [
   { clave: 'pdf', etiqueta: 'PDF', icono: 'bi-file-earmark-pdf text-danger', extension: 'pdf' },
@@ -156,12 +176,14 @@ const cargandoPrevia = ref(false)
 const cerrando = ref(false)
 const notificarArbitros = ref(true)
 const busqueda = ref('')
+const plazo = reactive({ vence: plazoSugerido(hoyISO()), recargo: 25 })
 
 const obtenerPrevia = async () => {
   cargandoPrevia.value = true
   try {
     const res = await api.get({ entity: 'tesoreria', action: 'obtenerVistaPreviaCierre', payload: {} })
     previa.value = res.ok ? { ...res.payload, arbitros: (res.payload.arbitros || []).map(a => ({ ...a, id: a.id_arbitro })) } : null
+    if (previa.value?.terminado) plazo.recargo = previa.value.recargo
   } catch (err) {
     console.error('Error al calcular el cierre:', err)
     previa.value = null
@@ -195,10 +217,12 @@ const { paginaActual, totalPaginas, paginados } = usePaginacion(filtrados, 20)
 watch(busqueda, () => { paginaActual.value = 1 })
 
 const confirmarCierre = () => {
+  if (!plazo.vence || plazo.vence < hoyISO()) return toast({ titulo: 'Falta el plazo', mensaje: 'Indicá hasta cuándo se puede pagar, de hoy en adelante.', tipo: 'warning' })
+  if (!(plazo.recargo >= 0 && plazo.recargo <= 100)) return toast({ titulo: 'Revisá el recargo', mensaje: 'Tiene que ser un porcentaje entre 0 y 100.', tipo: 'warning' })
   notificar({
     titulo: `¿Cerrar ${nombreMes(previa.value.periodo)}?`,
     mensaje: 'No se puede deshacer: los movimientos del mes pasan al saldo de cada persona y no se pueden modificar. Lo que haya que corregir después se carga como ajuste en el mes siguiente. ' +
-      (notificarArbitros.value ? 'Cada persona recibe un aviso y un mail con su saldo.' : 'No se avisa a nadie.'),
+      (notificarArbitros.value ? `Cada persona recibe un aviso y un mail con su saldo. Quien debe tiene hasta el ${fechaArg(plazo.vence)} para pagar.` : 'No se avisa a nadie.'),
     tipo: 'danger',
     textoConfirmar: 'Cerrar el mes',
     alConfirmar: cerrarPeriodo
@@ -209,7 +233,7 @@ const cerrarPeriodo = async () => {
   cerrando.value = true
   try {
     const { periodo, saldo_total: saldoTotal } = previa.value
-    const res = await api.post({ entity: 'tesoreria', action: 'cerrarPeriodo', payload: { periodo, saldoTotal, notificar: notificarArbitros.value } })
+    const res = await api.post({ entity: 'tesoreria', action: 'cerrarPeriodo', payload: { periodo, saldoTotal, vence: plazo.vence, recargo: plazo.recargo || 0, notificar: notificarArbitros.value } })
     if (!res.ok || res.payload?.success === false) {
       toast({ titulo: 'No se cerró el mes', mensaje: res.payload?.mensaje || res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
       if (res.payload?.success === false) await obtenerPrevia()
@@ -271,4 +295,5 @@ onMounted(actualizar)
 <style scoped>
 .mes::first-letter { text-transform: uppercase; }
 .mes { display: inline-block; }
+.texto-plazo { flex: 1 1 260px; }
 </style>

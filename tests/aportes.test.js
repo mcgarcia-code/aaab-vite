@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar, montoDeItem, tipoDeItem } from '@/utils/aportes'
+import { plazoSugerido, dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar, montoDeItem, tipoDeItem } from '@/utils/aportes'
 
 describe('aportes', () => {
   it('muestra los montos en pesos, también los negativos', () => {
@@ -33,6 +33,12 @@ describe('aportes', () => {
     expect(avisos).toHaveLength(2)
     expect(avisos[0]).toContain('Observaciones')
     expect(avisos[1]).toContain('2 créditos')
+  })
+
+  it('propone el plazo para pagar', () => {
+    expect(plazoSugerido('2027-02-01')).toBe('2027-02-10')
+    expect(plazoSugerido('2027-02-06')).toBe('2027-02-16')
+    expect(plazoSugerido('2027-12-28')).toBe('2028-01-07')
   })
 
   it('avisa lo que quedó sin cobrar', () => {

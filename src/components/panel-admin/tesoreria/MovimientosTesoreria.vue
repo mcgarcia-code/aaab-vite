@@ -67,6 +67,7 @@
               </template>
               <template #estado="{ fila: m }"><span :class="['estado-pill', claseEstadoMovimiento(m.estado)]">{{ ESTADOS.find(e => e.clave === m.estado)?.uno || m.estado }}</span></template>
               <template #acciones="{ fila: m }">
+                <button v-if="m.concepto === 'recargo_atraso' && m.estado === 'pendiente'" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular el recargo de ${m.arbitro}`" @click="confirmarAnular(m)">Anular</button>
                 <template v-if="m.concepto === 'ajuste_manual' && m.estado === 'pendiente'">
                   <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el ajuste de ${m.arbitro}`" @click="abrirModalEditarManual(m)">Editar</button>
                   <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular el ajuste de ${m.arbitro}`" @click="confirmarAnular(m)">Anular</button>
@@ -94,14 +95,14 @@
           <div class="btn-group btn-group-sm w-100" role="group" aria-label="Tipo de movimiento">
             <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'debito' ? 'btn-danger' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('debito')">Débito</button>
             <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'credito' ? 'btn-success' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('credito')">Crédito</button>
-            <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'item' ? 'btn-danger' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('item')">Ítem</button>
+            <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'item' ? 'btn-danger' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('item')">Concepto con valor</button>
           </div>
           <span v-if="formEditar.opcion === 'item'" class="d-block text-muted small mt-1">{{ detalleItem(formEditar.item) }}</span>
         </div>
 
         <div v-if="formEditar.opcion === 'item'">
-          <select aria-label="Ítem" v-model="formEditar.item" @change="formEditar.monto = montoItem(formEditar.item)" class="form-select form-select-sm shadow-none">
-            <option value="" disabled>Elegí un ítem</option>
+          <select aria-label="Concepto" v-model="formEditar.item" @change="formEditar.monto = montoItem(formEditar.item)" class="form-select form-select-sm shadow-none">
+            <option value="" disabled>Elegí un concepto</option>
             <optgroup v-for="g in itemsAgrupados" :key="g.grupo" :label="g.grupo">
               <option v-for="i in g.items" :key="i.clave" :value="i.clave">
                 {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + dinero(valorDeItem(i.clave)) : ' — sin definir' }}
@@ -172,7 +173,7 @@
                 <button type="button" class="btn fw-bold"
                         :class="linea.opcion === 'item' ? 'btn-danger' : 'btn-outline-secondary bg-white'"
                         @click="elegirOpcion('item')">
-                  Ítem
+                  Concepto con valor
                 </button>
               </div>
               <span class="d-block text-muted small mt-1 mb-2">
@@ -180,12 +181,15 @@
                 <template v-else-if="linea.opcion === 'credito'">Queda a favor del árbitro.</template>
                 <template v-else>{{ detalleItem(linea.item) }}</template>
               </span>
+              <p v-if="linea.opcion === 'item'" class="alert alert-warning small py-2 px-3 mb-2">
+                Trae el valor cargado en Valores y porcentaje. Las reuniones, los viáticos, las observaciones y las clases del curso ya entran solos: usalo solo para lo que falte o para corregir un mes cerrado, porque si no se cuenta dos veces.
+              </p>
 
               <div class="row g-2">
                 <!-- Ítem -->
                 <div v-if="linea.opcion === 'item'" class="col-12">
-                  <select aria-label="Ítem" v-model="linea.item" @change="alElegirItem" class="form-select form-select-sm shadow-none">
-                    <option value="" disabled>Elegí un ítem</option>
+                  <select aria-label="Concepto" v-model="linea.item" @change="alElegirItem" class="form-select form-select-sm shadow-none">
+                    <option value="" disabled>Elegí un concepto</option>
                     <optgroup v-for="g in itemsAgrupados" :key="g.grupo" :label="g.grupo">
                       <option v-for="i in g.items" :key="i.clave" :value="i.clave">
                         {{ i.etiqueta }}{{ valorDeItem(i.clave) !== null ? ' — ' + dinero(valorDeItem(i.clave)) : ' — sin definir' }}
@@ -194,7 +198,7 @@
                   </select>
                   <span v-if="cargandoValores" class="d-block text-muted small mt-1">Cargando valores vigentes...</span>
                   <span v-else-if="linea.item && valorDeItem(linea.item) === null" class="d-block text-warning-emphasis small mt-1">
-                    Este ítem no tiene valor definido. Ingresá el monto a mano.
+                    Este concepto no tiene valor definido. Ingresá el monto a mano.
                   </span>
                 </div>
 
@@ -508,7 +512,7 @@ const totalLinea = computed(() => {
 
 // Valida la línea en armado; devuelve un mensaje de error o null
 const errorLinea = () => {
-  if (linea.opcion === 'item' && !linea.item) return 'Seleccioná un ítem.'
+  if (linea.opcion === 'item' && !linea.item) return 'Elegí un concepto.'
   if (linea.opcion === 'item') {
     const cant = Number(linea.cantidad)
     if (!Number.isInteger(cant) || cant < 1 || cant > 999) return 'La cantidad tiene que ser un número entero entre 1 y 999.'
@@ -605,7 +609,7 @@ const cargarPorcentaje = async (id, fecha) => {
 const montoItem = (clave) => montoDeItem(clave, valorDeItem(clave), porcentajePersona.value)
 const detalleItem = (clave) => {
   if (clave !== ITEM_DELEGADO_INTERNO) return 'Queda a favor del árbitro (crédito).'
-  if (porcentajePersona.value === null || valorDeItem(clave) === null) return 'Es un débito: su porcentaje de aporte sobre el valor del ítem. Elegí al árbitro y revisá que los dos estén cargados para esa fecha.'
+  if (porcentajePersona.value === null || valorDeItem(clave) === null) return 'Es un débito: su porcentaje de aporte sobre el valor del concepto. Elegí al árbitro y revisá que los dos estén cargados para esa fecha.'
   return `Es un débito: ${porcentaje(porcentajePersona.value)} de ${dinero(valorDeItem(clave))}, igual que un árbitro.`
 }
 
@@ -662,7 +666,7 @@ const elegirOpcionEditar = (opcion) => {
 
 const confirmarEditarManual = () => {
   if (formEditar.opcion === 'item' && !formEditar.item) {
-    toast({ titulo: 'Falta completar', mensaje: 'Seleccioná un ítem.', tipo: 'danger' })
+    toast({ titulo: 'Falta completar', mensaje: 'Elegí un concepto.', tipo: 'danger' })
     return
   }
   if (!(Number(formEditar.monto) > 0)) {
@@ -770,8 +774,8 @@ const guardarManual = async () => {
 
 const confirmarAnular = (m) => {
   notificar({
-    titulo: '¿Anular el ajuste?',
-    mensaje: `Se anulará el ajuste manual de ${m.arbitro} por ${dinero(m.monto)}.`,
+    titulo: m.concepto === 'recargo_atraso' ? '¿Anular el recargo?' : '¿Anular el ajuste?',
+    mensaje: `Se anulará el ${m.concepto === 'recargo_atraso' ? 'recargo por atraso' : 'ajuste manual'} de ${m.arbitro} por ${dinero(m.monto)}.`,
     tipo: 'danger',
     alConfirmar: () => anular(m.id)
   })

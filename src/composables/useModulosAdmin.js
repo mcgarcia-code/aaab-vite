@@ -27,6 +27,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'transferencias', icono: 'bi-bank', to: '/panel-admin/tesoreria/pagos-curso?pestana=verificar', detalle: 'Pagos del curso · A verificar', singular: 'transferencia del curso para verificar', plural: 'transferencias del curso para verificar' },
   { clave: 'transferenciasAportes', icono: 'bi-bank', to: '/panel-admin/tesoreria/aportes-pagos/verificar', detalle: 'Aportes · Pagos a verificar', singular: 'transferencia de aportes para verificar', plural: 'transferencias de aportes para verificar' },
   { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un partido modificado en un mes cerrado', plural: 'cuentas para corregir por partidos modificados en meses cerrados' },
+  { clave: 'recargosAtraso', icono: 'bi-hourglass-split', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', detalle: 'Aportes · Recargos por atraso', singular: 'persona no pagó a tiempo: falta aplicar el recargo', plural: 'personas no pagaron a tiempo: falta aplicar los recargos' },
   { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' }
 ]
 
@@ -35,6 +36,7 @@ const contadoresPhp = ref({})
 const cargandoPendientes = ref(false)
 // Partidos modificados en meses cerrados de Aportes: es una cuenta larga, va aparte para no demorar los demás
 const cambiosCerrados = ref(0)
+const recargosAtraso = ref(0) // personas con el plazo vencido y el recargo sin resolver
 
 // Clips de AAAB TV esperando revisión: están en el Go, no en contarPendientes.
 // Se cuentan con la misma lista de la pantalla Autorizar (estado compartido de useAaabTv),
@@ -57,7 +59,7 @@ const clipsAaabTvPendientes = computed(() => {
 const PENDIENTES_POR_CARGO = {
   'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes'],
   'designador': ['rechazos', 'rechazosMini', 'informes'],
-  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'cambiosCerrados'],
+  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'cambiosCerrados', 'recargosAtraso'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
   'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
@@ -71,7 +73,7 @@ const esDelCurso = (clave) => PENDIENTES_POR_CARGO.curso.includes(clave)
 const vePendiente = (clave) => (cargo.value === 'admin' && !esDelCurso(clave)) || (PENDIENTES_POR_CARGO[cargo.value] || []).includes(clave)
 
 const contadores = computed(() => {
-  const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value, cambiosCerrados: cambiosCerrados.value }
+  const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value, cambiosCerrados: cambiosCerrados.value, recargosAtraso: recargosAtraso.value }
   return Object.fromEntries(Object.entries(todos).filter(([clave]) => vePendiente(clave)))
 })
 
@@ -148,10 +150,21 @@ export function useModulosAdmin() {
     }
   }
 
+  const contarRecargosAtraso = async () => {
+    if (!vePendiente('recargosAtraso') || !tienePermiso('cierres')) return
+    try {
+      const res = await api.get({ entity: 'recargos_atraso', action: 'obtenerRecargosAtraso' })
+      if (res?.ok) recargosAtraso.value = res.payload?.cierre?.vencido ? res.payload.personas.filter(p => p.recargo > 0).length : 0
+    } catch (err) {
+      console.error('Error al contar los recargos por atraso:', err)
+    }
+  }
+
   // Los contadores del PHP (panel_admin/contarPendientes) y los clips de AAAB TV (Go), en paralelo
   const cargarPendientes = async () => {
     cargandoPendientes.value = true
     contarCambiosCerrados()
+    contarRecargosAtraso()
     try {
       await Promise.all([contarPendientesPhp(), contarClipsAaabTv()])
     } finally {

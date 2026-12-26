@@ -5,7 +5,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Recargos individuales sobre el aporte · Total: {{ plural(recargosFiltrados.length, 'recargo', 'recargos') }}</p>
+          <p class="seccion-descripcion">Porcentaje que paga una persona por sus partidos, en lugar del general · Total: {{ plural(recargosFiltrados.length, 'recargo', 'recargos') }}</p>
 
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
@@ -32,6 +32,7 @@
               <template #acciones="{ fila: r }">
                 <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Editar el recargo de ${r.arbitro}`" @click="abrirModalEditar(r)">Editar</button>
                 <button v-if="estaActivo(r)" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Finalizar el recargo de ${r.arbitro}`" @click="confirmarFinalizar(r)">Finalizar</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger solo-icono" title="Eliminar" :aria-label="`Eliminar el recargo de ${r.arbitro}`" @click="confirmarEliminar(r)"><i class="bi bi-trash" aria-hidden="true"></i></button>
               </template>
             </ListaRegistros>
 
@@ -288,6 +289,26 @@ const finalizar = async (id) => {
   }
   obtenerRecargos()
   toast({ titulo: 'Finalizado', mensaje: 'El recargo fue dado de baja.', tipo: 'success' })
+}
+
+// ====================================================
+//  ELIMINAR
+// ====================================================
+const confirmarEliminar = (r) => {
+  notificar({
+    titulo: '¿Eliminar recargo?',
+    mensaje: `Se borra el recargo del ${porcentaje(r.porcentaje)} de ${r.arbitro}, como si no se hubiera cargado, y no se puede recuperar. Los meses sin cerrar vuelven al porcentaje general al recalcularlos; los cerrados no cambian. Si ya no corresponde de hoy en adelante, usá Finalizar.`,
+    tipo: 'danger',
+    textoConfirmar: 'Eliminar',
+    alConfirmar: () => eliminar(r.id)
+  })
+}
+
+const eliminar = async (id) => {
+  const res = await api.post({ entity: 'tesoreria', action: 'eliminarOverridePorcentaje', payload: { id } })
+  if (res.ok) toast({ titulo: 'Eliminado', mensaje: 'El recargo se eliminó.', tipo: 'success' })
+  else toast({ titulo: 'No se eliminó', mensaje: res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
+  obtenerRecargos()
 }
 
 onMounted(() => {

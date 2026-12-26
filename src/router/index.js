@@ -217,6 +217,7 @@ const routes = [
       { path: 'tesoreria/aportes-pagos', name: 'TesoreriaAportes', component: () => import('@/components/panel-admin/tesoreria/AportesPagos.vue'), meta: { modulo: PERMISOS_APORTES } },
       { path: 'tesoreria/aportes-pagos/valores', name: 'TesoreriaValores', component: () => import('@/components/panel-admin/tesoreria/ValoresAporte.vue'), meta: { modulo: 'valores_aporte' } },
       { path: 'tesoreria/aportes-pagos/viaticos', name: 'TesoreriaViaticos', component: () => import('@/components/panel-admin/tesoreria/CanchasViatico.vue'), meta: { modulo: 'valores_aporte' } },
+      { path: 'tesoreria/aportes-pagos/atrasos', name: 'TesoreriaAtrasos', component: () => import('@/components/panel-admin/tesoreria/RecargosAtraso.vue'), meta: { modulo: 'cierres' } },
       { path: 'tesoreria/aportes-pagos/cuenta', name: 'TesoreriaCuenta', component: () => import('@/components/panel-admin/tesoreria/CuentaCobro.vue'), meta: { modulo: PERMISOS_APORTES } },
       { path: 'tesoreria/aportes-pagos/verificar', name: 'TesoreriaVerificar', component: () => import('@/components/panel-admin/tesoreria/AportesAVerificar.vue'), meta: { modulo: PERMISOS_APORTES } },
       { path: 'tesoreria/aportes-pagos/recargos', name: 'TesoreriaRecargos', component: () => import('@/components/panel-admin/tesoreria/RecargosPorcentaje.vue'), meta: { modulo: 'recargos' } },

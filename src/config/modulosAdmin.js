@@ -118,7 +118,7 @@ export const CATEGORIAS_ADMIN = [
     icono: 'bi bi-cash-stack',
     items: [
       { modulo: 'datos_personales', to: '/panel-admin/tesoreria/datos-personales', title: 'Datos personales', icon: 'bi bi-person-lines-fill', desc: 'Datos de los miembros' },
-      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: ['transferenciasAportes', 'cambiosCerrados'] },
+      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: ['transferenciasAportes', 'cambiosCerrados', 'recargosAtraso'] },
       { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
@@ -170,9 +170,10 @@ export const SUBSECCIONES_ADMIN = [
   { modulo: 'valores_aporte', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/viaticos', title: 'Canchas con viático', icon: 'bi bi-geo-alt', desc: 'Dónde cobran viático los árbitros' },
   { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cuenta', title: 'Cuenta para transferencias', icon: 'bi bi-bank', desc: 'Alias y CBU donde se reciben los pagos' },
   { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/verificar', title: 'Pagos a verificar', icon: 'bi bi-check2-circle', desc: 'Transferencias que informaron los árbitros', pendiente: 'transferenciasAportes' },
-  { modulo: 'recargos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/recargos', title: 'Recargos de porcentaje', icon: 'bi bi-graph-up-arrow', desc: 'Recargos individuales sobre el aporte' },
+  { modulo: 'recargos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/recargos', title: 'Recargos de porcentaje', icon: 'bi bi-graph-up-arrow', desc: 'Porcentaje propio por los partidos' },
   { modulo: 'movimientos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/movimientos', title: 'Movimientos', icon: 'bi bi-list-check', desc: 'Aportes del período y ajustes', pendiente: 'cambiosCerrados' },
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cierres', title: 'Cierre mensual', icon: 'bi bi-calendar-check', desc: 'Cerrar el período e historial' },
+  { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', title: 'Recargos por atraso', icon: 'bi bi-hourglass-split', desc: 'A quienes no pagaron a tiempo', pendiente: 'recargosAtraso' },
   { modulo: 'estado_cuenta', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/estado-cuenta', title: 'Estado de cuenta general', icon: 'bi bi-people', desc: 'Saldo de todos los árbitros' },
   { modulo: 'indumentaria_stock', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/stock', title: 'Stock', icon: 'bi bi-box-seam', desc: 'Talles, ingresos y cantidades' },
   { modulo: 'indumentaria_pedidos', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/pedidos', title: 'Pedidos', icon: 'bi bi-list-check', desc: 'Solicitudes y entregas', pendiente: 'pedidos' }
