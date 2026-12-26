@@ -6,7 +6,7 @@ import { ref, computed } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import { api } from '@/api/api'
 import { usePermisos } from '@/composables/usePermisos'
-import { SIN_ARBITRO, capitalizarNombre, estadoDesignacion, esTelevisado } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
+import { SIN_ARBITRO, capitalizarNombre, estadoDesignacion, tipoDelegadoDe } from '@/components/panel-admin/designaciones/carga-partidos/ayudasPartido'
 
 // Marcas de color del árbitro / delegado (se persisten con editarEtiquetaArbitro / editarEtiquetaDelegado)
 export const OPCIONES_COLOR = [
@@ -118,33 +118,33 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     busquedaArbitro.value = ''
   }
 
-  // Delegado televisado (cobra un crédito) o interno (paga aporte como los árbitros). Se elige en el mismo selector.
+  // Delegado de clubes (paga aporte como los árbitros), interno o televisado (cobran un crédito). Se elige en el mismo selector.
   // null si no se está eligiendo un delegado
   const tipoDelegado = computed(() => {
     const sel = seleccionArbitro.value
     if (sel?.numero !== 'delegado' && sel?.numero !== 'delegado_2') return null
-    return { televisado: esTelevisado(sel.partido, sel.numero), nombre: sel.partido[sel.numero] || '' }
+    return { ...tipoDelegadoDe(sel.partido, sel.numero), nombre: sel.partido[sel.numero] || '' }
   })
 
   // Sin nadie asignado se guarda junto con la persona; si ya hay un delegado, se guarda en el momento
-  const cambiarTipoDelegado = async (televisado) => {
+  const cambiarTipoDelegado = async (valor) => {
     const { partido: p, numero } = seleccionArbitro.value
     const campo = CAMPOS_OBSERVADOR_DELEGADO[numero].televisado
     const anterior = p[campo]
-    p[campo] = televisado ? 1 : 0
+    p[campo] = valor
     if (!p[numero]) return
     try {
       const resultado = await api.post({
         entity: 'designaciones',
         action: 'editarTipoDelegado',
-        payload: { idPartido: p.id, numero: numero === 'delegado_2' ? 2 : 1, televisado }
+        payload: { idPartido: p.id, numero: numero === 'delegado_2' ? 2 : 1, televisado: valor }
       })
       if (!resultado.ok) throw new Error(resultado.message || 'Error del servidor')
-      toast({ titulo: 'Guardado', mensaje: `${p[numero]}: delegado ${televisado ? 'televisado' : 'interno'}.`, tipo: 'success' })
+      toast({ titulo: 'Guardado', mensaje: `${p[numero]}: delegado ${tipoDelegadoDe(p, numero).etiqueta.toLowerCase()}.`, tipo: 'success' })
     } catch (err) {
       console.error('Error al cambiar el tipo de delegado:', err)
       p[campo] = anterior
-      toast({ titulo: 'Error', mensaje: 'No se pudo guardar si el delegado es televisado o interno.', tipo: 'danger' })
+      toast({ titulo: 'Error', mensaje: 'No se pudo guardar el tipo de delegado.', tipo: 'danger' })
     }
   }
 
@@ -315,7 +315,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     const idAnterior = p[campoId]
     const estadoDelAnterior = campoEstado ? p[campoEstado] : ''
     const televisadoAnterior = campoTelevisado ? p[campoTelevisado] : 0
-    const televisado = !!arbitro && !!Number(televisadoAnterior)
+    const televisado = arbitro ? Number(televisadoAnterior) || 0 : 0
 
     // Actualización optimista
     if (!arbitro) {
@@ -329,7 +329,7 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
     // Al cambiar el delegado técnico, su etiqueta ('reemplazar' por rechazo del
     // delegado anterior) deja de corresponder: se limpia acá y en el backend.
     if (campoEstado) p[campoEstado] = ''
-    if (campoTelevisado) p[campoTelevisado] = televisado ? 1 : 0
+    if (campoTelevisado) p[campoTelevisado] = televisado
 
     try {
       const resultado = await api.post({

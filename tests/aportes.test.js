@@ -19,11 +19,13 @@ describe('aportes', () => {
     expect(plural(1, 'partido', 'partidos')).toBe('1 partido')
     expect(plural(0, 'partido', 'partidos')).toBe('0 partidos')
   })
-  it('el delegado interno se cobra con el porcentaje de la persona y el resto de los ítems se paga entero', () => {
-    expect(tipoDeItem('delegado_tecnico_interno')).toBe('debito')
+  it('el delegado de clubes se cobra con el porcentaje de la persona y el resto de los ítems se paga entero', () => {
+    expect(tipoDeItem('delegado_tecnico_clubes')).toBe('debito')
     expect(tipoDeItem('viaticos')).toBe('credito')
-    expect(montoDeItem('delegado_tecnico_interno', 60000, 12.5)).toBe(7500)
-    expect(montoDeItem('delegado_tecnico_interno', 60000, null)).toBeNull()
+    expect(tipoDeItem('delegado_tecnico_interno')).toBe('credito')
+    expect(montoDeItem('delegado_tecnico_interno', 20000, null)).toBe(20000)
+    expect(montoDeItem('delegado_tecnico_clubes', 60000, 12.5)).toBe(7500)
+    expect(montoDeItem('delegado_tecnico_clubes', 60000, null)).toBeNull()
     expect(montoDeItem('viaticos', 15000, 10)).toBe(15000)
     expect(montoDeItem('viaticos', null, 10)).toBeNull()
   })

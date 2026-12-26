@@ -206,11 +206,17 @@ export const tituloCeldaRol = (p, tipo) => {
   const nombre = p[campos.nombre]
   const etiqueta = campos.etiqueta
   if (!nombre) return 'Asignar ' + etiqueta.toLowerCase()
-  return etiqueta + (esTelevisado(p, tipo) ? ' (televisado)' : '') + ': ' + nombre
+  return etiqueta + (campos.id === 'id_observador' ? '' : ` (${tipoDelegadoDe(p, tipo).etiqueta.toLowerCase()})`) + ': ' + nombre
 }
 
-// Delegado televisado: cobra un crédito. El interno paga aporte, como los árbitros. tipo: 'delegado' | 'delegado_2'
-export const esTelevisado = (p, tipo) => Number(p[tipo + '_televisado']) === 1
+// Tipos de delegado. valor: lo que se guarda en delegado_televisado y delegado_2_televisado
+export const TIPOS_DELEGADO = [
+  { valor: 0, etiqueta: 'Clubes', icono: 'bi-people', detalle: 'Paga aporte, igual que un árbitro.' },
+  { valor: 2, etiqueta: 'Interno', icono: 'bi-person-badge', detalle: 'No paga aporte: se le carga un crédito.' },
+  { valor: 1, etiqueta: 'Televisado', icono: 'bi-tv', detalle: 'No paga aporte: se le carga un crédito.' }
+]
+// tipo: 'delegado' | 'delegado_2'
+export const tipoDelegadoDe = (p, tipo) => TIPOS_DELEGADO.find(t => t.valor === Number(p[tipo + '_televisado'])) || TIPOS_DELEGADO[0]
 
 /* ====================================================
    MESA DE CONTROL

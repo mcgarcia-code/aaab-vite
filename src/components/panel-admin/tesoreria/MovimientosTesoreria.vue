@@ -306,7 +306,7 @@ import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
-import { ITEM_DELEGADO_INTERNO, alertasDeAportes, dinero, montoDeItem, nombreMes, plural, porcentaje, tipoDeItem } from '@/utils/aportes'
+import { ITEM_DELEGADO_CLUBES, alertasDeAportes, dinero, montoDeItem, nombreMes, plural, porcentaje, tipoDeItem } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
@@ -487,7 +487,7 @@ const mostrarModalManual = ref(false)
 const formManualBase = () => ({ id_arbitro: '', fecha: hoyISO() })
 const formManual = reactive(formManualBase())
 
-// Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem va como crédito, salvo el delegado interno)
+// Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem va como crédito, salvo el delegado de clubes)
 // En ítems, monto es el valor unitario y cantidad cuántas veces se carga (ej: 6 viáticos)
 const lineaBase = () => ({ opcion: 'debito', item: '', cantidad: 1, monto: null, descripcion: '' })
 const linea = reactive(lineaBase())
@@ -596,7 +596,7 @@ const alElegirItem = () => {
   linea.monto = montoItem(linea.item)
 }
 
-// Porcentaje de la persona del ajuste en esa fecha (con su recargo): hace falta para el delegado interno
+// Porcentaje de la persona del ajuste en esa fecha (con su recargo): hace falta para el delegado de clubes
 const porcentajePersona = ref(null)
 let pedidoPorcentaje = 0
 const cargarPorcentaje = async (id, fecha) => {
@@ -608,7 +608,7 @@ const cargarPorcentaje = async (id, fecha) => {
 }
 const montoItem = (clave) => montoDeItem(clave, valorDeItem(clave), porcentajePersona.value)
 const detalleItem = (clave) => {
-  if (clave !== ITEM_DELEGADO_INTERNO) return 'Queda a favor del árbitro (crédito).'
+  if (clave !== ITEM_DELEGADO_CLUBES) return 'Queda a favor del árbitro (crédito).'
   if (porcentajePersona.value === null || valorDeItem(clave) === null) return 'Es un débito: su porcentaje de aporte sobre el valor del concepto. Elegí al árbitro y revisá que los dos estén cargados para esa fecha.'
   return `Es un débito: ${porcentaje(porcentajePersona.value)} de ${dinero(valorDeItem(clave))}, igual que un árbitro.`
 }
@@ -628,10 +628,10 @@ const abrirModalManual = () => {
 watch(() => [formManual.id_arbitro, formManual.fecha], async ([id, fecha], [, fechaAntes]) => {
   if (!mostrarModalManual.value) return
   await Promise.all([cargarPorcentaje(id, fecha), fecha !== fechaAntes && cargarValoresVigentes(fecha)])
-  if (linea.item && (fecha !== fechaAntes || linea.item === ITEM_DELEGADO_INTERNO)) linea.monto = montoItem(linea.item)
-  const unitario = montoItem(ITEM_DELEGADO_INTERNO)
+  if (linea.item && (fecha !== fechaAntes || linea.item === ITEM_DELEGADO_CLUBES)) linea.monto = montoItem(linea.item)
+  const unitario = montoItem(ITEM_DELEGADO_CLUBES)
   if (unitario === null) return
-  lineas.value.filter(l => l.item === ITEM_DELEGADO_INTERNO).forEach(l => {
+  lineas.value.filter(l => l.item === ITEM_DELEGADO_CLUBES).forEach(l => {
     l.unitario = unitario
     l.monto = Math.round(unitario * l.cantidad * 100) / 100
   })
