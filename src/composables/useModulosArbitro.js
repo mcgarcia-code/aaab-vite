@@ -36,6 +36,7 @@ const MODULOS = [
 
   { to: '/panel-arbitro/practica-catalogo', title: 'Practicar catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Exámenes de práctica del reglamento', categoria: 'Herramientas' },
   { to: '/panel-arbitro/facturacion', title: 'Facturación', icon: 'bi bi-receipt', desc: 'Datos fiscales de clubes', categoria: 'Herramientas' },
+  { to: '/panel-arbitro/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Pronosticá los partidos y sumá puntos', categoria: 'Herramientas' },
   { href: 'https://refflix.com.ar', title: 'Ref-Flix', icon: 'bi bi-cast', desc: 'Plataforma de videos', categoria: 'Herramientas' },
   // En prueba: solo los ID de IDS_AAAB_TV (la ruta tiene la misma restricción)
   { to: '/panel-arbitro/aaab-tv', title: 'AAAB TV', icon: 'bi bi-camera-reels', desc: 'Análisis de partidos y clips', categoria: 'Herramientas', idsPermitidos: IDS_AAAB_TV },

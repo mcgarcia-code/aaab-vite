@@ -28,7 +28,8 @@ const TIPOS_PENDIENTE = [
   { clave: 'transferenciasAportes', icono: 'bi-bank', to: '/panel-admin/tesoreria/aportes-pagos/verificar', detalle: 'Aportes · Pagos a verificar', singular: 'transferencia de aportes para verificar', plural: 'transferencias de aportes para verificar' },
   { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un cambio en un mes cerrado', plural: 'cuentas para corregir por cambios en meses cerrados' },
   { clave: 'recargosAtraso', icono: 'bi-hourglass-split', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', detalle: 'Aportes · Recargos por atraso', singular: 'persona no pagó a tiempo: falta aplicar el recargo', plural: 'personas no pagaron a tiempo: falta aplicar los recargos' },
-  { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' }
+  { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' },
+  { clave: 'prode', icono: 'bi-trophy', to: '/panel-admin/prode', detalle: 'Prode Mundial 2027', singular: 'partido del prode para completar', plural: 'partidos del prode para completar' }
 ]
 
 // Estado compartido entre componentes

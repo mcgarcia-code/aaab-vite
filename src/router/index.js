@@ -134,6 +134,9 @@ const routes = [
       { path: 'aaab-tv', name: 'PanelAaabTv', component: () => import('@/components/panel-arbitro/aaab-tv/AaabTv.vue'), meta: { idsPermitidos: IDS_AAAB_TV } },
       { path: 'delegado-tecnico', name: 'DelegadoTecnico', component: () => import('@/components/panel-arbitro/delegado-tecnico/DelegadosTecnicos.vue') },
 
+      // --- PRODE DEL MUNDIAL ---
+      { path: 'prode', name: 'ProdeArbitro', component: () => import('@/components/panel-arbitro/prode/ProdeArbitro.vue') },
+
       // --- DESIGNACIONES ---
       { path: 'designaciones', name: 'DesignacionesArbitro', component: () => import('@/components/panel-arbitro/designaciones/MisDesignaciones.vue') },
 
@@ -235,6 +238,7 @@ const routes = [
       { path: 'facturacion', name: 'InstitucionesCuitAdmin', component: () => import('@/components/panel-admin/facturacion/InstitucionesCuitAdmin.vue'), meta: { modulo: 'facturacion' } },
       { path: 'catalogo-preguntas', name: 'CatalogoPreguntasAdmin', component: () => import('@/components/panel-admin/catalogo-preguntas/CatalogoPreguntasAdmin.vue'), meta: { modulo: 'catalogo_preguntas' } },
       { path: 'seguimiento-examenes', name: 'SeguimientoExamenesAdmin', component: () => import('@/components/panel-admin/seguimiento-examenes/SeguimientoExamenesAdmin.vue'), meta: { modulo: 'seguimiento_examenes' } },
+      { path: 'prode', name: 'ProdeAdmin', component: () => import('@/components/panel-admin/prode/ProdeAdmin.vue'), meta: { modulo: 'prode' } },
 
       // --- INFORMES ---
       { path: 'informes', name: 'InformesAdmin', component: () => import('@/components/panel-admin/informes/InformesAdmin.vue'), meta: { modulo: 'informes' } },

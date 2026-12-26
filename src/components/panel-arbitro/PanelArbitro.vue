@@ -245,6 +245,7 @@ const TITULOS_SECCION = {
   ExamenesArbitro: 'Exámenes',
   PracticaCatalogo: 'Practicar catálogo',
   InformesArbitro: 'Informes',
+  ProdeArbitro: 'Prode Mundial 2027',
   PanelMenu: 'Menú'
 }
 
