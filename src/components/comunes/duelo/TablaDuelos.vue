@@ -1,7 +1,9 @@
 <template>
   <div>
-    <PestanasSeccion v-model="periodo" :pestanas="PERIODOS" class="mb-2" aria-label="Período" />
-    <PestanasSeccion v-model="vista" :pestanas="VISTAS" class="mb-3" aria-label="Tabla" />
+    <div class="d-flex flex-column flex-md-row justify-content-md-between gap-2 mb-3">
+      <PestanasSeccion v-model="periodo" :pestanas="PERIODOS" aria-label="Período" />
+      <PestanasSeccion v-model="vista" :pestanas="VISTAS" aria-label="Tabla" />
+    </div>
     <EstadoCargando v-if="cargando" texto="Cargando la tabla" />
     <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
     <EstadoVacio v-else-if="!filas.length" icono="bi-trophy" titulo="No hay duelos terminados en este período" mensaje="La tabla se arma cuando los dos jugaron." />
