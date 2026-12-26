@@ -3,14 +3,14 @@
     <div class="admin-panel animate__animated animate__fadeIn">
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div v-if="!jugando" class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">{{ DESCRIPCIONES[vista || pestana] }}</p>
+          <p class="seccion-descripcion">{{ DESCRIPCIONES[idResultado ? 'resultado' : vista || pestana] }}</p>
           <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
         </div>
 
         <div class="card-body p-3 bg-white">
           <JugarDuelo v-if="jugando" :inicial="jugando" @fin="alTerminar" @cerrado="alCerrarse" />
+          <ResultadoDuelo v-else-if="idResultado" :key="idResultado" :id-duelo="idResultado" @volver="cerrarResultado" @revancha="pedirRevancha" />
           <NuevoDuelo v-else-if="vista === 'nuevo'" :rival="rivalElegido" @empezar="jugando = $event" @cancelar="vista = ''" />
-          <ResultadoDuelo v-else-if="vista === 'resultado'" :id-duelo="idResultado" @volver="vista = ''" @revancha="desafiar" />
           <template v-else>
             <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" aria-label="Duelo de reglamento" />
             <EstadoCargando v-if="cargando && !datos" texto="Cargando los duelos" />
@@ -29,6 +29,7 @@
 
 <script setup>
 import { ref, computed, inject, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -44,6 +45,8 @@ import ResultadoDuelo from './ResultadoDuelo.vue'
 import { textoFormato } from '@/utils/duelo'
 
 useHead({ title: 'Duelo de reglamento | AAAB' })
+const route = useRoute()
+const router = useRouter()
 const toast = inject('toast')
 const notificar = inject('notificar')
 
@@ -56,7 +59,7 @@ const DESCRIPCIONES = {
 }
 
 const pestana = ref('duelos')
-const vista = ref('') // '' | 'nuevo' | 'resultado'
+const vista = ref('') // '' | 'nuevo'
 const jugando = ref(null) // la pregunta con la que arranca, mientras juega
 const datos = ref(null) // { ahora, recibe, resumen, duelos }
 const version = ref(0)
@@ -87,10 +90,13 @@ const desafiar = (idRival = '') => {
   vista.value = 'nuevo'
 }
 
-const idResultado = ref(0)
-const verResultado = (d) => {
-  idResultado.value = d.id
-  vista.value = 'resultado'
+// El resultado tiene su propia dirección (/duelo/7): así "atrás" vuelve a la lista y no sale del juego
+const idResultado = computed(() => Number(route.params.idDuelo) || 0)
+const verResultado = (d) => router.push({ name: 'DueloArbitro', params: { idDuelo: d.id } })
+const cerrarResultado = () => router.replace({ name: 'DueloArbitro', params: { idDuelo: '' } })
+const pedirRevancha = (idRival) => {
+  desafiar(idRival)
+  cerrarResultado()
 }
 
 // El reloj corre desde que se ve la primera pregunta: se pregunta antes de empezar

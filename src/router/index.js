@@ -136,7 +136,7 @@ const routes = [
 
       // --- JUEGOS ---
       { path: 'prode', name: 'ProdeArbitro', component: () => import('@/components/panel-arbitro/prode/ProdeArbitro.vue') },
-      { path: 'duelo', name: 'DueloArbitro', component: () => import('@/components/panel-arbitro/duelo/DueloArbitro.vue') },
+      { path: 'duelo/:idDuelo(\\d+)?', name: 'DueloArbitro', component: () => import('@/components/panel-arbitro/duelo/DueloArbitro.vue') },
 
       // --- DESIGNACIONES ---
       { path: 'designaciones', name: 'DesignacionesArbitro', component: () => import('@/components/panel-arbitro/designaciones/MisDesignaciones.vue') },
