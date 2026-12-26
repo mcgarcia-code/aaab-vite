@@ -422,6 +422,9 @@ const arbolConceptos = computed(() => {
     })
 })
 
+const MOTIVO_ITEM = 'Lo usa el cálculo de aportes: se le puede cambiar el valor, pero no eliminar.'
+const MOTIVO_GRUPO = 'Tiene ítems que usa el cálculo de aportes: no se puede eliminar.'
+
 // Fila de un concepto editable (fijo, ítem de grupo o valor de partido)
 const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHijo = false, idConcepto = null, sistema = false, protegido = false }) => {
   const registro = buscarRegistro(clave, idCategoria)
@@ -441,6 +444,7 @@ const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHi
     idConcepto,
     editable: !!idConcepto && !sistema,
     eliminable: !!idConcepto && !sistema && !protegido,
+    motivoFijo: protegido || clave === 'porcentaje_aporte' ? MOTIVO_ITEM : '',
     admiteSubconceptos: !!idConcepto && !sistema && !esHijo && (!protegido || clave === 'curso_de_arbitros'),
     estado: calcularEstado(valor, exento),
     hasta: registro?.fecha_hasta || null,
@@ -461,6 +465,7 @@ const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = fa
     idConcepto,
     editable: !!idConcepto && !sistema,
     eliminable: !!idConcepto && !sistema && !protegido,
+    motivoFijo: protegido ? MOTIVO_GRUPO : '',
     admiteSubconceptos: !!idConcepto && !sistema,
     estado: definidos === hijos.length ? 'definido' : 'sin_definir',
   }
