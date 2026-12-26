@@ -43,7 +43,7 @@
     </div>
 
     <GestionarCompra :compra="enGestion" :guardando="!!procesando" @close="enGestion = null" @guardar="guardarGestion" />
-    <ModalMedioPago :pedido="enPago" :guardando="!!procesando" @close="enPago = null" @elegir="guardarPago" />
+    <ModalMedioPago :pedido="enPago" :guardando="!!procesando" @close="enPago = null" @guardar="guardarPago" />
   </div>
 </template>
 
@@ -82,7 +82,7 @@ const pestana = ref('todos')
 const paginaActual = ref(1)
 const procesando = ref(0) // id de la compra que se está guardando
 const enGestion = ref(null)
-const enPago = ref(null) // { compra, prendas, monto, devolucion }: falta elegir efectivo o transferencia
+const enPago = ref(null) // { compra, prendas, monto, devolucion }: falta la fecha y el medio
 
 // recargar: vuelve a pedir la lista sin taparla con "Cargando"
 const obtenerPedidos = async ({ recargar = false } = {}) => {
@@ -163,9 +163,9 @@ const cambiarPago = (compra) => {
 const marcarDevuelto = (compra) => {
   enPago.value = { compra, prendas: compra.prendas.filter(p => p.pagado && !compra.activas.includes(p)), monto: compra.devolver, devolucion: true }
 }
-const guardarPago = async (medio) => {
+const guardarPago = async ({ medio, fecha }) => {
   const { compra, prendas, devolucion } = enPago.value
-  const ok = await guardar(compra, 'marcarPagoPedido', { ids: idsDe(prendas), medio, ...(devolucion ? { devolucion } : { pagado: true }) }, devolucion ? 'Devolución registrada' : 'Pago registrado')
+  const ok = await guardar(compra, 'marcarPagoPedido', { ids: idsDe(prendas), medio, fecha, ...(devolucion ? { devolucion } : { pagado: true }) }, devolucion ? 'Devolución registrada' : 'Pago registrado')
   if (ok) enPago.value = null
 }
 
