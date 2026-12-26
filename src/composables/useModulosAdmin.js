@@ -58,8 +58,8 @@ const clipsAaabTvPendientes = computed(() => {
 // El admin ve todos menos los del curso (esos son solo del usuario del curso, en su Inicio y en el Tablero);
 // un cargo que no está en la lista (ej. facturación) no ve ninguno
 const PENDIENTES_POR_CARGO = {
-  'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes'],
-  'designador': ['rechazos', 'rechazosMini', 'informes'],
+  'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes', 'prode'],
+  'designador': ['rechazos', 'rechazosMini', 'informes', 'prode'],
   'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'cambiosCerrados', 'recargosAtraso'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
