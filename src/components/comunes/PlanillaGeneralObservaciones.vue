@@ -146,6 +146,7 @@
         <div class="bg-light p-3 rounded border mb-3 border-secondary-subtle">
           <p class="m-0 small text-dark"><strong class="text-muted">Árbitros:</strong> {{ detalle.arb1 }}<span v-if="detalle.arb2 && detalle.ref2_id"> — {{ detalle.arb2 }}</span></p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.observador }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.creado_en" :aprobada="detalle.aprobada_el" :estado="detalle.estado" />
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ categoriaObs(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Partido:</strong> {{ detalle.equipo_local }} vs {{ detalle.equipo_visitante }}</p>
           <p class="m-0 small text-dark mt-1" v-if="detalle.puntaje_final != null"><strong class="text-muted">Puntaje final:</strong> <span class="fw-bold text-danger">{{ detalle.puntaje_final }}</span></p>
@@ -252,6 +253,7 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { categoriaObs, nombreDeTorneo, formatoPromedio, promedioPuntajes } from '@/utils/observaciones'
 import { useGruposPlanilla } from '@/composables/useGruposPlanilla'
 import { normalizarTexto } from '@/utils/texto'

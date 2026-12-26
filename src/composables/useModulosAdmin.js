@@ -26,12 +26,15 @@ const TIPOS_PENDIENTE = [
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' },
   { clave: 'transferencias', icono: 'bi-bank', to: '/panel-admin/tesoreria/pagos-curso?pestana=verificar', detalle: 'Pagos del curso · A verificar', singular: 'transferencia del curso para verificar', plural: 'transferencias del curso para verificar' },
   { clave: 'transferenciasAportes', icono: 'bi-bank', to: '/panel-admin/tesoreria/aportes-pagos/verificar', detalle: 'Aportes · Pagos a verificar', singular: 'transferencia de aportes para verificar', plural: 'transferencias de aportes para verificar' },
+  { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un partido modificado en un mes cerrado', plural: 'cuentas para corregir por partidos modificados en meses cerrados' },
   { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' }
 ]
 
 // Estado compartido entre componentes
 const contadoresPhp = ref({})
 const cargandoPendientes = ref(false)
+// Partidos modificados en meses cerrados de Aportes: es una cuenta larga, va aparte para no demorar los demás
+const cambiosCerrados = ref(0)
 
 // Clips de AAAB TV esperando revisión: están en el Go, no en contarPendientes.
 // Se cuentan con la misma lista de la pantalla Autorizar (estado compartido de useAaabTv),
@@ -54,7 +57,7 @@ const clipsAaabTvPendientes = computed(() => {
 const PENDIENTES_POR_CARGO = {
   'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes'],
   'designador': ['rechazos', 'rechazosMini', 'informes'],
-  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes'],
+  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'cambiosCerrados'],
   'indumentaria': ['pedidos'],
   'etica': ['descargos'],
   'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
@@ -68,14 +71,14 @@ const esDelCurso = (clave) => PENDIENTES_POR_CARGO.curso.includes(clave)
 const vePendiente = (clave) => (cargo.value === 'admin' && !esDelCurso(clave)) || (PENDIENTES_POR_CARGO[cargo.value] || []).includes(clave)
 
 const contadores = computed(() => {
-  const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value }
+  const todos = { ...contadoresPhp.value, clipsAaabTv: clipsAaabTvPendientes.value, cambiosCerrados: cambiosCerrados.value }
   return Object.fromEntries(Object.entries(todos).filter(([clave]) => vePendiente(clave)))
 })
 
 export function useModulosAdmin() {
   const { cargarPermisos, tienePermiso, tieneAcceso, modulos, rol } = usePermisos()
 
-  const contadorDe = (item) => (item.pendiente ? Number(contadores.value[item.pendiente]) || 0 : 0)
+  const contadorDe = (item) => [item.pendiente || []].flat().reduce((suma, clave) => suma + (Number(contadores.value[clave]) || 0), 0)
 
   // Depende de modulos/rol para recalcularse cuando llegan los permisos
   const gruposModulos = computed(() => {
@@ -135,9 +138,20 @@ export function useModulosAdmin() {
     }
   }
 
+  const contarCambiosCerrados = async () => {
+    if (!vePendiente('cambiosCerrados') || !tienePermiso('movimientos')) return
+    try {
+      const res = await api.get({ entity: 'aportes_correcciones', action: 'obtenerCambiosMesesCerrados' })
+      if (res?.ok && Array.isArray(res.payload)) cambiosCerrados.value = res.payload.length
+    } catch (err) {
+      console.error('Error al contar los cambios de meses cerrados:', err)
+    }
+  }
+
   // Los contadores del PHP (panel_admin/contarPendientes) y los clips de AAAB TV (Go), en paralelo
   const cargarPendientes = async () => {
     cargandoPendientes.value = true
+    contarCambiosCerrados()
     try {
       await Promise.all([contarPendientesPhp(), contarClipsAaabTv()])
     } finally {

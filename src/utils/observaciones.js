@@ -1,5 +1,13 @@
 // Datos comunes de las observaciones de partidos (admin, coordinadores, observadores y árbitro observado)
 
+// Qué puede ser una observación. Las claves son los ítems de Valores y porcentaje con los que se paga al aprobarla
+export const TIPOS_OBSERVACION = [
+  { clave: 'observacion_lh', etiqueta: 'Observación LH' },
+  { clave: 'observacion_ayudante', etiqueta: 'Observación ayudante' },
+  { clave: 'observacion_coordinador', etiqueta: 'Observación coordinador' }
+]
+export const etiquetaTipoObs = (o) => TIPOS_OBSERVACION.find(t => t.clave === o?.tipo_observacion)?.etiqueta || ''
+
 // Categoría del partido observado: según el origen viene como "categoria" o como "categoria_edad"
 export const categoriaObs = (o) => o?.categoria || o?.categoria_edad || '-'
 

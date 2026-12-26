@@ -28,6 +28,13 @@ describe('aportes', () => {
     expect(montoDeItem('viaticos', null, 10)).toBeNull()
   })
 
+  it('avisa las observaciones y los viáticos sin valor', () => {
+    const avisos = alertasDeAportes({ sin_valor: [], observaciones_sin_valor: 1, viaticos_sin_valor: 2 })
+    expect(avisos).toHaveLength(2)
+    expect(avisos[0]).toContain('Observaciones')
+    expect(avisos[1]).toContain('2 créditos')
+  })
+
   it('avisa lo que quedó sin cobrar', () => {
     expect(alertasDeAportes({ sin_valor: [], rechazados: 0, sin_publicar: 0 })).toEqual([])
     expect(alertasDeAportes(undefined)).toEqual([])

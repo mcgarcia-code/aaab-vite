@@ -86,6 +86,7 @@
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">{{ esAmistoso(detalle) ? 'Partido' : 'Encuentro' }}:</strong> {{ detalle.encuentro }}</p>
           <p v-if="esAmistoso(detalle)" class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ detalle.categoria || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">{{ etiquetaObservador(detalle) }}:</strong> {{ detalle.observador || '-' }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.cargada_el" :aprobada="detalle.fecha_revision" :estado="detalle.estado_revision" />
         </div>
 
         <!-- Comentarios del observador -->
@@ -127,6 +128,7 @@ import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { CAMPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { anioActual, conAnioActual } from '@/utils/anios'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'Mis Observaciones | Curso AAAB' })

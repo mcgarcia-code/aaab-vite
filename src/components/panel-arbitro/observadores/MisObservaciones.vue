@@ -41,7 +41,8 @@
             </template>
             <template #partido="{ fila: obs }">
               <div class="fw-semibold">{{ obs.equipo_local }} vs {{ obs.equipo_visitante }}</div>
-              <div class="text-muted small">{{ obs.categoria || obs.categoria_edad || '-' }}</div>
+              <div class="text-muted small">{{ [obs.categoria || obs.categoria_edad || '-', etiquetaTipoObs(obs)].filter(Boolean).join(' · ') }}</div>
+              <div class="text-muted small">Cargada el {{ formatearFecha(obs.creado_en) }}{{ obs.aprobada_el ? ` · Aprobada el ${formatearFecha(obs.aprobada_el)}` : '' }}</div>
             </template>
             <template #puntaje="{ fila: obs }"><span class="d-lg-none text-muted">Puntaje: </span><span class="fw-bold">{{ obs.puntaje_final ?? '-' }}</span></template>
             <template #estado="{ fila: obs }">
@@ -79,6 +80,8 @@
         <div class="bg-light p-3 rounded border mb-3 border-secondary-subtle">
           <p class="m-0 small text-dark"><strong class="text-muted">Árbitros:</strong> {{ nombresArbitros(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.observador }}</p>
+          <p v-if="etiquetaTipoObs(detalle)" class="m-0 small text-dark mt-1"><strong class="text-muted">Tipo:</strong> {{ etiquetaTipoObs(detalle) }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.creado_en" :aprobada="detalle.aprobada_el" :estado="detalle.estado" />
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ categoriaObs(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Partido:</strong> {{ detalle.equipo_local }} vs {{ detalle.equipo_visitante }}</p>
           <p class="m-0 small text-dark mt-1" v-if="detalle.puntaje_final != null"><strong class="text-muted">Puntaje final:</strong> <span class="fw-bold text-danger">{{ detalle.puntaje_final }}</span></p>
@@ -186,6 +189,7 @@
         <p class="text-muted small mb-0" v-if="obsAAnular">
           #{{ obsAAnular.id }} — {{ obsAAnular.equipo_local }} vs {{ obsAAnular.equipo_visitante }}
         </p>
+        <FechasObservacion v-if="obsAAnular" class="mt-2" :cargada="obsAAnular.creado_en" :aprobada="obsAAnular.aprobada_el" :estado="obsAAnular.estado" />
         <div class="alert alert-warning py-2 px-3 mt-3 mb-0 small">
           <i class="bi bi-exclamation-triangle me-1"></i>
           Una vez anulada no se puede revertir. Sólo se pueden anular observaciones en estado pendiente.
@@ -209,7 +213,8 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ConversacionObservacion from '@/components/comunes/ConversacionObservacion.vue'
-import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
+import { categoriaObs, etiquetaTipoObs, nombreDeTorneo } from '@/utils/observaciones'
 import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'

@@ -88,6 +88,7 @@
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ categoriaObs(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Partido:</strong> {{ detalle.equipo_local }} vs {{ detalle.equipo_visitante }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.observador }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.creado_en" :aprobada="detalle.aprobada_el" :estado="detalle.estado" />
         </div>
 
         <!-- Solapas: Comentarios y Recortes (clips de video del observador) -->
@@ -153,6 +154,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, computed, onMounted, inject } from 'vue'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
 import { fechaArg } from '@/utils/fechas'
 import { api } from '@/api/api'

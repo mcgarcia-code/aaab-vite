@@ -210,6 +210,7 @@
                   <div class="texto-multilinea">{{ o[c.columna] }}</div>
                 </div>
               </template>
+              <FechasObservacion class="mb-2" :cargada="o.cargada_el" :aprobada="o.fecha_revision" :estado="o.estado_revision" />
               <div v-if="o.estado_revision === 'rechazada' && o.motivo_revision" class="text-danger"><strong>Motivo del rechazo:</strong> {{ o.motivo_revision }}</div>
             </div>
           </div>
@@ -278,6 +279,7 @@
 <script setup>
 import { ref, computed, watch, inject } from 'vue'
 import { api } from '@/api/api'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import ModalBase from '@/components/ModalBase.vue'
 import ModalAjusteSeguimiento from '@/components/panel-admin/curso-arbitros/ModalAjusteSeguimiento.vue'
 import ModalEstadoCurso from '@/components/panel-admin/curso-arbitros/ModalEstadoCurso.vue'

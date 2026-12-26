@@ -77,7 +77,7 @@ export const PERMISOS_INDUMENTARIA = ['indumentaria_stock', 'indumentaria_pedido
 
 // Módulos del panel por categoría. El título y la descripción (desc) son
 // los mismos que muestra cada sección al entrar (header + descripción).
-// pendiente: qué contador de panel_admin/contarPendientes se muestra en rojo junto al módulo.
+// pendiente: qué contador de panel_admin/contarPendientes se muestra en rojo junto al módulo (si es una lista, la suma).
 export const CATEGORIAS_ADMIN = [
   {
     categoria: 'Secretaría General',
@@ -118,7 +118,7 @@ export const CATEGORIAS_ADMIN = [
     icono: 'bi bi-cash-stack',
     items: [
       { modulo: 'datos_personales', to: '/panel-admin/tesoreria/datos-personales', title: 'Datos personales', icon: 'bi bi-person-lines-fill', desc: 'Datos de los miembros' },
-      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: 'transferenciasAportes' },
+      { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: ['transferenciasAportes', 'cambiosCerrados'] },
       { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
@@ -167,10 +167,11 @@ export const CATEGORIAS_ADMIN = [
 // También las usan esos menús, así título y descripción coinciden.
 export const SUBSECCIONES_ADMIN = [
   { modulo: 'valores_aporte', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/valores', title: 'Valores y porcentaje', icon: 'bi bi-currency-dollar', desc: 'Valor por categoría, pagos y % de aporte' },
+  { modulo: 'valores_aporte', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/viaticos', title: 'Canchas con viático', icon: 'bi bi-geo-alt', desc: 'Dónde cobran viático los árbitros' },
   { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cuenta', title: 'Cuenta para transferencias', icon: 'bi bi-bank', desc: 'Alias y CBU donde se reciben los pagos' },
   { modulo: PERMISOS_APORTES, padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/verificar', title: 'Pagos a verificar', icon: 'bi bi-check2-circle', desc: 'Transferencias que informaron los árbitros', pendiente: 'transferenciasAportes' },
   { modulo: 'recargos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/recargos', title: 'Recargos de porcentaje', icon: 'bi bi-graph-up-arrow', desc: 'Recargos individuales sobre el aporte' },
-  { modulo: 'movimientos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/movimientos', title: 'Movimientos', icon: 'bi bi-list-check', desc: 'Aportes del período y ajustes' },
+  { modulo: 'movimientos', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/movimientos', title: 'Movimientos', icon: 'bi bi-list-check', desc: 'Aportes del período y ajustes', pendiente: 'cambiosCerrados' },
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/cierres', title: 'Cierre mensual', icon: 'bi bi-calendar-check', desc: 'Cerrar el período e historial' },
   { modulo: 'estado_cuenta', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/estado-cuenta', title: 'Estado de cuenta general', icon: 'bi bi-people', desc: 'Saldo de todos los árbitros' },
   { modulo: 'indumentaria_stock', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/stock', title: 'Stock', icon: 'bi bi-box-seam', desc: 'Talles, ingresos y cantidades' },

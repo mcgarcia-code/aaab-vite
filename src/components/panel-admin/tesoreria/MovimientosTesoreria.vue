@@ -16,12 +16,14 @@
         </div>
 
         <div class="card-body p-3 bg-white">
+          <CambiosMesesCerrados @ajustado="obtenerMovimientos" />
+
           <!-- GENERAR APORTES DEL MES -->
           <div class="border rounded-3 p-3 mb-3">
             <div class="d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3">
               <div class="flex-grow-1">
                 <strong class="d-block">Calcular los aportes de un mes</strong>
-                <span class="small text-muted">Los pone al día según los partidos publicados. Se puede repetir hasta que el mes se cierre.</span>
+                <span class="small text-muted">Los pone al día según los partidos publicados, los viáticos y las observaciones aprobadas. Se puede repetir hasta que el mes se cierre.</span>
               </div>
               <div class="d-flex gap-2">
                 <input v-model="periodoGenerar" type="month" class="form-control campo-filtro campo-calcular shadow-none" aria-label="Mes a calcular">
@@ -295,6 +297,7 @@ import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import CambiosMesesCerrados from '@/components/panel-admin/tesoreria/movimientos/CambiosMesesCerrados.vue'
 import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
@@ -446,7 +449,7 @@ const alertasGeneracion = ref([])
 const confirmarGenerar = () => {
   notificar({
     titulo: `¿Calcular los aportes de ${nombreMes(periodoGenerar.value)}?`,
-    mensaje: `Se calculan los aportes de los partidos publicados de ese mes y los créditos de las reuniones y las clases del curso. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
+    mensaje: `Se calculan los aportes de los partidos publicados de ese mes y los créditos de viáticos, observaciones aprobadas, reuniones y clases del curso. Los que sigan pendientes se ponen al día: si cambió el árbitro, si alguien rechazó, o si el partido se suspendió o se borró, se anula lo que ya no corresponde. Lo cerrado no se modifica. Se puede repetir las veces que haga falta.`,
     tipo: 'success',
     alConfirmar: generarAportes
   })

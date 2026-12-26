@@ -51,7 +51,9 @@
               </template>
               <template #observador="{ fila: o }">
                 <div>{{ o.nombre_observador }}</div>
-                <div class="text-muted small">Cargada el {{ formatearFechaHora(o.creado_en) }}</div>
+                <div v-if="etiquetaTipoObs(o)" class="small">{{ etiquetaTipoObs(o) }}</div>
+                <div class="text-muted small text-nowrap">Cargada el {{ formatearFecha(o.creado_en) }}</div>
+                <div v-if="o.aprobada_el" class="text-muted small text-nowrap">Aprobada el {{ formatearFecha(o.aprobada_el) }}</div>
               </template>
               <template #estado="{ fila: o }">
                 <span :class="badgeEstado(o.estado)">{{ etiquetaEstado(o.estado) }}</span>
@@ -87,10 +89,7 @@
         <p class="m-0 small text-dark mt-1">
           <strong class="text-muted">Partido:</strong> {{ observacionActual.equipo_local }} vs {{ observacionActual.equipo_visitante }} ({{ categoriaObs(observacionActual) }})
         </p>
-        <div class="alert alert-info py-2 px-3 mt-3 mb-0 d-flex align-items-center gap-2 texto-08">
-          <i class="bi bi-info-circle texto-16px"></i>
-          Cargada el <strong>{{ formatearFechaHora(observacionActual.creado_en) }}</strong>.
-        </div>
+        <FechasObservacion class="mt-1" :cargada="observacionActual.creado_en" :aprobada="observacionActual.aprobada_el" :estado="observacionActual.estado" />
       </div>
       <div class="text-start">
         <label class="small fw-bold mb-1 text-dark">Torneo</label>
@@ -107,6 +106,10 @@
           <!-- Anular sólo disponible mientras la observación esté pendiente -->
           <option value="anulada" :disabled="!gestionEsPendiente">Anular Observación{{ gestionEsPendiente ? '' : ' (no disponible: ya revisada)' }}</option>
         </select>
+        <SelectorTipoObservacion v-if="nuevoEstado === 'aprobada'" v-model="tipoEditado" class="mt-3" />
+        <p v-if="nuevoEstado === 'aprobada' && !enEstado(observacionActual, 'aprobada')" class="text-muted small mt-1 mb-0">
+          <i class="bi bi-info-circle me-1"></i>Al aprobarla se le paga al observador en los aportes de este mes.
+        </p>
         <p v-if="!gestionEsPendiente" class="text-muted small mt-1 mb-0">
           <i class="bi bi-info-circle me-1"></i>Una observación aprobada o rechazada no puede anularse.
         </p>
@@ -352,6 +355,7 @@
               <th class="py-2 fw-bold text-uppercase texto-075">Partido</th>
               <th class="py-2 fw-bold text-uppercase texto-075">Competencia</th>
               <th class="py-2 fw-bold text-uppercase texto-075">Árbitros</th>
+              <th class="py-2 fw-bold text-uppercase texto-075">Carga y aprobación</th>
               <th class="py-2 pe-3 fw-bold text-uppercase text-center texto-075">Estado</th>
             </tr>
           </thead>
@@ -364,13 +368,14 @@
               </td>
               <td class="py-3 text-dark">{{ nombreTorneo(h) }}</td>
               <td class="py-3 text-dark">{{ nombresArbitros(h) }}</td>
+              <td class="py-3"><FechasObservacion class="" :cargada="h.creado_en" :aprobada="h.aprobada_el" :estado="h.estado" /></td>
               <td class="py-3 pe-3 text-center text-nowrap">
                 <span :class="badgeEstado(h.estado)">{{ etiquetaEstado(h.estado) }}</span>
                 <i v-if="h.comentario_estado" class="bi bi-chat-left-text-fill text-danger ms-1" title="Tiene comentarios de la revisión"></i>
               </td>
             </tr>
             <tr v-if="historialSeleccionado.length === 0">
-              <td colspan="6" class="border-0 bg-white"><EstadoVacio icono="bi-inbox" titulo="No hay registros previos en el historial" /></td>
+              <td colspan="7" class="border-0 bg-white"><EstadoVacio icono="bi-inbox" titulo="No hay registros previos en el historial" /></td>
             </tr>
           </tbody>
         </table>
@@ -394,6 +399,7 @@
             <span class="fw-bold text-dark">Competencia:</span>
             <span class="text-muted">{{ nombreTorneo(h) }}</span>
           </div>
+          <FechasObservacion class="border-bottom pb-2 mb-2" :cargada="h.creado_en" :aprobada="h.aprobada_el" :estado="h.estado" />
           <div class="d-flex justify-content-between align-items-center small">
             <span class="fw-bold text-dark">Estado:</span>
             <span class="d-flex align-items-center gap-1">
@@ -423,6 +429,8 @@
         <div class="bg-light p-3 rounded border mb-3 border-secondary-subtle">
           <p class="m-0 small text-dark"><strong class="text-muted">Árbitros:</strong> {{ nombresArbitros(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.nombre_observador }}</p>
+          <p v-if="etiquetaTipoObs(detalle)" class="m-0 small text-dark mt-1"><strong class="text-muted">Tipo:</strong> {{ etiquetaTipoObs(detalle) }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.creado_en" :aprobada="detalle.aprobada_el" :estado="detalle.estado" />
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ categoriaObs(detalle) }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Partido:</strong> {{ detalle.equipo_local }} vs {{ detalle.equipo_visitante }}</p>
           <p class="m-0 small text-dark mt-1" v-if="detalle.puntaje_final != null"><strong class="text-muted">Puntaje final:</strong> <span class="fw-bold text-danger">{{ detalle.puntaje_final }}</span></p>
@@ -536,7 +544,9 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
-import { categoriaObs, nombreDeTorneo } from '@/utils/observaciones'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
+import SelectorTipoObservacion from '@/components/observaciones/SelectorTipoObservacion.vue'
+import { categoriaObs, etiquetaTipoObs, nombreDeTorneo } from '@/utils/observaciones'
 import { coincideEnTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
@@ -697,6 +707,7 @@ const observacionActual = ref({})
 const nuevoEstado = ref('')
 const comentariosRevision = ref('')
 const torneoEditado = ref('')
+const tipoEditado = ref('')
 
 // La opción "anular" en el modal sólo se habilita si la observación sigue pendiente.
 const gestionEsPendiente = computed(() => (observacionActual.value.estado || 'pendiente').toLowerCase() === 'pendiente')
@@ -710,17 +721,22 @@ const abrirModalGestion = (obs) => {
   // Se precarga el comentario actual: al guardar, el back reemplaza comentario_estado con lo que haya acá
   comentariosRevision.value = obs.comentario_estado || ''
   torneoEditado.value = obs.id_torneo || ''
+  tipoEditado.value = obs.tipo_observacion || ''
   mostrarModal.value = true
 }
 
 const cerrarModal = () => { mostrarModal.value = false }
 
 const { hayCambios: hayCambiosGestion } = useCambiosSinGuardar(
-  () => [nuevoEstado.value, comentariosRevision.value, torneoEditado.value],
+  () => [nuevoEstado.value, comentariosRevision.value, torneoEditado.value, tipoEditado.value],
   mostrarModal
 )
 
 const guardarCambiosGestion = async () => {
+  if (nuevoEstado.value === 'aprobada' && !enEstado(observacionActual.value, 'aprobada') && !tipoEditado.value) {
+    toast({ titulo: 'Falta el tipo', mensaje: 'Marcá si es observación LH, ayudante o coordinador antes de aprobarla.', tipo: 'warning' })
+    return
+  }
   cargando.value = true
   try {
     // Recordatorio: NO enviar puntaje_final, se calcula dinámicamente.
@@ -729,11 +745,12 @@ const guardarCambiosGestion = async () => {
       id: observacionActual.value.id,
       estado: nuevoEstado.value,
       comentarios: comentariosRevision.value,
-      id_torneo: torneoEditado.value
+      id_torneo: torneoEditado.value,
+      tipo_observacion: nuevoEstado.value === 'aprobada' ? tipoEditado.value : ''
     }
     const res = await api.post({ entity: 'observaciones', action: 'actualizarEstado', payload: payload })
 
-    if (res && res.ok) {
+    if (res?.ok && res.payload?.success !== false) {
       // Mismo criterio que el back: avisa si queda resuelta y cambió el estado o los comentarios
       const estadoAnterior = (observacionActual.value.estado || '').toLowerCase()
       const comentarioAnterior = (observacionActual.value.comentario_estado || '').trim()
@@ -749,7 +766,7 @@ const guardarCambiosGestion = async () => {
       await obtenerObservaciones()
       cerrarModal()
     } else {
-      toast({ titulo: 'No se pudo actualizar', mensaje: res?.message || 'El cambio de estado fue rechazado.', tipo: 'danger' })
+      toast({ titulo: 'No se pudo actualizar', mensaje: res?.payload?.mensaje || res?.message || 'El cambio de estado fue rechazado.', tipo: 'danger' })
     }
   } catch{
     toast({ titulo: 'Error', mensaje: 'Ocurrió un problema al guardar los cambios.', tipo: 'danger' })
@@ -1114,7 +1131,7 @@ const exportarExcel = async () => {
   const datosExportar = observacionesFiltradas.value.map(o => ({
     'ID': o.id, 'Fecha': formatearFecha(o.fecha_partido), 'Observador': o.nombre_observador, 'Árbitros': o.arbitros,
     'Competencia': nombreTorneo(o), 'Categoría': o.categoria_edad, 'Local': o.equipo_local, 'Visitante': o.equipo_visitante,
-    'Estado': etiquetaEstado(o.estado), 'Cargado': o.creado_en
+    'Tipo': etiquetaTipoObs(o), 'Estado': etiquetaEstado(o.estado), 'Cargada el': formatearFechaHora(o.creado_en), 'Aprobada el': o.aprobada_el ? formatearFechaHora(o.aprobada_el) : ''
   }))
 
   const wb = new (await cargarExcelJS()).Workbook()

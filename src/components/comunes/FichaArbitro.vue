@@ -86,6 +86,7 @@
           <div class="min-w-0">
             <div class="fw-semibold text-break">{{ o.equipo_local }} vs {{ o.equipo_visitante }}</div>
             <div class="small text-muted">{{ fechaArg(o.fecha_partido, 'Sin fecha') }}<template v-if="o.nombre_observador"> · Observó {{ o.nombre_observador }}</template></div>
+            <FechasObservacion class="mt-1" :cargada="o.creado_en" :aprobada="o.aprobada_el" :estado="o.estado" />
           </div>
           <div class="d-flex align-items-center gap-2 flex-shrink-0">
             <span v-if="tienePuntaje(o)" class="fw-bold">{{ o.puntaje_final }}</span>
@@ -106,6 +107,7 @@ import EstadoError from '@/components/comunes/EstadoError.vue'
 import { useReglasExamen } from '@/composables/useReglasExamen'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { fechaArg, fechaATimestamp } from '@/utils/fechas'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { formatoPromedio, promedioPuntajes, tienePuntaje } from '@/utils/observaciones'
 import { TIPOS_EXAMEN, indiceNotas, indiceAsistencias, resultadoExamen } from '@/utils/examenesArbitros'
 

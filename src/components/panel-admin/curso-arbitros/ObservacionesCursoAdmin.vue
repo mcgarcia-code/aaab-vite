@@ -85,6 +85,7 @@
             <div class="fw-bold text-dark text-break">{{ verObservacion.observador || '-' }}</div>
           </div>
         </div>
+        <FechasObservacion class="mb-3" :cargada="verObservacion.cargada_el" :aprobada="verObservacion.fecha_revision" :estado="verObservacion.estado_revision" />
         <div class="alert small py-2 mb-3 d-flex flex-wrap align-items-center gap-2" :class="estadoDe(verObservacion).alerta">
           <span :class="estadoDe(verObservacion).clase">{{ estadoDe(verObservacion).etiqueta }}</span>
           <span v-if="verObservacion.revisado_por">por {{ verObservacion.revisado_por }} · {{ fechaHoraDMA(verObservacion.fecha_revision) }}</span>
@@ -152,6 +153,7 @@ import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/Fich
 import ModalObservacionCurso from '@/components/ModalObservacionCurso.vue'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION, TIPOS_OBSERVACION_CURSO } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { fechaArg, fechaHoraDMA } from '@/utils/fechas'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { normalizarTexto } from '@/utils/texto'

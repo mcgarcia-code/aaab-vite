@@ -76,6 +76,7 @@
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.observador || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ detalle.categoria || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Encuentro:</strong> {{ detalle.encuentro }}</p>
+          <FechasObservacion class="mt-1" :cargada="detalle.cargada_el" :aprobada="detalle.fecha_revision" :estado="detalle.estado_revision" />
         </div>
 
         <!-- Comentario de la revisión -->
@@ -129,6 +130,7 @@ import ModalObservacionCurso from '@/components/ModalObservacionCurso.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { CAMPOS_OBSERVACION_CURSO, ESTADOS_REVISION_OBSERVACION } from '@/composables/useObservacionesCurso'
 import { conAnioActual, anioActual } from '@/utils/anios'
+import FechasObservacion from '@/components/observaciones/FechasObservacion.vue'
 import { fechaArg } from '@/utils/fechas'
 import { coincideEnTexto } from '@/utils/texto'
 
