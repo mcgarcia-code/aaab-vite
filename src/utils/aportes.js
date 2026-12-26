@@ -21,16 +21,30 @@ export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios
 
 const NOMBRES_VALORES = { porcentaje_aporte: 'Porcentaje de aporte', planillero_y_cronometrista: 'Planillero y cronometrista', delegado_tecnico_televisado: 'Delegado televisado', delegado_tecnico_interno: 'Delegado interno', delegado_tecnico_clubes: 'Delegado clubes' }
 
+// ['06/02', '07/02'] → " (06/02, 07/02)", hasta 6 fechas
+const enFechas = (fechas = []) => {
+  if (!fechas.length) return ''
+  const resto = fechas.length - 6
+  return ` (${fechas.slice(0, 6).join(', ')}${resto > 0 ? ` y ${plural(resto, 'fecha', 'fechas')} más` : ''})`
+}
+
 // Lo que quedó sin cobrar al calcular un mes, para revisarlo antes de cerrarlo (r: respuesta de generarAportesPeriodo)
 export const alertasDeAportes = (r) => {
-  const alertas = (r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`)
+  const alertas = []
+  if (r?.transferencias_sin_verificar) alertas.push(`${plural(r.transferencias_sin_verificar, 'transferencia', 'transferencias')} sin verificar por ${dinero(r.transferencias_monto)}: si cerrás sin confirmarlas, les va a llegar que deben esa plata. Están en Pagos a verificar.`)
+  alertas.push(...(r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`))
   if (r?.reuniones_sin_valor) alertas.push(`Reuniones: «Reunión Mensual Coordinador» no tiene valor cargado para esa fecha (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
+  if (r?.reuniones_sin_aprobar?.length) alertas.push(`Reuniones: falta aprobar ${r.reuniones_sin_aprobar.length === 1 ? 'la' : 'las'} del ${r.reuniones_sin_aprobar.join(', ')}. Se aprueban en Eventos.`)
+  if (r?.reuniones_sin_disertante?.length) alertas.push(`Reuniones sin disertante: ${r.reuniones_sin_disertante.join(', ')}. Se elige en Reuniones mensuales.`)
   if (r?.observaciones_sin_valor) alertas.push(`Observaciones: el tipo no tiene un valor cargado para esa fecha (${plural(r.observaciones_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.viaticos_sin_valor) alertas.push(`Viáticos: no tienen valor cargado para esa fecha (${plural(r.viaticos_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.clases_sin_valor) alertas.push(`Clases del curso: el rol no tiene un valor cargado para esa fecha (${plural(r.clases_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.clases_sin_rol) alertas.push(`Clases del curso: ${plural(r.clases_sin_rol, 'persona', 'personas')} a cargo sin rol, no generan crédito.`)
   if (r?.rechazados) alertas.push(`${plural(r.rechazados, 'designación rechazada', 'designaciones rechazadas')} sin reemplazo: no se cobran.`)
-  if (r?.sin_publicar) alertas.push(`${plural(r.sin_publicar, 'partido ya jugado', 'partidos ya jugados')} sin publicar: sin aportes hasta que se publique.`)
+  if (r?.sin_designar) alertas.push(`${plural(r.sin_designar, 'partido ya jugado', 'partidos ya jugados')} sin designar${enFechas(r.sin_designar_fechas)}: no se cobran aportes hasta que se designen y se publiquen en Partidos.`)
+  if (r?.sin_publicar) alertas.push(`${plural(r.sin_publicar, 'partido ya jugado', 'partidos ya jugados')} sin publicar${enFechas(r.sin_publicar_fechas)}: no se cobran aportes hasta que se publiquen en Partidos.`)
+  if (r?.sin_vincular) alertas.push(`${plural(r.sin_vincular, 'partido publicado', 'partidos publicados')} con un árbitro sin coincidencia${enFechas(r.sin_vincular_fechas)}: a esa persona no se le cobra hasta que la elijas del padrón en Partidos.`)
+  if (r?.sin_cancha) alertas.push(`${plural(r.sin_cancha, 'partido publicado', 'partidos publicados')} sin cancha del listado${enFechas(r.sin_cancha_fechas)}: no se sabe si corresponde viático. Se elige en Partidos.`)
   return alertas
 }
 

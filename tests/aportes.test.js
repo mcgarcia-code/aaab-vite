@@ -52,6 +52,27 @@ describe('aportes', () => {
     expect(alertas[1]).toContain('Delegado televisado')
     expect(alertasDeAportes({ clases_sin_valor: 1, clases_sin_rol: 2 })).toEqual([expect.stringContaining('1 crédito sin generar'), expect.stringContaining('2 personas')])
   })
+  it('avisa los partidos sin designar o sin publicar con sus fechas', () => {
+    expect(alertasDeAportes({ sin_designar: 1, sin_designar_fechas: ['06/02'], sin_publicar: 9, sin_publicar_fechas: ['01/02', '02/02', '03/02', '04/02', '05/02', '06/02', '07/02'] })).toEqual([
+      '1 partido ya jugado sin designar (06/02): no se cobran aportes hasta que se designen y se publiquen en Partidos.',
+      '9 partidos ya jugados sin publicar (01/02, 02/02, 03/02, 04/02, 05/02, 06/02 y 1 fecha más): no se cobran aportes hasta que se publiquen en Partidos.'
+    ])
+  })
+  it('avisa transferencias sin verificar, árbitros sin coincidencia y partidos sin cancha', () => {
+    const alertas = alertasDeAportes({ transferencias_sin_verificar: 3, transferencias_monto: 45000, sin_vincular: 1, sin_vincular_fechas: ['07/02'], sin_cancha: 2, sin_cancha_fechas: ['08/02'] })
+    expect(alertas).toHaveLength(3)
+    expect(alertas[0]).toContain('3 transferencias sin verificar por $45.000,00')
+    expect(alertas[1]).toContain('1 partido publicado con un árbitro sin coincidencia (07/02)')
+    expect(alertas[2]).toContain('2 partidos publicados sin cancha del listado (08/02)')
+  })
+  it('avisa las reuniones sin aprobar o sin disertante y dónde se resuelven', () => {
+    const alertas = alertasDeAportes({ reuniones_sin_aprobar: ['12/02'], reuniones_sin_disertante: ['Grupo 3 A (15/02)'] })
+    expect(alertas).toEqual([
+      'Reuniones: falta aprobar la del 12/02. Se aprueban en Eventos.',
+      'Reuniones sin disertante: Grupo 3 A (15/02). Se elige en Reuniones mensuales.'
+    ])
+    expect(alertasDeAportes({ reuniones_sin_aprobar: [], reuniones_sin_disertante: [] })).toEqual([])
+  })
   it('dice si debe, tiene a favor o está al día', () => {
     expect(estadoSaldo(10).texto).toBe('Debe')
     expect(estadoSaldo(-10).texto).toBe('A favor')

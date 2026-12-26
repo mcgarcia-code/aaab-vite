@@ -426,7 +426,7 @@ const guardar = async () => {
   try {
     const res = await api.post({ entity: 'cronograma_curso_arbitro', action: 'guardarClaseCurso', payload: { ...form.value, docentes: form.value.docentes.map(d => ({ id: d.id, idRol: d.idRol || null })) } })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la clase')
-    if (res.payload?.mesCerrado) notificar({ titulo: 'Clase guardada', mensaje: 'El mes de esta clase ya está cerrado en Aportes: el crédito no se modifica solo. Avisale a Tesorería para que lo cargue como ajuste.', tipo: 'warning' })
+    if (res.payload?.mesCerrado) notificar({ titulo: 'Clase guardada', mensaje: 'El mes de esta clase ya está cerrado en Aportes: si cambia algún crédito, a Tesorería le aparece el ajuste en Movimientos para confirmarlo.', tipo: 'warning' })
     else toast({ titulo: 'Guardado', mensaje: 'La clase se guardó en el cronograma.', tipo: 'success' })
     mostrarModal.value = false
     const anioClase = Number(form.value.fecha.substring(0, 4))

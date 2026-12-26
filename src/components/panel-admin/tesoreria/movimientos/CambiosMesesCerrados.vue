@@ -1,7 +1,7 @@
 <template>
   <div v-if="cambios.length" class="alert alert-warning d-flex flex-column flex-md-row align-items-md-center gap-2 gap-md-3 mb-3" role="status">
     <div class="flex-grow-1">
-      <strong class="d-block">Hay partidos modificados en meses ya cerrados</strong>
+      <strong class="d-block">Hay cambios en meses ya cerrados</strong>
       <span class="small">{{ plural(cambios.length, 'cuenta para corregir', 'cuentas para corregir') }}. El ajuste ya está armado: solo falta que lo confirmes.</span>
     </div>
     <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 flex-shrink-0" @click="abrir">Revisar</button>
@@ -11,7 +11,7 @@
     <template #header>
       <div class="text-center">
         <span class="fw-bold fs-5">Cambios en meses cerrados</span>
-        <div class="text-muted small">Partidos que se modificaron después del cierre</div>
+        <div class="text-muted small">Partidos, reuniones y clases que se cargaron o cambiaron después del cierre</div>
       </div>
     </template>
 
@@ -65,7 +65,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { dinero, nombreMes, plural } from '@/utils/aportes'
 
-// Avisa si se modificó un partido de un mes ya cerrado y propone los ajustes. Se muestra solo si hay algo para corregir
+// Avisa si se cargó o modificó un partido, una reunión o una clase del curso de un mes ya cerrado y propone los ajustes. Se muestra solo si hay algo para corregir
 const emit = defineEmits(['ajustado'])
 const notificarGlobal = inject('notificar')
 const toast = inject('toast')

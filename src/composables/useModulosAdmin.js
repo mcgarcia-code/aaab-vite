@@ -26,7 +26,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' },
   { clave: 'transferencias', icono: 'bi-bank', to: '/panel-admin/tesoreria/pagos-curso?pestana=verificar', detalle: 'Pagos del curso · A verificar', singular: 'transferencia del curso para verificar', plural: 'transferencias del curso para verificar' },
   { clave: 'transferenciasAportes', icono: 'bi-bank', to: '/panel-admin/tesoreria/aportes-pagos/verificar', detalle: 'Aportes · Pagos a verificar', singular: 'transferencia de aportes para verificar', plural: 'transferencias de aportes para verificar' },
-  { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un partido modificado en un mes cerrado', plural: 'cuentas para corregir por partidos modificados en meses cerrados' },
+  { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un cambio en un mes cerrado', plural: 'cuentas para corregir por cambios en meses cerrados' },
   { clave: 'recargosAtraso', icono: 'bi-hourglass-split', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', detalle: 'Aportes · Recargos por atraso', singular: 'persona no pagó a tiempo: falta aplicar el recargo', plural: 'personas no pagaron a tiempo: falta aplicar los recargos' },
   { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' }
 ]
@@ -34,7 +34,7 @@ const TIPOS_PENDIENTE = [
 // Estado compartido entre componentes
 const contadoresPhp = ref({})
 const cargandoPendientes = ref(false)
-// Partidos modificados en meses cerrados de Aportes: es una cuenta larga, va aparte para no demorar los demás
+// Cambios en meses cerrados de Aportes (partidos, reuniones y clases): es una cuenta larga, va aparte para no demorar los demás
 const cambiosCerrados = ref(0)
 const recargosAtraso = ref(0) // personas con el plazo vencido y el recargo sin resolver
 
