@@ -40,6 +40,7 @@
                 <i class="bi bi-arrow-left"></i>
               </button>
               <h1 class="titulo-seccion text-truncate m-0">{{ tituloSeccion }}</h1>
+              <BotonManualTesoreria />
             </template>
           </div>
         </header>
@@ -74,6 +75,7 @@ import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
 import MenuPerfil from '@/components/comunes/MenuPerfil.vue'
 import BarraInferior from '@/components/comunes/BarraInferior.vue'
+import BotonManualTesoreria from '@/components/panel-admin/tesoreria/BotonManualTesoreria.vue'
 import '@/assets/css/panel.css'
 
 const route = useRoute()
