@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { diaInicial, diasDe, EQUIPOS, estadoActual, golesValidos, nombreDia, nombreLugar, ordenSugerido, puntosDe, sumarSegundos } from '@/utils/prode'
+import { diaInicial, diasDe, EQUIPOS, estadoActual, golesValidos, nombreDia, nombreLugar, ordenSugerido, puntosDe, sumarSegundos, tablaPorGrupos } from '@/utils/prode'
 
 const CONFIG = { puntos_ganador: 3, puntos_diferencia: 2, margen_diferencia: 2, puntos_exacto: 5, puntos_campeon: 15 }
 
@@ -38,6 +38,13 @@ describe('prode', () => {
     expect(orden).toEqual(['FRA', 'ARG', 'BRA'])
     expect(datos.ARG).toEqual({ puntos: 2, dif: -7, goles: 53 })
     expect(hayEmpate).toBe(false)
+  })
+
+  it('arma la tabla de cada grupo de árbitros con sus puestos', () => {
+    const fila = (id, puesto, grupo, yo = false) => ({ id, puesto, grupo, yo })
+    const grupos = tablaPorGrupos([fila(1, 1, 'Grupo 10'), fila(2, 2, 'Grupo 3 A'), fila(3, 2, 'Grupo 3 A'), fila(4, 4, null), fila(5, 5, 'Grupo 3 A'), fila(6, 6, 'Grupo 4', true)])
+    expect(grupos.map(g => g.nombre)).toEqual(['Grupo 4', 'Grupo 3 A', 'Grupo 10', 'Sin grupo'])
+    expect(grupos[1].filas.map(f => f.puestoGrupo)).toEqual([1, 1, 3])
   })
 
   it('acepta solo goles de 0 a 99', () => {

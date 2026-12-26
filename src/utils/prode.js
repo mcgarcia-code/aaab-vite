@@ -107,3 +107,18 @@ export const golesValidos = (valor) => {
   const texto = String(valor ?? '').trim()
   return /^\d{1,2}$/.test(texto) ? Number(texto) : null
 }
+
+// La tabla separada por el grupo de cada árbitro, con el puesto dentro del grupo (quienes empatan comparten puesto).
+// filas: la tabla general, ya ordenada. Primero va el grupo propio y después por nombre
+export const tablaPorGrupos = (filas) => {
+  const grupos = new Map()
+  filas.forEach(f => {
+    const nombre = f.grupo || 'Sin grupo'
+    if (!grupos.has(nombre)) grupos.set(nombre, [])
+    const lista = grupos.get(nombre)
+    const anterior = lista.at(-1)
+    lista.push({ ...f, puestoGrupo: anterior?.puesto === f.puesto ? anterior.puestoGrupo : lista.length + 1 })
+  })
+  return [...grupos].map(([nombre, lista]) => ({ nombre, filas: lista, propio: lista.some(f => f.yo) }))
+    .sort((a, b) => b.propio - a.propio || (a.nombre === 'Sin grupo') - (b.nombre === 'Sin grupo') || a.nombre.localeCompare(b.nombre, 'es', { numeric: true }))
+}
