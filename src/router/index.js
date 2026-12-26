@@ -228,6 +228,7 @@ const routes = [
       { path: 'tesoreria/indumentaria/stock', name: 'IndumentariaStock', component: () => import('@/components/panel-admin/tesoreria/StockIndumentaria.vue'), meta: { modulo: 'indumentaria_stock' } },
       { path: 'tesoreria/indumentaria/pedidos', name: 'IndumentariaPedidos', component: () => import('@/components/panel-admin/tesoreria/PedidosRealizados.vue'), meta: { modulo: 'indumentaria_pedidos' } },
       { path: 'tesoreria/ingresos-egresos', name: 'TesoreriaCaja', component: () => import('@/components/panel-admin/tesoreria/IngresosEgresos.vue'), meta: { modulo: 'caja' } },
+      { path: 'tesoreria/balance', name: 'TesoreriaBalance', component: () => import('@/components/panel-admin/tesoreria/BalanceTesoreria.vue'), meta: { modulo: 'caja' } },
       { path: 'tesoreria/pagos-curso', name: 'PagosCurso', component: () => import('@/components/panel-admin/curso-arbitros/pagos/PagosCurso.vue'), meta: { modulo: 'pagos_curso' } },
 
       // --- HERRAMIENTAS ---

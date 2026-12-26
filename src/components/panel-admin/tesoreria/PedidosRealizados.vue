@@ -43,6 +43,7 @@
     </div>
 
     <GestionarCompra :compra="enGestion" :guardando="!!procesando" @close="enGestion = null" @guardar="guardarGestion" />
+    <ModalMedioPago :pedido="enPago" :guardando="!!procesando" @close="enPago = null" @elegir="guardarPago" />
   </div>
 </template>
 
@@ -57,6 +58,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import CompraIndumentaria from '@/components/panel-admin/tesoreria/CompraIndumentaria.vue'
 import GestionarCompra from '@/components/panel-admin/tesoreria/GestionarCompra.vue'
+import ModalMedioPago from '@/components/panel-admin/tesoreria/ModalMedioPago.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { PESTANAS_PEDIDOS, agruparCompras, coincideCompra, estadoPedido, pesos, siguientePaso } from '@/utils/indumentaria'
@@ -80,6 +82,7 @@ const pestana = ref('todos')
 const paginaActual = ref(1)
 const procesando = ref(0) // id de la compra que se está guardando
 const enGestion = ref(null)
+const enPago = ref(null) // { compra, prendas, monto, devolucion }: falta elegir efectivo o transferencia
 
 // recargar: vuelve a pedir la lista sin taparla con "Cargando"
 const obtenerPedidos = async ({ recargar = false } = {}) => {
@@ -146,7 +149,7 @@ const guardarGestion = async (cambios) => {
 
 const cambiarPago = (compra) => {
   if (compra.debe > 0) {
-    guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.activas.filter(p => !p.pagado)), pagado: true }, 'Pago registrado')
+    enPago.value = { compra, prendas: compra.activas.filter(p => !p.pagado), monto: compra.debe, devolucion: false }
     return
   }
   notificar({
@@ -157,7 +160,14 @@ const cambiarPago = (compra) => {
     alConfirmar: () => guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.activas), pagado: false }, 'Pago quitado')
   })
 }
-const marcarDevuelto = (compra) => guardar(compra, 'marcarPagoPedido', { ids: idsDe(compra.prendas.filter(p => p.pagado && !compra.activas.includes(p))), pagado: false }, 'Devolución registrada')
+const marcarDevuelto = (compra) => {
+  enPago.value = { compra, prendas: compra.prendas.filter(p => p.pagado && !compra.activas.includes(p)), monto: compra.devolver, devolucion: true }
+}
+const guardarPago = async (medio) => {
+  const { compra, prendas, devolucion } = enPago.value
+  const ok = await guardar(compra, 'marcarPagoPedido', { ids: idsDe(prendas), medio, ...(devolucion ? { devolucion } : { pagado: true }) }, devolucion ? 'Devolución registrada' : 'Pago registrado')
+  if (ok) enPago.value = null
+}
 
 const exportarExcel = async () => {
   const prendas = comprasFiltradas.value.flatMap(c => c.prendas.map(p => ({ ...p, id_compra: c.id })))

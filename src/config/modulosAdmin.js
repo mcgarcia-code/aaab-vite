@@ -47,7 +47,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'cierres', modulo: 'tesoreria_config', categoria: 'Tesorería', etiqueta: 'Aportes y pagos · Cierre mensual' },
   { clave: 'estado_cuenta', modulo: 'tesoreria_config', categoria: 'Tesorería', etiqueta: 'Aportes y pagos · Estado de cuenta general' },
   { clave: 'pagos_curso', modulo: 'tesoreria_aportes', categoria: 'Tesorería', etiqueta: 'Pagos del curso' },
-  { clave: 'caja', modulo: 'caja', categoria: 'Tesorería', etiqueta: 'Ingresos y egresos' },
+  { clave: 'caja', modulo: 'caja', categoria: 'Tesorería', etiqueta: 'Ingresos, egresos y balance' },
   { clave: 'indumentaria_stock', modulo: 'indumentaria', categoria: 'Tesorería', etiqueta: 'Indumentaria · Stock' },
   { clave: 'indumentaria_pedidos', modulo: 'indumentaria', categoria: 'Tesorería', etiqueta: 'Indumentaria · Pedidos' },
   { clave: 'observaciones', modulo: 'desarrollo', categoria: 'Coordinador de Desarrollo Arbitral', etiqueta: 'Observaciones realizadas' },
@@ -122,6 +122,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: PERMISOS_APORTES, to: '/panel-admin/tesoreria/aportes-pagos', title: 'Aportes y pagos', icon: 'bi bi-cash-coin', desc: 'Valores, movimientos y cierres', pendiente: ['transferenciasAportes', 'cambiosCerrados', 'recargosAtraso'] },
       { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: 'caja', to: '/panel-admin/tesoreria/ingresos-egresos', title: 'Ingresos y egresos', icon: 'bi bi-arrow-left-right', desc: 'Pagos a externos y otros ingresos' },
+      { modulo: 'caja', to: '/panel-admin/tesoreria/balance', title: 'Balance', icon: 'bi bi-bar-chart', desc: 'Balance del mes y del año' },
       { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
     ]
   },

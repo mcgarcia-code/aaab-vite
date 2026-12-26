@@ -28,7 +28,7 @@ export const agruparCompras = (filas) => {
     const prenda = {
       ...f,
       estado: String(f.estado || '').toLowerCase(),
-      pagado: Number(f.pagado) === 1,
+      pagado: Number(f.pagado) === 1 && !Number(f.devuelto),
       nombre: f.descripcion || 'Prenda eliminada',
       unidades,
       encargadas: Number(f.cantidad_encargada),

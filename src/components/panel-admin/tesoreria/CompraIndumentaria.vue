@@ -53,7 +53,8 @@ const paso = computed(() => siguientePaso(props.compra))
 const textoPago = computed(() => {
   const { debe, total, pagadoEl } = props.compra
   if (debe > 0) return debe < total ? `Debe ${pesos(debe)}` : 'Sin pagar'
-  return pagadoEl ? `Pagado el ${pagadoEl}` : 'Pagado'
+  const medio = { efectivo: ' en efectivo', transferencia: ' por transferencia' }[props.compra.activas.find(p => p.pagado)?.medio_pago] || ''
+  return pagadoEl ? `Pagado${medio} el ${pagadoEl}` : `Pagado${medio}`
 })
 </script>
 

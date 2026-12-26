@@ -3,7 +3,7 @@
     <div class="admin-panel animate__animated animate__fadeIn">
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Pagos a externos y otros ingresos · Total: {{ plural(filtrados.length, 'movimiento', 'movimientos') }}</p>
+          <p class="seccion-descripcion">Pagos a externos, otros ingresos y dólares · Total: {{ plural(filtrados.length, 'movimiento', 'movimientos') }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
@@ -48,7 +48,7 @@
 
             <ListaRegistros :filas="paginados" :columnas="COLUMNAS" icono="bi-arrow-left-right" :error="errorCarga" :vacio="movimientos.length ? 'No hay movimientos con esos filtros' : `No hay movimientos cargados en ${anio}`" @reintentar="cargar">
               <template #persona="{ fila: m }">
-                <div class="fw-bold">{{ m.persona || (m.tipo === 'pase' ? 'Pase entre cuentas' : m.categoria) }}</div>
+                <div class="fw-bold">{{ m.persona || m.categoria || (m.tipo === 'pase' ? 'Pase entre cuentas' : tipoCaja(m.tipo).etiqueta) }}</div>
                 <div v-if="m.detalle" class="text-muted small">{{ m.detalle }}</div>
               </template>
               <template #fecha="{ fila: m }">{{ fechaArg(m.fecha) }}</template>
@@ -62,12 +62,14 @@
                 <span v-if="m.modificado_por" class="text-muted small d-block">{{ m.estado === 'anulado' ? 'Anulado' : 'Modificado' }} por {{ m.modificado_por }}</span>
               </template>
               <template #estado="{ fila: m }">
+                <strong v-if="m.dolares" class="d-block text-nowrap" :class="{ 'text-decoration-line-through text-muted': m.estado === 'anulado' }">{{ dolares(m.dolares) }}</strong>
                 <strong class="d-block text-nowrap" :class="{ 'text-decoration-line-through text-muted': m.estado === 'anulado' }">{{ dinero(m.monto) }}</strong>
                 <span class="estado-pill mt-1" :class="m.estado === 'anulado' ? 'estado-gris' : tipoCaja(m.tipo).pill">{{ m.estado === 'anulado' ? 'Anulado' : tipoCaja(m.tipo).etiqueta }}</span>
               </template>
               <template #acciones="{ fila: m }">
                 <button v-if="Number(m.tiene_archivo)" type="button" class="btn btn-light btn-sm border rounded-pill px-3 solo-icono" title="Ver comprobante" :aria-label="`Ver el comprobante de ${dinero(m.monto)}`" @click="visto = m"><i class="bi bi-receipt" aria-hidden="true"></i></button>
-                <template v-if="m.estado !== 'anulado'">
+                <span v-if="esDeMesCerrado(m)" class="small text-muted" title="El balance de ese mes está cerrado"><i class="bi bi-lock me-1" aria-hidden="true"></i>Mes cerrado</span>
+                <template v-else-if="m.estado !== 'anulado'">
                   <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Modificar ${dinero(m.monto)}`" @click="enEdicion = m">Editar</button>
                   <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular ${dinero(m.monto)}`" @click="confirmarAnular(m)">Anular</button>
                 </template>
@@ -101,7 +103,8 @@ import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCab
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { dinero, plural } from '@/utils/aportes'
-import { MEDIOS_CAJA, TIPOS_CAJA, nombreMedioCaja, tipoCaja, totalesCaja } from '@/utils/caja'
+import { dolares } from '@/utils/balance'
+import { MEDIOS_CAJA, TIPOS_CAJA, esCambio, nombreMedioCaja, tipoCaja, totalesCaja } from '@/utils/caja'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { coincideEnTexto } from '@/utils/texto'
@@ -122,6 +125,8 @@ const ANIOS = conAnioActual()
 const movimientos = ref([])
 const categorias = ref([])
 const personas = ref([])
+const ultimoCierre = ref('') // último mes con el balance cerrado, "2027-01"
+const esDeMesCerrado = (m) => !!ultimoCierre.value && m.fecha >= '2027-01-01' && m.fecha.slice(0, 7) <= ultimoCierre.value
 const anio = ref(anioActual())
 const cargando = ref(false)
 const cargado = ref(false)
@@ -138,6 +143,7 @@ const cargar = async () => {
     movimientos.value = res.payload.movimientos
     categorias.value = res.payload.categorias
     personas.value = res.payload.personas
+    ultimoCierre.value = res.payload.ultimo_cierre || ''
   }
   cargado.value = true
   cargando.value = false
@@ -150,13 +156,14 @@ const filtros = reactive(filtrosVacios())
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
 const categoriasUsadas = computed(() => [...new Set(movimientos.value.map(m => m.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
+const deTipo = (m, tipo) => (tipo === 'dolares' ? esCambio(m.tipo) : m.tipo === tipo)
 const sinTipo = computed(() => movimientos.value.filter(m =>
   coincideEnTexto([m.persona || '', m.detalle || '', m.comprobante || ''], filtros.busqueda) &&
   (!filtros.mes || m.fecha.slice(5, 7) === filtros.mes) &&
   (!filtros.medio || m.medio === filtros.medio) &&
   (!filtros.categoria || m.categoria === filtros.categoria)))
-const pestanas = computed(() => pestanasPorEstado(TIPOS_CAJA.map(t => ({ clave: t.clave, etiqueta: t.plural })), sinTipo.value, (m, tipo) => m.tipo === tipo, filtros.tipo, 'Todos'))
-const filtrados = computed(() => sinTipo.value.filter(m => !filtros.tipo || m.tipo === filtros.tipo))
+const pestanas = computed(() => pestanasPorEstado(TIPOS_CAJA.map(t => ({ clave: t.clave, etiqueta: t.plural })), sinTipo.value, deTipo, filtros.tipo, 'Todos'))
+const filtrados = computed(() => sinTipo.value.filter(m => !filtros.tipo || deTipo(m, filtros.tipo)))
 const { paginaActual, totalPaginas, paginados } = usePaginacion(filtrados, 20)
 watch(filtros, () => { paginaActual.value = 1 })
 
@@ -165,7 +172,7 @@ const resumen = computed(() => {
   return [
     { clave: 'ingreso', etiqueta: 'Ingresos', clase: 'text-success', ...ingreso },
     { clave: 'egreso', etiqueta: 'Egresos', clase: 'text-danger', ...egreso }
-  ].filter(t => !filtros.tipo || filtros.tipo === 'pase' || t.clave === filtros.tipo)
+  ].filter(t => !['ingreso', 'egreso'].includes(filtros.tipo) || t.clave === filtros.tipo)
 })
 
 // Si se cargó en otro año, se pasa a ese para que se vea
@@ -192,10 +199,10 @@ const anular = async (m) => {
 
 const exportarExcel = async () => {
   const { libro, hoja } = await crearPlanillaExcel('Ingresos y egresos')
-  hoja.addRow(['Fecha', 'Tipo', 'Persona', 'Categoría', 'Detalle', 'Medio', 'Monto', 'Comprobante', 'Registrado por', 'Estado'])
-  filtrados.value.forEach(m => hoja.addRow([fechaArg(m.fecha), tipoCaja(m.tipo).etiqueta, m.persona || '', m.categoria || '', m.detalle || '', nombreMedioCaja(m), Number(m.monto), m.comprobante || '', m.registrado_por || '', m.estado === 'anulado' ? 'Anulado' : 'Registrado']))
-  anchosColumnasExcel(hoja, [14, 12, 32, 24, 36, 22, 16, 22, 24, 14])
-  hoja.getColumn(7).numFmt = '#,##0.00'
+  hoja.addRow(['Fecha', 'Tipo', 'Persona', 'Categoría', 'Detalle', 'Medio', 'Monto', 'Dólares', 'Comprobante', 'Registrado por', 'Estado'])
+  filtrados.value.forEach(m => hoja.addRow([fechaArg(m.fecha), tipoCaja(m.tipo).etiqueta, m.persona || '', m.categoria || '', m.detalle || '', nombreMedioCaja(m), Number(m.monto), m.dolares ? Number(m.dolares) : '', m.comprobante || '', m.registrado_por || '', m.estado === 'anulado' ? 'Anulado' : 'Registrado']))
+  anchosColumnasExcel(hoja, [14, 12, 32, 24, 36, 22, 16, 14, 22, 24, 14])
+  for (const n of [7, 8]) hoja.getColumn(n).numFmt = '#,##0.00'
   pintarCabeceraExcel(hoja, 30)
   await descargarLibroExcel(libro, `ingresos_egresos_${anio.value}.xlsx`)
 }
