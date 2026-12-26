@@ -4,7 +4,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">{{ DESCRIPCIONES[pestana] }}</p>
-          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
+          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando || (pestana === 'tabla' && cargandoTabla)" @click="actualizar" />
         </div>
 
         <div class="card-body p-3 bg-white">
@@ -12,8 +12,8 @@
           <EstadoCargando v-if="cargando && !datos" texto="Cargando el prode" />
           <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
           <template v-else-if="datos">
-            <PronosticosProde v-if="pestana === 'pronosticos'" :key="version" :datos="datos" :ahora="ahora" />
-            <TablaProde v-else-if="pestana === 'tabla'" :key="`t${version}`" />
+            <PronosticosProde v-if="pestana === 'pronosticos'" :key="armado" v-model:dia="dia" :datos="datos" :ahora="ahora" />
+            <TablaProde v-else-if="pestana === 'tabla'" :version="version" @cargando="cargandoTabla = $event" />
             <ReglasProde v-else :config="datos.config" :cierra="datos.campeon.cierra" />
           </template>
         </div>
@@ -33,7 +33,7 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import PronosticosProde from './PronosticosProde.vue'
 import TablaProde from './TablaProde.vue'
 import ReglasProde from './ReglasProde.vue'
-import { useHoraServidor } from '@/utils/prode'
+import { diaInicial, diasDe, useHoraServidor } from '@/utils/prode'
 
 useHead({ title: 'Prode Mundial 2027 | AAAB' })
 
@@ -50,7 +50,10 @@ const DESCRIPCIONES = {
 
 const pestana = ref('pronosticos')
 const datos = ref(null) // { ahora, partidos, campeon, config, resumen }
-const version = ref(0) // al actualizar se vuelven a armar las pantallas con lo nuevo
+const dia = ref('') // el día elegido se mantiene al actualizar
+const armado = ref(0) // con datos nuevos se vuelven a armar los pronósticos
+const version = ref(0)
+const cargandoTabla = ref(false)
 const cargando = ref(true)
 const errorCarga = ref(false)
 const { ahora, sincronizar } = useHoraServidor()
@@ -62,9 +65,14 @@ const cargar = async () => {
   if (res.ok) {
     sincronizar(res.payload.ahora)
     datos.value = res.payload
-    version.value++
+    dia.value ||= diaInicial(diasDe(res.payload.partidos), res.payload.ahora)
+    armado.value++
   }
   cargando.value = false
 }
 onMounted(cargar)
+const actualizar = () => {
+  version.value++
+  cargar()
+}
 </script>

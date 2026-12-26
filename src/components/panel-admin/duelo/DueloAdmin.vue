@@ -8,8 +8,8 @@
         </div>
         <div class="card-body p-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" aria-label="Duelo de reglamento" />
-          <TablaDuelos v-if="pestana === 'tabla'" :key="version" admin @cargando="cargando = $event" />
-          <ActividadDuelos v-else :key="`a${version}`" @cargando="cargando = $event" />
+          <TablaDuelos v-if="pestana === 'tabla'" :version="version" admin @cargando="cargando = $event" />
+          <ActividadDuelos v-else :version="version" @cargando="cargando = $event" />
         </div>
       </div>
     </div>

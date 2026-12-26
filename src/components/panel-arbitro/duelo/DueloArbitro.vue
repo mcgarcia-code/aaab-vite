@@ -4,7 +4,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div v-if="!jugando" class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">{{ DESCRIPCIONES[idResultado ? 'resultado' : vista || pestana] }}</p>
-          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
+          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando || (pestana === 'tabla' && cargandoTabla)" @click="actualizar" />
         </div>
 
         <div class="card-body p-3 bg-white">
@@ -17,7 +17,7 @@
             <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
             <template v-else-if="datos">
               <ListaDuelos v-if="pestana === 'duelos'" :datos="datos" :ocupado="ocupado" @desafiar="desafiar()" @jugar="confirmarJugar" @rechazar="confirmarRechazo" @ver="verResultado" />
-              <TablaDuelos v-else-if="pestana === 'tabla'" :key="version" />
+              <TablaDuelos v-else-if="pestana === 'tabla'" :version="version" @cargando="cargandoTabla = $event" />
               <ReglasDuelo v-else v-model:recibe="datos.recibe" />
             </template>
           </template>
@@ -63,6 +63,7 @@ const vista = ref('') // '' | 'nuevo'
 const jugando = ref(null) // la pregunta con la que arranca, mientras juega
 const datos = ref(null) // { ahora, recibe, resumen, duelos }
 const version = ref(0)
+const cargandoTabla = ref(false)
 const cargando = ref(true)
 const errorCarga = ref(false)
 
@@ -78,11 +79,14 @@ const cargar = async () => {
   errorCarga.value = !res.ok
   if (res.ok) {
     datos.value = res.payload
-    version.value++
   }
   cargando.value = false
 }
 onMounted(cargar)
+const actualizar = () => {
+  version.value++
+  cargar()
+}
 
 const rivalElegido = ref('')
 const desafiar = (idRival = '') => {

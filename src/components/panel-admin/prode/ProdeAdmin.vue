@@ -4,7 +4,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
           <p class="seccion-descripcion">{{ DESCRIPCIONES[pestana] }}</p>
-          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
+          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando || (pestana === 'participantes' && cargandoLista)" @click="actualizar" />
         </div>
 
         <div class="card-body p-3 bg-white">
@@ -14,7 +14,7 @@
           <template v-else-if="datos">
             <ResultadosProde v-if="pestana === 'resultados'" :partidos="datos.partidos" :ahora="ahora" @guardado="alGuardar" />
             <CrucesProde v-else-if="pestana === 'cruces'" :datos="datos" @guardado="alGuardar" />
-            <ParticipantesProde v-else-if="pestana === 'participantes'" :key="version" />
+            <ParticipantesProde v-else-if="pestana === 'participantes'" :version="version" @cargando="cargandoLista = $event" />
             <PuntosProde v-else :config="datos.config" :cerrada="datos.config_cerrada" @guardado="alGuardar" />
           </template>
         </div>
@@ -50,6 +50,7 @@ const DESCRIPCIONES = {
 const pestana = ref('resultados')
 const datos = ref(null) // { ahora, partidos, posiciones, grupos, segunda_fase, config, config_cerrada }
 const version = ref(0) // al actualizar también se vuelve a cargar la lista de participantes
+const cargandoLista = ref(false)
 const cargando = ref(true)
 const errorCarga = ref(false)
 const { ahora, sincronizar } = useHoraServidor()
@@ -69,11 +70,14 @@ const cargar = async () => {
   if (res.ok) {
     sincronizar(res.payload.ahora)
     datos.value = res.payload
-    version.value++
   }
   cargando.value = false
 }
 onMounted(cargar)
+const actualizar = () => {
+  version.value++
+  cargar()
+}
 
 // Un resultado o un puesto pueden completar otros partidos: se vuelve a traer todo
 const alGuardar = async () => {

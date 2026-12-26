@@ -53,7 +53,8 @@ import { PERIODOS } from '@/utils/duelo'
 
 // La misma tabla en los dos paneles; cada uno la pide a su entidad
 const props = defineProps({
-  admin: { type: Boolean, default: false }
+  admin: { type: Boolean, default: false },
+  version: { type: Number, default: 0 } // sube al tocar Actualizar: vuelve a cargar sin perder lo elegido
 })
 const emit = defineEmits(['cargando'])
 
@@ -76,8 +77,11 @@ const cargar = async () => {
   if (pedido !== periodo.value) return // ya eligió otro período
   errorCarga.value = !res.ok
   filas.value = res.ok ? res.payload : []
-  paginaActual.value = 1
   cargando.value = false
 }
-watch(periodo, cargar, { immediate: true })
+watch(periodo, () => {
+  paginaActual.value = 1
+  cargar()
+}, { immediate: true })
+watch(() => props.version, cargar)
 </script>

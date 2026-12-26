@@ -38,7 +38,7 @@ import { api } from '@/api/api'
 import DiasProde from '@/components/comunes/prode/DiasProde.vue'
 import EquipoProde from '@/components/comunes/prode/EquipoProde.vue'
 import PartidoArbitro from './PartidoArbitro.vue'
-import { diaDe, diaInicial, diasDe, equiposOrdenados, estadoActual, horaDe, nombreDia } from '@/utils/prode'
+import { diaDe, equiposOrdenados, estadoActual, horaDe, nombreDia } from '@/utils/prode'
 
 const props = defineProps({
   datos: { type: Object, required: true },
@@ -47,7 +47,7 @@ const props = defineProps({
 const toast = inject('toast')
 
 const datos = reactive(props.datos)
-const dia = ref(diaInicial(diasDe(datos.partidos), datos.ahora))
+const dia = defineModel('dia', { type: String, required: true })
 const delDia = computed(() => datos.partidos.filter(p => diaDe(p.inicio) === dia.value))
 const falta = (p) => estadoActual(p, props.ahora) === 'abierto' && !p.pronostico
 

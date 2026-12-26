@@ -35,6 +35,9 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { PERIODOS } from '@/utils/duelo'
 
+const props = defineProps({
+  version: { type: Number, default: 0 } // sube al tocar Actualizar: vuelve a cargar sin perder lo elegido
+})
 const emit = defineEmits(['cargando'])
 
 const periodo = ref('mes')
@@ -49,7 +52,7 @@ const cargar = async () => {
   datos.value = res.ok ? res.payload : null
   cargando.value = false
 }
-watch(periodo, cargar, { immediate: true })
+watch([periodo, () => props.version], cargar, { immediate: true })
 
 const resumen = computed(() => [
   { titulo: 'Duelos terminados', valor: datos.value.jugados },

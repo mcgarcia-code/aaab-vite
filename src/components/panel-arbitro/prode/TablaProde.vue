@@ -51,7 +51,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
@@ -63,6 +63,11 @@ import { usePaginacion } from '@/composables/usePaginacion'
 import { nombreLugar } from '@/utils/prode'
 import { coincideEnTexto } from '@/utils/texto'
 
+const props = defineProps({
+  version: { type: Number, default: 0 } // sube al tocar Actualizar: vuelve a cargar sin perder lo elegido
+})
+const emit = defineEmits(['cargando'])
+
 const VISTAS = [
   { clave: 'general', etiqueta: 'General' },
   { clave: 'grupos', etiqueta: 'Por grupo' }
@@ -71,6 +76,7 @@ const vista = ref('general')
 
 const filas = ref([]) // [{ id, puesto, arbitro, grupo, yo, puntos, exactos, aciertos, campeon }]
 const cargando = ref(true)
+watch(cargando, v => emit('cargando', v), { immediate: true }) // el botón Actualizar está en la pantalla que la contiene
 const errorCarga = ref(false)
 const cargar = async () => {
   cargando.value = true
@@ -79,7 +85,7 @@ const cargar = async () => {
   if (res.ok) filas.value = res.payload
   cargando.value = false
 }
-onMounted(cargar)
+watch(() => props.version, cargar, { immediate: true })
 
 // Recién con puntos: antes todos están iguales. El primero va en el medio
 const podio = computed(() => (filas.value[0]?.puntos ? [filas.value[1], filas.value[0], filas.value[2]].filter(Boolean) : []))

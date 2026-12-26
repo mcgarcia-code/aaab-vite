@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
@@ -31,6 +31,11 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import TablaPorGrupos from '@/components/comunes/prode/TablaPorGrupos.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { coincideEnTexto } from '@/utils/texto'
+
+const props = defineProps({
+  version: { type: Number, default: 0 } // sube al tocar Actualizar: vuelve a cargar sin perder lo elegido
+})
+const emit = defineEmits(['cargando'])
 
 const COLUMNAS = [
   { clave: 'arbitro', titulo: 'Árbitro' },
@@ -48,6 +53,7 @@ const vista = ref('general')
 
 const filas = ref([])
 const cargando = ref(true)
+watch(cargando, v => emit('cargando', v), { immediate: true }) // el botón Actualizar está en la pantalla que la contiene
 const errorCarga = ref(false)
 const cargar = async () => {
   cargando.value = true
@@ -56,7 +62,7 @@ const cargar = async () => {
   filas.value = res.ok ? res.payload : []
   cargando.value = false
 }
-onMounted(cargar)
+watch(() => props.version, cargar, { immediate: true })
 
 const busqueda = ref('')
 const visibles = computed(() => filas.value.filter(f => coincideEnTexto([f.arbitro], busqueda.value)))
