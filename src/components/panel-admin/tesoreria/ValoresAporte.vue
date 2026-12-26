@@ -9,6 +9,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarTodo" />
+            <BotonHerramienta tipo="enlace" texto="Cargar período" icono="bi-calendar3" :disabled="cargando || !filas.length" @click="mostrarPeriodo = true" />
             <BotonHerramienta tipo="nuevo" texto="Nuevo concepto" icono="bi-plus-circle" @click="abrirModalNuevo" />
           </div>
         </div>
@@ -97,7 +98,21 @@
             {{ formEdicion.concepto === 'porcentaje_aporte' ? 'Porcentaje (%)' : 'Monto ($)' }} <span class="text-danger">*</span>
           </label>
           <input :aria-label="formEdicion.concepto === 'porcentaje_aporte' ? 'Porcentaje (%)' : 'Monto ($)'" v-model.number="formEdicion.valor" type="number" step="0.01" min="0" class="form-control form-control-sm shadow-none" required>
-          <span class="text-muted texto-075">El valor anterior queda registrado en el historial con fecha de fin hoy.</span>
+        </div>
+
+        <!-- VIGENCIA -->
+        <div class="row g-3">
+          <div class="col-6">
+            <label for="valor-desde" class="form-label fw-bold small mb-2">Rige desde <span class="text-danger">*</span></label>
+            <input id="valor-desde" v-model="formEdicion.desde" type="date" class="form-control form-control-sm shadow-none" required>
+          </div>
+          <div class="col-6">
+            <label for="valor-hasta" class="form-label fw-bold small mb-2">Hasta</label>
+            <input id="valor-hasta" v-model="formEdicion.hasta" type="date" class="form-control form-control-sm shadow-none" :min="formEdicion.desde || undefined">
+          </div>
+          <div class="col-12 mt-2">
+            <p v-for="a in avisosEdicion" :key="a" class="text-muted texto-075 mb-1">{{ a }}</p>
+          </div>
         </div>
       </form>
 
@@ -292,9 +307,12 @@
         <li v-for="h in historial" :key="h.id" class="fila-historial d-flex justify-content-between align-items-center gap-3 px-3 py-2">
           <div>
             <strong>{{ textoHistorial(h) }}</strong>
-            <div class="small text-muted">Desde el {{ fechaArg(h.fecha_desde) }}{{ h.fecha_hasta ? ` hasta el ${fechaArg(h.fecha_hasta)}` : '' }}</div>
+            <div class="small text-muted">{{ h.situacion === 'reemplazado' ? `Era desde el ${fechaArg(h.fecha_desde)}, no llegó a regir o se corrigió` : `Rige ${textoVigencia(h.fecha_desde, h.fecha_hasta)}` }}</div>
           </div>
-          <span v-if="!h.fecha_hasta" class="estado-pill estado-vigente">Vigente</span>
+          <div class="d-flex flex-column flex-sm-row align-items-end align-items-sm-center gap-2 flex-shrink-0">
+            <span class="estado-pill" :class="SITUACIONES[h.situacion]?.clase">{{ SITUACIONES[h.situacion]?.texto }}</span>
+            <button v-if="h.situacion === 'programado'" type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :disabled="procesando" @click="confirmarQuitar(h)">Quitar</button>
+          </div>
         </li>
       </ul>
 
@@ -305,6 +323,7 @@
       </template>
     </ModalBase>
 
+    <ModalPeriodoValores :show="mostrarPeriodo" :filas="filas" @close="mostrarPeriodo = false" @guardado="alGuardarPeriodo" />
   </div>
 </template>
 
@@ -316,10 +335,13 @@ import { ref, reactive, computed, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import FilaValor from '@/components/panel-admin/tesoreria/valores/FilaValor.vue'
 import AccionesConcepto from '@/components/panel-admin/tesoreria/valores/AccionesConcepto.vue'
+import ModalPeriodoValores from '@/components/panel-admin/tesoreria/valores/ModalPeriodoValores.vue'
 import { dinero, plural, porcentaje } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos } from '@/utils/filtros'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { normalizarTexto } from '@/utils/texto'
+import { avisosDeCambio, errorVigencia, textoVigencia } from '@/utils/vigencias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
@@ -401,9 +423,10 @@ const arbolConceptos = computed(() => {
 })
 
 // Fila de un concepto editable (fijo, ítem de grupo o valor de partido)
-const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHijo = false, idConcepto = null, sistema = false }) => {
+const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHijo = false, idConcepto = null, sistema = false, protegido = false }) => {
   const registro = buscarRegistro(clave, idCategoria)
-  const valor = registro ? Number(registro.valor) : null
+  // Puede venir sin valor hoy y con uno ya cargado para más adelante (proximo)
+  const valor = registro && registro.valor !== null ? Number(registro.valor) : null
   const exento = clave === 'valor_partido' && registro ? Number(registro.exento) === 1 : false
   return {
     key: `${tipo}-${clave}-${idCategoria ?? ''}`,
@@ -417,13 +440,16 @@ const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHi
     esGrupo: false,
     idConcepto,
     editable: !!idConcepto && !sistema,
-    admiteSubconceptos: !!idConcepto && !sistema && !esHijo,
+    eliminable: !!idConcepto && !sistema && !protegido,
+    admiteSubconceptos: !!idConcepto && !sistema && !esHijo && (!protegido || clave === 'curso_de_arbitros'),
     estado: calcularEstado(valor, exento),
+    hasta: registro?.fecha_hasta || null,
+    proximo: registro?.proximo || null,
   }
 }
 
 // Fila agrupadora que contiene ítems editables (ya construidos con filaConcepto)
-const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = false }) => {
+const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = false, protegido = false }) => {
   const definidos = hijos.filter(h => h.estado !== 'sin_definir').length
   return {
     key,
@@ -434,6 +460,7 @@ const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = fa
     definidos,
     idConcepto,
     editable: !!idConcepto && !sistema,
+    eliminable: !!idConcepto && !sistema && !protegido,
     admiteSubconceptos: !!idConcepto && !sistema,
     estado: definidos === hijos.length ? 'definido' : 'sin_definir',
   }
@@ -443,14 +470,15 @@ const filaGrupo = ({ key, tipo, etiqueta, hijos, idConcepto = null, sistema = fa
 const filaDesdeConcepto = (c) => {
   const tipo = c.tipo === 'partido' ? 'partido' : 'fijo'
   const sistema = Number(c.sistema) === 1
-  if (!c.hijos.length) return filaConcepto({ clave: c.clave, etiqueta: c.etiqueta, tipo, idConcepto: c.id, sistema })
+  if (!c.hijos.length) return filaConcepto({ clave: c.clave, etiqueta: c.etiqueta, tipo, idConcepto: c.id, sistema, protegido: c.protegido })
   return filaGrupo({
     key: 'grupo-' + c.clave,
     tipo,
     etiqueta: c.etiqueta,
     idConcepto: c.id,
     sistema,
-    hijos: c.hijos.map(h => filaConcepto({ clave: h.clave, etiqueta: h.etiqueta, tipo, esHijo: true, idConcepto: h.id, sistema: Number(h.sistema) === 1 })),
+    protegido: c.protegido,
+    hijos: c.hijos.map(h => filaConcepto({ clave: h.clave, etiqueta: h.etiqueta, tipo, esHijo: true, idConcepto: h.id, sistema: Number(h.sistema) === 1, protegido: h.protegido })),
   })
 }
 
@@ -572,7 +600,8 @@ const cargarTodo = async () => {
 //  MODAL EDITAR
 // ====================================================
 const mostrarModalEditar = ref(false)
-const formEdicion = reactive({ concepto: '', id_categoria: null, etiqueta: '', valor: null, exento: false })
+const formEdicion = reactive({ concepto: '', id_categoria: null, etiqueta: '', valor: null, exento: false, desde: '', hasta: '' })
+const avisosEdicion = computed(() => avisosDeCambio(formEdicion.desde, formEdicion.hasta, buscarRegistro(formEdicion.concepto, formEdicion.id_categoria)))
 const { hayCambios: hayCambiosEditar } = useCambiosSinGuardar(formEdicion, mostrarModalEditar)
 
 const abrirModalEditar = ({ clave: concepto, idCategoria, etiqueta }) => {
@@ -580,15 +609,20 @@ const abrirModalEditar = ({ clave: concepto, idCategoria, etiqueta }) => {
   formEdicion.concepto = concepto
   formEdicion.id_categoria = idCategoria
   formEdicion.etiqueta = etiqueta
-  formEdicion.valor = registro ? Number(registro.valor) : null
+  formEdicion.valor = registro && registro.valor !== null ? Number(registro.valor) : null
+  formEdicion.desde = hoyISO()
+  // Si el de hoy termina (ej. el período del año), el cambio termina el mismo día
+  formEdicion.hasta = registro?.fecha_hasta || ''
   formEdicion.exento = concepto === 'valor_partido' && registro ? Number(registro.exento) === 1 : false
   mostrarModalEditar.value = true
 }
 
 const confirmarGuardado = () => {
+  const error = errorVigencia(formEdicion.desde, formEdicion.hasta)
+  if (error) return mostrarToast(error, 'danger')
   notificar({
     titulo: '¿Guardar nuevo valor?',
-    mensaje: 'El valor vigente actual quedará cerrado y se aplicará el nuevo a partir de hoy.',
+    mensaje: `${formEdicion.etiqueta}: rige ${textoVigencia(formEdicion.desde, formEdicion.hasta)}. Los meses ya cerrados no se modifican${formEdicion.desde < hoyISO() ? '; los que siguen abiertos se corrigen al volver a calcular los aportes' : ''}.`,
     tipo: 'success',
     alConfirmar: guardarValor
   })
@@ -605,7 +639,9 @@ const guardarValor = async () => {
         concepto: formEdicion.concepto,
         id_categoria: formEdicion.id_categoria,
         valor: esExenta ? 0 : formEdicion.valor,
-        exento: esExenta ? 1 : 0
+        exento: esExenta ? 1 : 0,
+        desde: formEdicion.desde,
+        hasta: formEdicion.hasta || null
       }
     })
     if (res.ok && res.payload !== false) {
@@ -855,13 +891,55 @@ const eliminarConcepto = async (f) => {
 }
 
 // ====================================================
+//  CARGAR PERÍODO (todos los valores con las mismas fechas)
+// ====================================================
+const mostrarPeriodo = ref(false)
+const alGuardarPeriodo = () => {
+  mostrarPeriodo.value = false
+  cargarValores()
+}
+
+// ====================================================
 //  MODAL HISTORIAL
 // ====================================================
+const SITUACIONES = {
+  vigente: { texto: 'Vigente', clase: 'estado-vigente' },
+  programado: { texto: 'Programado', clase: 'estado-ambar' },
+  en_espera: { texto: 'Vuelve después', clase: 'estado-gris' },
+  terminado: { texto: 'Terminado', clase: 'estado-gris' },
+  reemplazado: { texto: 'Reemplazado', clase: 'estado-gris' }
+}
+let filaHistorial = null
+
+const confirmarQuitar = (h) => {
+  notificar({
+    titulo: '¿Quitar este valor?',
+    mensaje: `${textoHistorial(h)}, ${textoVigencia(h.fecha_desde, h.fecha_hasta)}. Todavía no empezó a regir: sigue el anterior.`,
+    tipo: 'danger',
+    textoConfirmar: 'Quitar',
+    alConfirmar: () => quitarProgramado(h.id)
+  })
+}
+const quitarProgramado = async (id) => {
+  procesando.value = true
+  try {
+    const res = await api.post({ entity: 'tesoreria', action: 'quitarValorProgramado', payload: { id } })
+    if (res.ok) mostrarToast('El valor se quitó')
+    else mostrarToast(res.message || 'No se pudo quitar el valor', 'danger')
+    await Promise.all([cargarValores(), abrirModalHistorial(filaHistorial)])
+  } catch {
+    mostrarToast('Error al conectar con el servidor', 'danger')
+  } finally {
+    procesando.value = false
+  }
+}
 const mostrarModalHistorial = ref(false)
 const historial = ref([])
 const historialEtiqueta = ref('')
 
-const abrirModalHistorial = async ({ clave: concepto, idCategoria, etiqueta }) => {
+const abrirModalHistorial = async (fila) => {
+  const { clave: concepto, idCategoria, etiqueta } = fila
+  filaHistorial = fila
   historialEtiqueta.value = etiqueta
   mostrarModalHistorial.value = true
   cargandoHistorial.value = true

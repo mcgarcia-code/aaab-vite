@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar } from '@/utils/aportes'
+import { dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar, montoDeItem, tipoDeItem } from '@/utils/aportes'
 
 describe('aportes', () => {
   it('muestra los montos en pesos, también los negativos', () => {
@@ -19,6 +19,15 @@ describe('aportes', () => {
     expect(plural(1, 'partido', 'partidos')).toBe('1 partido')
     expect(plural(0, 'partido', 'partidos')).toBe('0 partidos')
   })
+  it('el delegado interno se cobra con el porcentaje de la persona y el resto de los ítems se paga entero', () => {
+    expect(tipoDeItem('delegado_tecnico_interno')).toBe('debito')
+    expect(tipoDeItem('viaticos')).toBe('credito')
+    expect(montoDeItem('delegado_tecnico_interno', 60000, 12.5)).toBe(7500)
+    expect(montoDeItem('delegado_tecnico_interno', 60000, null)).toBeNull()
+    expect(montoDeItem('viaticos', 15000, 10)).toBe(15000)
+    expect(montoDeItem('viaticos', null, 10)).toBeNull()
+  })
+
   it('avisa lo que quedó sin cobrar', () => {
     expect(alertasDeAportes({ sin_valor: [], rechazados: 0, sin_publicar: 0 })).toEqual([])
     expect(alertasDeAportes(undefined)).toEqual([])

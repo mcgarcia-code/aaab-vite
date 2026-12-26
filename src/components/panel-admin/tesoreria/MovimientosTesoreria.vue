@@ -94,11 +94,11 @@
             <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'credito' ? 'btn-success' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('credito')">Crédito</button>
             <button type="button" class="btn fw-bold" :class="formEditar.opcion === 'item' ? 'btn-danger' : 'btn-outline-secondary bg-white'" @click="elegirOpcionEditar('item')">Ítem</button>
           </div>
-          <span v-if="formEditar.opcion === 'item'" class="d-block text-muted small mt-1">Los ítems siempre van como <strong class="text-success">crédito</strong>.</span>
+          <span v-if="formEditar.opcion === 'item'" class="d-block text-muted small mt-1">{{ detalleItem(formEditar.item) }}</span>
         </div>
 
         <div v-if="formEditar.opcion === 'item'">
-          <select aria-label="Ítem" v-model="formEditar.item" @change="formEditar.monto = valorDeItem(formEditar.item)" class="form-select form-select-sm shadow-none">
+          <select aria-label="Ítem" v-model="formEditar.item" @change="formEditar.monto = montoItem(formEditar.item)" class="form-select form-select-sm shadow-none">
             <option value="" disabled>Elegí un ítem</option>
             <optgroup v-for="g in itemsAgrupados" :key="g.grupo" :label="g.grupo">
               <option v-for="i in g.items" :key="i.clave" :value="i.clave">
@@ -176,7 +176,7 @@
               <span class="d-block text-muted small mt-1 mb-2">
                 <template v-if="linea.opcion === 'debito'">Genera deuda al árbitro.</template>
                 <template v-else-if="linea.opcion === 'credito'">Queda a favor del árbitro.</template>
-                <template v-else>Los ítems siempre van como <strong class="text-success">crédito</strong>.</template>
+                <template v-else>{{ detalleItem(linea.item) }}</template>
               </span>
 
               <div class="row g-2">
@@ -211,7 +211,7 @@
                   <div class="col-12 col-sm-5 d-flex align-items-end">
                     <div class="w-100 bg-white border rounded px-2 py-1 small d-flex justify-content-between align-items-center" style="min-height: 31px;">
                       <span class="text-muted">Total</span>
-                      <strong class="text-success">{{ dinero(totalLinea) }}</strong>
+                      <strong :class="tipoDeItem(linea.item) === 'debito' ? 'text-danger' : 'text-success'">{{ dinero(totalLinea) }}</strong>
                     </div>
                   </div>
                 </template>
@@ -299,7 +299,7 @@ import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
-import { alertasDeAportes, dinero, nombreMes, plural } from '@/utils/aportes'
+import { ITEM_DELEGADO_INTERNO, alertasDeAportes, dinero, montoDeItem, nombreMes, plural, porcentaje, tipoDeItem } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
@@ -480,7 +480,7 @@ const mostrarModalManual = ref(false)
 const formManualBase = () => ({ id_arbitro: '', fecha: hoyISO() })
 const formManual = reactive(formManualBase())
 
-// Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem siempre va como crédito)
+// Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem va como crédito, salvo el delegado interno)
 // En ítems, monto es el valor unitario y cantidad cuántas veces se carga (ej: 6 viáticos)
 const lineaBase = () => ({ opcion: 'debito', item: '', cantidad: 1, monto: null, descripcion: '' })
 const linea = reactive(lineaBase())
@@ -525,7 +525,7 @@ const agregarLinea = () => {
   const cantidad = esItem ? Number(linea.cantidad) : 1
   lineas.value.push({
     uid: ++uidLinea,
-    tipo: esItem ? 'credito' : linea.opcion,
+    tipo: esItem ? tipoDeItem(linea.item) : linea.opcion,
     item: esItem ? linea.item : null,
     cantidad,
     unitario: Number(linea.monto),
@@ -557,13 +557,14 @@ const itemsAgrupados = computed(() => {
 
 const valorDeItem = (clave) => {
   const registro = valoresVigentes.value.find(v => v.concepto === clave && Number(v.id_categoria || 0) === 0)
-  return registro ? Number(registro.valor) : null
+  return registro && registro.valor !== null ? Number(registro.valor) : null
 }
 
-const cargarValoresVigentes = async () => {
+// Los valores que rigen en la fecha del ajuste
+const cargarValoresVigentes = async (fecha) => {
   cargandoValores.value = true
   try {
-    const res = await api.get({ entity: 'tesoreria', action: 'obtenerValoresVigentes', payload: {} })
+    const res = await api.get({ entity: 'tesoreria', action: 'obtenerValoresVigentes', payload: { fecha } })
     if (res.ok) valoresVigentes.value = Array.isArray(res.payload) ? res.payload : []
   } catch (err) {
     console.error('Error cargando valores vigentes:', err)
@@ -585,18 +586,49 @@ const elegirOpcion = (opcion) => {
 }
 
 const alElegirItem = () => {
-  linea.monto = valorDeItem(linea.item)
+  linea.monto = montoItem(linea.item)
+}
+
+// Porcentaje de la persona del ajuste en esa fecha (con su recargo): hace falta para el delegado interno
+const porcentajePersona = ref(null)
+let pedidoPorcentaje = 0
+const cargarPorcentaje = async (id, fecha) => {
+  const esteMio = ++pedidoPorcentaje
+  porcentajePersona.value = null
+  if (!id) return
+  const res = await api.get({ entity: 'tesoreria', action: 'obtenerPorcentajeArbitro', payload: { id_arbitro: id, fecha } })
+  if (esteMio === pedidoPorcentaje && res.ok) porcentajePersona.value = res.payload.porcentaje === null ? null : Number(res.payload.porcentaje)
+}
+const montoItem = (clave) => montoDeItem(clave, valorDeItem(clave), porcentajePersona.value)
+const detalleItem = (clave) => {
+  if (clave !== ITEM_DELEGADO_INTERNO) return 'Queda a favor del árbitro (crédito).'
+  if (porcentajePersona.value === null || valorDeItem(clave) === null) return 'Es un débito: su porcentaje de aporte sobre el valor del ítem. Elegí al árbitro y revisá que los dos estén cargados para esa fecha.'
+  return `Es un débito: ${porcentaje(porcentajePersona.value)} de ${dinero(valorDeItem(clave))}, igual que un árbitro.`
 }
 
 const abrirModalManual = () => {
   Object.assign(formManual, formManualBase())
   Object.assign(linea, lineaBase())
   lineas.value = []
+  porcentajePersona.value = null
   mostrarModalManual.value = true
   // siempre frescos, por si se creó un concepto o se editó algún valor
   cargarConceptos()
-  cargarValoresVigentes()
+  cargarValoresVigentes(formManual.fecha)
 }
+
+// Si cambia la persona o la fecha, lo que depende de su porcentaje se vuelve a calcular
+watch(() => [formManual.id_arbitro, formManual.fecha], async ([id, fecha], [, fechaAntes]) => {
+  if (!mostrarModalManual.value) return
+  await Promise.all([cargarPorcentaje(id, fecha), fecha !== fechaAntes && cargarValoresVigentes(fecha)])
+  if (linea.item && (fecha !== fechaAntes || linea.item === ITEM_DELEGADO_INTERNO)) linea.monto = montoItem(linea.item)
+  const unitario = montoItem(ITEM_DELEGADO_INTERNO)
+  if (unitario === null) return
+  lineas.value.filter(l => l.item === ITEM_DELEGADO_INTERNO).forEach(l => {
+    l.unitario = unitario
+    l.monto = Math.round(unitario * l.cantidad * 100) / 100
+  })
+})
 
 const mostrarModalEditar = ref(false)
 const formEditar = reactive({ id: null, arbitro: '', opcion: 'debito', item: '', monto: null, fecha: '', descripcion: '' })
@@ -613,8 +645,9 @@ const abrirModalEditarManual = (m) => {
     descripcion: m.descripcion || '',
   })
   mostrarModalEditar.value = true
+  cargarPorcentaje(m.id_arbitro, formEditar.fecha)
   cargarConceptos()
-  cargarValoresVigentes()
+  cargarValoresVigentes(formEditar.fecha)
 }
 
 const elegirOpcionEditar = (opcion) => {
@@ -650,7 +683,7 @@ const guardarEdicionManual = async () => {
       action: 'editarMovimientoManual',
       payload: {
         id: formEditar.id,
-        tipo: esItem ? 'credito' : formEditar.opcion,
+        tipo: esItem ? tipoDeItem(formEditar.item) : formEditar.opcion,
         item: esItem ? formEditar.item : null,
         monto: Number(formEditar.monto),
         fecha: formEditar.fecha,

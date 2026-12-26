@@ -19,7 +19,7 @@ export const porcentaje = (valor) => `${Number(valor || 0).toLocaleString('es-AR
 
 export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`
 
-const NOMBRES_VALORES = { valor_observador: 'Observador', planillero_y_cronometrista: 'Planillero y cronometrista', delegado_tecnico_televisado: 'Delegado televisado', delegado_tecnico_interno: 'Delegado interno' }
+const NOMBRES_VALORES = { porcentaje_aporte: 'Porcentaje de aporte', valor_observador: 'Observador', planillero_y_cronometrista: 'Planillero y cronometrista', delegado_tecnico_televisado: 'Delegado televisado', delegado_tecnico_interno: 'Delegado interno' }
 
 // Lo que quedó sin cobrar al calcular un mes, para revisarlo antes de cerrarlo (r: respuesta de generarAportesPeriodo)
 export const alertasDeAportes = (r) => {
@@ -30,6 +30,15 @@ export const alertasDeAportes = (r) => {
   if (r?.rechazados) alertas.push(`${plural(r.rechazados, 'designación rechazada', 'designaciones rechazadas')} sin reemplazo: no se cobran.`)
   if (r?.sin_publicar) alertas.push(`${plural(r.sin_publicar, 'partido ya jugado', 'partidos ya jugados')} sin publicar: sin aportes hasta que se publique.`)
   return alertas
+}
+
+// Ítem de Valores y porcentaje que se cobra en vez de pagarse: el delegado interno paga su porcentaje, igual que un árbitro
+export const ITEM_DELEGADO_INTERNO = 'delegado_tecnico_interno'
+export const tipoDeItem = (clave) => (clave === ITEM_DELEGADO_INTERNO ? 'debito' : 'credito')
+// Lo que se carga por un ítem. null si no tiene valor, o si falta el porcentaje de la persona
+export const montoDeItem = (clave, valor, porcentajePersona) => {
+  if (valor === null || clave !== ITEM_DELEGADO_INTERNO) return valor
+  return porcentajePersona === null ? null : Math.round(valor * porcentajePersona) / 100
 }
 
 // Saldo de una persona: positivo = debe, negativo = tiene a favor

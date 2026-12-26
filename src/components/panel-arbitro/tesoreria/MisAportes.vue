@@ -53,6 +53,22 @@
               <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
             </template>
 
+            <template v-else-if="pestana === 'pagos'">
+              <ListaRegistros :filas="pagosPagina" :columnas="COLUMNAS_PAGOS" icono="bi-cash-stack" :error="errorPagos" vacio="Todavía no tenés pagos registrados" @reintentar="cargarTodo">
+                <template #medio="{ fila: p }">
+                  <div class="fw-bold">{{ MEDIOS_PAGO.find(m => m.clave === p.medio_pago)?.etiqueta || 'Pago' }}</div>
+                  <div v-if="p.comprobante" class="text-muted small">Comprobante {{ p.comprobante }}</div>
+                  <div v-if="p.descripcion" class="text-muted small">{{ p.descripcion }}</div>
+                </template>
+                <template #fecha="{ fila: p }">{{ fechaArg(p.fecha) }}</template>
+                <template #estado="{ fila: p }"><strong class="text-nowrap text-success">{{ dinero(p.monto) }}</strong></template>
+                <template #acciones="{ fila: p }">
+                  <button v-if="Number(p.tiene_archivo)" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el comprobante del ${fechaArg(p.fecha)}`" @click="pagoVisto = p">Ver comprobante</button>
+                </template>
+              </ListaRegistros>
+              <BarraPaginacion v-model="paginaPagos" :total="totalPaginasPagos" class="mt-4 mb-3" />
+            </template>
+
             <ListaRegistros v-else :filas="cierres" :columnas="COLUMNAS_CIERRES" icono="bi-calendar3" vacio="Todavía no tenés meses cerrados">
               <template #mes="{ fila: c }"><span class="fw-bold mes">{{ nombreMes(c.periodo) }}</span></template>
               <template #saldoMes="{ fila: c }"><span class="d-lg-none text-muted">Saldo del mes: </span>{{ dinero(c.saldo_mes) }}</template>
@@ -73,6 +89,16 @@
         </div>
       </div>
     </div>
+    <VisorArchivo
+      :show="!!pagoVisto"
+      :id="pagoVisto?.id || 0"
+      entity="pagos_informados_aportes"
+      accion="verMiComprobantePago"
+      icono="bi-receipt"
+      titulo="Comprobante del pago"
+      :nombre="`comprobante-${pagoVisto?.id || ''}`"
+      @close="pagoVisto = null"
+    />
   </div>
 </template>
 
@@ -86,10 +112,11 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
 import PagosEnRevision from '@/components/comunes/pagos/PagosEnRevision.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { dinero, estadoSaldo, nombreMes, porcentaje, saldoAInformar } from '@/utils/aportes'
+import { MEDIOS_PAGO, dinero, estadoSaldo, nombreMes, porcentaje, saldoAInformar } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
@@ -97,10 +124,15 @@ useHead({ title: 'Mis aportes | AAAB' })
 
 const PESTANAS = [
   { clave: 'movimientos', etiqueta: 'Sin cerrar', icono: 'bi-list-check' },
+  { clave: 'pagos', etiqueta: 'Pagos', icono: 'bi-cash-stack' },
   { clave: 'cierres', etiqueta: 'Meses cerrados', icono: 'bi-calendar3' }
 ]
 const COLUMNAS_MOVIMIENTOS = [
   { clave: 'concepto', titulo: 'Concepto' },
+  { clave: 'fecha', titulo: 'Fecha' }
+]
+const COLUMNAS_PAGOS = [
+  { clave: 'medio', titulo: 'Pago' },
   { clave: 'fecha', titulo: 'Fecha' }
 ]
 const COLUMNAS_CIERRES = [
@@ -132,6 +164,12 @@ const movimientos = computed(() => cuenta.value?.movimientos_pendientes || [])
 const cierres = computed(() => (cuenta.value?.historial_cierres || []).map(c => ({ ...c, id: c.periodo })))
 const { paginaActual, totalPaginas, paginados: movimientosPagina } = usePaginacion(movimientos, 10)
 
+// Todos sus pagos registrados, también los de meses cerrados
+const pagos = ref([])
+const errorPagos = ref(false)
+const pagoVisto = ref(null)
+const { paginaActual: paginaPagos, totalPaginas: totalPaginasPagos, paginados: pagosPagina } = usePaginacion(pagos, 10)
+
 const recargosActivos = computed(() => {
   const hoy = hoyISO()
   return recargos.value.filter(r => Number(r.activo) !== 0 && r.fecha_desde <= hoy && (!r.fecha_hasta || r.fecha_hasta >= hoy))
@@ -139,16 +177,20 @@ const recargosActivos = computed(() => {
 
 const cargarTodo = async () => {
   cargando.value = true
-  const [resCuenta, resRecargos, resInformados] = await Promise.all([
+  const [resCuenta, resRecargos, resInformados, resPagos] = await Promise.all([
     api.get({ entity: 'tesoreria', action: 'obtenerEstadoCuenta', payload: {} }),
     api.get({ entity: 'tesoreria', action: 'obtenerOverridesPorcentaje', payload: {} }),
-    api.get({ entity: 'pagos_informados_aportes', action: 'obtenerMisAportesInformados', payload: {} })
+    api.get({ entity: 'pagos_informados_aportes', action: 'obtenerMisAportesInformados', payload: {} }),
+    api.get({ entity: 'pagos_informados_aportes', action: 'obtenerMisPagosAportes', payload: {} })
   ])
   cuenta.value = resCuenta.ok ? resCuenta.payload : null
   recargos.value = listaDe(resRecargos)
   cuentaCobro.value = resInformados.ok ? resInformados.payload.cuenta : null
   informados.value = resInformados.ok ? resInformados.payload.informados : []
+  errorPagos.value = !resPagos.ok
+  pagos.value = listaDe(resPagos)
   paginaActual.value = 1
+  paginaPagos.value = 1
   cargando.value = false
 }
 
