@@ -1,0 +1,205 @@
+<template>
+  <div class="full-screen-wrapper px-3 px-md-4">
+    <div class="admin-panel animate__animated animate__fadeIn">
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
+          <p class="seccion-descripcion">Pagos a externos y otros ingresos · Total: {{ plural(filtrados.length, 'movimiento', 'movimientos') }}</p>
+          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
+            <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
+            <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
+            <BotonHerramienta tipo="excel" :disabled="!filtrados.length" @click="exportarExcel" />
+            <BotonHerramienta tipo="enlace" texto="Categorías" icono="bi-tags" @click="verCategorias = true" />
+            <BotonHerramienta tipo="nuevo" texto="Nuevo movimiento" @click="enEdicion = {}" />
+          </div>
+        </div>
+
+        <div class="card-body p-3 bg-white">
+          <EstadoCargando v-if="cargando && !cargado" texto="Cargando movimientos" />
+          <template v-else>
+            <PestanasSeccion v-model="filtros.tipo" :pestanas="pestanas" class="mb-3" />
+            <div class="barra-filtros mb-3">
+              <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por persona o detalle" aria-label="Buscar por persona, detalle o comprobante">
+              <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Año">
+                <option v-for="a in ANIOS" :key="a" :value="a">{{ a }}</option>
+              </select>
+              <select v-model="filtros.mes" class="form-select campo-filtro shadow-none" aria-label="Filtrar por mes">
+                <option value="">Todos los meses</option>
+                <option v-for="(m, i) in MESES" :key="m" :value="String(i + 1).padStart(2, '0')">{{ m }}</option>
+              </select>
+              <select v-model="filtros.medio" class="form-select campo-filtro shadow-none" aria-label="Efectivo o banco">
+                <option value="">Efectivo y banco</option>
+                <option v-for="m in MEDIOS_CAJA" :key="m.clave" :value="m.clave">{{ m.etiqueta }}</option>
+              </select>
+              <select v-model="filtros.categoria" class="form-select campo-filtro shadow-none" aria-label="Filtrar por categoría">
+                <option value="">Todas las categorías</option>
+                <option v-for="c in categoriasUsadas" :key="c" :value="c">{{ c }}</option>
+              </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+              <div v-for="t in resumen" :key="t.clave" class="col-12 col-sm-6">
+                <div class="border rounded-3 p-3 h-100">
+                  <span class="small text-muted d-block">{{ t.etiqueta }}</span>
+                  <strong class="fs-5" :class="t.clase">{{ dinero(t.total) }}</strong>
+                  <span class="small text-muted d-block">Efectivo {{ dinero(t.efectivo) }} · Banco {{ dinero(t.transferencia) }}</span>
+                </div>
+              </div>
+            </div>
+
+            <ListaRegistros :filas="paginados" :columnas="COLUMNAS" icono="bi-arrow-left-right" :error="errorCarga" :vacio="movimientos.length ? 'No hay movimientos con esos filtros' : `No hay movimientos cargados en ${anio}`" @reintentar="cargar">
+              <template #persona="{ fila: m }">
+                <div class="fw-bold">{{ m.persona || (m.tipo === 'pase' ? 'Pase entre cuentas' : m.categoria) }}</div>
+                <div v-if="m.detalle" class="text-muted small">{{ m.detalle }}</div>
+              </template>
+              <template #fecha="{ fila: m }">{{ fechaArg(m.fecha) }}</template>
+              <template #categoria="{ fila: m }">
+                <div>{{ m.categoria || '-' }}</div>
+                <div v-if="m.comprobante" class="text-muted small">Comprobante {{ m.comprobante }}</div>
+              </template>
+              <template #medio="{ fila: m }">{{ nombreMedioCaja(m) }}</template>
+              <template #registro="{ fila: m }">
+                <span class="d-lg-none text-muted">Registrado por: </span>{{ m.registrado_por || '-' }}
+                <span v-if="m.modificado_por" class="text-muted small d-block">{{ m.estado === 'anulado' ? 'Anulado' : 'Modificado' }} por {{ m.modificado_por }}</span>
+              </template>
+              <template #estado="{ fila: m }">
+                <strong class="d-block text-nowrap" :class="{ 'text-decoration-line-through text-muted': m.estado === 'anulado' }">{{ dinero(m.monto) }}</strong>
+                <span class="estado-pill mt-1" :class="m.estado === 'anulado' ? 'estado-gris' : tipoCaja(m.tipo).pill">{{ m.estado === 'anulado' ? 'Anulado' : tipoCaja(m.tipo).etiqueta }}</span>
+              </template>
+              <template #acciones="{ fila: m }">
+                <button v-if="Number(m.tiene_archivo)" type="button" class="btn btn-light btn-sm border rounded-pill px-3 solo-icono" title="Ver comprobante" :aria-label="`Ver el comprobante de ${dinero(m.monto)}`" @click="visto = m"><i class="bi bi-receipt" aria-hidden="true"></i></button>
+                <template v-if="m.estado !== 'anulado'">
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Modificar ${dinero(m.monto)}`" @click="enEdicion = m">Editar</button>
+                  <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Anular ${dinero(m.monto)}`" @click="confirmarAnular(m)">Anular</button>
+                </template>
+              </template>
+            </ListaRegistros>
+            <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <ModalMovimientoCaja :movimiento="enEdicion" :categorias="categorias" :personas="personas" @close="enEdicion = null" @guardado="alGuardar" />
+    <ModalCategoriasCaja :show="verCategorias" :categorias="categorias" @close="verCategorias = false" @cambio="cargar" />
+    <VisorArchivo :show="!!visto" :id="visto?.id || 0" entity="caja" accion="verComprobanteCaja" icono="bi-receipt" titulo="Comprobante" :nombre="`comprobante-caja-${visto?.id || ''}`" @close="visto = null" />
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
+import { useHead } from '@unhead/vue'
+import { api } from '@/api/api'
+import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
+import ModalCategoriasCaja from '@/components/panel-admin/tesoreria/caja/ModalCategoriasCaja.vue'
+import ModalMovimientoCaja from '@/components/panel-admin/tesoreria/caja/ModalMovimientoCaja.vue'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { usePaginacion } from '@/composables/usePaginacion'
+import { anioActual, conAnioActual } from '@/utils/anios'
+import { dinero, plural } from '@/utils/aportes'
+import { MEDIOS_CAJA, TIPOS_CAJA, nombreMedioCaja, tipoCaja, totalesCaja } from '@/utils/caja'
+import { MESES, fechaArg } from '@/utils/fechas'
+import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import { coincideEnTexto } from '@/utils/texto'
+
+useHead({ title: 'Ingresos y egresos | AAAB' })
+const notificar = inject('notificar')
+const toast = inject('toast')
+
+const COLUMNAS = [
+  { clave: 'persona', titulo: 'Persona o detalle' },
+  { clave: 'fecha', titulo: 'Fecha' },
+  { clave: 'categoria', titulo: 'Categoría' },
+  { clave: 'medio', titulo: 'Medio' },
+  { clave: 'registro', titulo: 'Registrado por' }
+]
+const ANIOS = conAnioActual()
+
+const movimientos = ref([])
+const categorias = ref([])
+const personas = ref([])
+const anio = ref(anioActual())
+const cargando = ref(false)
+const cargado = ref(false)
+const errorCarga = ref(false)
+const enEdicion = ref(null) // {} = nuevo
+const visto = ref(null)
+const verCategorias = ref(false)
+
+const cargar = async () => {
+  cargando.value = true
+  const res = await api.get({ entity: 'caja', action: 'obtenerCaja', payload: { anio: anio.value } })
+  errorCarga.value = !res.ok
+  if (res.ok) {
+    movimientos.value = res.payload.movimientos
+    categorias.value = res.payload.categorias
+    personas.value = res.payload.personas
+  }
+  cargado.value = true
+  cargando.value = false
+}
+onMounted(cargar)
+watch(anio, cargar)
+
+const filtrosVacios = () => ({ tipo: '', busqueda: '', mes: '', medio: '', categoria: '' })
+const filtros = reactive(filtrosVacios())
+const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
+const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
+const categoriasUsadas = computed(() => [...new Set(movimientos.value.map(m => m.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b)))
+const sinTipo = computed(() => movimientos.value.filter(m =>
+  coincideEnTexto([m.persona || '', m.detalle || '', m.comprobante || ''], filtros.busqueda) &&
+  (!filtros.mes || m.fecha.slice(5, 7) === filtros.mes) &&
+  (!filtros.medio || m.medio === filtros.medio) &&
+  (!filtros.categoria || m.categoria === filtros.categoria)))
+const pestanas = computed(() => pestanasPorEstado(TIPOS_CAJA.map(t => ({ clave: t.clave, etiqueta: t.plural })), sinTipo.value, (m, tipo) => m.tipo === tipo, filtros.tipo, 'Todos'))
+const filtrados = computed(() => sinTipo.value.filter(m => !filtros.tipo || m.tipo === filtros.tipo))
+const { paginaActual, totalPaginas, paginados } = usePaginacion(filtrados, 20)
+watch(filtros, () => { paginaActual.value = 1 })
+
+const resumen = computed(() => {
+  const { ingreso, egreso } = totalesCaja(filtrados.value)
+  return [
+    { clave: 'ingreso', etiqueta: 'Ingresos', clase: 'text-success', ...ingreso },
+    { clave: 'egreso', etiqueta: 'Egresos', clase: 'text-danger', ...egreso }
+  ].filter(t => !filtros.tipo || filtros.tipo === 'pase' || t.clave === filtros.tipo)
+})
+
+// Si se cargó en otro año, se pasa a ese para que se vea
+const alGuardar = (fecha) => {
+  enEdicion.value = null
+  const suAnio = ANIOS.find(a => String(a) === fecha.slice(0, 4))
+  if (suAnio && suAnio !== anio.value) anio.value = suAnio
+  else cargar()
+}
+
+const confirmarAnular = (m) => notificar({
+  titulo: '¿Anular el movimiento?',
+  mensaje: `${m.persona || m.categoria || nombreMedioCaja(m)}: ${dinero(m.monto)} del ${fechaArg(m.fecha)}. Deja de sumar, pero sigue a la vista como anulado.`,
+  tipo: 'danger',
+  textoConfirmar: 'Anular',
+  alConfirmar: () => anular(m)
+})
+const anular = async (m) => {
+  const res = await api.post({ entity: 'caja', action: 'anularMovimientoCaja', payload: { id: m.id } })
+  if (res.ok) toast({ titulo: 'Movimiento anulado', mensaje: `${dinero(m.monto)}.`, tipo: 'success' })
+  else toast({ titulo: 'No se anuló', mensaje: res.message || 'El servidor rechazó la solicitud.', tipo: 'danger' })
+  cargar()
+}
+
+const exportarExcel = async () => {
+  const { libro, hoja } = await crearPlanillaExcel('Ingresos y egresos')
+  hoja.addRow(['Fecha', 'Tipo', 'Persona', 'Categoría', 'Detalle', 'Medio', 'Monto', 'Comprobante', 'Registrado por', 'Estado'])
+  filtrados.value.forEach(m => hoja.addRow([fechaArg(m.fecha), tipoCaja(m.tipo).etiqueta, m.persona || '', m.categoria || '', m.detalle || '', nombreMedioCaja(m), Number(m.monto), m.comprobante || '', m.registrado_por || '', m.estado === 'anulado' ? 'Anulado' : 'Registrado']))
+  anchosColumnasExcel(hoja, [14, 12, 32, 24, 36, 22, 16, 22, 24, 14])
+  hoja.getColumn(7).numFmt = '#,##0.00'
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibroExcel(libro, `ingresos_egresos_${anio.value}.xlsx`)
+}
+</script>
+
+<style scoped>
+</style>

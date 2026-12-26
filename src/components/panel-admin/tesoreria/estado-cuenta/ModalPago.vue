@@ -2,7 +2,7 @@
   <ModalBase :show="!!persona" :hay-cambios="hayCambios" icono="account_balance_wallet" colorIcono="bg-success-subtle text-success" maxWidth="520px" @close="emit('close')">
     <template #header>
       <div class="text-center">
-        <span class="fw-bold fs-5">{{ informado ? 'Confirmar pago' : 'Registrar pago' }}</span>
+        <span class="fw-bold fs-5">{{ informado ? 'Confirmar pago' : alArbitro ? 'Pagar al árbitro' : 'Registrar pago' }}</span>
         <div v-if="persona" class="text-muted small mt-1">{{ persona.arbitro }}</div>
       </div>
     </template>
@@ -14,7 +14,7 @@
           <strong :class="estadoSaldo(persona.saldo).clase">{{ dinero(Math.abs(persona.saldo)) }}</strong>
           <span class="small text-muted ms-1">{{ estadoSaldo(persona.saldo).texto }}</span>
         </div>
-        <button v-if="persona.saldo > 0" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="form.monto = persona.saldo">Paga todo</button>
+        <button v-if="alArbitro || persona.saldo > 0" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="form.monto = Math.abs(persona.saldo)">{{ alArbitro ? 'Pagarle todo' : 'Paga todo' }}</button>
       </div>
 
       <div class="row g-3">
@@ -23,7 +23,7 @@
           <p class="small text-muted mt-2 mb-0">Informó {{ dinero(informado.monto) }}. Si entró otro monto, corregilo antes de confirmar.</p>
         </div>
         <div v-else class="col-12">
-          <span class="small fw-bold mb-1 d-block">¿Cómo pagó? *</span>
+          <span class="small fw-bold mb-1 d-block">{{ alArbitro ? '¿Cómo se le paga? *' : '¿Cómo pagó? *' }}</span>
           <div class="btn-group w-100" role="group" aria-label="Medio de pago">
             <button
               v-for="m in MEDIOS_PAGO"
@@ -110,7 +110,7 @@ import { MEDIOS_PAGO, dinero, errorDePago, estadoSaldo, nombreMes } from '@/util
 import { fechaArg } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
-// persona: { id, arbitro, saldo } o null (cerrado). Para confirmar una transferencia que informó el árbitro trae además
+// persona: { id, arbitro, saldo, alArbitro } o null (cerrado). alArbitro: la asociación le paga de su saldo a favor. Para confirmar una transferencia que informó el árbitro trae además
 // "informado" y "ultimoCierre" (último mes cerrado, "2026-11"). Emite "guardado" cuando el pago quedó registrado.
 const props = defineProps({ persona: { type: Object, default: null } })
 const emit = defineEmits(['close', 'guardado'])
@@ -120,6 +120,7 @@ const formVacio = () => ({ medio: '', monto: '', fecha: hoyISO(), comprobante: '
 const form = reactive(formVacio())
 const archivo = ref(null) // foto o PDF del comprobante
 const informado = computed(() => props.persona?.informado || null)
+const alArbitro = computed(() => !!props.persona?.alArbitro)
 const verComprobante = ref(false)
 const mesCerrado = computed(() => {
   const mes = form.fecha.slice(0, 7)
@@ -150,7 +151,7 @@ watch(form, () => {
   repetido.value = false
 })
 
-const saldoFinal = computed(() => (Number(form.monto) > 0 ? props.persona.saldo - Number(form.monto) : null))
+const saldoFinal = computed(() => (Number(form.monto) > 0 ? props.persona.saldo + Number(form.monto) * (alArbitro.value ? 1 : -1) : null))
 const textoBoton = computed(() => {
   if (guardando.value) return 'Guardando...'
   if (informado.value) return 'Confirmar pago'
@@ -161,7 +162,7 @@ const enviar = (confirmado) => {
   const payload = { ...form, monto: Number(form.monto) }
   if (informado.value) return api.post({ entity: 'pagos_informados_aportes', action: 'confirmarAporteInformado', payload: { ...payload, id: informado.value.id } })
   const datos = new FormData()
-  datos.append('payload', JSON.stringify({ ...payload, id_arbitro: props.persona.id, repetido: confirmado }))
+  datos.append('payload', JSON.stringify({ ...payload, id_arbitro: props.persona.id, al_arbitro: alArbitro.value, repetido: confirmado }))
   if (archivo.value) datos.append('archivo', archivo.value)
   return api.postFile({ entity: 'tesoreria', action: 'registrarPago', payload: datos })
 }
@@ -169,6 +170,7 @@ const enviar = (confirmado) => {
 const guardar = async (confirmado = false) => {
   if (guardando.value) return
   error.value = errorDePago(form, hoyISO())
+  if (!error.value && alArbitro.value && saldoFinal.value > 0.004) error.value = `Tiene a favor ${dinero(-props.persona.saldo)}: no se le puede pagar más que eso.`
   if (error.value) return
 
   guardando.value = true

@@ -71,7 +71,7 @@ export const MEDIOS_PAGO = [
 
 // Qué falta para registrar un pago, o '' si está completo
 export const errorDePago = ({ medio, monto, fecha }, hoy) => {
-  if (!medio) return 'Elegí si pagó en efectivo o por transferencia.'
+  if (!medio) return 'Elegí si fue en efectivo o por transferencia.'
   if (!(Number(monto) > 0)) return 'Ingresá el monto del pago.'
   if (!fecha) return 'Ingresá la fecha del pago.'
   if (fecha > hoy) return 'La fecha del pago no puede ser futura.'

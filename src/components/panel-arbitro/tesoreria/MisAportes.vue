@@ -60,7 +60,7 @@
             <template v-else-if="pestana === 'pagos'">
               <ListaRegistros :filas="pagosPagina" :columnas="COLUMNAS_PAGOS" icono="bi-cash-stack" :error="errorPagos" vacio="Todavía no tenés pagos registrados" @reintentar="cargarTodo">
                 <template #medio="{ fila: p }">
-                  <div class="fw-bold">{{ MEDIOS_PAGO.find(m => m.clave === p.medio_pago)?.etiqueta || 'Pago' }}</div>
+                  <div class="fw-bold">{{ MEDIOS_PAGO.find(m => m.clave === p.medio_pago)?.etiqueta || 'Pago' }}<template v-if="p.concepto === 'pago_arbitro'"> · Te pagó la asociación</template></div>
                   <div v-if="p.comprobante" class="text-muted small">Comprobante {{ p.comprobante }}</div>
                   <div v-if="p.descripcion" class="text-muted small">{{ p.descripcion }}</div>
                 </template>

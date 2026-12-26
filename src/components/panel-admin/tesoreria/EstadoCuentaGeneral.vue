@@ -33,8 +33,9 @@
                   <span class="small text-muted d-block">{{ estadoSaldo(a.saldo).texto }}</span>
                 </template>
                 <template #acciones="{ fila: a }">
+                  <button v-if="a.saldo < 0" type="button" class="btn btn-light btn-sm border rounded-pill text-success fw-bold px-3" :aria-label="`Pagarle a ${a.arbitro}`" @click="personaPago = { ...a, alArbitro: true }">Pagarle</button>
                   <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Registrar pago de ${a.arbitro}`" @click="personaPago = a">Registrar pago</button>
-                  <RouterLink v-if="tienePermiso('movimientos')" :to="{ path: '/panel-admin/tesoreria/aportes-pagos/movimientos', query: { id_arbitro: a.id } }" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver movimientos de ${a.arbitro}`">Movimientos</RouterLink>
+                  <RouterLink v-if="tienePermiso('movimientos')" :to="{ path: '/panel-admin/tesoreria/aportes-pagos/movimientos', query: { id_arbitro: a.id } }" class="btn btn-light btn-sm border rounded-pill px-3 solo-icono" title="Ver movimientos" :aria-label="`Ver movimientos de ${a.arbitro}`"><i class="bi bi-list-check" aria-hidden="true"></i></RouterLink>
                 </template>
               </ListaRegistros>
               <BarraPaginacion v-model="paginaSaldos" :total="totalPaginasSaldos" class="mt-4 mb-3" />
@@ -58,11 +59,19 @@
                   <option value="">Todos los medios</option>
                   <option v-for="m in MEDIOS_PAGO" :key="m.clave" :value="m.clave">{{ m.etiqueta }}</option>
                 </select>
+                <select v-model="filtros.concepto" class="form-select campo-filtro shadow-none" aria-label="Quién pagó">
+                  <option value="">Recibidos y realizados</option>
+                  <option value="pago">Pagos de los árbitros</option>
+                  <option value="pago_arbitro">Pagos a los árbitros</option>
+                </select>
               </div>
 
-              <p class="small text-muted mb-3">
-                <template v-for="(t, i) in totalesPagos" :key="t.clave"><template v-if="i"> · </template>{{ t.etiqueta }}: <strong class="text-dark text-nowrap">{{ dinero(t.total) }}</strong></template>
-              </p>
+              <div class="mb-3">
+                <p v-for="grupo in totalesPagos" :key="grupo.concepto" class="small text-muted mb-1">
+                  {{ grupo.titulo }}:
+                  <template v-for="(t, i) in grupo.totales" :key="t.clave"><template v-if="i"> · </template>{{ t.etiqueta }}: <strong class="text-dark text-nowrap">{{ dinero(t.total) }}</strong></template>
+                </p>
+              </div>
 
               <ListaRegistros :filas="pagosPagina" :columnas="COLUMNAS_PAGOS" icono="bi-cash-stack" :error="errorPagos" :vacio="pagos.length ? 'No hay pagos con esos filtros' : `No hay pagos registrados en ${anio}`" @reintentar="obtenerPagos">
                 <template #arbitro="{ fila: p }"><span class="fw-bold">{{ p.arbitro }}</span></template>
@@ -75,6 +84,7 @@
                 <template #registro="{ fila: p }"><span class="d-lg-none text-muted">Registrado por: </span>{{ p.registrado_por || '-' }}</template>
                 <template #estado="{ fila: p }">
                   <strong :class="{ 'text-decoration-line-through text-muted': p.estado === 'anulado' }">{{ dinero(p.monto) }}</strong>
+                  <span class="small d-block" :class="p.concepto === 'pago_arbitro' ? 'text-danger' : 'text-success'">{{ p.concepto === 'pago_arbitro' ? 'Se le pagó' : 'Pagó' }}</span>
                   <span v-if="ETIQUETAS_ESTADO[p.estado]" class="small text-muted d-block">{{ ETIQUETAS_ESTADO[p.estado] }}</span>
                 </template>
                 <template #acciones="{ fila: p }">
@@ -156,7 +166,7 @@ const toast = inject('toast')
 const { cargarPermisos, tienePermiso } = useModulosAdmin()
 
 const pestana = ref('saldos')
-const filtrosVacios = () => ({ busqueda: '', situacion: '', mes: '', medio: '' })
+const filtrosVacios = () => ({ busqueda: '', situacion: '', mes: '', medio: '', concepto: '' })
 const filtros = reactive(filtrosVacios())
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
 const limpiarFiltros = () => Object.assign(filtros, filtrosVacios())
@@ -232,16 +242,19 @@ const pagosFiltrados = computed(() => {
   return pagos.value.filter(p =>
     normalizarTexto(`${p.arbitro} ${p.comprobante || ''}`).includes(texto) &&
     (!filtros.mes || p.fecha.slice(5, 7) === filtros.mes) &&
-    (!filtros.medio || p.medio_pago === filtros.medio))
+    (!filtros.medio || p.medio_pago === filtros.medio) &&
+    (!filtros.concepto || p.concepto === filtros.concepto))
 })
 const { paginaActual: paginaPagos, totalPaginas: totalPaginasPagos, paginados: pagosPagina } = usePaginacion(pagosFiltrados, 20)
 
 // Los anulados no suman
 const totalesPagos = computed(() => {
-  const sumar = (medio) => pagosFiltrados.value
-    .filter(p => p.estado !== 'anulado' && (!medio || p.medio_pago === medio))
+  const sumar = (concepto, medio) => pagosFiltrados.value
+    .filter(p => p.estado !== 'anulado' && p.concepto === concepto && (!medio || p.medio_pago === medio))
     .reduce((total, p) => total + Number(p.monto), 0)
-  return [...MEDIOS_PAGO, { clave: '', etiqueta: 'Total' }].map(m => ({ ...m, total: sumar(m.clave) }))
+  return [{ concepto: 'pago', titulo: 'Recibido' }, { concepto: 'pago_arbitro', titulo: 'Pagado a árbitros' }]
+    .filter(g => !filtros.concepto || g.concepto === filtros.concepto)
+    .map(g => ({ ...g, totales: [...MEDIOS_PAGO, { clave: '', etiqueta: 'Total' }].map(m => ({ ...m, total: sumar(g.concepto, m.clave) })) }))
 })
 watch(filtros, () => {
   paginaSaldos.value = 1
@@ -288,7 +301,7 @@ const adjuntarComprobante = async (evento) => {
 const confirmarAnular = (p) => {
   notificar({
     titulo: '¿Anular este pago?',
-    mensaje: `${p.arbitro}: ${dinero(p.monto)} del ${fechaArg(p.fecha)}. Vuelve a sumarse a su saldo y se le avisa.`,
+    mensaje: `${p.arbitro}: ${dinero(p.monto)} del ${fechaArg(p.fecha)}. ${p.concepto === 'pago_arbitro' ? 'Vuelve a quedar a su favor' : 'Vuelve a sumarse a su saldo'} y se le avisa.`,
     tipo: 'danger',
     textoConfirmar: 'Anular pago',
     alConfirmar: () => anular(p)
@@ -324,11 +337,11 @@ const exportarExcel = async () => {
     saldosFiltrados.value.forEach(a => hoja.addRow([a.arbitro, Number(a.saldo_ultimo_cierre), Number(a.pendiente_sin_cerrar), a.saldo, estadoSaldo(a.saldo).texto]))
     anchosColumnasExcel(hoja, [36, 18, 18, 18, 14])
   } else {
-    hoja.addRow(['Árbitro', 'Fecha', 'Medio', 'Monto', 'Comprobante', 'Observación', 'Registrado por', 'Estado'])
-    pagosFiltrados.value.forEach(p => hoja.addRow([p.arbitro, fechaArg(p.fecha), nombreMedio(p.medio_pago), Number(p.monto), p.comprobante || '', p.descripcion || '', p.registrado_por || '', ETIQUETAS_ESTADO[p.estado] || 'Registrado']))
-    anchosColumnasExcel(hoja, [36, 14, 16, 16, 22, 36, 24, 14])
+    hoja.addRow(['Árbitro', 'Fecha', 'Tipo', 'Medio', 'Monto', 'Comprobante', 'Observación', 'Registrado por', 'Estado'])
+    pagosFiltrados.value.forEach(p => hoja.addRow([p.arbitro, fechaArg(p.fecha), p.concepto === 'pago_arbitro' ? 'Se le pagó' : 'Pagó', nombreMedio(p.medio_pago), Number(p.monto), p.comprobante || '', p.descripcion || '', p.registrado_por || '', ETIQUETAS_ESTADO[p.estado] || 'Registrado']))
+    anchosColumnasExcel(hoja, [36, 14, 14, 16, 16, 22, 36, 24, 14])
   }
-  (esSaldos ? [2, 3, 4] : [4]).forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
+  (esSaldos ? [2, 3, 4] : [5]).forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
   pintarCabeceraExcel(hoja, 30)
   await descargarLibroExcel(libro, esSaldos ? 'saldos_aportes.xlsx' : `pagos_aportes_${anio.value}.xlsx`)
 }
