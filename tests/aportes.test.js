@@ -22,7 +22,7 @@ describe('aportes', () => {
   it('avisa lo que quedó sin cobrar', () => {
     expect(alertasDeAportes({ sin_valor: [], rechazados: 0, sin_publicar: 0 })).toEqual([])
     expect(alertasDeAportes(undefined)).toEqual([])
-    const alertas = alertasDeAportes({ sin_valor: [{ valor: 'Cadetes A', partidos: 3 }, { valor: 'valor_delegado', partidos: 1 }], rechazados: 2, sin_publicar: 1, reuniones_sin_valor: 1 })
+    const alertas = alertasDeAportes({ sin_valor: [{ valor: 'Cadetes A', partidos: 3 }, { valor: 'delegado_tecnico_televisado', partidos: 1 }], rechazados: 2, sin_publicar: 1, reuniones_sin_valor: 1 })
     expect(alertas).toHaveLength(5)
     expect(alertas[0]).toContain('Cadetes A')
     expect(alertas[1]).toContain('Delegado televisado')

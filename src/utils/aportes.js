@@ -19,12 +19,12 @@ export const porcentaje = (valor) => `${Number(valor || 0).toLocaleString('es-AR
 
 export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios}`
 
-const NOMBRES_VALORES = { valor_observador: 'Observador', valor_mesa_arbitral: 'Mesa arbitral', valor_delegado: 'Delegado televisado' }
+const NOMBRES_VALORES = { valor_observador: 'Observador', planillero_y_cronometrista: 'Planillero y cronometrista', delegado_tecnico_televisado: 'Delegado televisado', delegado_tecnico_interno: 'Delegado interno' }
 
 // Lo que quedó sin cobrar al calcular un mes, para revisarlo antes de cerrarlo (r: respuesta de generarAportesPeriodo)
 export const alertasDeAportes = (r) => {
   const alertas = (r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`)
-  if (r?.reuniones_sin_valor) alertas.push(`Reuniones: no tienen valor cargado (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
+  if (r?.reuniones_sin_valor) alertas.push(`Reuniones: «Reunión Mensual Coordinador» no tiene valor cargado para esa fecha (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.clases_sin_valor) alertas.push(`Clases del curso: el rol no tiene un valor cargado para esa fecha (${plural(r.clases_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.clases_sin_rol) alertas.push(`Clases del curso: ${plural(r.clases_sin_rol, 'persona', 'personas')} a cargo sin rol, no generan crédito.`)
   if (r?.rechazados) alertas.push(`${plural(r.rechazados, 'designación rechazada', 'designaciones rechazadas')} sin reemplazo: no se cobran.`)
