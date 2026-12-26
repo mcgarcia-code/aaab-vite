@@ -13,13 +13,14 @@
           <NuevoDuelo v-else-if="vista === 'nuevo'" :rival="rivalElegido" @empezar="jugando = $event" @cancelar="vista = ''" />
           <template v-else>
             <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" aria-label="Duelo de reglamento" />
-            <EstadoCargando v-if="cargando && !datos" texto="Cargando los duelos" />
-            <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
-            <template v-else-if="datos">
+            <EstadoCargando v-if="cargando && (!datos || refrescando)" texto="Cargando los duelos" />
+            <EstadoError v-if="errorCarga && !cargando" @reintentar="actualizar" />
+            <!-- Se oculta sin desarmarse: así no se pierde lo elegido -->
+            <div v-if="datos && !errorCarga" v-show="!refrescando">
               <ListaDuelos v-if="pestana === 'duelos'" :datos="datos" :ocupado="ocupado" @desafiar="desafiar()" @jugar="confirmarJugar" @rechazar="confirmarRechazo" @ver="verResultado" />
               <TablaDuelos v-else-if="pestana === 'tabla'" :version="version" @cargando="cargandoTabla = $event" />
               <ReglasDuelo v-else v-model:recibe="datos.recibe" />
-            </template>
+            </div>
           </template>
         </div>
       </div>
@@ -83,9 +84,13 @@ const cargar = async () => {
   cargando.value = false
 }
 onMounted(cargar)
-const actualizar = () => {
+const actualizando = ref(false)
+const refrescando = computed(() => actualizando.value && pestana.value !== 'tabla') // esa pestaña muestra su propio cargando
+const actualizar = async () => {
   version.value++
-  cargar()
+  actualizando.value = true
+  await cargar()
+  actualizando.value = false
 }
 
 const rivalElegido = ref('')

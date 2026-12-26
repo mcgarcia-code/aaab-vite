@@ -9,14 +9,15 @@
 
         <div class="card-body p-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" aria-label="Prode" />
-          <EstadoCargando v-if="cargando && !datos" texto="Cargando el prode" />
-          <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
-          <template v-else-if="datos">
+          <EstadoCargando v-if="cargando && (!datos || refrescando)" texto="Cargando el prode" />
+          <EstadoError v-if="errorCarga && !cargando" @reintentar="actualizar" />
+          <!-- Se oculta sin desarmarse: así no se pierde lo elegido -->
+          <div v-if="datos && !errorCarga" v-show="!refrescando">
             <ResultadosProde v-if="pestana === 'resultados'" :partidos="datos.partidos" :ahora="ahora" @guardado="alGuardar" />
             <CrucesProde v-else-if="pestana === 'cruces'" :datos="datos" @guardado="alGuardar" />
             <ParticipantesProde v-else-if="pestana === 'participantes'" :version="version" @cargando="cargandoLista = $event" />
             <PuntosProde v-else :config="datos.config" :cerrada="datos.config_cerrada" @guardado="alGuardar" />
-          </template>
+          </div>
         </div>
       </div>
     </div>
@@ -74,9 +75,13 @@ const cargar = async () => {
   cargando.value = false
 }
 onMounted(cargar)
-const actualizar = () => {
+const actualizando = ref(false)
+const refrescando = computed(() => actualizando.value && pestana.value !== 'participantes') // esa pestaña muestra su propio cargando
+const actualizar = async () => {
   version.value++
-  cargar()
+  actualizando.value = true
+  await cargar()
+  actualizando.value = false
 }
 
 // Un resultado o un puesto pueden completar otros partidos: se vuelve a traer todo

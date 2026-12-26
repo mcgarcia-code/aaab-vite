@@ -9,13 +9,14 @@
 
         <div class="card-body p-3 bg-white">
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" aria-label="Prode" />
-          <EstadoCargando v-if="cargando && !datos" texto="Cargando el prode" />
-          <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
-          <template v-else-if="datos">
+          <EstadoCargando v-if="cargando && (!datos || refrescando)" texto="Cargando el prode" />
+          <EstadoError v-if="errorCarga && !cargando" @reintentar="actualizar" />
+          <!-- Se oculta sin desarmarse: así no se pierde lo elegido -->
+          <div v-if="datos && !errorCarga" v-show="!refrescando">
             <PronosticosProde v-if="pestana === 'pronosticos'" :key="armado" v-model:dia="dia" :datos="datos" :ahora="ahora" />
             <TablaProde v-else-if="pestana === 'tabla'" :version="version" @cargando="cargandoTabla = $event" />
             <ReglasProde v-else :config="datos.config" :cierra="datos.campeon.cierra" />
-          </template>
+          </div>
         </div>
       </div>
     </div>
@@ -23,7 +24,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
@@ -71,8 +72,12 @@ const cargar = async () => {
   cargando.value = false
 }
 onMounted(cargar)
-const actualizar = () => {
+const actualizando = ref(false)
+const refrescando = computed(() => actualizando.value && pestana.value !== 'tabla') // esa pestaña muestra su propio cargando
+const actualizar = async () => {
   version.value++
-  cargar()
+  actualizando.value = true
+  await cargar()
+  actualizando.value = false
 }
 </script>
