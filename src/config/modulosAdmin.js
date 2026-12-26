@@ -66,11 +66,11 @@ export const PERMISOS_ADMIN = [
   { clave: 'notificaciones_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Notificaciones push (mensajes a los alumnos)' },
   { clave: 'aptos_medicos_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Aptos médicos de los alumnos' },
   { clave: 'cuotas_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Pagos del curso (valores, cuotas y pagos)' },
+  { clave: 'prode', modulo: 'prode', categoria: 'Juegos', etiqueta: 'Prode Mundial 2027 (resultados, cruces y puntos)' },
   { clave: 'facturacion', modulo: 'facturacion', categoria: 'Herramientas', etiqueta: 'Facturación' },
   { clave: 'informes', modulo: 'informes', categoria: 'Herramientas', etiqueta: 'Informes' },
   { clave: 'catalogo_preguntas', modulo: 'catalogo_preguntas', categoria: 'Herramientas', etiqueta: 'Catálogo de preguntas' },
   { clave: 'seguimiento_examenes', modulo: 'seguimiento_examenes', categoria: 'Herramientas', etiqueta: 'Seguimiento de exámenes' },
-  { clave: 'prode', modulo: 'prode', categoria: 'Herramientas', etiqueta: 'Prode Mundial 2027 (resultados, cruces y puntos)' },
 ]
 
 // Ítems de Aportes y pagos / Indumentaria (para mostrar la pantalla madre si tiene alguno)
@@ -156,14 +156,20 @@ export const CATEGORIAS_ADMIN = [
     ]
   },
   {
+    categoria: 'Juegos',
+    icono: 'bi bi-controller',
+    items: [
+      { modulo: 'prode', to: '/panel-admin/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Resultados, cruces y puntos', pendiente: 'prode' }
+    ]
+  },
+  {
     categoria: 'Herramientas',
     icono: 'bi bi-tools',
     items: [
       { modulo: 'facturacion', to: '/panel-admin/facturacion', title: 'Facturación', icon: 'bi bi-receipt', desc: 'Datos fiscales de clubes' },
       { modulo: 'informes', to: '/panel-admin/informes', title: 'Informes', icon: 'bi bi-file-earmark-text', desc: 'Informes arbitrales', pendiente: 'informes' },
       { modulo: 'catalogo_preguntas', to: '/panel-admin/catalogo-preguntas', title: 'Catálogo de preguntas', icon: 'bi bi-ui-checks-grid', desc: 'Preguntas y respuestas de exámenes y práctica' },
-      { modulo: 'seguimiento_examenes', to: '/panel-admin/seguimiento-examenes', title: 'Seguimiento de exámenes', icon: 'bi bi-clock-history', desc: 'Exámenes online de los árbitros paso a paso' },
-      { modulo: 'prode', to: '/panel-admin/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Resultados, cruces y puntos', pendiente: 'prode' }
+      { modulo: 'seguimiento_examenes', to: '/panel-admin/seguimiento-examenes', title: 'Seguimiento de exámenes', icon: 'bi bi-clock-history', desc: 'Exámenes online de los árbitros paso a paso' }
     ]
   }
 ]
