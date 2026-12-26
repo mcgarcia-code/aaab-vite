@@ -8,10 +8,7 @@
             {{ DESCRIPCION_VISTA[vista] }}
             <template v-if="vista === 'autorizar'"> · {{ pendientes }} {{ pendientes === 1 ? 'pendiente' : 'pendientes' }} de revisión</template>
           </p>
-          <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 min-w-0">
-            <PestanasSeccion class="min-w-0" :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
-            <BotonAyudaAaabTv class="align-self-end align-self-sm-auto" />
-          </div>
+          <PestanasSeccion class="min-w-0" :model-value="vista" :pestanas="pestanas" llenar aria-label="AAAB TV" @update:model-value="irA" />
         </div>
 
         <div class="card-body p-3 p-md-4">
@@ -151,7 +148,6 @@ import PortalAaabTv from '@/components/panel-arbitro/aaab-tv/PortalAaabTv.vue'
 import ColeccionesAaabTv from '@/components/panel-admin/desarrollo-arbitral/ColeccionesAaabTv.vue'
 import EstadisticasAaabTv from '@/components/panel-admin/desarrollo-arbitral/EstadisticasAaabTv.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import BotonAyudaAaabTv from '@/components/panel-arbitro/aaab-tv/BotonAyudaAaabTv.vue'
 import BandejaAutorizar from '@/components/panel-admin/desarrollo-arbitral/BandejaAutorizar.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'

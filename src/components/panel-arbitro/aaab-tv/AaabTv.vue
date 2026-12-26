@@ -5,10 +5,7 @@
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 border-bottom">
           <p class="seccion-descripcion">Análisis de partidos y clips</p>
-          <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
-            <PestanasSeccion :model-value="vista" :pestanas="pestanasTv" llenar aria-label="AAAB TV" @update:model-value="irA" />
-            <BotonAyudaAaabTv class="align-self-end align-self-sm-auto" />
-          </div>
+          <PestanasSeccion :model-value="vista" :pestanas="pestanasTv" llenar aria-label="AAAB TV" @update:model-value="irA" />
         </div>
 
         <div class="card-body p-3 p-md-4">
@@ -30,7 +27,6 @@ import { useHead } from '@unhead/vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import PortalAaabTv from '@/components/panel-arbitro/aaab-tv/PortalAaabTv.vue'
 import EstudioAaabTv from '@/components/panel-arbitro/aaab-tv/EstudioAaabTv.vue'
-import BotonAyudaAaabTv from '@/components/panel-arbitro/aaab-tv/BotonAyudaAaabTv.vue'
 import { useAaabTv } from '@/composables/useAaabTv'
 
 // AAAB TV en el panel árbitro: el portal de clips y el Estudio (Mi panel, En vivo, Revisar evento, Subir video)

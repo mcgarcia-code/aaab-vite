@@ -42,10 +42,11 @@
             <i class="bi bi-arrow-left"></i>
           </button>
           <h1 class="titulo-seccion text-truncate m-0">{{ tituloSeccion }}</h1>
+          <BotonManual />
         </template>
 
         <!-- Campanita solo en escritorio: en celular las notificaciones están en la barra inferior -->
-        <div class="dropdown ms-auto d-none d-lg-block">
+        <div class="campanita dropdown d-none d-lg-block">
             <button class="btn-icono position-relative" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false"
                     :aria-label="notificacionesNoLeidas > 0 ? `Notificaciones, ${notificacionesNoLeidas} sin leer` : 'Notificaciones'">
               <i class="bi bi-bell-fill"></i>
@@ -150,6 +151,7 @@ import '@/assets/css/panel.css'
 import ToastNotificacion from '@/components/ToastNotificacion.vue'
 import { useModulosArbitro } from '@/composables/useModulosArbitro'
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
+import BotonManual from '@/components/comunes/BotonManual.vue'
 import MenuPerfil from '@/components/comunes/MenuPerfil.vue'
 import BarraInferior from '@/components/comunes/BarraInferior.vue'
 import { FOTO_SIN_FOTO } from '@/utils/fotoPorDefecto'
@@ -424,6 +426,10 @@ useHead({
 }
 
 .min-w-0 { min-width: 0; }
+
+/* La campanita va a la derecha; si está el botón Manual, él ocupa ese lugar y ella queda al lado */
+.campanita { margin-left: auto; }
+.ms-auto + .campanita { margin-left: 0; }
 
 .perfil-img {
   width: 44px;
