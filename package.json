@@ -44,5 +44,13 @@
     "vite-plugin-sitemap": "^0.8.2",
     "vite-plugin-vue-devtools": "^8.0.0",
     "vitest": "3.2.4"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
+    "parse5": "^8.1.1",
+    "dompurify": "^3.5.0"
   }
 }
