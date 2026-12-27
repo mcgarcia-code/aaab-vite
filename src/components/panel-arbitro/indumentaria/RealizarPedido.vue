@@ -208,25 +208,29 @@
     <ModalBase
       :show="mostrarPago"
       @close="mostrarPago = false"
-      titulo="Abonar Pedido"
+      titulo="Confirmar pedido"
       icono="account_balance_wallet"
       colorIcono="bg-danger text-white"
       maxWidth="450px"
     >
       <div class="small text-muted mb-4 text-start bg-light p-3 rounded border">
         <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
-          <span>Total a transferir:</span>
+          <span>Total del pedido:</span>
           <strong class="text-danger fs-6">$ {{ totalCarrito }}</strong>
         </div>
-        <strong>CBU:</strong> 0170182740000032568543<br>
-        <strong>Alias:</strong> Adrianmanzanos.bbva<br>
-        <strong>Titular:</strong> Adrian Manzanos<br>
-        <strong>Banco:</strong> BBVA
+        <span v-if="cuenta">Podés transferirlo ahora o más adelante.</span>
+        <span v-else>Tesorería te va a decir cómo pagarlo.</span>
       </div>
 
-      <div class="alert alert-info extra-small py-2 border-0 mb-0 fw-bold">
-        <i class="bi bi-info-circle align-middle me-1 texto-14px"></i>
-        Para que tu pedido sea ACEPTADO, debes enviar el comprobante de pago a tesoreria@arbitroshandball.com.ar
+      <div v-if="cuenta" class="text-start">
+        <DatosCuentaCobro :cuenta="cuenta" class="mb-3" />
+        <span class="small fw-bold mb-1 d-block">¿Ya transferiste? Adjuntá el comprobante</span>
+        <CampoArchivo v-model="comprobante" etiqueta="Adjuntar comprobante" />
+        <div v-if="comprobante" class="mt-3">
+          <label for="fechaTransferencia" class="small fw-bold mb-1">Fecha de la transferencia *</label>
+          <input id="fechaTransferencia" v-model="fechaPago" type="date" :max="hoyISO()" class="form-control shadow-none">
+        </div>
+        <p class="small text-muted mt-3 mb-0">Si no lo tenés ahora, lo informás después desde «Pedidos».</p>
       </div>
 
       <template #footer>
@@ -243,6 +247,9 @@
 
 <script setup>
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
+import DatosCuentaCobro from '@/components/comunes/pagos/DatosCuentaCobro.vue'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { ref, onMounted, onUnmounted, computed, watch, inject } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -448,10 +455,31 @@ const agregarAlCarrito = (prenda) => {
 
 const confirmarPedido = () => {
   mostrarCarrito.value = false
+  comprobante.value = null
+  fechaPago.value = hoyISO()
   mostrarPago.value = true
 }
 
+// El pago es opcional al pedir: si adjunta el comprobante, queda informado junto con el pedido
+const cuenta = ref(null)
+const comprobante = ref(null)
+const fechaPago = ref('')
+const cargarCuenta = async () => {
+  const res = await api.get({ entity: 'pagos_informados_indumentaria', action: 'obtenerMisPagosPedidos' })
+  cuenta.value = res.ok ? res.payload.cuenta : null
+}
+const informarPago = async (idCompra) => {
+  const datos = new FormData()
+  datos.append('payload', JSON.stringify({ id_compra: idCompra, fecha: fechaPago.value }))
+  datos.append('archivo', comprobante.value)
+  return api.postFile({ entity: 'pagos_informados_indumentaria', action: 'informarPagoPedido', payload: datos })
+}
+
 const realizarPedidoFinal = async () => {
+  if (comprobante.value && (!fechaPago.value || fechaPago.value > hoyISO())) {
+    toast({ titulo: 'Revisá la fecha', mensaje: 'Indicá qué día hiciste la transferencia.', tipo: 'warning' })
+    return
+  }
   cargando.value = true
   try {
     const respuesta = await api.post({
@@ -461,11 +489,9 @@ const realizarPedidoFinal = async () => {
     })
 
     if (respuesta.ok) {
-      toast({
-        titulo: '¡Pedido Recibido!',
-        mensaje: 'Tu pedido se registró con éxito. Recordá enviar el comprobante.',
-        tipo: 'success'
-      })
+      const pago = comprobante.value ? await informarPago(respuesta.payload.id_compra) : null
+      if (pago && !pago.ok) toast({ titulo: 'Pedido recibido, pero falta el pago', mensaje: `${pago.message || 'No se pudo guardar el comprobante.'} Informalo desde «Pedidos».`, tipo: 'warning' })
+      else toast({ titulo: '¡Pedido Recibido!', mensaje: pago ? 'Tu pago queda en revisión. Te avisamos cuando esté confirmado.' : 'Cuando lo pagues, informalo desde «Pedidos».', tipo: 'success' })
       carrito.value = []
       mostrarPago.value = false
       await cargarStock()
@@ -484,6 +510,7 @@ onMounted(() => {
   window.addEventListener('resize', actualizarAncho)
   window.addEventListener('keydown', manejarEsc)
   cargarStock()
+  cargarCuenta()
 })
 
 onUnmounted(() => {

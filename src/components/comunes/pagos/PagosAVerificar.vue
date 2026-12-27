@@ -17,7 +17,7 @@
       <template #monto="{ fila: p }"><strong class="text-nowrap">{{ dinero(p.monto) }}</strong></template>
       <template #acciones="{ fila: p }">
         <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :aria-label="`Ver el comprobante de ${p.persona}`" @click="visto = p">Comprobante</button>
-        <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Rechazar el pago de ${p.persona}`" @click="abrirRechazo(p)">Rechazar</button>
+        <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :aria-label="`Rechazar el pago de ${p.persona}`" @click="aRechazar = p">Rechazar</button>
         <button type="button" class="btn btn-success btn-sm rounded-pill fw-bold px-3" :aria-label="`Confirmar el pago de ${p.persona}`" @click="emit('confirmar', p)">Confirmar</button>
       </template>
     </ListaRegistros>
@@ -46,31 +46,14 @@
       @close="visto = null"
     />
 
-    <ModalBase :show="!!aRechazar" icono="block" colorIcono="bg-danger-subtle text-danger" maxWidth="440px" @close="aRechazar = null">
-      <template #header><div class="text-center"><span class="fw-bold fs-5">Rechazar pago</span></div></template>
-      <form v-if="aRechazar" class="text-start" novalidate @submit.prevent="rechazar">
-        <p>{{ aRechazar.persona }}: <strong>{{ dinero(aRechazar.monto) }}</strong> del {{ fechaArg(aRechazar.fecha) }}. Se le avisa y puede volver a informarlo.</p>
-        <label for="motivoRechazo" class="small fw-bold mb-1">Motivo (lo va a leer) *</label>
-        <input id="motivoRechazo" v-model.trim="motivo" maxlength="255" class="form-control shadow-none" placeholder="Ej: la transferencia no figura en la cuenta">
-        <div v-if="error" class="alert alert-danger small py-2 mt-3 mb-0" role="alert">{{ error }}</div>
-      </form>
-      <template #footer="{ cerrar }">
-        <div class="w-100 d-flex justify-content-center gap-3">
-          <button type="button" class="btn btn-light rounded-pill px-4 fw-bold border w-50" @click="cerrar">Cancelar</button>
-          <button type="button" class="btn btn-danger rounded-pill px-3 fw-bold w-50" :disabled="rechazando" @click="rechazar">
-            <span v-if="rechazando" class="spinner-border spinner-border-sm me-1"></span>{{ rechazando ? 'Rechazando...' : 'Rechazar pago' }}
-          </button>
-        </div>
-      </template>
-    </ModalBase>
+    <ModalRechazarPago :pago="aRechazar" :entity="textos.entity" :accion="textos.rechazar" @close="aRechazar = null" @rechazado="alRechazar" />
   </div>
 </template>
 
 <script setup>
-import { ref, computed, inject } from 'vue'
-import { api } from '@/api/api'
-import ModalBase from '@/components/ModalBase.vue'
+import { ref, computed } from 'vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
+import ModalRechazarPago from '@/components/comunes/pagos/ModalRechazarPago.vue'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import { dinero, estadoSaldo } from '@/utils/aportes'
 import { nombresMeses } from '@/utils/cuotasCurso'
@@ -84,7 +67,6 @@ const props = defineProps({
   rechazados: { type: Array, required: true }
 })
 const emit = defineEmits(['confirmar', 'cambio'])
-const toast = inject('toast')
 
 const columnas = (persona, detalle) => [persona, detalle, { clave: 'fecha', titulo: 'Transferencia' }, { clave: 'monto', titulo: 'Monto' }]
 const TIPOS = {
@@ -107,36 +89,9 @@ const textos = computed(() => TIPOS[props.tipo])
 
 const visto = ref(null)
 const aRechazar = ref(null)
-const motivo = ref('')
-const error = ref('')
-const rechazando = ref(false)
-
-const abrirRechazo = (p) => {
-  motivo.value = ''
-  error.value = ''
-  aRechazar.value = p
-}
-
-const rechazar = async () => {
-  if (rechazando.value) return
-  error.value = motivo.value.length < 3 ? 'Indicá el motivo del rechazo.' : ''
-  if (error.value) return
-  rechazando.value = true
-  try {
-    const res = await api.post({ entity: textos.value.entity, action: textos.value.rechazar, payload: { id: aRechazar.value.id, motivo: motivo.value } })
-    if (!res.ok) {
-      error.value = res.message || 'No se pudo rechazar el pago.'
-      return
-    }
-    toast({ titulo: 'Pago rechazado', mensaje: `Se le avisó a ${aRechazar.value.persona}.`, tipo: 'success' })
-    aRechazar.value = null
-    emit('cambio')
-  } catch (err) {
-    console.error('Error al rechazar el pago informado:', err)
-    error.value = 'Falló la conexión.'
-  } finally {
-    rechazando.value = false
-  }
+const alRechazar = () => {
+  aRechazar.value = null
+  emit('cambio')
 }
 </script>
 

@@ -24,12 +24,26 @@
       </li>
     </ul>
 
+    <div v-if="compra.enRevision" class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2 small py-2 mt-2 mb-2">
+      <div class="text-break">
+        <strong>Informó una transferencia de {{ pesos(compra.informado.monto) }}</strong> del {{ fechaArg(compra.informado.fecha) }}<template v-if="compra.informado.comprobante"> · Operación {{ compra.informado.comprobante }}</template>
+        <div v-if="compra.informado.descripcion">{{ compra.informado.descripcion }}</div>
+        <div v-if="compra.informado.repetido" class="text-danger fw-bold">{{ compra.informado.repetido }}</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="emit('comprobante', compra)">Comprobante</button>
+        <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" :disabled="ocupado" @click="emit('rechazar-pago', compra)">Rechazar</button>
+        <button type="button" class="btn btn-success btn-sm rounded-pill fw-bold px-3" :disabled="ocupado" @click="emit('confirmar-pago', compra)">Confirmar pago</button>
+      </div>
+    </div>
+
     <div v-if="compra.devolver" class="d-flex flex-wrap justify-content-between align-items-center gap-2 small mb-2">
       <span><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>Pagó prendas que después se rechazaron o cancelaron: hay que devolver <strong>{{ pesos(compra.devolver) }}</strong></span>
       <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="ocupado" @click="emit('devuelto', compra)">Ya lo devolví</button>
     </div>
 
     <div class="d-flex flex-wrap justify-content-end gap-2 mt-2">
+      <button v-if="compra.informado?.estado === 'confirmado' && !compra.debe" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="emit('comprobante', compra)">Comprobante</button>
       <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="ocupado" @click="emit('gestionar', compra)">Cambiar estado</button>
       <button v-if="compra.activas.length" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="ocupado" @click="emit('pago', compra)">{{ compra.debe > 0 ? 'Marcar pagado' : 'Quitar pago' }}</button>
       <button v-if="paso" type="button" class="btn btn-success btn-sm rounded-pill fw-bold px-3" :disabled="ocupado" @click="emit('avanzar', compra)">
@@ -41,13 +55,14 @@
 
 <script setup>
 import { computed } from 'vue'
+import { fechaArg } from '@/utils/fechas'
 import { estadoPedido, pesos, siguientePaso } from '@/utils/indumentaria'
 
 const props = defineProps({
   compra: { type: Object, required: true }, // de agruparCompras
   ocupado: { type: Boolean, default: false }
 })
-const emit = defineEmits(['ver-arbitro', 'gestionar', 'pago', 'avanzar', 'devuelto'])
+const emit = defineEmits(['ver-arbitro', 'gestionar', 'pago', 'avanzar', 'devuelto', 'comprobante', 'confirmar-pago', 'rechazar-pago'])
 
 const paso = computed(() => siguientePaso(props.compra))
 const textoPago = computed(() => {

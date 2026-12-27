@@ -33,6 +33,7 @@
               <CompraIndumentaria
                 v-for="c in paginados" :key="c.id" :compra="c" :ocupado="procesando === c.id"
                 @ver-arbitro="verArbitro" @gestionar="enGestion = $event" @pago="cambiarPago" @avanzar="avanzar" @devuelto="marcarDevuelto"
+                @comprobante="visto = $event" @confirmar-pago="confirmarPago" @rechazar-pago="aRechazar = { ...$event.informado, persona: $event.arbitro }"
               />
             </ul>
 
@@ -44,6 +45,17 @@
 
     <GestionarCompra :compra="enGestion" :guardando="!!procesando" @close="enGestion = null" @guardar="guardarGestion" />
     <ModalMedioPago :pedido="enPago" :guardando="!!procesando" @close="enPago = null" @guardar="guardarPago" />
+    <ModalRechazarPago :pago="aRechazar" entity="pagos_informados_indumentaria" accion="rechazarPagoPedido" @close="aRechazar = null" @rechazado="alRechazar" />
+    <VisorArchivo
+      :show="!!visto"
+      :id="visto?.informado.id || 0"
+      entity="pagos_informados_indumentaria"
+      accion="verComprobantePedido"
+      icono="bi-receipt"
+      :titulo="`Comprobante de ${visto?.arbitro || ''}`"
+      :nombre="`comprobante-pedido-${visto?.id || ''}`"
+      @close="visto = null"
+    />
   </div>
 </template>
 
@@ -58,6 +70,9 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import CompraIndumentaria from '@/components/panel-admin/tesoreria/CompraIndumentaria.vue'
 import GestionarCompra from '@/components/panel-admin/tesoreria/GestionarCompra.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
+import ModalRechazarPago from '@/components/comunes/pagos/ModalRechazarPago.vue'
+import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import ModalMedioPago from '@/components/panel-admin/tesoreria/ModalMedioPago.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -82,13 +97,19 @@ const pestana = ref('todos')
 const paginaActual = ref(1)
 const procesando = ref(0) // id de la compra que se está guardando
 const enGestion = ref(null)
-const enPago = ref(null) // { compra, prendas, monto, devolucion }: falta la fecha y el medio
+const enPago = ref(null) // { compra, prendas, monto, devolucion, informado }: falta la fecha y el medio
+const visto = ref(null) // compra de la que se mira el comprobante
+const aRechazar = ref(null)
+const { cargarPendientes } = useModulosAdmin()
 
 // recargar: vuelve a pedir la lista sin taparla con "Cargando"
 const obtenerPedidos = async ({ recargar = false } = {}) => {
   if (!recargar) cargando.value = true
-  const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidos' })
-  if (res.ok) compras.value = agruparCompras(res.payload || [])
+  const [res, pagos] = await Promise.all([
+    api.get({ entity: 'indumentaria', action: 'obtenerPedidos' }),
+    api.get({ entity: 'pagos_informados_indumentaria', action: 'obtenerPagosPedidos' })
+  ])
+  if (res.ok) compras.value = agruparCompras(res.payload || [], pagos.ok ? pagos.payload : [])
   errorCarga.value = !res.ok
   cargando.value = false
 }
@@ -113,13 +134,14 @@ const verArbitro = (nombre) => {
   pestana.value = 'todos'
 }
 
-const guardar = async (compra, action, payload, titulo) => {
+const guardar = async (compra, action, payload, titulo, entity = 'indumentaria') => {
   if (procesando.value) return false
   procesando.value = compra.id
-  const res = await api.post({ entity: 'indumentaria', action, payload })
+  const res = await api.post({ entity, action, payload })
   if (res.ok) toast({ titulo, mensaje: `${compra.arbitro} · Pedido #${compra.id}`, tipo: 'success' })
   else toast({ titulo: 'No se guardó', mensaje: res.message || 'No se pudo actualizar el pedido.', tipo: 'danger' })
   await obtenerPedidos({ recargar: true })
+  cargarPendientes()
   procesando.value = 0
   return res.ok
 }
@@ -163,8 +185,21 @@ const cambiarPago = (compra) => {
 const marcarDevuelto = (compra) => {
   enPago.value = { compra, prendas: compra.prendas.filter(p => p.pagado && !compra.activas.includes(p)), monto: compra.devolver, devolucion: true }
 }
+// Lo que avisó el árbitro desde la web
+const confirmarPago = (compra) => {
+  enPago.value = { compra, prendas: [], monto: compra.informado.monto, devolucion: false, informado: compra.informado }
+}
+const alRechazar = async () => {
+  aRechazar.value = null
+  await obtenerPedidos({ recargar: true })
+  cargarPendientes()
+}
 const guardarPago = async ({ medio, fecha }) => {
-  const { compra, prendas, devolucion } = enPago.value
+  const { compra, prendas, devolucion, informado } = enPago.value
+  if (informado) {
+    if (await guardar(compra, 'confirmarPagoPedido', { id: informado.id, fecha }, 'Pago confirmado', 'pagos_informados_indumentaria')) enPago.value = null
+    return
+  }
   const ok = await guardar(compra, 'marcarPagoPedido', { ids: idsDe(prendas), medio, fecha, ...(devolucion ? { devolucion } : { pagado: true }) }, devolucion ? 'Devolución registrada' : 'Pago registrado')
   if (ok) enPago.value = null
 }
@@ -255,7 +290,7 @@ const route = useRoute()
 onMounted(() => {
   // Desde el pendiente del Inicio: los nuevos de cualquier año (el contador cuenta todos los años)
   if (route.query.pendientes) {
-    pestana.value = 'nuevos'
+    pestana.value = route.query.pendientes === 'pagos' ? 'verificar' : 'nuevos'
     anio.value = ''
   }
   obtenerPedidos()

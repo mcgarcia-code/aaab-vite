@@ -36,7 +36,8 @@
               </div>
               <div v-if="c.activas.length" class="text-end">
                 <div class="fw-bold">{{ pesos(c.total) }}</div>
-                <span class="estado-pill" :class="c.debe > 0 ? 'estado-ambar' : 'estado-verde'">{{ c.debe > 0 ? (c.debe < c.total ? `Falta pagar ${pesos(c.debe)}` : 'Falta pagar') : 'Pagado' }}</span>
+                <span v-if="c.enRevision" class="estado-pill estado-azul">Pago en revisión</span>
+                <span v-else class="estado-pill" :class="c.debe > 0 ? 'estado-ambar' : 'estado-verde'">{{ c.debe > 0 ? (c.debe < c.total ? `Falta pagar ${pesos(c.debe)}` : 'Falta pagar') : 'Pagado' }}</span>
               </div>
             </div>
             <ul class="list-unstyled mb-0">
@@ -51,6 +52,17 @@
                 <div v-if="p.estado === 'rechazado' && p.motivo_rechazo" class="small text-muted text-break"><strong>Motivo del rechazo:</strong> {{ p.motivo_rechazo }}</div>
               </li>
             </ul>
+            <p v-if="c.informado?.estado === 'rechazado' && c.debe > 0" class="small text-danger text-break mt-2 mb-0"><strong>No se confirmó el pago que informaste:</strong> {{ c.informado.motivo }}</p>
+            <div v-if="c.enRevision" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+              <span class="small text-muted">Informaste una transferencia del {{ fechaArg(c.informado.fecha) }}. Te avisamos cuando esté confirmada.</span>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="visto = c.informado">Ver comprobante</button>
+                <button type="button" class="btn btn-light btn-sm border rounded-pill text-danger fw-bold px-3" @click="cancelarAviso(c)">Cancelar aviso</button>
+              </div>
+            </div>
+            <div v-else-if="c.debe > 0 && cuenta" class="text-end mt-2">
+              <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3" @click="aPagar = c"><i class="bi bi-bank me-1" aria-hidden="true"></i>Informar pago</button>
+            </div>
           </li>
         </ul>
 
@@ -60,6 +72,17 @@
       </div>
     </div>
 
+    <ModalInformarPago v-if="cuenta" :show="!!aPagar" :cuenta="cuenta" :compra="aPagar" @close="aPagar = null" @informado="alInformar" />
+    <VisorArchivo
+      :show="!!visto"
+      :id="visto?.id || 0"
+      entity="pagos_informados_indumentaria"
+      accion="verMiComprobantePedido"
+      icono="bi-receipt"
+      titulo="Tu comprobante"
+      :nombre="`comprobante-pedido-${visto?.id_compra || ''}`"
+      @close="visto = null"
+    />
   </div>
 </template>
 
@@ -68,6 +91,9 @@
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
+import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
+import { fechaArg } from '@/utils/fechas'
 import { ref, computed, onMounted, watch, inject } from 'vue'
 import { agruparCompras, estadoPedido, pesos } from '@/utils/indumentaria'
 import { normalizarTexto } from '@/utils/texto'
@@ -111,11 +137,37 @@ const errorCarga = ref(false)
 const obtenerPedidos = async () => {
   cargando.value = true
   errorCarga.value = false
-  const res = await api.get({ entity: 'indumentaria', action: 'obtenerPedidosArbitro' })
-  if (res.ok) pedidos.value = agruparCompras(res.payload || [])
-  else errorCarga.value = true
+  const [res, pagos] = await Promise.all([
+    api.get({ entity: 'indumentaria', action: 'obtenerPedidosArbitro' }),
+    api.get({ entity: 'pagos_informados_indumentaria', action: 'obtenerMisPagosPedidos' })
+  ])
+  if (res.ok) {
+    cuenta.value = pagos.ok ? pagos.payload.cuenta : null
+    pedidos.value = agruparCompras(res.payload || [], pagos.ok ? pagos.payload.informados : [])
+  } else errorCarga.value = true
   cargando.value = false
 }
+
+// Pago por transferencia: lo informa con el comprobante y Tesorería lo confirma
+const cuenta = ref(null) // sin cuenta cargada no se puede informar
+const aPagar = ref(null)
+const visto = ref(null)
+const alInformar = () => {
+  aPagar.value = null
+  obtenerPedidos()
+}
+const cancelarAviso = (compra) => notificar({
+  titulo: 'Cancelar el aviso de pago',
+  mensaje: `El pedido #${compra.id} vuelve a figurar sin pagar. Hacelo solo si no transferiste o si lo cargaste mal.`,
+  tipo: 'danger',
+  textoConfirmar: 'Cancelar aviso',
+  textoCancelar: 'Volver',
+  alConfirmar: async () => {
+    const res = await api.post({ entity: 'pagos_informados_indumentaria', action: 'cancelarPagoPedidoInformado', payload: { id: compra.informado.id } })
+    if (!res.ok) toast({ titulo: 'No se canceló', mensaje: res.message || 'Probá de nuevo.', tipo: 'danger' })
+    obtenerPedidos()
+  }
+})
 
 // Acciones del modal usando la alerta global
 const abrirModalCancelar = (prenda) => {

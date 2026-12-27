@@ -16,6 +16,13 @@ describe('pedidos de indumentaria', () => {
     expect(['nuevos', 'aceptados', 'anulados', 'deben'].map(k => enPestana(k, c))).toEqual([false, true, true, true])
     expect(enPestana('deben', agruparCompras([fila({ estado: 'cancelado' })])[0])).toBe(false)
   })
+  it('el pago informado queda en su compra y va a verificar solo si está pendiente', () => {
+    const con = (estado) => agruparCompras([fila(), fila({ id: 9, id_compra: null })], [{ id: 5, id_compra: 1, estado }])
+    const [otra, compra] = con('pendiente')
+    expect([otra.informado, otra.enRevision, compra.informado.id, compra.enRevision]).toEqual([null, false, 5, true])
+    expect([enPestana('verificar', compra), enPestana('verificar', otra)]).toEqual([true, false])
+    expect(enPestana('verificar', con('rechazado')[1])).toBe(false)
+  })
   it('primero acepta y después entrega', () => {
     const paso = (...estados) => siguientePaso(agruparCompras(estados.map((estado, i) => fila({ id: i + 1, estado })))[0])
     expect(paso('creado', 'aceptado', 'en proceso')).toMatchObject({ estado: 'aceptado', prendas: [{ id: 1 }, { id: 3 }] })

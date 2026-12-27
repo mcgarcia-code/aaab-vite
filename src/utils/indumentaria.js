@@ -20,8 +20,9 @@ const anioDe = (fecha) => {
   return anio.length === 2 ? `20${anio}` : anio
 }
 
-// Lo que manda el servidor es una fila por prenda; acá se junta lo que se pidió en la misma compra
-export const agruparCompras = (filas) => {
+// Lo que manda el servidor es una fila por prenda; acá se junta lo que se pidió en la misma compra.
+// informados: el último pago que informó el árbitro en cada compra (pagos_informados_indumentaria)
+export const agruparCompras = (filas, informados = []) => {
   const compras = new Map()
   for (const f of filas) {
     const unidades = Number(f.cantidad) + Number(f.cantidad_encargada)
@@ -42,9 +43,12 @@ export const agruparCompras = (filas) => {
     c.prendas.sort((a, b) => a.id - b.id)
     const activas = c.prendas.filter(p => !anulada(p))
     const suma = (lista) => lista.reduce((t, p) => t + p.total, 0)
+    const informado = informados.find(i => i.id_compra === c.id) || null
     return {
       ...c,
       activas,
+      informado,
+      enRevision: informado?.estado === 'pendiente',
       total: suma(activas),
       debe: suma(activas.filter(p => !p.pagado)),
       pagadoEl: activas.find(p => p.pagado)?.pagado_el || '',
@@ -61,6 +65,7 @@ export const coincideCompra = (compra, busqueda) => normalizarTexto(busqueda).re
 const conEstado = (...estados) => (c) => c.prendas.some(p => estados.includes(p.estado))
 export const PESTANAS_PEDIDOS = [
   { clave: 'todos', etiqueta: 'Todos', cumple: () => true },
+  { clave: 'verificar', etiqueta: 'Pagos a verificar', cumple: (c) => c.enRevision },
   { clave: 'nuevos', etiqueta: 'Nuevos', cumple: conEstado('creado') },
   { clave: 'proceso', etiqueta: 'En proceso', cumple: conEstado('en proceso') },
   { clave: 'aceptados', etiqueta: 'Para entregar', cumple: conEstado('aceptado') },

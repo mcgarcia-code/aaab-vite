@@ -73,7 +73,8 @@
       </div>
       <div v-if="error" class="alert alert-danger small py-2 mt-3 mb-0" role="alert">{{ error }}</div>
       <div v-if="repetido" class="alert alert-warning small py-2 mt-3 mb-0" role="alert">
-        Ya hay un pago igual: misma persona, fecha, monto y medio. Si es otro pago, tocá «Registrar igual».
+        <template v-if="yaInformado">Informó desde la web una transferencia de {{ dinero(yaInformado) }} que falta verificar. Si es la misma, confirmala en «Pagos a verificar» para no cargarla dos veces. Si es otro pago, tocá «Registrar igual».</template>
+        <template v-else>Ya hay un pago igual: misma persona, fecha, monto y medio. Si es otro pago, tocá «Registrar igual».</template>
       </div>
     </form>
 
@@ -130,6 +131,7 @@ const mesCerrado = computed(() => {
 })
 const error = ref('')
 const repetido = ref(false)
+const yaInformado = ref(0) // monto de la transferencia que informó y falta verificar
 const guardando = ref(false)
 
 const { hayCambios } = useCambiosSinGuardar(() => ({ ...form, archivo: archivo.value?.name }), () => !!props.persona)
@@ -179,8 +181,10 @@ const guardar = async (confirmado = false) => {
     if (res.ok && res.payload?.success) {
       toast({ titulo: informado.value ? 'Pago confirmado' : 'Pago registrado', mensaje: `${props.persona.arbitro}: ${dinero(form.monto)}.`, tipo: 'success' })
       emit('guardado')
-    } else if (res.payload?.repetido) repetido.value = true
-    else error.value = res.message || 'No se pudo registrar el pago.'
+    } else if (res.payload?.repetido) {
+      yaInformado.value = res.payload.informado || 0
+      repetido.value = true
+    } else error.value = res.message || 'No se pudo registrar el pago.'
   } catch (err) {
     console.error('Error al registrar el pago:', err)
     error.value = 'Falló la conexión. Fijate en Pagos si quedó registrado antes de volver a intentar.'

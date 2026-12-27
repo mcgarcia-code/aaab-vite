@@ -26,6 +26,7 @@ const TIPOS_PENDIENTE = [
   { clave: 'clasesSinAsistencia', icono: 'bi-calendar-x', to: '/panel-admin/curso-arbitros/clases-mini?pestana=clases', detalle: 'Curso · Clases y mini', singular: 'clase dictada sin asistencia', plural: 'clases dictadas sin asistencia' },
   { clave: 'transferencias', icono: 'bi-bank', to: '/panel-admin/tesoreria/pagos-curso?pestana=verificar', detalle: 'Pagos del curso · A verificar', singular: 'transferencia del curso para verificar', plural: 'transferencias del curso para verificar' },
   { clave: 'transferenciasAportes', icono: 'bi-bank', to: '/panel-admin/tesoreria/aportes-pagos/verificar', detalle: 'Aportes · Pagos a verificar', singular: 'transferencia de aportes para verificar', plural: 'transferencias de aportes para verificar' },
+  { clave: 'transferenciasIndumentaria', icono: 'bi-bank', to: '/panel-admin/tesoreria/indumentaria/pedidos?pendientes=pagos', detalle: 'Indumentaria · Pedidos', singular: 'pago de indumentaria para verificar', plural: 'pagos de indumentaria para verificar' },
   { clave: 'cambiosCerrados', icono: 'bi-calendar-x', to: '/panel-admin/tesoreria/aportes-pagos/movimientos?cambios=1', detalle: 'Aportes · Movimientos', singular: 'cuenta para corregir por un cambio en un mes cerrado', plural: 'cuentas para corregir por cambios en meses cerrados' },
   { clave: 'recargosAtraso', icono: 'bi-hourglass-split', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', detalle: 'Aportes · Recargos por atraso', singular: 'persona no pagó a tiempo: falta aplicar el recargo', plural: 'personas no pagaron a tiempo: falta aplicar los recargos' },
   { clave: 'transferenciasCurso', icono: 'bi-bank', to: '/panel-admin/curso-arbitros/pagos-curso?pestana=verificar', detalle: 'Curso · Pagos a verificar', singular: 'transferencia para verificar', plural: 'transferencias para verificar' },
@@ -60,8 +61,8 @@ const clipsAaabTvPendientes = computed(() => {
 const PENDIENTES_POR_CARGO = {
   'secretario': ['solicitudesDatos', 'licencias', 'aptosMedicos', 'reuniones', 'rechazos', 'rechazosMini', 'informes', 'prode'],
   'designador': ['rechazos', 'rechazosMini', 'informes', 'prode'],
-  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'cambiosCerrados', 'recargosAtraso'],
-  'indumentaria': ['pedidos'],
+  'tesorero': ['pedidos', 'transferencias', 'transferenciasAportes', 'transferenciasIndumentaria', 'cambiosCerrados', 'recargosAtraso'],
+  'indumentaria': ['pedidos', 'transferenciasIndumentaria'],
   'etica': ['descargos'],
   'coordinador general': ['observaciones', 'respuestasObservaciones', 'clipsAaabTv', 'reuniones'],
   'curso': ['inscripcionesCurso', 'observacionesCurso', 'aptosMedicosCurso', 'clasesSinAsistencia', 'transferenciasCurso'],

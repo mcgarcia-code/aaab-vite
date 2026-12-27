@@ -125,7 +125,7 @@ export const CATEGORIAS_ADMIN = [
       { modulo: 'pagos_curso', to: '/panel-admin/tesoreria/pagos-curso', title: 'Pagos del curso', icon: 'bi bi-mortarboard', desc: 'Cuotas, pagos y becas de los alumnos', pendiente: 'transferencias' },
       { modulo: 'caja', to: '/panel-admin/tesoreria/ingresos-egresos', title: 'Ingresos y egresos', icon: 'bi bi-arrow-left-right', desc: 'Pagos a externos y otros ingresos' },
       { modulo: 'caja', to: '/panel-admin/tesoreria/balance', title: 'Balance', icon: 'bi bi-bar-chart', desc: 'Balance del mes y del año' },
-      { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: 'pedidos' }
+      { modulo: PERMISOS_INDUMENTARIA, to: '/panel-admin/tesoreria/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-check', desc: 'Stock y pedidos', pendiente: ['pedidos', 'transferenciasIndumentaria'] }
     ]
   },
   {
@@ -189,7 +189,7 @@ export const SUBSECCIONES_ADMIN = [
   { modulo: 'cierres', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/atrasos', title: 'Recargos por atraso', icon: 'bi bi-hourglass-split', desc: 'A quienes no pagaron a tiempo', pendiente: 'recargosAtraso' },
   { modulo: 'estado_cuenta', padre: '/panel-admin/tesoreria/aportes-pagos', to: '/panel-admin/tesoreria/aportes-pagos/estado-cuenta', title: 'Estado de cuenta general', icon: 'bi bi-people', desc: 'Saldo de todos los árbitros' },
   { modulo: 'indumentaria_stock', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/stock', title: 'Stock', icon: 'bi bi-box-seam', desc: 'Talles, ingresos y cantidades' },
-  { modulo: 'indumentaria_pedidos', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/pedidos', title: 'Pedidos', icon: 'bi bi-list-check', desc: 'Solicitudes y entregas', pendiente: 'pedidos' }
+  { modulo: 'indumentaria_pedidos', padre: '/panel-admin/tesoreria/indumentaria', to: '/panel-admin/tesoreria/indumentaria/pedidos', title: 'Pedidos', icon: 'bi bi-list-check', desc: 'Solicitudes y entregas', pendiente: ['pedidos', 'transferenciasIndumentaria'] }
 ]
 
 // Título y descripción de la sección actual (para el header y la descripción)

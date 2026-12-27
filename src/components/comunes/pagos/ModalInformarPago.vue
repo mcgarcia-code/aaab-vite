@@ -3,7 +3,7 @@
     <template #header>
       <div class="text-center">
         <span class="fw-bold fs-5">Informar un pago</span>
-        <div class="text-muted small mt-1">{{ esCurso ? `Curso ${anio}` : 'Aportes' }}</div>
+        <div class="text-muted small mt-1">{{ esCurso ? `Curso ${anio}` : compra ? `Pedido de indumentaria #${compra.id}` : 'Aportes' }}</div>
       </div>
     </template>
 
@@ -31,14 +31,14 @@
       </fieldset>
       <div v-else class="border rounded-3 p-3 mb-3 d-flex justify-content-between align-items-center gap-2 flex-wrap">
         <div>
-          <span class="small text-muted d-block">Te falta pagar</span>
-          <strong class="text-danger">{{ dinero(saldo) }}</strong>
+          <span class="small text-muted d-block">{{ compra ? 'Total a transferir' : 'Te falta pagar' }}</span>
+          <strong class="text-danger">{{ dinero(compra ? compra.debe : saldo) }}</strong>
         </div>
-        <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="form.monto = saldo">Pagué todo</button>
+        <button v-if="!compra" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="form.monto = saldo">Pagué todo</button>
       </div>
 
       <div class="row g-3">
-        <div class="col-6">
+        <div v-if="!compra" class="col-6">
           <label for="informadoMonto" class="small fw-bold mb-1">Monto *</label>
           <input id="informadoMonto" v-model="form.monto" type="number" min="0.01" step="0.01" inputmode="decimal" class="form-control shadow-none" placeholder="Ej: 80000">
           <span v-if="!esCurso" class="small text-muted">Puede ser una parte</span>
@@ -88,13 +88,15 @@ import { debeDe, errorDePagoCuota } from '@/utils/cuotasCurso'
 import { MESES } from '@/utils/fechas'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
-// Curso: cuotas (las que debe y no están en revisión) y anio. Aportes: saldo (lo que debe y no está en revisión)
+// Curso: cuotas (las que debe y no están en revisión) y anio. Aportes: saldo (lo que debe y no está en revisión).
+// Indumentaria: compra { id, debe }, se paga siempre el total
 const props = defineProps({
   show: Boolean,
   cuenta: { type: Object, required: true },
   cuotas: { type: Array, default: null },
   anio: { type: Number, default: null },
-  saldo: { type: Number, default: 0 }
+  saldo: { type: Number, default: 0 },
+  compra: { type: Object, default: null }
 })
 const emit = defineEmits(['close', 'informado'])
 const toast = inject('toast')
@@ -107,13 +109,13 @@ const { hayCambios } = useCambiosSinGuardar(() => ({ ...form, archivo: archivo.v
 
 watch(() => props.show, (abierto) => {
   if (!abierto) return
-  Object.assign(form, { meses: [], monto: '', fecha: hoyISO(), comprobante: '', descripcion: '' })
+  Object.assign(form, { meses: [], monto: props.compra?.debe || '', fecha: hoyISO(), comprobante: '', descripcion: '' })
   archivo.value = null
 }, { immediate: true })
 watch([form, archivo, () => props.show], () => { error.value = '' })
 
 const esCurso = computed(() => !!props.cuotas)
-const aFavor = computed(() => (esCurso.value ? 0 : Math.round((Number(form.monto) - props.saldo) * 100) / 100))
+const aFavor = computed(() => (esCurso.value || props.compra ? 0 : Math.round((Number(form.monto) - props.saldo) * 100) / 100))
 
 const alternar = (mes) => {
   form.meses = (form.meses.includes(mes) ? form.meses.filter(m => m !== mes) : [...form.meses, mes]).sort((a, b) => a - b)
@@ -129,13 +131,11 @@ const enviar = async () => {
   try {
     const datos = new FormData()
     const { meses, ...comun } = form
-    datos.append('payload', JSON.stringify({ ...comun, monto: Number(form.monto), ...(esCurso.value ? { meses, anio: props.anio } : {}) }))
+    const propio = esCurso.value ? { meses, anio: props.anio } : props.compra ? { id_compra: props.compra.id } : {}
+    datos.append('payload', JSON.stringify({ ...comun, monto: Number(form.monto), ...propio }))
     datos.append('archivo', archivo.value)
-    const res = await api.postFile({
-      entity: esCurso.value ? 'pagos_informados' : 'pagos_informados_aportes',
-      action: esCurso.value ? 'informarPagoCurso' : 'informarAporte',
-      payload: datos
-    })
+    const [entity, action] = esCurso.value ? ['pagos_informados', 'informarPagoCurso'] : props.compra ? ['pagos_informados_indumentaria', 'informarPagoPedido'] : ['pagos_informados_aportes', 'informarAporte']
+    const res = await api.postFile({ entity, action, payload: datos })
     if (!res.ok) {
       error.value = res.message || 'No se pudo informar el pago.'
       return
