@@ -485,7 +485,7 @@ const realizarPedidoFinal = async () => {
     const respuesta = await api.post({
       entity: 'indumentaria',
       action: 'crearPedidoMultiple',
-      payload: { items: carrito.value, total: totalCarrito.value }
+      payload: { items: carrito.value, total: totalCarrito.value, conComprobante: !!comprobante.value }
     })
 
     if (respuesta.ok) {
