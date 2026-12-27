@@ -26,9 +26,9 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Notificaciones push (mostrar y abrir la pantalla al tocarlas): public/sw-push.js
         importScripts: ['sw-push.js'],
-        // Navegación sin conexión → index.html, salvo backend, archivos subidos y archivos con extensión
+        // Navegación sin conexión → index.html, salvo backend, archivos subidos y archivos con extensión (también con ?v=... atrás, como los manuales)
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/go-api\//, /^\/uploads\//, /^\/data\//, /\.[a-z0-9]+$/i],
+        navigateFallbackDenylist: [/^\/api\//, /^\/go-api\//, /^\/uploads\//, /^\/data\//, /^[^?]*\.[a-z0-9]+(\?|$)/i],
         runtimeCaching: [
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/assets\/(exceljs|html2pdf|html2canvas)/.test(url.pathname),

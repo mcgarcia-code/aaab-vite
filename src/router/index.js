@@ -7,6 +7,7 @@ import { PERMISOS_APORTES, PERMISOS_INDUMENTARIA } from '@/config/modulosAdmin'
 import { esAppInstalada } from '@/utils/app'
 import { setRutaActual } from '@/composables/useTema'
 import { IDS_AAAB_TV } from '@/composables/useModulosArbitro'
+import { actualizarAlCambiarDeSeccion } from '@/utils/version'
 
 // Panel que le corresponde a cada usuario
 const rutaPanel = (user) => {
@@ -349,6 +350,8 @@ router.beforeEach(async (to, from, next) => {
     next()
   }
 })
+
+actualizarAlCambiarDeSeccion(router)
 
 // Tema claro/oscuro: solo dentro de los paneles; las páginas públicas quedan con sus colores
 router.afterEach((to) => setRutaActual(to.path))

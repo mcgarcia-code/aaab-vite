@@ -1,5 +1,6 @@
 // src/api/api.js
 import { auth } from '@/api/auth'
+import { empiezaEnvio, terminaEnvio } from '@/utils/version'
 export const BASE_URL = import.meta.env.VITE_BASE_URL
 
 // destino: { baseUrl, token } para hablar con otro servidor (ej. la VPS de video de AAAB TV).
@@ -196,7 +197,8 @@ function invalidarCache(entity) {
 
 function postInvalidando(datos, tipo, destino = {}) {
   if (!destino.baseUrl) invalidarCache(datos.entity)
-  return request('POST', datos, tipo, destino)
+  empiezaEnvio()
+  return request('POST', datos, tipo, destino).finally(terminaEnvio)
 }
 
 // Lista que vino en la respuesta, o [] si el pedido falló o el payload no es una lista.

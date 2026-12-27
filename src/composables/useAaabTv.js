@@ -9,6 +9,7 @@ import {
   MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
   huellaTiempo, actualizarTagsUnificado
 } from '@/utils/aaabTv'
+import { marcarOcupado } from '@/utils/version'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
 export * from '@/utils/aaabTv'
@@ -173,6 +174,8 @@ const vistasRegistradas = new Set()
 const progresoSubida = ref(null)
 // Subida en curso: se puede cancelar (se detiene después de la parte que está subiendo)
 let controlSubida = null
+// Con un video elegido o subiéndose, la versión nueva del sitio espera: recargar lo perdería
+watch(() => !!video.url || Object.keys(archivosCamara).length > 0 || progresoSubida.value !== null, (ocupado) => marcarOcupado('aaab-tv', ocupado), { immediate: true })
 // Mientras se sube un video, cerrar o recargar la pestaña pide confirmación
 const avisarAlSalir = (e) => {
   e.preventDefault()

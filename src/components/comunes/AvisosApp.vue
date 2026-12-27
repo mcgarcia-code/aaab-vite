@@ -6,12 +6,12 @@
       <span class="flex-grow-1">Sin conexión. Lo que ya tenías abierto sigue funcionando; los datos nuevos se cargan al volver la señal.</span>
     </div>
 
-    <!-- Versión nueva -->
-    <div v-if="needRefresh" class="aviso" role="status">
+    <!-- Versión nueva: se aplica sola al cambiar de sección. Se avisa solo a quien lleva horas en la misma pantalla de un panel -->
+    <div v-if="mostrarVersion" class="aviso" role="status">
       <i class="bi bi-arrow-repeat text-danger" aria-hidden="true"></i>
       <span class="flex-grow-1">Hay una versión nueva del sitio.</span>
       <button type="button" class="btn btn-danger rounded-pill btn-sm fw-bold" @click="actualizar">Actualizar</button>
-      <button type="button" class="btn-close" aria-label="Más tarde" title="Más tarde" @click="needRefresh = false"></button>
+      <button type="button" class="btn-close" aria-label="Más tarde" title="Más tarde" @click="pantallaVieja = false"></button>
     </div>
 
     <!-- Instalar la app (solo dentro de los paneles) -->
@@ -33,16 +33,18 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 import { esAppInstalada } from '@/utils/app'
+import { activarVersion, hayVersionNueva, usarRegistro } from '@/utils/version'
 
 // Avisos de la app instalable (PWA): versión nueva, sin conexión e invitación a instalar.
 const route = useRoute()
 
 // ─── Service worker: actualizaciones ───────────────────────
 // Busca una versión nueva publicada: al abrir, cada 15 minutos, cuando la app vuelve
-// a primer plano y al cambiar de sección (como mucho una vez cada 2 minutos),
-// así el aviso aparece sin tener que cerrar y abrir la app
+// a primer plano y al cambiar de sección (como mucho una vez cada 2 minutos).
+// Aplicarla es tarea de utils/version.js
 const CADA_15_MIN = 15 * 60 * 1000
 const ESPERA_MINIMA = 2 * 60 * 1000
+const AVISAR_DESPUES_DE = 2 * 60 * 60 * 1000
 let registroSW = null
 let ultimaBusqueda = 0
 
@@ -55,20 +57,39 @@ const buscarVersionNueva = (forzar = false) => {
   })
 }
 
-const { needRefresh, updateServiceWorker } = useRegisterSW({
+let enPantallaDesde = Date.now()
+const pantallaVieja = ref(false)
+const mostrarVersion = computed(() => pantallaVieja.value && route.path.startsWith('/panel-'))
+
+useRegisterSW({
+  onNeedReload: () => {}, // sin esto se recargarían también las otras pestañas abiertas
   onRegisteredSW(_url, registro) {
     if (!registro) return
     registroSW = registro
+    usarRegistro(registro)
     ultimaBusqueda = Date.now()
-    setInterval(() => buscarVersionNueva(true), CADA_15_MIN)
+    setInterval(() => {
+      buscarVersionNueva(true)
+      if (hayVersionNueva() && Date.now() - enPantallaDesde > AVISAR_DESPUES_DE) {
+        pantallaVieja.value = true
+        enPantallaDesde = Date.now() // si lo cierra, se vuelve a avisar recién en otras 2 horas
+      }
+    }, CADA_15_MIN)
   }
 })
-const actualizar = () => updateServiceWorker(true)
+const actualizar = async () => {
+  await activarVersion()
+  window.location.reload()
+}
 
 const alVolverAlFrente = () => {
   if (document.visibilityState === 'visible') buscarVersionNueva()
 }
-watch(() => route.path, () => buscarVersionNueva())
+watch(() => route.path, () => {
+  enPantallaDesde = Date.now()
+  pantallaVieja.value = false
+  buscarVersionNueva()
+})
 
 // ─── Conexión ──────────────────────────────────────────────
 const sinConexion = ref(typeof navigator !== 'undefined' && !navigator.onLine)
