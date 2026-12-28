@@ -253,7 +253,7 @@ onMounted(cargar)
   height: 14px;
   vertical-align: -2px;
   border-radius: 4px;
-  border: 1px solid #f87171;
-  background: var(--o-rojo-fondo, #fee2e2);
+  border: 1px solid #60a5fa;
+  background: var(--o-azul-fondo, #dbeafe);
 }
 </style>

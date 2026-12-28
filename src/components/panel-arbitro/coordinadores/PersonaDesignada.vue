@@ -30,9 +30,9 @@ const persona = computed(() => personasDe(props.partido).find(x => x.lugar === p
 }
 
 .persona-grupo {
-  background: var(--o-rojo-fondo, #fee2e2);
-  border-color: #f87171;
-  color: var(--o-rojo-texto, #991b1b);
+  background: var(--o-azul-fondo, #dbeafe);
+  border-color: #60a5fa;
+  color: var(--o-azul-texto, #1e40af);
   font-weight: 700;
 }
 </style>
