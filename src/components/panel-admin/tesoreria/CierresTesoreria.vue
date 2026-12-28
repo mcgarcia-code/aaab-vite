@@ -7,6 +7,7 @@
           <p class="seccion-descripcion">Cierre mensual de aportes · Total: {{ plural(cierres.length, 'mes cerrado', 'meses cerrados') }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="actualizar" :cargando="cargando || cargandoPrevia" @click="actualizar" />
+            <BotonDescargar v-if="pestana === 'cerrar' && previa?.terminado" :disabled="cargandoPrevia || !filtrados.length" :accion="descargarPrevia" />
           </div>
         </div>
 
@@ -128,11 +129,13 @@ import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { alertasDeAportes, dinero, estadoSaldo, nombreMes, plazoSugerido, plural } from '@/utils/aportes'
 import { fechaArg, fechaHoraArg } from '@/utils/fechas'
@@ -215,6 +218,23 @@ const filtrados = computed(() => {
 })
 const { paginaActual, totalPaginas, paginados } = usePaginacion(filtrados, 20)
 watch(busqueda, () => { paginaActual.value = 1 })
+
+// La vista previa como se ve en pantalla, para revisarla antes de cerrar
+const descargarPrevia = async (formato) => {
+  const [anio, mes] = previa.value.periodo.split('-')
+  const filas = filtrados.value
+  const total = (campo) => filas.reduce((suma, a) => suma + Number(a[campo]), 0)
+  const { libro, hoja } = await crearPlanillaExcel(`Vista previa del cierre ${mes}-${anio}`)
+  hoja.addRow(['Árbitro', 'Débitos', 'Créditos', 'Saldo anterior', 'Saldo final', 'Situación'])
+  filas.forEach(a => hoja.addRow([
+    a.arbitro, Number(a.debitos), Number(a.creditos), Number(a.saldo_anterior), Math.abs(Number(a.saldo_acumulado)), estadoSaldo(a.saldo_acumulado).texto
+  ]))
+  hoja.addRow(['Total', total('debitos'), total('creditos')]).font = { bold: true }
+  anchosColumnasExcel(hoja, [36, 18, 18, 18, 18, 14])
+  for (const n of [2, 3, 4, 5]) hoja.getColumn(n).numFmt = '#,##0.00'
+  pintarCabeceraExcel(hoja, 30)
+  await descargarLibro(libro, `vista_previa_cierre_${previa.value.periodo}.xlsx`, formato)
+}
 
 const confirmarCierre = () => {
   if (!plazo.vence || plazo.vence < hoyISO()) return toast({ titulo: 'Falta el plazo', mensaje: 'Indicá hasta cuándo se puede pagar, de hoy en adelante.', tipo: 'warning' })
