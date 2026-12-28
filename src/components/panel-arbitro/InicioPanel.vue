@@ -116,7 +116,7 @@
     </section>
 
     <!-- ============ AVISOS Y EVENTOS ============ -->
-    <aside class="area-avisos">
+    <aside ref="seccionAvisos" class="area-avisos">
       <div class="tarjeta-avisos">
         <div class="d-flex justify-content-between align-items-center mb-3">
           <h2 class="titulo-avisos m-0">Avisos y eventos</h2>
@@ -194,7 +194,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { fechaATimestamp } from '@/utils/fechas'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
@@ -494,9 +495,19 @@ const cargarPendientes = () => {
   if ([ROL_OBSERVADOR, ROL_COORDINADOR].includes(rol)) contar('observaciones', 'contarPendientesObservador', respuestasObservaciones, 'respuestas')
 }
 
+// El recordatorio de una reunión abre el Inicio en "Avisos y eventos", con la pestaña Reuniones
+const route = useRoute()
+const seccionAvisos = ref(null)
+const irAAvisos = async () => {
+  if (route.query.ver !== 'avisos') return
+  tabActiva.value = 'reuniones'
+  await nextTick()
+  seccionAvisos.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+watch(() => route.query.ver, irAAvisos)
+
 onMounted(() => {
-  cargarAvisos()
-  cargarProximaDesignacion()
+  Promise.all([cargarAvisos(), cargarProximaDesignacion()]).then(irAAvisos)
   cargarPendientes()
 })
 </script>

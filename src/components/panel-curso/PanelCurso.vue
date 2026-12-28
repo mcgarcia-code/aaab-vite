@@ -70,7 +70,8 @@
                   <span v-if="noLeidas.length" class="badge bg-danger rounded-pill">{{ noLeidas.length }} nuevas</span>
                 </div>
                 <div class="lista-notificaciones">
-                  <div v-for="n in notificaciones.slice(0, 8)" :key="n.id" class="p-3 border-bottom" :class="{ 'bg-light': !n.leida }">
+                  <RouterLink v-for="n in notificaciones.slice(0, 8)" :key="n.id" :to="destinoNotificacion(n) || '/panel-curso/historial-notificaciones'"
+                              class="notif-enlace d-block p-3 border-bottom text-decoration-none" :class="{ 'bg-light': !n.leida }" @click="mostrarNotificaciones = false">
                     <div class="d-flex gap-3 align-items-start">
                       <div class="icono-notif flex-shrink-0" :class="ICONOS[n.tipo]?.bg || 'bg-secondary'">
                         <i :class="['bi', ICONOS[n.tipo]?.icono || 'bi-bell', 'text-white']"></i>
@@ -81,7 +82,7 @@
                         <small class="text-muted fw-bold texto-075">{{ fechaHoraDMA(n.fecha) }}</small>
                       </div>
                     </div>
-                  </div>
+                  </RouterLink>
                   <div v-if="!notificaciones.length" class="p-4 text-center text-muted">
                     <i class="bi bi-bell-slash fs-3 d-block mb-2 opacity-50"></i>
                     <small>No tenés notificaciones</small>
@@ -145,6 +146,7 @@ import { useHead } from '@unhead/vue'
 import EditorFotoPerfil from '@/components/comunes/EditorFotoPerfil.vue'
 import { auth } from '@/api/auth'
 import ToastNotificacion from '@/components/ToastNotificacion.vue'
+import { destinoNotificacion } from '@/utils/notificaciones'
 import { ESTADOS_CURSO, MODALIDADES_CURSO, urlFotoCurso, FOTO_POR_DEFECTO } from '@/composables/useCursoArbitro'
 import { useNotificacionesCurso, ICONOS_NOTIFICACION as ICONOS } from '@/composables/useNotificacionesCurso'
 import { fechaHoraDMA } from '@/utils/fechas'
@@ -355,6 +357,7 @@ onBeforeUnmount(() => {
   z-index: 100;
 }
 .lista-notificaciones { max-height: 50vh; overflow-y: auto; }
+.notif-enlace:hover, .notif-enlace:focus-visible { background: var(--o-superficie, #f8fafc); }
 .icono-notif {
   width: 36px;
   height: 36px;

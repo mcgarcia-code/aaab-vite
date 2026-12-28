@@ -62,7 +62,7 @@
 
               <div class="notification-list">
                 <li v-for="notif in notificacionesPendientes" :key="notif.id" class="border-bottom bg-light bg-opacity-50">
-                  <a class="dropdown-item py-3 px-3 cursor-pointer text-wrap" @click.stop="marcarLeidas()">
+                  <RouterLink :to="destinoNotificacion(notif) || '/panel-arbitro/historial-notificaciones'" class="dropdown-item py-3 px-3 text-wrap" @click="marcarLeida(notif)">
                     <div class="d-flex gap-3 align-items-start">
                       <div class="icon-circle flex-shrink-0 shadow-sm" :class="getIconoNotificacion(notif.tipo).bg">
                         <i :class="['bi', getIconoNotificacion(notif.tipo).icono, 'text-white']"></i>
@@ -76,7 +76,7 @@
                         <small class="text-muted fw-bold texto-065">{{ notif.fecha }}</small>
                       </div>
                     </div>
-                  </a>
+                  </RouterLink>
                 </li>
 
                 <li v-if="notificacionesPendientes.length === 0" class="p-4 text-center text-muted">
@@ -149,6 +149,7 @@ import { api } from '@/api/api'
 import EditorFotoPerfil from '@/components/comunes/EditorFotoPerfil.vue'
 import '@/assets/css/panel.css'
 import ToastNotificacion from '@/components/ToastNotificacion.vue'
+import { destinoNotificacion } from '@/utils/notificaciones'
 import { useModulosArbitro } from '@/composables/useModulosArbitro'
 import MenuLateral from '@/components/comunes/MenuLateral.vue'
 import BotonManual from '@/components/comunes/BotonManual.vue'
@@ -349,6 +350,17 @@ const marcarLeidas = async () => {
   } catch (error) {
     console.error('Error al marcar como leídas', error)
     return false
+  }
+}
+
+// Al tocar una: se abre su sección y queda leída solo esa
+const marcarLeida = async (notif) => {
+  if (Number(notif.leida) === 1) return
+  try {
+    const res = await api.post({ entity: 'notificaciones', action: 'marcarLeidas', payload: { id: notif.id } })
+    if (res.ok) notif.leida = 1
+  } catch (error) {
+    console.error('Error al marcar como leída', error)
   }
 }
 

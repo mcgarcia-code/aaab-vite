@@ -30,9 +30,12 @@ self.addEventListener('notificationclick', (evento) => {
     const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const abierta = ventanas.find(v => new URL(v.url).origin === self.location.origin)
     if (abierta) {
-      await abierta.focus()
-      if ('navigate' in abierta) return abierta.navigate(destino)
-      return
+      try {
+        await abierta.focus()
+        return await abierta.navigate(destino)
+      } catch {
+        // El celular no deja mover esa ventana (o todavía no la maneja esta versión de la app): se abre aparte
+      }
     }
     return self.clients.openWindow(destino)
   })())

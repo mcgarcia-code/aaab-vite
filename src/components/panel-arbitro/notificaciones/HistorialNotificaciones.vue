@@ -4,7 +4,7 @@
     <div class="card shadow border-0 mb-4 w-100 mx-auto radio-12 overflow-hidden">
 
       <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-        <p class="seccion-descripcion">Revisá todos tus avisos y alertas pasadas</p>
+        <p class="seccion-descripcion">Revisá todos tus avisos y alertas pasadas. Tocá uno para ir a su sección.</p>
         <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
           <BotonHerramienta v-if="hayNuevas" tipo="enlace" icono="bi-check2-all" texto="Marcar todas como leídas" :solo-icono-en-celular="false" :cargando="marcando" @click="marcarTodas" />
           <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
@@ -35,8 +35,9 @@
 
           <!-- Filas de Datos -->
           <div class="d-flex flex-column">
-            <div v-for="notif in notificacionesPaginadas" :key="notif.id"
-                 class="row g-0 align-items-center p-3 p-md-2 border-bottom notif-item"
+            <component :is="destinoNotificacion(notif) ? RouterLink : 'div'" v-for="notif in notificacionesPaginadas" :key="notif.id"
+                 v-bind="destinoNotificacion(notif) ? { to: destinoNotificacion(notif) } : {}"
+                 class="row g-0 align-items-center p-3 p-md-2 border-bottom notif-item text-decoration-none"
                  :class="Number(notif.leida) === 0 ? 'bg-unread' : 'bg-white'">
 
               <!-- HEADER MOBILE: Fecha y Estado (Se oculta en PC) -->
@@ -64,7 +65,10 @@
               </div>
 
               <!-- COL 3: MENSAJE (Ambos) -->
-              <div class="col-12 col-md-5 mb-0 mb-md-0 px-0 px-md-2 text-dark small lh-sm texto-renglones">{{ notif.mensaje }}</div>
+              <div class="col-12 col-md-5 mb-0 mb-md-0 px-0 px-md-2 text-dark small lh-sm">
+                <div class="texto-renglones">{{ notif.mensaje }}</div>
+                <span v-if="destinoNotificacion(notif)" class="d-inline-block mt-1 text-danger fw-bold">Ver <i class="bi bi-arrow-right"></i></span>
+              </div>
 
               <!-- COL 4: ESTADO (Escritorio) -->
               <div class="col-md-2 d-none d-md-flex justify-content-center pe-3">
@@ -76,7 +80,7 @@
                 </span>
               </div>
 
-            </div>
+            </component>
           </div>
         </div>
 
@@ -106,10 +110,12 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import TarjetaAvisosPush from '@/components/panel-arbitro/notificaciones/TarjetaAvisosPush.vue'
 import { ref, computed, inject, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
+import { destinoNotificacion } from '@/utils/notificaciones'
 
 useHead({
   title: 'Historial de Notificaciones | AAAB',
