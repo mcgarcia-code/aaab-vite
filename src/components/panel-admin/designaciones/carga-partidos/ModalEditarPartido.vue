@@ -209,15 +209,13 @@ const opcionesCategorias = computed(() => props.categorias.map(c => ({ valor: c.
 
 const categoriaElegida = computed(() => props.categorias.find(c => String(c.id) === String(form.idCategoria)) || null)
 
-// Equipos de la categoría elegida. Si es la categoría original del partido, se suman
-// los equipos que ya tenía aunque no figuren en el padrón de equipos.
+// Equipos de la categoría elegida, más los que ya tiene el partido aunque no figuren en ella
+// (el Excel puede traerlos escritos distinto).
 const opcionesEquipos = computed(() => {
   if (!categoriaElegida.value) return []
   const nombres = [...categoriaElegida.value.equipos]
-  if (props.partido && String(form.idCategoria) === String(idCategoriaOriginal())) {
-    [props.partido.local, props.partido.visitante].forEach(equipo => {
-      if (equipo && !nombres.includes(equipo)) nombres.push(equipo)
-    })
+  for (const equipo of [props.partido?.visitante, props.partido?.local]) {
+    if (equipo && !nombres.includes(equipo)) nombres.unshift(equipo)
   }
   return nombres.map(nombre => ({ valor: nombre, etiqueta: nombre }))
 })
@@ -269,12 +267,12 @@ watch(() => props.categorias, () => {
   if (props.show && !form.idCategoria) form.idCategoria = idCategoriaOriginal()
 })
 
-// Al cambiar de categoría se descartan los equipos que no juegan en ella
+// Al cambiar de categoría quedan los equipos del partido. Si se había elegido otro que no juega en la nueva, vuelve el original
 watch(() => form.idCategoria, () => {
   if (!categoriaElegida.value) return
   const validos = opcionesEquipos.value.map(o => o.valor)
-  if (form.local && !validos.includes(form.local)) form.local = ''
-  if (form.visitante && !validos.includes(form.visitante)) form.visitante = ''
+  if (form.local && !validos.includes(form.local)) form.local = props.partido?.local || ''
+  if (form.visitante && !validos.includes(form.visitante)) form.visitante = props.partido?.visitante || ''
 })
 
 const confirmar = () => {
