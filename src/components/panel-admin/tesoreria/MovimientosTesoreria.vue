@@ -126,6 +126,12 @@
           <label class="small fw-bold text-dark mb-1">Descripción</label>
           <input aria-label="Descripción" v-model="formEditar.descripcion" type="text" maxlength="255" class="form-control form-control-sm shadow-none" placeholder="Opcional">
         </div>
+
+        <div class="form-check mb-0">
+          <input id="avisar-editar" v-model="avisarArbitro" type="checkbox" class="form-check-input shadow-none">
+          <label for="avisar-editar" class="form-check-label small fw-bold">Avisar al árbitro</label>
+          <span class="d-block text-muted small">Le llega un mail y una notificación. Queda como lo dejes hasta que salgas de esta pantalla.</span>
+        </div>
       </form>
 
       <template #footer="{ cerrar }">
@@ -276,6 +282,14 @@
                 <span>Créditos: <strong class="text-success">{{ dinero(totales.creditos) }}</strong></span>
                 <span>Neto: <strong :class="totales.neto > 0 ? 'text-danger' : 'text-success'">{{ dinero(Math.abs(totales.neto)) }} {{ totales.neto > 0 ? 'a pagar' : 'a favor' }}</strong></span>
               </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="form-check mb-0">
+              <input id="avisar-nuevo" v-model="avisarArbitro" type="checkbox" class="form-check-input shadow-none">
+              <label for="avisar-nuevo" class="form-check-label small fw-bold">Avisar al árbitro</label>
+              <span class="d-block text-muted small">Le llega un mail y una notificación. Queda como lo dejes hasta que salgas de esta pantalla.</span>
             </div>
           </div>
         </div>
@@ -483,6 +497,10 @@ const generarAportes = async () => {
 }
 
 const mostrarModalManual = ref(false)
+// Vale para crear, editar y anular ajustes. No se reinicia al abrir cada ventana, para cargar varios seguidos sin avisar
+const avisarArbitro = ref(true)
+const textoAviso = () => (avisarArbitro.value ? 'Se le avisa al árbitro por mail y notificación.' : 'No se le avisa al árbitro.')
+
 // Árbitro y fecha: valen para todos los movimientos de la lista
 const formManualBase = () => ({ id_arbitro: '', fecha: hoyISO() })
 const formManual = reactive(formManualBase())
@@ -675,7 +693,7 @@ const confirmarEditarManual = () => {
   }
   notificar({
     titulo: '¿Guardar cambios?',
-    mensaje: `Se actualizará el ajuste manual de ${formEditar.arbitro}.`,
+    mensaje: `Se actualizará el ajuste manual de ${formEditar.arbitro}. ${textoAviso()}`,
     tipo: 'success',
     alConfirmar: guardarEdicionManual
   })
@@ -695,6 +713,7 @@ const guardarEdicionManual = async () => {
         monto: Number(formEditar.monto),
         fecha: formEditar.fecha,
         descripcion: formEditar.descripcion.trim() || null,
+        notificar: avisarArbitro.value,
       }
     })
     if (res.ok && res.payload?.success !== false) {
@@ -725,7 +744,7 @@ const confirmarGuardarManual = () => {
   const cant = lineas.value.length
   notificar({
     titulo: cant > 1 ? `¿Guardar ${cant} movimientos?` : '¿Crear ajuste manual?',
-    mensaje: `Se registrará${cant > 1 ? 'n los movimientos' : ' el movimiento'} y se notificará al árbitro.`,
+    mensaje: `Se registrará${cant > 1 ? 'n los movimientos' : ' el movimiento'}. ${textoAviso()}`,
     tipo: 'success',
     alConfirmar: guardarManual
   })
@@ -745,6 +764,7 @@ const guardarManual = async () => {
     const payload = {
       id_arbitro: formManual.id_arbitro,
       fecha: formManual.fecha,
+      notificar: avisarArbitro.value,
       movimientos: lineas.value.map(l => ({
         tipo: l.tipo,
         monto: l.monto,
@@ -773,16 +793,17 @@ const guardarManual = async () => {
 }
 
 const confirmarAnular = (m) => {
+  const esRecargo = m.concepto === 'recargo_atraso' // de un recargo siempre se avisa
   notificar({
-    titulo: m.concepto === 'recargo_atraso' ? '¿Anular el recargo?' : '¿Anular el ajuste?',
-    mensaje: `Se anulará el ${m.concepto === 'recargo_atraso' ? 'recargo por atraso' : 'ajuste manual'} de ${m.arbitro} por ${dinero(m.monto)}.`,
+    titulo: esRecargo ? '¿Anular el recargo?' : '¿Anular el ajuste?',
+    mensaje: `Se anulará el ${esRecargo ? 'recargo por atraso' : 'ajuste manual'} de ${m.arbitro} por ${dinero(m.monto)}.${esRecargo ? '' : ` ${textoAviso()}`}`,
     tipo: 'danger',
-    alConfirmar: () => anular(m.id)
+    alConfirmar: () => anular(m.id, esRecargo || avisarArbitro.value)
   })
 }
 
-const anular = async (id) => {
-  const res = await api.post({ entity: 'tesoreria', action: 'anularMovimientoManual', payload: { id } })
+const anular = async (id, avisar) => {
+  const res = await api.post({ entity: 'tesoreria', action: 'anularMovimientoManual', payload: { id, notificar: avisar } })
   if (res.ok && res.payload?.success !== false) {
     obtenerMovimientos()
     toast({ titulo: 'Anulado', mensaje: 'El movimiento fue anulado.', tipo: 'success' })
