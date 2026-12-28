@@ -67,6 +67,12 @@ export const estadoSaldo = (saldo) => {
   return { texto: 'Al día', clase: 'text-muted' }
 }
 
+// Cuánto deben entre todos y cuánto hay a favor de los árbitros. cuentas: [{ saldo }]
+export const totalesSaldos = (cuentas) => ['Debe', 'A favor'].map(texto => {
+  const grupo = cuentas.filter(c => estadoSaldo(c.saldo).texto === texto)
+  return { texto, personas: grupo.length, total: Math.abs(Math.round(grupo.reduce((suma, c) => suma + Number(c.saldo), 0) * 100) / 100) }
+})
+
 // Lo que le falta pagar sin contar las transferencias que ya informó y están en revisión (0 si no debe)
 export const saldoAInformar = (saldo, informados) => {
   const enRevision = informados.filter(i => i.estado === 'pendiente').reduce((suma, i) => suma + Number(i.monto), 0)

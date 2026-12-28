@@ -19,6 +19,14 @@
           <template v-if="pestana === 'saldos'">
             <EstadoCargando v-if="cargando" texto="Cargando saldos" />
             <template v-else>
+              <dl v-if="cuentas.length" class="row g-2 mb-3">
+                <div v-for="t in totales" :key="t.texto" class="col-12 col-sm-6">
+                  <div class="border rounded-3 p-3 h-100">
+                    <dt class="small text-muted fw-normal">{{ t.texto === 'Debe' ? 'Deben los árbitros' : 'A favor de los árbitros' }}</dt>
+                    <dd class="mb-0"><strong class="fs-5 text-break" :class="t.texto === 'Debe' ? 'text-danger' : 'text-success'">{{ dinero(t.total) }}</strong> <span class="small text-muted text-nowrap">{{ plural(t.personas, 'persona', 'personas') }}</span></dd>
+                  </div>
+                </div>
+              </dl>
               <PestanasSeccion v-model="filtros.situacion" :pestanas="situaciones" class="mb-3" />
               <div class="barra-filtros mb-3">
                 <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por árbitro" aria-label="Buscar por árbitro">
@@ -136,7 +144,7 @@ import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabecera
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
-import { MEDIOS_PAGO, dinero, estadoSaldo, plural } from '@/utils/aportes'
+import { MEDIOS_PAGO, dinero, estadoSaldo, plural, totalesSaldos } from '@/utils/aportes'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { prepararArchivo } from '@/utils/imagenes'
@@ -201,6 +209,7 @@ const obtenerSaldos = async () => {
   }
 }
 
+const totales = computed(() => totalesSaldos(cuentas.value))
 const SITUACIONES = ['Debe', 'A favor', 'Al día'].map(s => ({ clave: s, etiqueta: s }))
 const buscados = computed(() => {
   const texto = normalizarTexto(filtros.busqueda)

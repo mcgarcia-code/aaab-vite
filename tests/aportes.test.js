@@ -1,7 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { plazoSugerido, dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar, montoDeItem, tipoDeItem } from '@/utils/aportes'
+import { plazoSugerido, dinero, nombreMes, plural, alertasDeAportes, estadoSaldo, errorDePago, porcentaje, saldoAInformar, totalesSaldos, montoDeItem, tipoDeItem } from '@/utils/aportes'
 
 describe('aportes', () => {
+  it('suma por separado lo que deben y lo que tienen a favor', () => {
+    expect(totalesSaldos([{ saldo: 100.1 }, { saldo: '200.20' }, { saldo: -50 }, { saldo: 0 }])).toEqual([
+      { texto: 'Debe', personas: 2, total: 300.3 },
+      { texto: 'A favor', personas: 1, total: 50 }
+    ])
+  })
+
   it('muestra los montos en pesos, también los negativos', () => {
     expect(dinero(1234.5)).toBe('$1.234,50')
     expect(dinero('-1000')).toBe('-$1.000,00')

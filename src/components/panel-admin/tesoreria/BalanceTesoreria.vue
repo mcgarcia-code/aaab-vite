@@ -40,30 +40,32 @@
               </div>
             </div>
 
+            <div v-if="aportes" class="border rounded-3 p-3 mb-3">
+              <div class="row g-2">
+                <div class="col-12 col-sm-6">
+                  <span class="small text-muted d-block">Deben los árbitros</span>
+                  <strong class="fs-5">{{ dinero(aportes.deben) }}</strong>
+                </div>
+                <div class="col-12 col-sm-6">
+                  <span class="small text-muted d-block">A favor de los árbitros</span>
+                  <strong class="fs-5">{{ dinero(aportes.a_favor) }}</strong>
+                </div>
+              </div>
+              <p class="small text-muted mt-2 mb-0">Aportes al terminar {{ nombrePeriodo(mesAportes.periodo).toLowerCase() }}, con lo que viene de meses anteriores. No suma en el balance hasta que se paga.{{ aportes.aportes_cerrado ? '' : ' Los aportes del mes todavía no están cerrados.' }}</p>
+            </div>
+
             <template v-if="vista === 'mensual'">
               <TablaBalance :columnas="[nombrePeriodo(mes.periodo), 'Efectivo', 'Banco', 'Total']" :filas="filasMes" class="mb-3" />
 
-              <div class="row g-2 mb-3">
-                <div class="col-12 col-md-6">
-                  <div class="border rounded-3 p-3 h-100 small">
-                    <strong class="d-block mb-1">Dólares</strong>
-                    <span v-if="!hayDolares" class="text-muted">No hay dólares ni hubo compras o ventas en el mes.</span>
-                    <template v-else>
-                      <div>Al empezar: {{ dolares(mes.inicial.dolares) }}</div>
-                      <div v-if="mes.cambios.compra.dolares">Comprados: {{ dolares(mes.cambios.compra.dolares) }} por {{ dinero(mes.cambios.compra.pesos) }}</div>
-                      <div v-if="mes.cambios.venta.dolares">Vendidos: {{ dolares(mes.cambios.venta.dolares) }} por {{ dinero(mes.cambios.venta.pesos) }}</div>
-                      <div class="fw-bold" :class="{ 'text-danger': mes.final.dolares < 0 }">Al terminar: {{ dolares(mes.final.dolares) }}</div>
-                    </template>
-                  </div>
-                </div>
-                <div v-if="mes.arbitros" class="col-12 col-md-6">
-                  <div class="border rounded-3 p-3 h-100 small">
-                    <strong class="d-block mb-1">Aportes de los árbitros al terminar el mes</strong>
-                    <div>Deben: {{ dinero(mes.arbitros.deben) }}</div>
-                    <div>Tienen a favor: {{ dinero(mes.arbitros.a_favor) }}</div>
-                    <span class="text-muted">Es informativo: no suma en el balance hasta que se paga.{{ mes.arbitros.aportes_cerrado ? '' : ' Los aportes del mes todavía no están cerrados.' }}</span>
-                  </div>
-                </div>
+              <div class="border rounded-3 p-3 mb-3 small">
+                <strong class="d-block mb-1">Dólares</strong>
+                <span v-if="!hayDolares" class="text-muted">No hay dólares ni hubo compras o ventas en el mes.</span>
+                <template v-else>
+                  <div>Al empezar: {{ dolares(mes.inicial.dolares) }}</div>
+                  <div v-if="mes.cambios.compra.dolares">Comprados: {{ dolares(mes.cambios.compra.dolares) }} por {{ dinero(mes.cambios.compra.pesos) }}</div>
+                  <div v-if="mes.cambios.venta.dolares">Vendidos: {{ dolares(mes.cambios.venta.dolares) }} por {{ dinero(mes.cambios.venta.pesos) }}</div>
+                  <div class="fw-bold" :class="{ 'text-danger': mes.final.dolares < 0 }">Al terminar: {{ dolares(mes.final.dolares) }}</div>
+                </template>
               </div>
 
               <div v-if="saldoNegativo" class="alert alert-warning small">Hay un saldo final en negativo: puede faltar un ingreso, un pase, o estar mal el saldo inicial.</div>
@@ -135,6 +137,9 @@ const mes = computed(() => datos.value?.meses.find(m => m.periodo === periodo.va
 const filasMes = computed(() => filasDelMes(mes.value).map(f => ({ ...f, celdas: [f.efectivo, f.banco, f.total] })))
 const filasAnio = computed(() => filasDelAnio(datos.value.meses).map(f => ({ ...f, celdas: [...f.valores, f.total] })))
 const hayDolares = computed(() => mes.value.inicial.dolares || mes.value.final.dolares || mes.value.cambios.compra.dolares || mes.value.cambios.venta.dolares)
+// Lo que deben los árbitros y lo que tienen a favor: en la vista anual, al último mes que ya empezó
+const mesAportes = computed(() => (vista.value === 'anual' ? mesVigente(datos.value.meses) : mes.value))
+const aportes = computed(() => mesAportes.value.arbitros)
 const saldoNegativo = computed(() => Object.values(mes.value.final).some(n => n < 0))
 const tarjetas = computed(() => {
   const anual = vista.value === 'anual'
