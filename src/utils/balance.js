@@ -1,8 +1,8 @@
 import { dinero } from '@/utils/aportes'
 import { MESES, MESES_CORTOS } from '@/utils/fechas'
 
-// Desde qué mes cuenta el balance (igual que CierreCaja::PRIMER_MES del back). PRUEBA con diciembre: en serio arranca en '2027-01'
-export const PRIMER_MES_BALANCE = '2026-12'
+// Desde qué mes cuenta el balance (igual que CierreCaja::PRIMER_MES del back). Los aportes arrancan antes, en diciembre de 2026
+export const PRIMER_MES_BALANCE = '2027-01'
 const PRIMER_ANIO_BALANCE = Number(PRIMER_MES_BALANCE.slice(0, 4))
 export const nombreMesInicio = MESES[Number(PRIMER_MES_BALANCE.slice(5)) - 1].toLowerCase()
 export const diaInicioBalance = `1 de ${nombreMesInicio} de ${PRIMER_ANIO_BALANCE}`
