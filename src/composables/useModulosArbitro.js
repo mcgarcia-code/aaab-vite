@@ -33,7 +33,7 @@ const MODULOS = [
   { to: '/panel-arbitro/informes', title: 'Informes', icon: 'bi bi-file-earmark-text', desc: 'Revisá y editá tus informes', categoria: 'Administración' },
 
   { to: '/panel-arbitro/indumentaria', title: 'Indumentaria', icon: 'bi bi-bag-fill', desc: 'Hacé y seguí tus pedidos', categoria: 'Tesorería' },
-  { to: '/panel-arbitro/aportes', title: 'Aportes', icon: 'bi bi-cash-coin', desc: 'Estado de tus pagos', categoria: 'Tesorería', idsPermitidos: [1, 2] },
+  { to: '/panel-arbitro/aportes', title: 'Aportes', icon: 'bi bi-cash-coin', desc: 'Estado de tus pagos', categoria: 'Tesorería' },
 
   { to: '/panel-arbitro/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Pronosticá los partidos y sumá puntos', categoria: 'Juegos' },
   { to: '/panel-arbitro/duelo', title: 'Duelo de reglamento', icon: 'bi bi-lightning-charge', desc: 'Desafiá a un compañero', categoria: 'Juegos' },

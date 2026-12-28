@@ -94,7 +94,7 @@ const routes = [
       { path: 'mis-observaciones', name: 'PanelMisObservaciones', component: () => import('@/components/panel-arbitro/mis-observaciones/MisObservacionesPartidos.vue') },
 
       // --- APORTES Y PAGOS ---
-      { path: 'aportes', name: 'PanelAportes', component: () => import('@/components/panel-arbitro/tesoreria/MisAportes.vue'), meta: { idsPermitidos: [1, 2] } },
+      { path: 'aportes', name: 'PanelAportes', component: () => import('@/components/panel-arbitro/tesoreria/MisAportes.vue') },
 
       // --- REF-FLIX ---
       { path: 'ref-flix', name: 'PanelRefFlix', beforeEnter() { window.location.href = 'https://refflix.com.ar' } },

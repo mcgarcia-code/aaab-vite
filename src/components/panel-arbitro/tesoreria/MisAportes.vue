@@ -35,8 +35,8 @@
             <PagosEnRevision tipo="aportes" :informados="informados" @cambio="cargarTodo" />
             <ModalInformarPago v-if="cuentaCobro" :show="informando" :cuenta="cuentaCobro" :saldo="aInformar" @close="informando = false" @informado="alInformar" />
 
-            <div v-for="r in recargosActivos" :key="r.id" class="alert alert-warning small mb-3" role="status">
-              <strong>Tenés un recargo del {{ porcentaje(r.porcentaje) }}</strong> desde el {{ fechaArg(r.fecha_desde) }}{{ r.fecha_hasta ? ` hasta el ${fechaArg(r.fecha_hasta)}` : '' }}. Motivo: {{ r.motivo }}
+            <div v-for="r in recargosActivos" :key="r.id" class="alert alert-light border small mb-3" role="status">
+              <strong>{{ Number(r.porcentaje) ? `Tu aporte es del ${porcentaje(r.porcentaje)} del valor de cada partido` : 'No pagás aportes por tus partidos' }}</strong> desde el {{ fechaArg(r.fecha_desde) }}{{ r.fecha_hasta ? ` hasta el ${fechaArg(r.fecha_hasta)}` : '' }}. Motivo: {{ r.motivo }}
             </div>
 
             <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" llenar class="mb-3" />
