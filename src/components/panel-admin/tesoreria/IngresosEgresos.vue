@@ -103,7 +103,7 @@ import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCab
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { dinero, plural } from '@/utils/aportes'
-import { dolares } from '@/utils/balance'
+import { PRIMER_MES_BALANCE, dolares } from '@/utils/balance'
 import { MEDIOS_CAJA, TIPOS_CAJA, esCambio, nombreMedioCaja, tipoCaja, totalesCaja } from '@/utils/caja'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
@@ -126,7 +126,7 @@ const movimientos = ref([])
 const categorias = ref([])
 const personas = ref([])
 const ultimoCierre = ref('') // último mes con el balance cerrado, "2027-01"
-const esDeMesCerrado = (m) => !!ultimoCierre.value && m.fecha >= '2027-01-01' && m.fecha.slice(0, 7) <= ultimoCierre.value
+const esDeMesCerrado = (m) => !!ultimoCierre.value && m.fecha.slice(0, 7) >= PRIMER_MES_BALANCE && m.fecha.slice(0, 7) <= ultimoCierre.value
 const anio = ref(anioActual())
 const cargando = ref(false)
 const cargado = ref(false)

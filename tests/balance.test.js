@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { aniosBalance, dolares, excelDelAnio, filasDelAnio, filasDelMes, mesVigente } from '@/utils/balance'
+import { PRIMER_MES_BALANCE, aniosBalance, diaInicioBalance, dolares, excelDelAnio, filasDelAnio, filasDelMes, mesVigente } from '@/utils/balance'
 
 const enero = {
   periodo: '2027-01', estado: 'abierto',
@@ -36,8 +36,10 @@ describe('balance', () => {
   it('elige el mes y los años', () => {
     expect(mesVigente([enero, futuro]).periodo).toBe('2027-01')
     expect(mesVigente([futuro]).periodo).toBe('2027-02')
-    expect(aniosBalance('2026')).toEqual(['2027'])
-    expect(aniosBalance('2028')).toEqual(['2028', '2027'])
+    const primero = PRIMER_MES_BALANCE.slice(0, 4)
+    expect(aniosBalance(primero - 1)).toEqual([primero])
+    expect(aniosBalance(Number(primero) + 1)).toEqual([String(Number(primero) + 1), primero])
+    expect(diaInicioBalance).toMatch(/^1 de (diciembre de 2026|enero de 2027)$/)
     expect(dolares(-1500)).toBe('-US$ 1.500,00')
   })
 })

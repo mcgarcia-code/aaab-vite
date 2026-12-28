@@ -1,7 +1,7 @@
 <template>
   <ModalBase :show="show" :hay-cambios="hayCambios" titulo="Saldo inicial" icono="account_balance_wallet" colorIcono="bg-danger-subtle text-danger" maxWidth="440px" @close="emit('close')">
     <form id="formSaldoInicial" class="text-start" novalidate @submit.prevent="guardar">
-      <p class="small text-muted">Cuánto hay al 1 de enero de 2027, antes de cualquier movimiento de ese día. Se puede corregir hasta que cierres enero.</p>
+      <p class="small text-muted">Cuánto hay al {{ diaInicioBalance }}, antes de cualquier movimiento de ese día. Se puede corregir hasta que cierres {{ nombreMesInicio }}.</p>
       <div v-for="c in CUENTAS" :key="c.clave" class="mb-3">
         <label :for="`inicio-${c.clave}`" class="small fw-bold mb-1">{{ c.etiqueta }} *</label>
         <input :id="`inicio-${c.clave}`" v-model="form[c.clave]" type="number" min="0" step="0.01" inputmode="decimal" class="form-control shadow-none" placeholder="Si no hay, poné 0">
@@ -24,6 +24,7 @@ import { ref, reactive, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
+import { diaInicioBalance, nombreMesInicio } from '@/utils/balance'
 
 const props = defineProps({
   show: { type: Boolean, default: false },

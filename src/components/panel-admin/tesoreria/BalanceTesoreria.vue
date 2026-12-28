@@ -27,7 +27,7 @@
             </div>
 
             <div v-if="!datos.inicio" class="alert alert-warning small d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <span>Falta cargar con cuánto arranca el balance el 1 de enero de 2027: efectivo, banco y dólares.</span>
+              <span>Falta cargar con cuánto arranca el balance el {{ diaInicioBalance }}: efectivo, banco y dólares.</span>
               <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="verInicio = true">Cargar saldo inicial</button>
             </div>
             <div v-if="mes.estado === 'futuro'" class="alert alert-light border small">{{ nombrePeriodo(mes.periodo) }} todavía no empezó. Los movimientos anteriores no cuentan para el balance.</div>
@@ -96,7 +96,7 @@ import TablaBalance from '@/components/panel-admin/tesoreria/balance/TablaBalanc
 import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { anioActual } from '@/utils/anios'
 import { dinero } from '@/utils/aportes'
-import { aniosBalance, dolares, excelDelAnio, excelDelMes, filasDelAnio, filasDelMes, mesVigente, nombrePeriodo, totalDe } from '@/utils/balance'
+import { aniosBalance, diaInicioBalance, dolares, excelDelAnio, excelDelMes, filasDelAnio, filasDelMes, mesVigente, nombrePeriodo, totalDe } from '@/utils/balance'
 import { MESES, MESES_CORTOS, fechaArg } from '@/utils/fechas'
 
 useHead({ title: 'Balance | AAAB' })
