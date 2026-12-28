@@ -8,15 +8,23 @@
         <p class="text-muted small mb-0">Creá una nueva clave para tu cuenta</p>
       </div>
 
-      <form @submit.prevent="guardarNuevaPassword">
+      <div v-if="enlaceInvalido" class="text-center" role="alert">
+        <i class="bi bi-clock-history text-danger icono-aviso"></i>
+        <h5 class="fw-bold text-dark mt-2">Este enlace ya no sirve</h5>
+        <p class="text-muted small mb-3">Venció, ya se usó o está incompleto. Pedí uno nuevo y te llega en unos minutos.</p>
+        <router-link to="/olvide-password" class="btn btn-danger w-100 fw-bold py-3 rounded-pill">Pedir otro enlace</router-link>
+      </div>
+
+      <form v-else @submit.prevent="guardarNuevaPassword">
         <div class="mb-3">
           <label class="form-label small fw-bold text-dark">Nueva Contraseña</label>
-          <InputPassword id="restablecer-password" v-model="password" aria-label="Nueva Contraseña" autocomplete="new-password" class="form-control form-control-lg custom-input shadow-none fs-6" placeholder="••••••••" required minlength="6" :disabled="cargando" />
+          <InputPassword id="restablecer-password" v-model="password" aria-label="Nueva Contraseña" autocomplete="new-password" class="form-control form-control-lg custom-input shadow-none fs-6" placeholder="••••••••" required minlength="8" :disabled="cargando" />
+          <div class="form-text">Al menos 8 caracteres. No puede ser tu DNI.</div>
         </div>
 
         <div class="mb-4">
           <label class="form-label small fw-bold text-dark">Repetir Contraseña</label>
-          <InputPassword id="restablecer-password2" v-model="confirmPassword" aria-label="Repetir Contraseña" autocomplete="new-password" class="form-control form-control-lg custom-input shadow-none fs-6" placeholder="••••••••" required minlength="6" :disabled="cargando" />
+          <InputPassword id="restablecer-password2" v-model="confirmPassword" aria-label="Repetir Contraseña" autocomplete="new-password" class="form-control form-control-lg custom-input shadow-none fs-6" placeholder="••••••••" required minlength="8" :disabled="cargando" />
         </div>
 
         <button :disabled="cargando" type="submit" class="btn btn-danger w-100 fw-bold py-3 mt-2 rounded-pill shadow-sm btn-login">
@@ -37,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, inject } from 'vue'
+import { ref, inject } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
@@ -50,34 +58,15 @@ useHead({
 const router = useRouter()
 const route = useRoute()
 
-const token = ref('')
+const token = ref(String(route.query.token || ''))
+const enlaceInvalido = ref(!token.value)
 const password = ref('')
 const confirmPassword = ref('')
 const cargando = ref(false)
 
 const notificar = inject('notificar')
 
-onMounted(() => {
-  token.value = route.query.token || ''
-  if (!token.value) {
-    notificar({
-      titulo: 'Enlace inválido',
-      mensaje: 'Faltan credenciales de seguridad en la URL.',
-      tipo: 'danger'
-    })
-  }
-})
-
 const guardarNuevaPassword = async () => {
-  if (!token.value) {
-    notificar({
-      titulo: 'Atención',
-      mensaje: 'No se detectó un token de seguridad válido.',
-      tipo: 'danger'
-    })
-    return
-  }
-
   if (password.value !== confirmPassword.value) {
     notificar({
       titulo: 'Error',
@@ -87,10 +76,10 @@ const guardarNuevaPassword = async () => {
     return
   }
 
-  if (password.value.length < 6) {
+  if (password.value.length < 8) {
     notificar({
       titulo: 'Contraseña muy corta',
-      mensaje: 'La contraseña debe tener al menos 6 caracteres.',
+      mensaje: 'La contraseña debe tener al menos 8 caracteres.',
       tipo: 'danger'
     })
     return
@@ -115,12 +104,13 @@ const guardarNuevaPassword = async () => {
         tipo: 'success'
       })
 
-      router.push('/login-arbitro')
-
+      router.replace('/login-arbitro')
+    } else if (res.payload?.vencido) {
+      enlaceInvalido.value = true
     } else {
       notificar({
         titulo: 'Error',
-        mensaje: res.payload?.message || "El enlace expiró o es inválido.",
+        mensaje: res.payload?.message || res.message || 'No se pudo guardar la contraseña.',
         tipo: 'danger'
       })
     }
@@ -158,6 +148,8 @@ const guardarNuevaPassword = async () => {
   max-width: 90px;
   filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
 }
+
+.icono-aviso { font-size: 3rem; }
 
 /* ====================================================
    INPUTS PERSONALIZADOS

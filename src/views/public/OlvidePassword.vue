@@ -8,7 +8,15 @@
         <p class="text-muted small mb-0">Ingresá tu DNI y te enviaremos un enlace a tu correo registrado</p>
       </div>
 
-      <form @submit.prevent="solicitarRecuperacion">
+      <div v-if="enviado" class="text-center" role="status">
+        <i class="bi bi-envelope-check text-danger icono-enviado"></i>
+        <h5 class="fw-bold text-dark mt-2">Revisá tu correo</h5>
+        <p class="text-muted small mb-2">Si el DNI está registrado, te mandamos un enlace para elegir una contraseña nueva. Vence en 60 minutos.</p>
+        <p class="text-muted small mb-3">Si no lo ves, mirá en correo no deseado. Mientras tanto, tu contraseña actual sigue funcionando.</p>
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="enviado = false">Probar con otro DNI</button>
+      </div>
+
+      <form v-else @submit.prevent="solicitarRecuperacion">
         <div class="mb-4">
           <label class="form-label small fw-bold text-dark">DNI registrado</label>
           <input aria-label="DNI registrado" v-model="dni" type="text" class="form-control form-control-lg custom-input shadow-none fs-6" placeholder="Sin puntos, ej: 30123456" required :disabled="cargando">
@@ -46,11 +54,13 @@ useHead({
 
 const dni = ref('')
 const cargando = ref(false)
+const enviado = ref(false)
 
 const notificar = inject('notificar')
 
 const solicitarRecuperacion = async () => {
-  if (!dni.value) {
+  const dniLimpio = dni.value.replace(/[.\s]/g, '')
+  if (!dniLimpio) {
     notificar({
       titulo: 'Atención',
       mensaje: 'Por favor, ingresá tu DNI.',
@@ -65,20 +75,16 @@ const solicitarRecuperacion = async () => {
     const res = await api.post({
       entity: 'login_arbitro',
       action: 'solicitarRecuperacion',
-      payload: { dni: dni.value.trim() }
+      payload: { dni: dniLimpio }
     })
 
     if (res.ok && res.payload.success) {
-      notificar({
-        titulo: '¡Correo enviado!',
-        mensaje: 'Si el DNI está registrado, recibirás un correo con las instrucciones.',
-        tipo: 'success'
-      })
+      enviado.value = true
       dni.value = ''
     } else {
       notificar({
         titulo: 'Error',
-        mensaje: res.payload?.message || "Ocurrió un error al procesar la solicitud.",
+        mensaje: res.payload?.message || res.message || "Ocurrió un error al procesar la solicitud.",
         tipo: 'danger'
       })
     }
@@ -116,6 +122,8 @@ const solicitarRecuperacion = async () => {
   max-width: 90px;
   filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
 }
+
+.icono-enviado { font-size: 3rem; }
 
 /* ====================================================
    INPUTS PERSONALIZADOS
