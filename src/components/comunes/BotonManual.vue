@@ -32,27 +32,27 @@ import { useRoute } from 'vue-router'
 
 // Botón "Manual" de la barra de arriba, en los dos paneles: aparece solo en las secciones que tienen manual (PDF en public/manuales).
 // La versión se cambia al reemplazar un PDF: sin eso, el sitio puede seguir mostrando el anterior unas horas
-const VERSION_TESORERIA = '20261227'
+const VERSION_TESORERIA = '20261228'
 const VERSION_AAAB_TV = '20261223'
 
 // En qué página del manual de Tesorería empieza cada sección. Si se cambia el PDF, revisar los números
 const PAGINAS = {
-  'tesoreria/datos-personales': 4,
-  'tesoreria/aportes-pagos': 5,
-  'tesoreria/aportes-pagos/valores': 6,
-  'tesoreria/aportes-pagos/viaticos': 8,
-  'tesoreria/aportes-pagos/cuenta': 9,
-  'tesoreria/aportes-pagos/verificar': 10,
-  'tesoreria/aportes-pagos/recargos': 11,
-  'tesoreria/aportes-pagos/movimientos': 12,
-  'tesoreria/aportes-pagos/cierres': 14,
-  'tesoreria/aportes-pagos/atrasos': 15,
-  'tesoreria/aportes-pagos/estado-cuenta': 16,
-  'tesoreria/pagos-curso': 18,
-  'tesoreria/ingresos-egresos': 21,
-  'tesoreria/balance': 23,
-  'tesoreria/indumentaria': 25,
-  'curso-arbitros/pagos-curso': 18
+  'tesoreria/datos-personales': 5,
+  'tesoreria/aportes-pagos': 6,
+  'tesoreria/aportes-pagos/valores': 7,
+  'tesoreria/aportes-pagos/viaticos': 9,
+  'tesoreria/aportes-pagos/cuenta': 10,
+  'tesoreria/aportes-pagos/verificar': 11,
+  'tesoreria/aportes-pagos/recargos': 12,
+  'tesoreria/aportes-pagos/movimientos': 13,
+  'tesoreria/aportes-pagos/cierres': 15,
+  'tesoreria/aportes-pagos/atrasos': 16,
+  'tesoreria/aportes-pagos/estado-cuenta': 17,
+  'tesoreria/pagos-curso': 19,
+  'tesoreria/ingresos-egresos': 22,
+  'tesoreria/balance': 24,
+  'tesoreria/indumentaria': 26,
+  'curso-arbitros/pagos-curso': 19
 }
 
 const MANUALES_AAAB_TV = [
