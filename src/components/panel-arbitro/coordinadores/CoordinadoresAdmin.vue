@@ -20,6 +20,7 @@ useHead({
 const grupos = [
   {
     items: [
+      { to: '/panel-arbitro/coordinadores/designaciones', title: 'Designaciones de mi grupo', icon: 'bi bi-calendar2-week-fill', desc: 'Dónde están designados los árbitros de tu grupo' },
       { to: '/panel-arbitro/coordinadores/reuniones-mensuales', title: 'Reuniones mensuales', icon: 'bi bi-clipboard-data-fill', desc: 'Presentes y ausentes de cada reunión' },
       { to: '/panel-arbitro/coordinadores/disponibilidad-horaria', title: 'Disponibilidad horaria', icon: 'bi bi-clock-history', desc: 'Horarios de los árbitros de tu grupo' },
       { to: '/panel-arbitro/coordinadores/orden-merito', title: 'Orden de mérito', icon: 'bi bi-award-fill', desc: 'Por nivel, notas y disponibilidad' },

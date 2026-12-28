@@ -231,6 +231,7 @@ const TITULOS_SECCION = {
   PanelCoordinadoresAdmin: 'Coordinadores',
   CoordinadoresResumen: 'Planilla general',
   CoordinadoresReuniones: 'Reuniones mensuales',
+  CoordinadoresDesignaciones: 'Designaciones de mi grupo',
   CoordinadoresDisponibilidad: 'Disponibilidad horaria',
   CoordinadoresOrdenMerito: 'Orden de mérito',
   InformesCoordinadores: 'Informes',

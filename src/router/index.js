@@ -109,6 +109,7 @@ const routes = [
       { path: 'coordinadores', name: 'PanelCoordinadoresAdmin', component: () => import('@/components/panel-arbitro/coordinadores/CoordinadoresAdmin.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/resumen-arbitros', name: 'CoordinadoresResumen', component: () => import('@/components/panel-arbitro/coordinadores/PlanillaGeneralCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/reuniones-mensuales', name: 'CoordinadoresReuniones', component: () => import('@/components/panel-arbitro/coordinadores/ReunionesMensualesCoordinadores.vue'), meta: { roles: [4] } },
+      { path: 'coordinadores/designaciones', name: 'CoordinadoresDesignaciones', component: () => import('@/components/panel-arbitro/coordinadores/DesignacionesMiGrupo.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/disponibilidad-horaria', name: 'CoordinadoresDisponibilidad', component: () => import('@/components/panel-arbitro/coordinadores/DisponibilidadHorariaCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/orden-merito', name: 'CoordinadoresOrdenMerito', component: () => import('@/components/panel-arbitro/coordinadores/OrdenMeritoCoordinadores.vue'), meta: { roles: [4] } },
       { path: 'coordinadores/planilla-general-observaciones', redirect: { name: 'CoordinadoresResumen', query: { pestana: 'observaciones' } } },
