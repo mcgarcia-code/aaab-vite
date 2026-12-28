@@ -8,7 +8,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando || cargandoPagos" @click="actualizar" />
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
           </div>
         </div>
 
@@ -125,13 +125,14 @@ import { RouterLink } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import ModalPago from '@/components/panel-admin/tesoreria/estado-cuenta/ModalPago.vue'
-import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -329,7 +330,7 @@ const anular = async (p) => {
 /* ====================================================
    EXCEL: lo que se ve en la pestaña, con sus filtros
    ==================================================== */
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const esSaldos = pestana.value === 'saldos'
   const { libro, hoja } = await crearPlanillaExcel(esSaldos ? 'Saldos' : 'Pagos')
   if (esSaldos) {
@@ -343,7 +344,7 @@ const exportarExcel = async () => {
   }
   (esSaldos ? [2, 3, 4] : [5]).forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, esSaldos ? 'saldos_aportes.xlsx' : `pagos_aportes_${anio.value}.xlsx`)
+  await descargarLibro(libro, esSaldos ? 'saldos_aportes.xlsx' : `pagos_aportes_${anio.value}.xlsx`, formato)
 }
 
 const descripcion = computed(() => (pestana.value === 'saldos'

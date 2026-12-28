@@ -4,7 +4,7 @@
     <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
       <PestanasSeccion v-model="periodo" :pestanas="PERIODOS" aria-label="Período" />
       <span class="small text-muted ms-auto">{{ clipsDelPeriodo.length }} clips en el período</span>
-      <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!clipsDelPeriodo.length" @click="exportarExcel" />
+      <BotonDescargar :cargando="exportando" :disabled="!clipsDelPeriodo.length" :accion="exportarExcel" />
     </div>
 
     <EstadoVacio v-if="!clipsDelPeriodo.length" icono="bi-bar-chart" titulo="No hay clips en este período" mensaje="Probá con un período más largo." />
@@ -156,11 +156,11 @@
 import { ref, computed, inject } from 'vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import {
   DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, nombreSancion, mismaSancion, arbitroDeJugada, estadoGeneral, formatearTiempo
 } from '@/composables/useAaabTv'
-import { pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import { fechaArg } from '@/utils/fechas'
 
 // Estadísticas de AAAB TV para el coordinador general, a partir de todos los clips.
@@ -304,7 +304,7 @@ const agregarHoja = (libro, nombre, cabeceras, filas, anchos, columnasTexto = [0
 
 const porcentaje = (parte, total) => (total ? Math.round((parte / total) * 100) : null)
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   exportando.value = true
   try {
     const { default: ExcelJS } = await import('exceljs')
@@ -375,7 +375,7 @@ const exportarExcel = async () => {
       ]), [36, 18, 28, 12, 9, 10, 14, 22, 18, 14, 40, 13, 34, 24, 12, 26, 26, 8, 50], [0, 1, 2, 7, 10, 12, 13, 15, 16, 18])
 
     const hoy = new Date().toISOString().slice(0, 10)
-    await descargarLibroExcel(libro, `aaab-tv-estadisticas-${periodo.value === 'todo' ? 'todo' : `${periodo.value}-dias`}-${hoy}.xlsx`)
+    await descargarLibro(libro, `aaab-tv-estadisticas-${periodo.value === 'todo' ? 'todo' : `${periodo.value}-dias`}-${hoy}.xlsx`, formato)
   } catch (e) {
     console.error('Exportar estadísticas de AAAB TV:', e)
     toast({ tipo: 'danger', titulo: 'No se pudo exportar', mensaje: 'Intentá de nuevo en un rato.' })

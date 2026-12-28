@@ -14,7 +14,7 @@
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerObservaciones" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
 
             <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirModalCarga" />
           </div>
@@ -541,6 +541,8 @@ import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
@@ -1057,7 +1059,7 @@ const descargarObservacionExcel = async (obs) => {
     )
   } catch (e) {
     console.error('descargarObservacionExcel:', e)
-    toast({ titulo: 'Error', mensaje: 'No se pudo descargar el Excel de la observación.', tipo: 'danger' })
+    toast({ titulo: 'Error', mensaje: 'No se pudo descargar el archivo de la observación.', tipo: 'danger' })
   } finally {
     descargandoId.value = null
   }
@@ -1124,7 +1126,7 @@ const verHistorial = (obs) => {
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))
 const limpiarFiltros = () => { Object.keys(filtros).forEach(key => filtros[key] = ''); filtros.anio = anioActual() }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   if (observacionesFiltradas.value.length === 0) {
     toast({ titulo: 'Tabla Vacía', mensaje: 'No hay datos para exportar.', tipo: 'warning' }); return
   }
@@ -1142,16 +1144,7 @@ const exportarExcel = async () => {
   datosExportar.forEach(fila => ws.addRow(fila))
   if (claves.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Reporte_Observaciones.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Reporte_Observaciones.xlsx', formato)
 }
 
 // Inicialización

@@ -36,7 +36,12 @@ export const anchosColumnasExcel = (hoja, anchos) => {
   anchos.forEach((ancho, i) => { hoja.getColumn(i + 1).width = ancho })
 }
 
-export const descargarLibroExcel = async (libro, nombreArchivo) => {
+// Baja el libro en el formato elegido en el botón Descargar: 'excel' o 'pdf' (con el mismo contenido)
+export const descargarLibro = async (libro, nombreArchivo, formato = 'excel') => {
+  if (formato === 'pdf') {
+    const { descargarLibroPdf } = await import('@/utils/pdfPlanilla')
+    return descargarLibroPdf(libro, nombreArchivo.replace(/\.xlsx$/, '.pdf'))
+  }
   const buffer = await libro.xlsx.writeBuffer()
   const url = URL.createObjectURL(new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   const enlace = document.createElement('a')

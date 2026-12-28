@@ -10,7 +10,7 @@
             <i class="bi bi-x-lg"></i>
           </button>
         </div>
-        <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!alumnosPlanilla.length || !clasesPlanilla.length || generandoExcel" @click="descargarExcelAsistencia" />
+        <BotonDescargar :cargando="generandoExcel" :disabled="!alumnosPlanilla.length || !clasesPlanilla.length || generandoExcel" :accion="descargarExcelAsistencia" />
         <span class="text-muted text-nowrap">{{ alumnosPlanilla.length }} alumnos · {{ clasesPlanilla.length }} clases dictadas</span>
         <span class="ms-auto d-flex flex-wrap gap-3">
           <span><span class="cuadrito cuadrito-verde"></span> Presente (P)</span>
@@ -75,7 +75,7 @@
 <script setup>
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { api } from '@/api/api'
 import { fechaArg } from '@/utils/fechas'
@@ -83,7 +83,7 @@ import { normalizarTexto } from '@/utils/texto'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { hoyIso } from '@/composables/useCronogramaCurso'
 import { porcentajeAsistencia, colorAsistencia, ASISTENCIA_MINIMA } from '@/composables/useAsistenciaCurso'
-import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 
 const props = defineProps({
   // Clases del año ya filtradas por curso (las de la vista de Clases)
@@ -172,7 +172,7 @@ const clasePorcentaje = (p) => (colorAsistencia(p) ? `celda-${colorAsistencia(p)
 // ─── Excel de la planilla de asistencia ──
 const generandoExcel = ref(false)
 
-const descargarExcelAsistencia = async () => {
+const descargarExcelAsistencia = async (formato) => {
   generandoExcel.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel(`Asistencia ${props.anio}`)
@@ -201,10 +201,10 @@ const descargarExcelAsistencia = async () => {
     })
     anchosColumnasExcel(hoja, [30, 10, ...clases.map(() => 14), 12, 10])
 
-    await descargarLibroExcel(libro, `asistencia_curso_${props.anio}.xlsx`)
+    await descargarLibro(libro, `asistencia_curso_${props.anio}.xlsx`, formato)
   } catch (err) {
     console.error('descargarExcelAsistencia:', err)
-    notificar({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+    notificar({ titulo: 'Error', mensaje: 'No se pudo generar el archivo.', tipo: 'danger' })
   } finally {
     generandoExcel.value = false
   }

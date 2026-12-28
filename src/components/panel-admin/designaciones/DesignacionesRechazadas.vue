@@ -13,7 +13,7 @@
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerRechazos" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
           </div>
         </div>
 
@@ -213,6 +213,8 @@
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
@@ -448,7 +450,7 @@ const verHistorialRechazo = async (r) => {
 /* ====================================================
    EXPORTAR EXCEL
    ==================================================== */
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const data = rechazosFiltrados.value.map(r => ({
     'ID': r.id,
     'Apellido': r.apellido,
@@ -470,16 +472,7 @@ const exportarExcel = async () => {
   data.forEach(fila => ws.addRow(fila))
   if (claves.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Designaciones_Rechazadas_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Designaciones_Rechazadas_AAAB.xlsx', formato)
 }
 
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros, { anio: anioActual() }))

@@ -44,7 +44,7 @@
                 <option v-for="o in ORDENES" :key="o.clave" :value="o.clave">{{ o.etiqueta }}</option>
               </select>
               <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
-              <BotonHerramienta tipo="excel" :disabled="cargando" @click="descargarExcel" />
+              <BotonDescargar :disabled="cargando" :accion="descargarExcel" />
               <span class="text-muted text-nowrap">{{ arbitrosVisibles.length }} árbitros</span>
               <span class="leyenda-planilla ms-auto d-flex flex-wrap gap-3">
                 <span><span class="cuadrito estado-aprobada"></span> Aprobada</span>
@@ -249,6 +249,8 @@
 <script setup>
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, computed, watch, onMounted, inject } from 'vue'
@@ -588,13 +590,13 @@ const descargarObservacionExcel = async (obs) => {
     )
   } catch (e) {
     console.error('descargarObservacionExcel:', e)
-    toast({ titulo: 'Error', mensaje: 'No se pudo descargar el Excel de la observación.', tipo: 'danger' })
+    toast({ titulo: 'Error', mensaje: 'No se pudo descargar el archivo de la observación.', tipo: 'danger' })
   } finally {
     descargandoId.value = null
   }
 }
 
-const descargarExcel = async () => {
+const descargarExcel = async (formato) => {
   const wb = new (await cargarExcelJS()).Workbook()
   const ws = wb.addWorksheet(etiquetaGrupo(grupoActivo.value) || 'Observaciones')
 
@@ -617,14 +619,7 @@ const descargarExcel = async () => {
 
   if (cols >= 0) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `Observaciones_${etiquetaGrupo(grupoActivo.value) || 'grupo'}.xlsx`
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, `Observaciones_${etiquetaGrupo(grupoActivo.value) || 'grupo'}.xlsx`, formato)
 }
 </script>
 

@@ -9,7 +9,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSanciones" />
-            <BotonHerramienta tipo="excel" :disabled="!filtradas.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!filtradas.length" :accion="exportarExcel" />
             <BotonHerramienta v-if="tienePermiso('cargar_sancion')" tipo="nuevo" texto="Nueva sanción" icono="bi-plus-circle" @click="$router.push('/panel-admin/tribunal/cargar-sancion')" />
           </div>
         </div>
@@ -56,6 +56,7 @@ import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -63,7 +64,7 @@ import AntecedentesSanciones from '@/components/panel-admin/etica/AntecedentesSa
 import DescargosSancion from '@/components/panel-admin/etica/DescargosSancion.vue'
 import EditarSancion from '@/components/panel-admin/etica/EditarSancion.vue'
 import ListaSanciones from '@/components/panel-admin/etica/ListaSanciones.vue'
-import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -127,12 +128,12 @@ const confirmarEliminar = (s) => notificar({
   }
 })
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Sanciones')
   hoja.columns = [['ID', 8], ['Árbitro', 30], ['Artículo', 14], ['Motivo', 50], ['Sanción', 16], ['Desde', 14], ['Hasta', 14], ['Estado', 14]].map(([header, width]) => ({ header, key: header, width }))
   filtradas.value.forEach(s => hoja.addRow([s.id, s.arbitro, s.articulo, s.motivo, s.sancion, fechaArg(s.desde), s.es_indefinido == 1 ? 'Indefinido' : fechaArg(s.hasta), estadoSancion(s).texto]))
   pintarCabeceraExcel(hoja, 22)
-  await descargarLibroExcel(libro, 'Sanciones_AAAB.xlsx')
+  await descargarLibro(libro, 'Sanciones_AAAB.xlsx', formato)
 }
 
 const route = useRoute()

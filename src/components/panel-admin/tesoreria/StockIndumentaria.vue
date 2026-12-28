@@ -13,7 +13,7 @@
 
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargandoTabla" @click="obtenerStock" />
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Nuevo item" icono="bi-plus-square" @click="abrirModalNuevo" />
           </div>
         </div>
@@ -177,6 +177,8 @@
 import { comprimirImagen } from '@/utils/imagenes'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, onUnmounted, computed, inject, watch } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -444,7 +446,7 @@ const obtenerImagen = (item) => {
   return primeraFoto ? item.folder_imagenes + encodeURIComponent(primeraFoto) : "https://placehold.co/400x400?text=Indumentaria"
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const data = stockFiltrado.value.map(item => {
     let row = { 'ID Item': item.id_item, 'Modelo': item.descripcion, 'Precio Referencia': `$${item.precio_general}` }
     tallesEstandar.forEach(talle => {
@@ -462,16 +464,7 @@ const exportarExcel = async () => {
   data.forEach(fila => ws.addRow(fila))
   if (claves.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Inventario_Indumentaria.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Inventario_Indumentaria.xlsx', formato)
 }
 
 onMounted(() => {

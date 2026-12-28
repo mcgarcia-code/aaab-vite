@@ -7,7 +7,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-            <BotonHerramienta tipo="excel" :disabled="!filtrados.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!filtrados.length" :accion="exportarExcel" />
             <BotonHerramienta tipo="enlace" texto="Categorías" icono="bi-tags" @click="verCategorias = true" />
             <BotonHerramienta tipo="nuevo" texto="Nuevo movimiento" @click="enEdicion = {}" />
           </div>
@@ -92,6 +92,7 @@ import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
@@ -99,7 +100,7 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import ModalCategoriasCaja from '@/components/panel-admin/tesoreria/caja/ModalCategoriasCaja.vue'
 import ModalMovimientoCaja from '@/components/panel-admin/tesoreria/caja/ModalMovimientoCaja.vue'
-import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { dinero, plural } from '@/utils/aportes'
@@ -197,14 +198,14 @@ const anular = async (m) => {
   cargar()
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Ingresos y egresos')
   hoja.addRow(['Fecha', 'Tipo', 'Persona', 'Categoría', 'Detalle', 'Medio', 'Monto', 'Dólares', 'Comprobante', 'Registrado por', 'Estado'])
   filtrados.value.forEach(m => hoja.addRow([fechaArg(m.fecha), tipoCaja(m.tipo).etiqueta, m.persona || '', m.categoria || '', m.detalle || '', nombreMedioCaja(m), Number(m.monto), m.dolares ? Number(m.dolares) : '', m.comprobante || '', m.registrado_por || '', m.estado === 'anulado' ? 'Anulado' : 'Registrado']))
   anchosColumnasExcel(hoja, [14, 12, 32, 24, 36, 22, 16, 14, 22, 24, 14])
   for (const n of [7, 8]) hoja.getColumn(n).numFmt = '#,##0.00'
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, `ingresos_egresos_${anio.value}.xlsx`)
+  await descargarLibro(libro, `ingresos_egresos_${anio.value}.xlsx`, formato)
 }
 </script>
 

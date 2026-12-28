@@ -9,7 +9,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-            <BotonHerramienta tipo="excel" :disabled="!legajosFiltrados.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!legajosFiltrados.length" :accion="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Nuevo inscripto" icono="bi-person-plus" @click="abrirNuevo" />
           </div>
         </div>
@@ -86,6 +86,7 @@
 <script setup>
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import CajaFiltros from '@/components/comunes/CajaFiltros.vue'
@@ -95,7 +96,7 @@ import ModalEstadoCurso from '@/components/panel-admin/curso-arbitros/ModalEstad
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { useHead } from '@unhead/vue'
-import { crearPlanillaExcel, pintarCabeceraExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCabeceraExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
@@ -303,7 +304,7 @@ const idFicha = ref(null)
 const legajoEstado = ref(null)
 
 // ─── Excel ───────────────────────────────────────────────────────
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const columnas = [
     { id: 'id', label: 'ID' }, { id: 'apellido', label: 'Apellido' }, { id: 'nombre', label: 'Nombre' },
     ...COLUMNAS,
@@ -316,7 +317,7 @@ const exportarExcel = async () => {
     hoja.addRow(fila)
   })
   pintarCabeceraExcel(hoja, 22)
-  await descargarLibroExcel(libro, 'Legajos_Curso_AAAB.xlsx')
+  await descargarLibro(libro, 'Legajos_Curso_AAAB.xlsx', formato)
 }
 
 onMounted(() => {

@@ -42,7 +42,7 @@
                 <option value="">Debe…</option>
                 <option v-for="(d, clave) in DEBE" :key="clave" :value="clave">{{ d.etiqueta }}</option>
               </select>
-              <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!filas.length || generandoExcel" @click="exportarExcel" />
+              <BotonDescargar :cargando="generandoExcel" :disabled="!filas.length || generandoExcel" :accion="exportarExcel" />
               <span class="text-muted text-nowrap">{{ filas.length }} alumnos</span>
               <span class="ms-auto d-flex flex-wrap gap-3">
                 <span><span class="cuadrito cuadrito-verde"></span> Aprobado / {{ ASISTENCIA_MINIMA }}% o más</span>
@@ -223,6 +223,7 @@
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasGrupo from '@/components/comunes/PestanasGrupo.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
@@ -237,7 +238,7 @@ import { RESULTADOS, NOTA_FINAL, DEBE_CURSO, CAMPOS_MANUALES, queDebe, armarSegu
 import { fechaHoraDMA } from '@/utils/fechas'
 import { conAnioActual, anioActual } from '@/utils/anios'
 import { ASISTENCIA_MINIMA, colorAsistencia } from '@/composables/useAsistenciaCurso'
-import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import { normalizarTexto } from '@/utils/texto'
 
 useHead({ title: 'Alumnos Regulares del Curso | AAAB' })
@@ -383,7 +384,7 @@ const textoValorManual = (campo, v) => {
   return CAMPOS_MANUALES[campo]?.tipo === 'porcentaje' ? `${Number(v)}%` : (RESULTADOS[v]?.etiqueta || v)
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   generandoExcel.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel(`Regulares ${anio.value}`)
@@ -438,10 +439,10 @@ const exportarExcel = async () => {
       anchosColumnasExcel(hojaAjustes, [32, 20, 16, 16, 50, 20, 18])
     }
 
-    await descargarLibroExcel(libro, `Alumnos_Regulares_${anio.value}.xlsx`)
+    await descargarLibro(libro, `Alumnos_Regulares_${anio.value}.xlsx`, formato)
   } catch (err) {
     console.error('exportarExcel:', err)
-    notificar({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+    notificar({ titulo: 'Error', mensaje: 'No se pudo generar el archivo.', tipo: 'danger' })
   } finally {
     generandoExcel.value = false
   }

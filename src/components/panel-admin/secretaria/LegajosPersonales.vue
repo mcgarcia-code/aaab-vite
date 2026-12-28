@@ -21,7 +21,7 @@
             <BotonHerramienta :tipo="edicionAbierta ? 'nuevo' : 'enlace'" :texto="edicionAbierta ? 'Cerrar edición' : 'Abrir edición'"
                               :icono="edicionAbierta ? 'bi-unlock' : 'bi-lock'" @click="toggleEdicionGlobal" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo árbitro" icono="bi-person-plus" @click="crearNuevo" />
           </div>
@@ -61,7 +61,7 @@
       <template #header>
         <div class="text-center">
           <span class="fw-bold fs-5">Exportar Listado</span>
-          <div class="text-muted small mt-1">Marcá las columnas que querés incluir en el Excel</div>
+          <div class="text-muted small mt-1">Marcá las columnas que querés incluir en el {{ formatoDescarga === 'pdf' ? 'PDF' : 'Excel' }}</div>
         </div>
       </template>
       <div class="row g-2 text-start my-2 mx-auto shadow-sm p-3 rounded-3 bg-light border border-light-subtle overflow-y-auto" style="max-height: 250px;">
@@ -74,7 +74,7 @@
       </div>
       <template #footer>
         <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
-        <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100">Descargar excel</button>
+        <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100">Descargar {{ formatoDescarga === 'pdf' ? 'PDF' : 'Excel' }}</button>
       </template>
     </ModalBase>
 
@@ -361,6 +361,8 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch, nextTick } from 'vue'
 import SolicitudesCambioDatos from '@/components/panel-admin/secretaria/SolicitudesCambioDatos.vue'
@@ -926,7 +928,11 @@ const limpiarFiltros = () => {
   aplicarFiltros()
 }
 const mostrarFechaArg = (fecha) => fechaArg(fecha)
-const exportarExcel = () => { mostrarModalExcel.value = true }
+const formatoDescarga = ref('excel')
+const exportarExcel = (formato) => {
+  formatoDescarga.value = formato
+  mostrarModalExcel.value = true
+}
 const mostrarModalExcel = ref(false)
 const columnasExcel = ref([
   { id: 'id', label: 'ID', visible: true },
@@ -979,16 +985,7 @@ const ejecutarDescargaExcel = async () => {
   ws.getRow(1).font = { bold: true }
 
   // Generar y descargar el archivo
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Reporte_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Reporte_AAAB.xlsx', formatoDescarga.value)
 
   mostrarModalExcel.value = false
 }

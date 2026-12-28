@@ -18,7 +18,7 @@
               :solo-icono-en-celular="false"
               @click="volverAutomatico"
             />
-            <BotonHerramienta tipo="excel" :disabled="!unidades.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!unidades.length" :accion="exportarExcel" />
             <BotonHerramienta
               v-if="esAnioEnCurso"
               tipo="nuevo"
@@ -316,6 +316,7 @@
 import { ref, computed, inject, onMounted } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { useHead } from '@unhead/vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -323,7 +324,7 @@ import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
 import ModalParejas from '@/components/comunes/orden-merito/ModalParejas.vue'
 import { fechaArg, fechaHoraArg } from '@/utils/fechas'
-import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import {
   useOrdenMerito, PESTANAS_MERITO, TRAMOS_NOTAS, TRAMOS_DISPONIBILIDAD,
   tramoNotas, tramoDisponibilidad, horasDisponibles, textoExamen, textoDia, claseDia,
@@ -480,7 +481,7 @@ onBeforeRouteLeave((to) => {
   return false
 })
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const etiqueta = PESTANAS_MERITO.find(p => p.clave === pestana.value)?.etiqueta || ''
   const { libro, hoja } = await crearPlanillaExcel(`Orden ${etiqueta}`)
   hoja.addRow(['Puesto', 'Árbitro', 'Grupo', 'Pareja', 'Tramo', `Promedio obs. ${anio.value}`, 'Observaciones', 'Teórico', 'Físico', 'Sábado', 'Domingo', 'Licencia', 'Suspensión'])
@@ -503,7 +504,7 @@ const exportarExcel = async () => {
   })
   anchosColumnasExcel(hoja, [8, 30, 18, 30, 20, 16, 14, 28, 28, 14, 14, 30, 30])
   const grupo = grupos.value.find(g => g.id === idGrupo.value)
-  await descargarLibroExcel(libro, `Orden_merito_${etiqueta}_${grupo ? nombreGrupo(grupo).replace(/\W+/g, '_') : 'grupo'}_${anio.value}.xlsx`)
+  await descargarLibro(libro, `Orden_merito_${etiqueta}_${grupo ? nombreGrupo(grupo).replace(/\W+/g, '_') : 'grupo'}_${anio.value}.xlsx`, formato)
 }
 
 onMounted(() => cargar())

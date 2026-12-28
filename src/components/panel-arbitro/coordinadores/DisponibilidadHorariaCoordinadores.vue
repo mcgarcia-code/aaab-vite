@@ -12,7 +12,7 @@
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
           </div>
         </div>
 
@@ -167,7 +167,7 @@
       <template #header>
         <div class="text-center">
           <span class="fw-bold fs-5">Exportar Listado</span>
-          <div class="text-muted small mt-1">Marcá las columnas que querés incluir en el Excel</div>
+          <div class="text-muted small mt-1">Marcá las columnas que querés incluir en el {{ formatoDescarga === 'pdf' ? 'PDF' : 'Excel' }}</div>
         </div>
       </template>
 
@@ -191,7 +191,7 @@
       <template #footer>
         <button @click="mostrarModalExcel = false" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button @click="ejecutarDescargaExcel" class="btn btn-success rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="!algunaSeleccionada">
-          <i class="bi bi-file-earmark-excel me-1"></i> Descargar excel
+          <i class="bi me-1" :class="formatoDescarga === 'pdf' ? 'bi-file-earmark-pdf' : 'bi-file-earmark-excel'"></i> Descargar {{ formatoDescarga === 'pdf' ? 'PDF' : 'Excel' }}
         </button>
       </template>
     </ModalBase>
@@ -202,6 +202,8 @@
 <script setup>
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import { ref, onMounted, computed, reactive, watch } from 'vue'
@@ -438,7 +440,11 @@ const limpiarFiltros = () => Object.keys(filtros).forEach(k => (filtros[k] = '')
 watch(filtros,      () => { paginaActual.value = 1 }, { deep: true })
 
 // ─── Excel ───────────────────────────────────────────────────────
-const exportarExcel = () => { mostrarModalExcel.value = true }
+const formatoDescarga = ref('excel')
+const exportarExcel = (formato) => {
+  formatoDescarga.value = formato
+  mostrarModalExcel.value = true
+}
 const ejecutarDescargaExcel = async () => {
   const cols  = columnasExcel.value.filter(c => c.visible)
   const datos = arbitrosFiltrados.value.map(a => {
@@ -463,16 +469,7 @@ const ejecutarDescargaExcel = async () => {
   datos.forEach(fila => ws.addRow(fila))
   if (cols.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Disponibilidad_Grupo_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Disponibilidad_Grupo_AAAB.xlsx', formatoDescarga.value)
 
   mostrarModalExcel.value = false
 }

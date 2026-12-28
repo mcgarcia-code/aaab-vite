@@ -10,7 +10,7 @@
               <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             </template>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-            <BotonHerramienta v-if="conFiltros" tipo="excel" :disabled="cargando" @click="exportarExcel" />
+            <BotonDescargar v-if="conFiltros" :disabled="cargando" :accion="exportarExcel" />
           </div>
         </div>
 
@@ -88,6 +88,7 @@ import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api, listaDe } from '@/api/api'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
@@ -101,7 +102,7 @@ import PlanillaCuotas from '@/components/panel-admin/curso-arbitros/pagos/Planil
 import ResumenCuotas from '@/components/panel-admin/curso-arbitros/pagos/ResumenCuotas.vue'
 import ValoresCuotas from '@/components/panel-admin/curso-arbitros/pagos/ValoresCuotas.vue'
 import { ESTADOS_CURSO, MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
-import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
@@ -257,7 +258,7 @@ const descripcion = computed(() => {
 /* ====================================================
    EXCEL: lo que se ve en la pestaña, con sus filtros
    ==================================================== */
-const exportarResumen = async () => {
+const exportarResumen = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Resumen')
   hoja.addRow(['Cuota', 'Pagaron', 'Alumnos', 'A cobrar', 'Cobrado', 'Vencido', 'Por vencer'])
   porCuota.value.forEach(c => hoja.addRow([MESES[c.mes - 1], c.pagaron, c.alumnos, c.esperado, c.cobrado, c.vencido, c.porVencer]))
@@ -268,11 +269,11 @@ const exportarResumen = async () => {
   anchosColumnasExcel(hoja, [26, 12, 12, 18, 18, 18, 18])
   ;[4, 5, 6, 7].forEach(n => { hoja.getColumn(n).numFmt = '#,##0.00' })
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, `resumen_curso_${anio.value}.xlsx`)
+  await descargarLibro(libro, `resumen_curso_${anio.value}.xlsx`, formato)
 }
 
-const exportarExcel = async () => {
-  if (pestana.value === 'resumen') return exportarResumen()
+const exportarExcel = async (formato) => {
+  if (pestana.value === 'resumen') return exportarResumen(formato)
   const esCuotas = pestana.value === 'cuotas'
   const { libro, hoja } = await crearPlanillaExcel(esCuotas ? 'Cuotas' : 'Pagos')
   if (esCuotas) {
@@ -298,7 +299,7 @@ const exportarExcel = async () => {
     hoja.getColumn(5).numFmt = '#,##0.00'
   }
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, `${esCuotas ? 'cuotas' : 'pagos'}_curso_${anio.value}.xlsx`)
+  await descargarLibro(libro, `${esCuotas ? 'cuotas' : 'pagos'}_curso_${anio.value}.xlsx`, formato)
 }
 </script>
 

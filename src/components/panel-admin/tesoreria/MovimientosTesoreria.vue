@@ -10,7 +10,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerMovimientos" />
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Ajuste manual" icono="bi-plus-circle" @click="abrirModalManual" />
           </div>
         </div>
@@ -151,10 +151,11 @@
       <form id="formManual" @submit.prevent="confirmarGuardarManual" class="text-start">
         <div class="row g-3">
 
-          <!-- 1. ÁRBITRO Y FECHA (valen para todos los movimientos de la lista) -->
+          <!-- 1. ÁRBITROS Y FECHA (valen para todos los movimientos de la lista) -->
           <div class="col-12 col-sm-7">
-            <label class="small fw-bold text-dark mb-1">Árbitro *</label>
-            <SelectBuscador v-model="formManual.id_arbitro" :opciones="opcionesArbitros" placeholder="Elegí un árbitro" placeholder-busqueda="Buscar por apellido o nombre" />
+            <label for="ajuste-arbitros" class="small fw-bold text-dark mb-1">Árbitros * <span v-if="formManual.arbitros.length" class="badge bg-dark ms-1">{{ formManual.arbitros.length }}</span></label>
+            <SelectorArbitros id="ajuste-arbitros" v-model="formManual.arbitros" />
+            <span v-if="variosArbitros" class="d-block text-muted small mt-1">Los movimientos de la lista se cargan a cada uno.</span>
           </div>
           <div class="col-12 col-sm-5">
             <label class="small fw-bold text-dark mb-1">Fecha</label>
@@ -185,6 +186,7 @@
               <span class="d-block text-muted small mt-1 mb-2">
                 <template v-if="linea.opcion === 'debito'">Genera deuda al árbitro.</template>
                 <template v-else-if="linea.opcion === 'credito'">Queda a favor del árbitro.</template>
+                <template v-else-if="variosArbitros && linea.item === ITEM_DELEGADO_CLUBES">Es un débito: a cada uno se le carga su porcentaje de aporte sobre este valor.</template>
                 <template v-else>{{ detalleItem(linea.item) }}</template>
               </span>
               <p v-if="linea.opcion === 'item'" class="alert alert-warning small py-2 px-3 mb-2">
@@ -269,7 +271,8 @@
                   <span v-if="l.descripcion" class="text-muted"> · {{ l.descripcion }}</span>
                 </div>
                 <span class="fw-bold small text-nowrap" :class="l.tipo === 'debito' ? 'text-danger' : 'text-success'">
-                  {{ l.tipo === 'debito' ? '-' : '+' }} {{ dinero(l.monto) }}
+                  <template v-if="l.porPorcentaje">- su % de {{ dinero(l.monto) }}</template>
+                  <template v-else>{{ l.tipo === 'debito' ? '-' : '+' }} {{ dinero(l.monto) }}</template>
                 </span>
                 <button type="button" @click="quitarLinea(i)" class="btn btn-light btn-sm border shadow-sm rounded p-1 text-danger" title="Quitar">
                   <i class="bi bi-trash texto-16px"></i>
@@ -278,6 +281,7 @@
 
               <!-- Totales -->
               <div class="bg-light border-top p-2 small d-flex flex-wrap justify-content-between gap-2">
+                <span v-if="variosArbitros" class="w-100 text-muted">Total de cada árbitro{{ lineas.some(l => l.porPorcentaje) ? ', sin contar lo que depende de su porcentaje' : '' }}</span>
                 <span>Débitos: <strong class="text-danger">{{ dinero(totales.debitos) }}</strong></span>
                 <span>Créditos: <strong class="text-success">{{ dinero(totales.creditos) }}</strong></span>
                 <span>Neto: <strong :class="totales.neto > 0 ? 'text-danger' : 'text-success'">{{ dinero(Math.abs(totales.neto)) }} {{ totales.neto > 0 ? 'a pagar' : 'a favor' }}</strong></span>
@@ -299,7 +303,7 @@
         <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
         <button type="submit" form="formManual" class="btn btn-danger rounded-pill px-4 fw-bold shadow-sm w-100" :disabled="procesando">
           <span v-if="procesando" class="spinner-border spinner-border-sm me-1"></span>
-          {{ procesando ? 'Guardando...' : (lineas.length > 1 ? `Guardar ${lineas.length} movimientos` : 'Crear ajuste') }}
+          {{ procesando ? 'Guardando...' : variosArbitros ? `Guardar para ${formManual.arbitros.length} árbitros` : (lineas.length > 1 ? `Guardar ${lineas.length} movimientos` : 'Crear ajuste') }}
         </button>
       </template>
     </ModalBase>
@@ -309,6 +313,7 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
 import { normalizarTexto } from '@/utils/texto'
@@ -316,9 +321,9 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import CambiosMesesCerrados from '@/components/panel-admin/tesoreria/movimientos/CambiosMesesCerrados.vue'
-import SelectBuscador from '@/components/comunes/SelectBuscador.vue'
+import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { api } from '@/api/api'
 import { ITEM_DELEGADO_CLUBES, alertasDeAportes, dinero, montoDeItem, nombreMes, plural, porcentaje, tipoDeItem } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
@@ -350,7 +355,6 @@ const cargando = ref(false)
 const generando = ref(false)
 const procesando = ref(false)
 const movimientos = ref([])
-const arbitros = ref([])
 
 const mesActual = hoyISO().slice(0, 7)
 const periodoGenerar = ref(mesActual)
@@ -392,7 +396,6 @@ const itemsAjusteManual = computed(() => {
 const etiquetaItem = (clave) => conceptos.value.find(c => c.clave === clave)?.etiqueta || clave
 
 const tiposMovimiento = ref([])
-const opcionesArbitros = computed(() => arbitros.value.map(a => ({ valor: a.id, etiqueta: `${a.apellido}, ${a.nombre}` })))
 
 const cargarTiposMovimiento = async () => {
   try {
@@ -450,17 +453,6 @@ const obtenerMovimientos = async () => {
 }
 watch(() => [filtros.periodo, idArbitro.value], obtenerMovimientos)
 
-const cargarArbitros = async () => {
-  try {
-    const res = await api.get({ entity: 'arbitros', action: 'getArbitros' })
-    let lista = Array.isArray(res) ? res : (res.payload ?? [])
-    lista.sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`))
-    arbitros.value = lista
-  } catch (err) {
-    console.error('Error cargando árbitros:', err)
-  }
-}
-
 // Lo que quedó sin cobrar en la última generación, para revisarlo antes de cerrar el mes
 const periodoGenerado = ref('')
 const alertasGeneracion = ref([])
@@ -499,11 +491,15 @@ const generarAportes = async () => {
 const mostrarModalManual = ref(false)
 // Vale para crear, editar y anular ajustes. No se reinicia al abrir cada ventana, para cargar varios seguidos sin avisar
 const avisarArbitro = ref(true)
-const textoAviso = () => (avisarArbitro.value ? 'Se le avisa al árbitro por mail y notificación.' : 'No se le avisa al árbitro.')
+const textoAviso = (varios = false) => {
+  if (varios) return avisarArbitro.value ? 'Se les avisa por mail y notificación.' : 'No se les avisa.'
+  return avisarArbitro.value ? 'Se le avisa al árbitro por mail y notificación.' : 'No se le avisa al árbitro.'
+}
 
-// Árbitro y fecha: valen para todos los movimientos de la lista
-const formManualBase = () => ({ id_arbitro: '', fecha: hoyISO() })
+// Árbitros ([{ id, nombre }]) y fecha: valen para todos los movimientos de la lista
+const formManualBase = () => ({ arbitros: [], fecha: hoyISO() })
 const formManual = reactive(formManualBase())
+const variosArbitros = computed(() => formManual.arbitros.length > 1)
 
 // Movimiento que se está armando. opcion: 'debito' | 'credito' | 'item' (el ítem va como crédito, salvo el delegado de clubes)
 // En ítems, monto es el valor unitario y cantidad cuántas veces se carga (ej: 6 viáticos)
@@ -516,7 +512,7 @@ let uidLinea = 0
 const { hayCambios: hayCambiosManual } = useCambiosSinGuardar(() => ({ formManual, linea, lineas: lineas.value }), mostrarModalManual)
 
 const totales = computed(() => {
-  const debitos = lineas.value.filter(l => l.tipo === 'debito').reduce((t, l) => t + Number(l.monto), 0)
+  const debitos = lineas.value.filter(l => l.tipo === 'debito' && !l.porPorcentaje).reduce((t, l) => t + Number(l.monto), 0)
   const creditos = lineas.value.filter(l => l.tipo === 'credito').reduce((t, l) => t + Number(l.monto), 0)
   return { debitos, creditos, neto: debitos - creditos }
 })
@@ -556,6 +552,7 @@ const agregarLinea = () => {
     unitario: Number(linea.monto),
     monto: totalLinea.value,          // total = cantidad x valor unitario
     descripcion: linea.descripcion.trim(),
+    porPorcentaje: variosArbitros.value && linea.item === ITEM_DELEGADO_CLUBES,
   })
   // Deja el mismo tipo elegido para cargar el siguiente más rápido
   Object.assign(linea, { ...lineaBase(), opcion: linea.opcion })
@@ -611,7 +608,7 @@ const elegirOpcion = (opcion) => {
 }
 
 const alElegirItem = () => {
-  linea.monto = montoItem(linea.item)
+  linea.monto = montoLinea(linea.item)
 }
 
 // Porcentaje de la persona del ajuste en esa fecha (con su recargo): hace falta para el delegado de clubes
@@ -625,6 +622,8 @@ const cargarPorcentaje = async (id, fecha) => {
   if (esteMio === pedidoPorcentaje && res.ok) porcentajePersona.value = res.payload.porcentaje === null ? null : Number(res.payload.porcentaje)
 }
 const montoItem = (clave) => montoDeItem(clave, valorDeItem(clave), porcentajePersona.value)
+// Con varios árbitros, el delegado de clubes va por el valor entero y el servidor le aplica a cada uno su porcentaje
+const montoLinea = (clave) => (variosArbitros.value ? valorDeItem(clave) : montoItem(clave))
 const detalleItem = (clave) => {
   if (clave !== ITEM_DELEGADO_CLUBES) return 'Queda a favor del árbitro (crédito).'
   if (porcentajePersona.value === null || valorDeItem(clave) === null) return 'Es un débito: su porcentaje de aporte sobre el valor del concepto. Elegí al árbitro y revisá que los dos estén cargados para esa fecha.'
@@ -642,16 +641,20 @@ const abrirModalManual = () => {
   cargarValoresVigentes(formManual.fecha)
 }
 
-// Si cambia la persona o la fecha, lo que depende de su porcentaje se vuelve a calcular
-watch(() => [formManual.id_arbitro, formManual.fecha], async ([id, fecha], [, fechaAntes]) => {
+// Si cambian las personas o la fecha, lo que depende del porcentaje se vuelve a calcular
+watch(() => [formManual.arbitros.map(a => a.id).join(), formManual.fecha], async ([, fecha], [, fechaAntes]) => {
   if (!mostrarModalManual.value) return
+  // Hasta tener el monto nuevo no queda el anterior, que era para otras personas
+  if (linea.item === ITEM_DELEGADO_CLUBES) linea.monto = null
+  const id = formManual.arbitros.length === 1 ? formManual.arbitros[0].id : null
   await Promise.all([cargarPorcentaje(id, fecha), fecha !== fechaAntes && cargarValoresVigentes(fecha)])
-  if (linea.item && (fecha !== fechaAntes || linea.item === ITEM_DELEGADO_CLUBES)) linea.monto = montoItem(linea.item)
-  const unitario = montoItem(ITEM_DELEGADO_CLUBES)
+  if (linea.item && (fecha !== fechaAntes || linea.item === ITEM_DELEGADO_CLUBES)) linea.monto = montoLinea(linea.item)
+  const unitario = montoLinea(ITEM_DELEGADO_CLUBES)
   if (unitario === null) return
   lineas.value.filter(l => l.item === ITEM_DELEGADO_CLUBES).forEach(l => {
     l.unitario = unitario
     l.monto = Math.round(unitario * l.cantidad * 100) / 100
+    l.porPorcentaje = variosArbitros.value
   })
 })
 
@@ -731,8 +734,8 @@ const guardarEdicionManual = async () => {
 }
 
 const confirmarGuardarManual = () => {
-  if (!formManual.id_arbitro) {
-    toast({ titulo: 'Falta completar', mensaje: 'Seleccioná un árbitro.', tipo: 'danger' })
+  if (!formManual.arbitros.length) {
+    toast({ titulo: 'Falta completar', mensaje: 'Elegí al menos un árbitro.', tipo: 'danger' })
     return
   }
   // Si quedó un movimiento armado sin agregar, se suma a la lista
@@ -742,9 +745,10 @@ const confirmarGuardarManual = () => {
     return
   }
   const cant = lineas.value.length
+  const personas = formManual.arbitros.length
   notificar({
-    titulo: cant > 1 ? `¿Guardar ${cant} movimientos?` : '¿Crear ajuste manual?',
-    mensaje: `Se registrará${cant > 1 ? 'n los movimientos' : ' el movimiento'}. ${textoAviso()}`,
+    titulo: personas > 1 ? `¿Guardar para ${personas} árbitros?` : cant > 1 ? `¿Guardar ${cant} movimientos?` : '¿Crear ajuste manual?',
+    mensaje: `Se registrará${cant > 1 ? `n los ${cant} movimientos` : ' el movimiento'}${personas > 1 ? ' a cada uno' : ''}. ${textoAviso(personas > 1)}`,
     tipo: 'success',
     alConfirmar: guardarManual
   })
@@ -753,7 +757,7 @@ const confirmarGuardarManual = () => {
 // Si se cargó más de una unidad, el detalle queda en la descripción: "6 x $ 15.000,00 · texto"
 const descripcionConCantidad = (l) => {
   const partes = []
-  if (l.cantidad > 1) partes.push(`${l.cantidad} x ${dinero(l.unitario)}`)
+  if (l.cantidad > 1) partes.push(l.porPorcentaje ? `${l.cantidad} delegaciones` : `${l.cantidad} x ${dinero(l.unitario)}`)
   if (l.descripcion) partes.push(l.descripcion)
   return partes.length ? partes.join(' · ').slice(0, 255) : null
 }
@@ -762,7 +766,7 @@ const guardarManual = async () => {
   procesando.value = true
   try {
     const payload = {
-      id_arbitro: formManual.id_arbitro,
+      id_arbitros: formManual.arbitros.map(a => a.id),
       fecha: formManual.fecha,
       notificar: avisarArbitro.value,
       movimientos: lineas.value.map(l => ({
@@ -770,16 +774,18 @@ const guardarManual = async () => {
         monto: l.monto,
         descripcion: descripcionConCantidad(l),
         item: l.item,
+        por_porcentaje: l.porPorcentaje,
       })),
     }
     const cant = lineas.value.length
+    const varios = variosArbitros.value
     const res = await api.post({ entity: 'tesoreria', action: 'crearMovimientosManuales', payload })
     if (res.ok && res.payload?.success !== false) {
       mostrarModalManual.value = false
       await obtenerMovimientos()
       toast({
         titulo: 'Éxito',
-        mensaje: cant > 1 ? `Se guardaron ${cant} movimientos.` : 'El ajuste manual se creó correctamente.',
+        mensaje: varios ? `Se cargó a ${plural(res.payload?.personas, 'árbitro', 'árbitros')}.` : cant > 1 ? `Se guardaron ${cant} movimientos.` : 'El ajuste manual se creó correctamente.',
         tipo: 'success'
       })
     } else {
@@ -812,7 +818,7 @@ const anular = async (id, avisar) => {
   }
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Movimientos')
   hoja.addRow(['Árbitro', 'Fecha', 'Concepto', 'Tipo', 'Monto', 'Estado', 'Descripción'])
   movimientosFiltrados.value.forEach(m => hoja.addRow([
@@ -827,12 +833,11 @@ const exportarExcel = async () => {
   anchosColumnasExcel(hoja, [36, 14, 44, 12, 16, 14, 40])
   hoja.getColumn(5).numFmt = '#,##0.00'
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, `movimientos_aportes${filtros.periodo ? `_${filtros.periodo}` : ''}.xlsx`)
+  await descargarLibro(libro, `movimientos_aportes${filtros.periodo ? `_${filtros.periodo}` : ''}.xlsx`, formato)
 }
 
 onMounted(() => {
   obtenerMovimientos()
-  cargarArbitros()
   cargarConceptos() // para mostrar el nombre del ítem en la tabla
   cargarTiposMovimiento()
 })

@@ -21,14 +21,13 @@ import { computed, ref, watch, onBeforeUnmount } from 'vue'
 //  - actualizar: gris, spinner y "Cargando..." mientras carga
 //  - limpiar:    gris, se deshabilita si no hay filtros
 //  - filtros:    gris, solo en celular (abre el panel de filtros); muestra cuántos hay activos
-//  - excel:      verde, spinner mientras genera el archivo
 //  - nuevo:      rojo, la acción principal de la sección (Nueva observación, Nuevo pedido…)
-// Orden en la barra: Filtros · Limpiar · Actualizar · Excel · Nuevo
+// Orden en la barra: Filtros · Limpiar · Actualizar · Descargar (BotonDescargar.vue) · Nuevo
 const props = defineProps({
   tipo: {
     type: String,
     required: true,
-    validator: v => ['actualizar', 'limpiar', 'filtros', 'excel', 'nuevo', 'enlace'].includes(v)
+    validator: v => ['actualizar', 'limpiar', 'filtros', 'nuevo', 'enlace'].includes(v)
   },
   cargando: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
@@ -42,7 +41,6 @@ const TIPOS = {
   actualizar: { icono: 'bi-arrow-clockwise', texto: 'Actualizar', clase: 'btn-light border' },
   limpiar: { icono: 'bi-x-circle', texto: 'Limpiar filtros', clase: 'btn-light border' },
   filtros: { icono: 'bi-funnel', texto: 'Filtros', clase: 'btn-light border' },
-  excel: { icono: 'bi-file-earmark-excel', texto: 'Excel', clase: 'btn-success' },
   nuevo: { icono: 'bi-plus-lg', texto: 'Nuevo', clase: 'btn-danger' },
   enlace: { icono: 'bi-arrow-right', texto: 'Ver', clase: 'btn-light border' }
 }

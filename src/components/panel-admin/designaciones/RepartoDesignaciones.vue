@@ -10,7 +10,7 @@
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-            <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!filas.length" @click="exportarExcel" />
+            <BotonDescargar :cargando="exportando" :disabled="!filas.length" :accion="exportarExcel" />
           </div>
         </div>
 
@@ -197,6 +197,8 @@
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -326,12 +328,12 @@ const abrirDetalle = async (f) => {
 
 // Excel con lo que se ve (período, pestaña, grupo y búsqueda): Reparto, Partidos (historial) y Rechazos
 const exportando = ref(false)
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   if (exportando.value || !filas.value.length) return
   exportando.value = true
   try {
     const res = await api.get({ entity: 'designaciones', action: 'obtenerHistorialReparto', payload: { anio: anio.value, funcion: funcion.value } })
-    if (!res?.ok) throw new Error(res?.message || 'No se pudo armar el Excel')
+    if (!res?.ok) throw new Error(res?.message || 'No se pudo armar el archivo')
     const ids = new Set(filas.value.map(p => p.id))
     const ExcelJS = await cargarExcelJS()
     const libro = new ExcelJS.Workbook()
@@ -356,16 +358,10 @@ const exportarExcel = async () => {
       res.payload.rechazos.filter(x => ids.has(Number(x.id_persona)))
         .map(x => ({ ...x, motivo: etiquetaMotivoRechazo(x.motivo), estado: estadoRechazo(x.estado).texto })))
     }
-    const blob = new Blob([await libro.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-    const url = URL.createObjectURL(blob)
-    const enlace = document.createElement('a')
-    enlace.href = url
-    enlace.download = `Reparto_${ETIQUETA_PERSONA[funcion.value].split(' ')[0]}_${(datos.value?.periodo || '').replace(/\s+/g, '_')}.xlsx`
-    enlace.click()
-    URL.revokeObjectURL(url)
+    await descargarLibro(libro, `Reparto_${ETIQUETA_PERSONA[funcion.value].split(' ')[0]}_${(datos.value?.periodo || '').replace(/\s+/g, '_')}.xlsx`, formato)
   } catch (err) {
     console.error('Error al exportar el reparto:', err)
-    toast({ titulo: 'No se pudo descargar el Excel', mensaje: err.message, tipo: 'danger' })
+    toast({ titulo: 'No se pudo descargar el archivo', mensaje: err.message, tipo: 'danger' })
   } finally {
     exportando.value = false
   }

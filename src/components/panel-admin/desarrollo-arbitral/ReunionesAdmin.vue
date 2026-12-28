@@ -67,7 +67,7 @@
             >
               <option v-for="a in aniosDisertantes" :key="a" :value="a">{{ a }}</option>
             </select>
-            <BotonHerramienta tipo="excel" class="flex-shrink-0" :disabled="cargandoDisertantes || !filasDisertantesFiltradas.length" @click="exportarExcelDisertantes" />
+            <BotonDescargar class="flex-shrink-0" :disabled="cargandoDisertantes || !filasDisertantesFiltradas.length" :accion="exportarExcelDisertantes" />
           </div>
         </div>
 
@@ -161,6 +161,8 @@
 <script setup>
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import TablaAsistenciaReunion from '@/components/comunes/reuniones/TablaAsistenciaReunion.vue'
 import ModalHistorialReuniones from '@/components/comunes/reuniones/ModalHistorialReuniones.vue'
@@ -416,7 +418,7 @@ const guardarDisertante = async (fila, valor) => {
   }
 }
 
-const exportarExcelDisertantes = async () => {
+const exportarExcelDisertantes = async (formato) => {
   const lista = filasDisertantesFiltradas.value
   if (!lista.length) {
     toast({ titulo: 'Tabla vacía', mensaje: 'No hay reuniones para exportar.', tipo: 'warning' })
@@ -444,14 +446,7 @@ const exportarExcelDisertantes = async () => {
   }))
   ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `Reuniones_disertantes_${anioDisertantes.value}${mesDisertantes.value ? '-' + mesDisertantes.value : ''}.xlsx`
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, `Reuniones_disertantes_${anioDisertantes.value}${mesDisertantes.value ? '-' + mesDisertantes.value : ''}.xlsx`, formato)
 }
 
 watch(anioDisertantes, () => cargarDisertantes())

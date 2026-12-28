@@ -8,7 +8,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
-            <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!observacionesFiltradas.length" @click="exportarExcel" />
+            <BotonDescargar :cargando="generandoExcel" :disabled="!observacionesFiltradas.length" :accion="exportarExcel" />
             <BotonHerramienta tipo="nuevo" texto="Nueva observación" icono="bi-plus-square" @click="abrirNueva" />
           </div>
         </div>
@@ -138,11 +138,12 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { ref, reactive, computed, watch, onMounted, inject } from 'vue'
 import { useRoute } from 'vue-router'
@@ -202,7 +203,7 @@ watch([filtros, pestana, anio], () => { paginaActual.value = 1 })
 
 // Baja lo que se está viendo (año, pestaña y filtros)
 const generandoExcel = ref(false)
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   generandoExcel.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel('Observaciones')
@@ -215,10 +216,10 @@ const exportarExcel = async () => {
       estadoDe(o).etiqueta, o.motivo_revision, ...CAMPOS_OBSERVACION_CURSO.map(c => o[c.columna])
     ]))
     pintarCabeceraExcel(hoja, 30)
-    await descargarLibroExcel(libro, 'Observaciones_Curso.xlsx')
+    await descargarLibro(libro, 'Observaciones_Curso.xlsx', formato)
   } catch (e) {
     console.error('exportarExcel:', e)
-    toast({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+    toast({ titulo: 'Error', mensaje: 'No se pudo generar el archivo.', tipo: 'danger' })
   } finally {
     generandoExcel.value = false
   }

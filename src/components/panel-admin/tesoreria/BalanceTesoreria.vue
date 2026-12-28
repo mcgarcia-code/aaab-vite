@@ -6,8 +6,7 @@
           <p class="seccion-descripcion">Lo que entró, lo que salió y lo que queda</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargar" />
-            <BotonHerramienta tipo="excel" :disabled="!mes" @click="exportarExcel" />
-            <BotonHerramienta tipo="enlace" :texto="descargando ? 'Descargando...' : 'PDF'" icono="bi-file-earmark-pdf" :disabled="!mes || descargando" @click="descargarPdf" />
+            <BotonDescargar :disabled="!mes" :cargando="descargando" :accion="descargar" />
             <BotonHerramienta v-if="datos?.inicio_editable" tipo="enlace" texto="Saldo inicial" icono="bi-wallet2" @click="verInicio = true" />
           </div>
         </div>
@@ -87,13 +86,14 @@
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ModalSaldoInicial from '@/components/panel-admin/tesoreria/balance/ModalSaldoInicial.vue'
 import TablaBalance from '@/components/panel-admin/tesoreria/balance/TablaBalance.vue'
-import { anchosColumnasExcel, crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { anchosColumnasExcel, crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { anioActual } from '@/utils/anios'
 import { dinero } from '@/utils/aportes'
 import { aniosBalance, diaInicioBalance, dolares, excelDelAnio, excelDelMes, filasDelAnio, filasDelMes, mesVigente, nombrePeriodo, totalDe } from '@/utils/balance'
@@ -182,6 +182,8 @@ const descargarPdf = async () => {
     descargando.value = false
   }
 }
+// El PDF lo arma el servidor, con su propio diseño
+const descargar = (formato) => (formato === 'pdf' ? descargarPdf() : exportarExcel())
 const exportarExcel = async () => {
   const filas = vista.value === 'anual' ? excelDelAnio(anio.value, datos.value.meses) : excelDelMes(mes.value)
   const { libro, hoja } = await crearPlanillaExcel('Balance')
@@ -192,7 +194,7 @@ const exportarExcel = async () => {
     if (/^(Saldo|Total|Resultado)/.test(f[0])) hoja.getRow(i + 1).font = { bold: true }
   })
   pintarCabeceraExcel(hoja, 28)
-  await descargarLibroExcel(libro, `${nombreArchivo.value}.xlsx`)
+  await descargarLibro(libro, `${nombreArchivo.value}.xlsx`)
 }
 </script>
 

@@ -10,7 +10,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerPedidos()" />
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
           </div>
         </div>
 
@@ -65,6 +65,8 @@ import { useRoute } from 'vue-router'
 import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -204,7 +206,7 @@ const guardarPago = async ({ medio, fecha }) => {
   if (ok) enPago.value = null
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const prendas = comprasFiltradas.value.flatMap(c => c.prendas.map(p => ({ ...p, id_compra: c.id })))
   if (prendas.length === 0) {
     toast({ titulo: 'Tabla Vacía', mensaje: 'No hay datos para exportar.', tipo: 'warning' })
@@ -274,16 +276,7 @@ const exportarExcel = async () => {
   cargarHoja('Detalle Individual a Cobrar', datosHoja2)
 
   // Descargar
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Reporte_Pedidos_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Reporte_Pedidos_AAAB.xlsx', formato)
 }
 
 const route = useRoute()

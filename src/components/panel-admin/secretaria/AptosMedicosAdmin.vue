@@ -11,7 +11,7 @@
             </select>
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="actualizar" />
             <BotonHerramienta v-if="puedeRecordar" tipo="enlace" texto="Recordar" icono="bi-bell" :cantidad="sinApto.length" :solo-icono-en-celular="false" @click="mostrarRecordar = true" />
-            <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!cargado || (!aptos.length && !sinApto.length)" @click="exportar" />
+            <BotonDescargar :cargando="exportando" :disabled="!cargado || (!aptos.length && !sinApto.length)" :accion="exportar" />
           </div>
         </div>
 
@@ -134,6 +134,7 @@ import { ref, computed, watch, onMounted, inject } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
@@ -142,7 +143,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
 import RecordarAptoMedico from '@/components/panel-admin/secretaria/RecordarAptoMedico.vue'
 import { textoHace } from '@/utils/recordatorioConfirmacion'
-import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 
 // Misma pantalla para los dos: árbitros (Secretaría) y alumnos del curso (Curso de Árbitros)
@@ -239,7 +240,7 @@ const puedeRecordar = computed(() => cargado.value && temporada.value === tempor
 // Excel de la temporada elegida: todos, estén en la pestaña que estén (respeta el buscador)
 const exportando = ref(false)
 const COLOR_EXCEL = { Aprobado: 'verde', Rechazado: 'roja', 'Sin apto': 'roja', 'En revisión': 'gris' }
-const exportar = async () => {
+const exportar = async (formato) => {
   exportando.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel(`Aptos ${temporada.value}`)
@@ -254,7 +255,7 @@ const exportar = async () => {
       fila.eachCell({ includeEmpty: true }, (celda, col) => pintarCeldaExcel(celda, col === 4 ? COLOR_EXCEL[estado] : '', { izquierda: col === 1 || col === 7, ajustar: col === 7 }))
     }
     anchosColumnasExcel(hoja, [34, 14, 22, 14, 18, 18, 40])
-    await descargarLibroExcel(libro, `Aptos_medicos_${esCurso.value ? 'curso' : 'arbitros'}_${temporada.value}.xlsx`)
+    await descargarLibro(libro, `Aptos_medicos_${esCurso.value ? 'curso' : 'arbitros'}_${temporada.value}.xlsx`, formato)
   } catch (error) {
     console.error('Excel de aptos médicos', error)
     toast({ titulo: 'No se pudo descargar', mensaje: 'Intentá de nuevo.', tipo: 'danger' })

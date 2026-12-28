@@ -10,7 +10,7 @@
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center mt-2 mt-md-0">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
-            <BotonHerramienta tipo="excel" :disabled="!datosFiltrados.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!datosFiltrados.length" :accion="exportarExcel" />
           </div>
         </div>
 
@@ -107,6 +107,8 @@ import { ref, onMounted, computed, reactive, watch } from 'vue'
 import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
@@ -209,7 +211,7 @@ const limpiarFiltros = () => {
   Object.assign(filtros, { grupo: '', subgrupo: '' })
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const datosExcel = datosFiltrados.value.map(a => ({
     'ID': a.id,
     'APELLIDO': a.apellido,
@@ -231,16 +233,7 @@ const exportarExcel = async () => {
   datosExcel.forEach(fila => ws.addRow(fila))
   if (claves.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Reporte_Consulta.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Reporte_Consulta.xlsx', formato)
 }
 
 watch([busqueda, filtroRapido, filtros], () => { paginaActual.value = 1 })

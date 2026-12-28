@@ -15,7 +15,7 @@
             <!-- Botón Actualizar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarSolicitudes" />
 
-            <BotonHerramienta tipo="excel" :cargando="exportando" :disabled="!solicitudesFiltradas.length" @click="exportarExcel" />
+            <BotonDescargar :cargando="exportando" :disabled="!solicitudesFiltradas.length" :accion="exportarExcel" />
 
             <!-- Botón Agregar Solicitud -->
             <BotonHerramienta tipo="nuevo" texto="Agregar solicitud" icono="bi-plus-circle" @click="abrirModalNueva" />
@@ -246,6 +246,7 @@
 <script setup>
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
@@ -259,7 +260,7 @@ import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import RenovarSolicitudes from '@/components/panel-admin/secretaria/RenovarSolicitudes.vue'
 import { DIAS_AVISO_VENCIMIENTO, idsRenovables, solicitudesPorVencer, textoVence } from '@/utils/solicitudesInstitucionales'
-import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibroExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, pintarCabeceraExcel, pintarCeldaExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
@@ -423,7 +424,7 @@ const abrirRenovar = (lista) => {
 
 // Excel de lo que se ve con los filtros puestos
 const exportando = ref(false)
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   exportando.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel('Solicitudes')
@@ -443,10 +444,10 @@ const exportarExcel = async () => {
       fila.eachCell({ includeEmpty: true }, (celda, col) => pintarCeldaExcel(celda, col === 9 && s.estado === 'vigente' ? 'verde' : '', { izquierda: col <= 4 }))
     }
     anchosColumnasExcel(hoja, [32, 30, 32, 28, 14, 26, 13, 13, 13])
-    await descargarLibroExcel(libro, 'Solicitudes_institucionales.xlsx')
+    await descargarLibro(libro, 'Solicitudes_institucionales.xlsx', formato)
   } catch (error) {
     console.error('Excel de solicitudes', error)
-    mostrarToast('No se pudo descargar el Excel', 'danger')
+    mostrarToast('No se pudo descargar el archivo', 'danger')
   } finally {
     exportando.value = false
   }

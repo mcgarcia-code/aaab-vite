@@ -13,7 +13,7 @@
 
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="obtenerInformes" />
 
-            <BotonHerramienta tipo="excel" :disabled="!informesFiltrados.length" @click="exportarExcel" />
+            <BotonDescargar :disabled="!informesFiltrados.length" :accion="exportarExcel" />
 
             <BotonHerramienta tipo="nuevo" texto="Cargar informe" icono="bi-file-earmark-plus" @click="abrirModalCarga" />
           </div>
@@ -167,6 +167,7 @@
 import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
@@ -176,7 +177,7 @@ import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { OPCIONES_TORNEO, PESTANAS_INFORMES, etiquetaTorneo, etiquetaEstadoInforme, claseEstadoInforme } from '@/utils/informes'
-import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { useDescargasInforme } from '@/composables/useDescargasInforme'
 import { fechaArg, fechaHoraArg } from '@/utils/fechas'
 import { api } from '@/api/api'
@@ -412,7 +413,7 @@ const abrirModalCarga = () => { mostrarCarga.value = true }
 const cerrarModalCarga = () => { mostrarCarga.value = false }
 
 // Baja lo que se está viendo (pestaña y filtros)
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Informes')
   hoja.columns = [['ID', 8], ['Fecha', 13], ['Encuentro', 36], ['Categoría', 18], ['Torneo', 26], ['Implicado', 26], ['Institución', 26], ['Sanción', 26], ['Motivo', 60], ['Árbitros', 34], ['Delegado técnico', 24], ['Estado', 15], ['Cargado en Larry', 12], ['Fecha de carga', 18]].map(([header, width]) => ({ header, key: header, width }))
   informesFiltrados.value.forEach(i => hoja.addRow([
@@ -420,7 +421,7 @@ const exportarExcel = async () => {
     i.motivo_descripcion, i.arbitros, i.delegado_tecnico, etiquetaEstadoInforme(i.estado), i.cargado_larry ? 'SÍ' : 'NO', formatearFechaHora(i.creado_en)
   ]))
   pintarCabeceraExcel(hoja, 30)
-  await descargarLibroExcel(libro, 'Informes_AAAB.xlsx')
+  await descargarLibro(libro, 'Informes_AAAB.xlsx', formato)
 }
 
 const route = useRoute()

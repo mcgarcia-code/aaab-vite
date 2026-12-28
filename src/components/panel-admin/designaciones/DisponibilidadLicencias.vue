@@ -15,7 +15,7 @@
             <!-- Botón Recargar -->
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
           </div>
         </div>
 
@@ -202,6 +202,8 @@
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -595,7 +597,7 @@ watch(filtros, () => { paginaActual.value = 1 }, { deep: true })
 
 
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const datos = arbitrosFiltrados.value.map(a => ({
     APELLIDO: a.apellido,
     NOMBRE: a.nombre,
@@ -636,16 +638,7 @@ const exportarExcel = async () => {
   ws.getRow(1).font = { bold: true }
 
   // Generar y descargar
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Planilla_Designaciones_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Planilla_Designaciones_AAAB.xlsx', formato)
 }
 
 onMounted(() => {

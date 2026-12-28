@@ -14,7 +14,7 @@
             <!-- Botón Recargar (Agregado aquí respetando diseño) -->
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarDatos" />
 
-            <BotonHerramienta tipo="excel" @click="exportarExcel" />
+            <BotonDescargar :accion="exportarExcel" />
 
             <BotonHerramienta tipo="nuevo" texto="Nuevo club" icono="bi-building-add" @click="crearNuevo" />
           </div>
@@ -164,6 +164,8 @@
 <script setup>
 import { hayFiltrosPuestos } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, onMounted, computed, reactive, inject, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -352,7 +354,7 @@ const limpiarFiltros = () => {
   Object.keys(filtros).forEach(key => (filtros[key] = ''))
 }
 
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   const datos = institucionesFiltradas.value.map(i => ({
     ID: i.id,
     Club: i.club,
@@ -371,16 +373,7 @@ const exportarExcel = async () => {
   datos.forEach(fila => ws.addRow(fila))
   if (claves.length) ws.getRow(1).font = { bold: true }
 
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-  })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = 'Listado_Instituciones_AAAB.xlsx'
-  link.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, 'Listado_Instituciones_AAAB.xlsx', formato)
 }
 
 // Valores que hay cargados en ese campo, para elegir de una lista

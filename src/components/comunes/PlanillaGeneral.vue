@@ -60,7 +60,7 @@
                 </button>
               </div>
               <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
-              <BotonHerramienta tipo="excel" :disabled="cargando" @click="descargarExcel" />
+              <BotonDescargar :disabled="cargando" :accion="descargarExcel" />
               <span class="text-muted text-nowrap">{{ arbitrosVisibles.length }} árbitros</span>
               <span class="leyenda-planilla ms-auto d-flex flex-wrap gap-3">
                 <span><span class="cuadrito bg-success-subtle border-success-subtle"></span> Aprobado / Teórico ≥ {{ textoPorcentajes }} / Presente</span>
@@ -240,6 +240,8 @@
 <script setup>
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { descargarLibro } from '@/composables/useExcelPlanilla'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, reactive, computed, watch, onMounted, nextTick, inject } from 'vue'
 import { useGruposPlanilla } from '@/composables/useGruposPlanilla'
@@ -935,7 +937,7 @@ const pintarCelda = (celda, colorKey, opciones = {}) => {
   }
 }
 
-const descargarExcel = async () => {
+const descargarExcel = async (formato) => {
   const wb = new (await cargarExcelJS()).Workbook()
   const usados = new Set()
 
@@ -1041,14 +1043,7 @@ const descargarExcel = async () => {
   })
 
   // Descargar
-  const buffer = await wb.xlsx.writeBuffer()
-  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `resumen_por_grupos_${anioFiltro.value}.xlsx`
-  a.click()
-  URL.revokeObjectURL(url)
+  await descargarLibro(wb, `resumen_por_grupos_${anioFiltro.value}.xlsx`, formato)
 }
 </script>
 

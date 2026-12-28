@@ -19,7 +19,7 @@
         <label for="seguimiento-alertas" class="form-check-label fw-bold text-dark">Solo con avisos</label>
       </div>
       <span class="text-muted text-nowrap ms-auto">{{ filas.length }} de {{ intentos.length }}</span>
-      <BotonHerramienta tipo="excel" :cargando="generandoExcel" :disabled="!filas.length" @click="exportarExcel" />
+      <BotonDescargar :cargando="generandoExcel" :disabled="!filas.length" :accion="exportarExcel" />
     </div>
 
     <EstadoCargando v-if="cargando" texto="Cargando exámenes" />
@@ -104,11 +104,11 @@
 
 <script setup>
 import { ref, reactive, computed, watch, inject } from 'vue'
-import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
-import { crearPlanillaExcel, descargarLibroExcel, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
+import { crearPlanillaExcel, descargarLibro, pintarCabeceraExcel } from '@/composables/useExcelPlanilla'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { ESTADOS_INTENTO, alertasIntento, formatoDuracion } from '@/composables/useSeguimientoExamenes'
 import { aprobado as estaAprobado, textoPorcentaje } from '@/utils/cuestionarios'
@@ -153,7 +153,7 @@ const textoNota = (i) => (i.estado === 'finalizado' ? textoPorcentaje(i.califica
 const toast = inject('toast')
 const generandoExcel = ref(false)
 const textoAprobado = (i) => (i.estado !== 'finalizado' || i.calificacion === null ? '' : (i.aprobado ?? estaAprobado(i.calificacion)) ? 'SÍ' : 'NO')
-const exportarExcel = async () => {
+const exportarExcel = async (formato) => {
   generandoExcel.value = true
   try {
     const { libro, hoja } = await crearPlanillaExcel('Seguimiento')
@@ -167,10 +167,10 @@ const exportarExcel = async () => {
       i.seguimiento.sesiones, i.seguimiento.dispositivos, i.seguimiento.ips
     ]))
     pintarCabeceraExcel(hoja, 30)
-    await descargarLibroExcel(libro, 'Seguimiento_Examenes.xlsx')
+    await descargarLibro(libro, 'Seguimiento_Examenes.xlsx', formato)
   } catch (e) {
     console.error('exportarExcel:', e)
-    toast({ titulo: 'Error', mensaje: 'No se pudo generar el Excel.', tipo: 'danger' })
+    toast({ titulo: 'Error', mensaje: 'No se pudo generar el archivo.', tipo: 'danger' })
   } finally {
     generandoExcel.value = false
   }
