@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { avisosDeCambio, errorVigencia, textoVigencia } from '@/utils/vigencias'
+import { avisosDeCambio, avisosDeCorreccion, errorCambio, errorVigencia, textoVigencia } from '@/utils/vigencias'
 
 describe('vigencias de los valores', () => {
   it('revisa las fechas', () => {
@@ -19,5 +19,19 @@ describe('vigencias de los valores', () => {
     expect(avisosDeCambio('2027-03-01', '', vigente)).toHaveLength(1)
     expect(avisosDeCambio('', '', vigente)).toEqual([])
     expect(avisosDeCambio('2027-02-01', '', null)).toEqual(['Sin fecha de fin, rige hasta que cargues otro.'])
+  })
+  it('un cambio no puede empezar antes que el valor actual, porque quedaría tapado', () => {
+    const actual = { fecha_desde: '2026-12-28', fecha_hasta: null }
+    expect(errorCambio('2026-12-01', '', actual)).toContain('Corregir el actual')
+    expect(errorCambio('2026-12-28', '', actual)).toContain('28/12/2026')
+    expect(errorCambio('2026-12-29', '', actual)).toBe('')
+    expect(errorCambio('2026-11-01', '2026-11-30', actual)).toBe('')
+    expect(errorCambio('2026-12-01', '', null)).toBe('')
+  })
+  it('al corregir avisa lo que pasa para atrás', () => {
+    const actual = { fecha_desde: '2026-12-28', fecha_hasta: null }
+    expect(avisosDeCorreccion('2026-12-01', '', actual, false)).toHaveLength(1)
+    expect(avisosDeCorreccion('2026-12-01', '', actual, true)[0]).toContain('Cambiar desde una fecha')
+    expect(avisosDeCorreccion('2027-01-01', '', actual, false)[0]).toContain('sin valor')
   })
 })

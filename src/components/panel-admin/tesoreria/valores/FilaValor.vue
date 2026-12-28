@@ -20,19 +20,20 @@
 import { computed } from 'vue'
 import { dinero, porcentaje } from '@/utils/aportes'
 import { fechaArg } from '@/utils/fechas'
+import { textoVigencia } from '@/utils/vigencias'
 
 // Un concepto con su valor vigente. fila: { etiqueta, clave, valor, estado: 'definido' | 'exenta' | 'sin_definir', esHijo,
-// hasta: fin del vigente o null, proximo: el que ya está cargado para después o null }
+// desde y hasta: cuándo rige el vigente (o null), proximo: el que ya está cargado para después o null }
 const props = defineProps({ fila: { type: Object, required: true } })
 const emit = defineEmits(['editar', 'historial'])
 
 const texto = (monto) => (props.fila.clave === 'porcentaje_aporte' ? porcentaje(monto) : dinero(monto))
-// "Hasta el 31/12/2026 · Desde el 01/01/2027: $90.000,00"
+// "Rige desde el 01/12/2026 hasta el 31/12/2026 · Después, desde el 01/01/2027: $90.000,00"
 const vigencia = computed(() => {
-  const { hasta, proximo } = props.fila
+  const { desde, hasta, proximo } = props.fila
   return [
-    hasta && `Hasta el ${fechaArg(hasta)}`,
-    proximo && `Desde el ${fechaArg(proximo.fecha_desde)}: ${Number(proximo.exento) ? 'exenta' : texto(proximo.valor)}`
+    desde && `Rige ${textoVigencia(desde, hasta)}`,
+    proximo && `Después, desde el ${fechaArg(proximo.fecha_desde)}: ${Number(proximo.exento) ? 'exenta' : texto(proximo.valor)}`
   ].filter(Boolean).join(' · ')
 })
 const valor = computed(() => {

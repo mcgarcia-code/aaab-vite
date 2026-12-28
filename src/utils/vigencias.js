@@ -8,6 +8,22 @@ export const errorVigencia = (desde, hasta) => {
   return ''
 }
 
+// Un valor nuevo tiene que empezar después del actual: si no, el actual lo taparía y el cambio no se vería
+export const errorCambio = (desde, hasta, actual) => {
+  const error = errorVigencia(desde, hasta)
+  if (error || !actual?.fecha_desde || desde > actual.fecha_desde || (hasta && hasta < actual.fecha_desde)) return error
+  return `El valor actual rige desde el ${fechaArg(actual.fecha_desde)}. Para que empiece ese día o antes, elegí «Corregir el actual».`
+}
+
+// Al corregir el valor actual: qué cambia para atrás
+export const avisosDeCorreccion = (desde, hasta, actual, cambiaMonto) => {
+  if (errorVigencia(desde, hasta) || !actual) return []
+  const avisos = avisosDeCambio(desde, hasta, actual)
+  if (desde > actual.fecha_desde) avisos.unshift(`Hasta el día anterior al ${fechaArg(desde)} rige el valor que estaba antes. Si no había ninguno, queda sin valor.`)
+  else if (cambiaMonto) avisos.unshift(`El monto nuevo vale desde el ${fechaArg(desde)}. Si empieza otro día, elegí «Cambiar desde una fecha».`)
+  return avisos
+}
+
 // "desde el 01/01/2027 hasta el 31/12/2027"
 export const textoVigencia = (desde, hasta) => `desde el ${fechaArg(desde)}${hasta ? ` hasta el ${fechaArg(hasta)}` : ''}`
 

@@ -100,6 +100,16 @@
           <input :aria-label="formEdicion.concepto === 'porcentaje_aporte' ? 'Porcentaje (%)' : 'Monto ($)'" v-model.number="formEdicion.valor" type="number" step="0.01" min="0" class="form-control form-control-sm shadow-none" required>
         </div>
 
+        <!-- QUÉ SE HACE CON EL VALOR ACTUAL -->
+        <fieldset v-if="valorActual">
+          <legend class="form-label fw-bold small mb-2">¿Qué querés hacer?</legend>
+          <div class="d-flex flex-column flex-sm-row gap-2">
+            <button v-for="m in MODOS" :key="m.clave" type="button" class="btn btn-sm flex-fill" :class="formEdicion.modo === m.clave ? 'btn-danger text-white shadow-sm' : 'btn-light border'"
+                    :aria-pressed="formEdicion.modo === m.clave" @click="elegirModo(m.clave)">{{ m.etiqueta }}</button>
+          </div>
+          <span class="text-muted texto-075 d-block mt-1">{{ MODOS.find(m => m.clave === formEdicion.modo).ayuda }}</span>
+        </fieldset>
+
         <!-- VIGENCIA -->
         <div class="row g-3">
           <div class="col-6">
@@ -341,7 +351,7 @@ import { fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos } from '@/utils/filtros'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { normalizarTexto } from '@/utils/texto'
-import { avisosDeCambio, errorVigencia, textoVigencia } from '@/utils/vigencias'
+import { avisosDeCambio, avisosDeCorreccion, errorCambio, errorVigencia, textoVigencia } from '@/utils/vigencias'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
@@ -447,6 +457,7 @@ const filaConcepto = ({ clave, etiqueta, idCategoria = null, tipo = 'fijo', esHi
     motivoFijo: protegido || clave === 'porcentaje_aporte' ? MOTIVO_ITEM : '',
     admiteSubconceptos: !!idConcepto && !sistema && !esHijo && (!protegido || clave === 'curso_de_arbitros'),
     estado: calcularEstado(valor, exento),
+    desde: registro?.fecha_desde || null,
     hasta: registro?.fecha_hasta || null,
     proximo: registro?.proximo || null,
   }
@@ -605,28 +616,47 @@ const cargarTodo = async () => {
 //  MODAL EDITAR
 // ====================================================
 const mostrarModalEditar = ref(false)
-const formEdicion = reactive({ concepto: '', id_categoria: null, etiqueta: '', valor: null, exento: false, desde: '', hasta: '' })
-const avisosEdicion = computed(() => avisosDeCambio(formEdicion.desde, formEdicion.hasta, buscarRegistro(formEdicion.concepto, formEdicion.id_categoria)))
+const formEdicion = reactive({ concepto: '', id_categoria: null, etiqueta: '', valor: null, exento: false, desde: '', hasta: '', modo: 'corregir' })
+const MODOS = [
+  { clave: 'corregir', etiqueta: 'Corregir el actual', ayuda: 'Cambia las fechas o el monto del valor que ya está cargado.' },
+  { clave: 'nuevo', etiqueta: 'Cambiar desde una fecha', ayuda: 'El actual sigue hasta el día anterior y después rige el nuevo.' }
+]
+// El que rige hoy o, si no hay, el que ya está cargado para más adelante
+const valorActual = computed(() => {
+  const registro = buscarRegistro(formEdicion.concepto, formEdicion.id_categoria)
+  return registro?.id ? registro : registro?.proximo || null
+})
+const corrige = computed(() => !!valorActual.value && formEdicion.modo === 'corregir')
+const cambiaMonto = computed(() => Number(formEdicion.valor) !== Number(valorActual.value?.valor) || formEdicion.exento !== (Number(valorActual.value?.exento) === 1))
+const avisosEdicion = computed(() => (corrige.value
+  ? avisosDeCorreccion(formEdicion.desde, formEdicion.hasta, valorActual.value, cambiaMonto.value)
+  : avisosDeCambio(formEdicion.desde, formEdicion.hasta, buscarRegistro(formEdicion.concepto, formEdicion.id_categoria))))
 const { hayCambios: hayCambiosEditar } = useCambiosSinGuardar(formEdicion, mostrarModalEditar)
 
+// Al corregir vienen las fechas guardadas; un cambio empieza hoy y termina cuando termina el actual (ej. el período del año)
+const elegirModo = (modo) => {
+  formEdicion.modo = modo
+  const actual = valorActual.value
+  formEdicion.desde = (modo === 'corregir' && actual?.fecha_desde) || hoyISO()
+  formEdicion.hasta = actual?.fecha_hasta || ''
+}
+
 const abrirModalEditar = ({ clave: concepto, idCategoria, etiqueta }) => {
-  const registro = buscarRegistro(concepto, idCategoria)
   formEdicion.concepto = concepto
   formEdicion.id_categoria = idCategoria
   formEdicion.etiqueta = etiqueta
-  formEdicion.valor = registro && registro.valor !== null ? Number(registro.valor) : null
-  formEdicion.desde = hoyISO()
-  // Si el de hoy termina (ej. el período del año), el cambio termina el mismo día
-  formEdicion.hasta = registro?.fecha_hasta || ''
-  formEdicion.exento = concepto === 'valor_partido' && registro ? Number(registro.exento) === 1 : false
+  const actual = valorActual.value
+  formEdicion.valor = actual ? Number(actual.valor) : null
+  formEdicion.exento = concepto === 'valor_partido' && Number(actual?.exento) === 1
+  elegirModo('corregir')
   mostrarModalEditar.value = true
 }
 
 const confirmarGuardado = () => {
-  const error = errorVigencia(formEdicion.desde, formEdicion.hasta)
+  const error = corrige.value ? errorVigencia(formEdicion.desde, formEdicion.hasta) : errorCambio(formEdicion.desde, formEdicion.hasta, valorActual.value)
   if (error) return mostrarToast(error, 'danger')
   notificar({
-    titulo: '¿Guardar nuevo valor?',
+    titulo: corrige.value ? '¿Corregir el valor actual?' : '¿Guardar nuevo valor?',
     mensaje: `${formEdicion.etiqueta}: rige ${textoVigencia(formEdicion.desde, formEdicion.hasta)}. Los meses ya cerrados no se modifican${formEdicion.desde < hoyISO() ? '; los que siguen abiertos se corrigen al volver a calcular los aportes' : ''}.`,
     tipo: 'success',
     alConfirmar: guardarValor
@@ -646,7 +676,8 @@ const guardarValor = async () => {
         valor: esExenta ? 0 : formEdicion.valor,
         exento: esExenta ? 1 : 0,
         desde: formEdicion.desde,
-        hasta: formEdicion.hasta || null
+        hasta: formEdicion.hasta || null,
+        corrige: corrige.value ? valorActual.value.id : null
       }
     })
     if (res.ok && res.payload !== false) {
