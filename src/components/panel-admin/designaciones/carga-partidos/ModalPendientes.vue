@@ -23,6 +23,9 @@
     <p v-else-if="tipo === 'sin_cancha'" class="text-muted small mb-3">
       Estos partidos no tienen cancha asignada. Tocá uno para ir a asignarle la cancha.
     </p>
+    <p v-else-if="tipo === 'sin_categoria'" class="text-muted small mb-3">
+      La categoría vino escrita distinto a como está en la lista, y así no se calculan los aportes. Tocá un partido, editalo y elegí la categoría.
+    </p>
     <p v-else-if="tipo === 'sin_publicar'" class="text-muted small mb-3">
       Se les cambió un árbitro después de publicarlos, o ya se jugaron y no figuran publicados. Hasta que los publiques, <strong>nadie</strong> los ve en su panel. Tocá uno para ir al partido.
     </p>

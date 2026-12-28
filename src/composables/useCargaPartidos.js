@@ -29,7 +29,7 @@ export const TIPOS_AVISO = [
   }
 ]
 
-export function useCargaPartidos({ toast }) {
+export function useCargaPartidos({ toast, notificar }) {
   const designaciones = ref([])
   const labelSemana = ref('')
   const arbitros = ref([])
@@ -396,6 +396,17 @@ export function useCargaPartidos({ toast }) {
     archivoExcel.value = event.target.files[0] || null
   }
 
+  // Categorías del Excel que no coinciden con la lista: sin eso no se calculan los aportes del partido
+  const avisarCategorias = (categorias) => {
+    if (!categorias?.length) return
+    notificar({
+      titulo: 'Categorías sin reconocer',
+      mensaje: `Los partidos se cargaron, pero estas categorías no coinciden con la lista: ${categorias.map(c => `${c.categoria} (${c.partidos})`).join(', ')}. Editá esos partidos y elegí la categoría: si no, no se les calculan los aportes. Los de cada semana están arriba, en "sin categoría".`,
+      tipo: 'warning',
+      textoConfirmar: 'Entendido'
+    })
+  }
+
   const confirmarCargaExcel = async () => {
     if (!archivoExcel.value) return
 
@@ -413,6 +424,7 @@ export function useCargaPartidos({ toast }) {
       if (res.ok && res.payload && res.payload.success) {
         toast({ titulo: 'Éxito', mensaje: res.payload.mensaje || 'Se cargaron los partidos.', tipo: 'success' })
         cerrarModalCarga()
+        avisarCategorias(res.payload.sin_categoria)
         await cargarDesignaciones()
         cargarAvisos()
       } else {
@@ -430,7 +442,7 @@ export function useCargaPartidos({ toast }) {
      MODAL DE PENDIENTES (sin designar / sin coincidencia / sin cancha / avisos)
      ==================================================== */
   const mostrarModalPendientes = ref(false)
-  const tipoPendientes = ref('') // 'a_designar' | 'sin_match' | 'sin_cancha' | 'sin_publicar' | 'aviso_*'
+  const tipoPendientes = ref('') // 'a_designar' | 'sin_match' | 'sin_cancha' | 'sin_categoria' | 'sin_publicar' | 'aviso_*'
   const partidoResaltado = ref('') // id/_uid del partido al que se saltó
 
   // Un partido "tiene sin coincidencia" si alguno de sus arbitros esta sin match
@@ -454,6 +466,13 @@ export function useCargaPartidos({ toast }) {
       .sort(ordenarPorFechaHorario)
   )
 
+  // El nombre de la categoría no coincide con la lista: no se le calculan los aportes
+  const partidosSinCategoria = computed(() =>
+    designaciones.value
+      .filter(p => p.id && !(Number(p.id_categoria) > 0))
+      .sort(ordenarPorFechaHorario)
+  )
+
   const partidosSinPublicar = computed(() =>
     designaciones.value
       .filter(p => tieneCambiosSinPublicar(p))
@@ -470,6 +489,7 @@ export function useCargaPartidos({ toast }) {
   const partidosPendientesModal = computed(() => {
     if (tipoPendientes.value === 'sin_match') return partidosSinCoincidencia.value
     if (tipoPendientes.value === 'sin_cancha') return partidosSinCancha.value
+    if (tipoPendientes.value === 'sin_categoria') return partidosSinCategoria.value
     if (tipoPendientes.value === 'sin_publicar') return partidosSinPublicar.value
     if (tipoPendientes.value === 'aviso_todos') return partidosConAviso.value
     if (tipoAvisoModal.value) {
@@ -481,6 +501,7 @@ export function useCargaPartidos({ toast }) {
   const tituloModalPendientes = computed(() => {
     if (tipoPendientes.value === 'sin_match') return 'Árbitros sin coincidencia'
     if (tipoPendientes.value === 'sin_cancha') return 'Partidos sin cancha'
+    if (tipoPendientes.value === 'sin_categoria') return 'Categorías sin reconocer'
     if (tipoPendientes.value === 'sin_publicar') return 'Cambios sin publicar'
     if (tipoPendientes.value === 'aviso_todos') return 'Partidos con avisos'
     if (tipoAvisoModal.value) return 'Avisos: ' + tipoAvisoModal.value.titulo
@@ -490,6 +511,7 @@ export function useCargaPartidos({ toast }) {
   const iconoModalPendientes = computed(() => {
     if (tipoPendientes.value === 'sin_match') return 'person_off'
     if (tipoPendientes.value === 'sin_cancha') return 'wrong_location'
+    if (tipoPendientes.value === 'sin_categoria') return 'label_off'
     if (tipoPendientes.value === 'sin_publicar') return 'bi-cloud-upload'
     if (esModalAvisos.value) return 'warning'
     return 'error_outline'
@@ -575,7 +597,7 @@ export function useCargaPartidos({ toast }) {
     mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
     // días, filtros y canchas
     fechas, pestanasFechas, fechaSeleccionada, filtroBusqueda, filtroEstado, toggleFiltroEstado, canchas,
-    totalADesignar, totalSinMatch, totalSinCancha, partidosSinPublicar,
+    totalADesignar, totalSinMatch, totalSinCancha, partidosSinCategoria, partidosSinPublicar,
     // guardado
     estadoGuardado, ejecutarGuardado, guardarAhora, marcar, hayCambios,
     // Excel

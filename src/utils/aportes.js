@@ -22,17 +22,19 @@ export const plural = (n, uno, varios) => `${n} ${Number(n) === 1 ? uno : varios
 const NOMBRES_VALORES = { porcentaje_aporte: 'Porcentaje de aporte', planillero_y_cronometrista: 'Planillero y cronometrista', delegado_tecnico_televisado: 'Delegado televisado', delegado_tecnico_interno: 'Delegado interno', delegado_tecnico_clubes: 'Delegado clubes' }
 
 // ['06/02', '07/02'] → " (06/02, 07/02)", hasta 6 fechas
-const enFechas = (fechas = []) => {
-  if (!fechas.length) return ''
+const listaFechas = (fechas) => {
   const resto = fechas.length - 6
-  return ` (${fechas.slice(0, 6).join(', ')}${resto > 0 ? ` y ${plural(resto, 'fecha', 'fechas')} más` : ''})`
+  return `${fechas.slice(0, 6).join(', ')}${resto > 0 ? ` y ${plural(resto, 'fecha', 'fechas')} más` : ''}`
 }
+const enFechas = (fechas = []) => (fechas.length ? ` (${listaFechas(fechas)})` : '')
 
 // Lo que quedó sin cobrar al calcular un mes, para revisarlo antes de cerrarlo (r: respuesta de generarAportesPeriodo)
 export const alertasDeAportes = (r) => {
   const alertas = []
   if (r?.transferencias_sin_verificar) alertas.push(`${plural(r.transferencias_sin_verificar, 'transferencia', 'transferencias')} sin verificar por ${dinero(r.transferencias_monto)}: si cerrás sin confirmarlas, les va a llegar que deben esa plata. Están en Pagos a verificar.`)
-  alertas.push(...(r?.sin_valor || []).map(s => `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado (${plural(s.partidos, 'partido', 'partidos')}).`))
+  alertas.push(...(r?.sin_valor || []).map(s => (s.sin_categoria
+    ? `${s.valor}: esa categoría no coincide con ninguna de la lista (${plural(s.partidos, 'partido', 'partidos')}${s.fechas?.length ? `: ${listaFechas(s.fechas)}` : ''}). Editá el partido en Partidos y elegí la categoría.`
+    : `${NOMBRES_VALORES[s.valor] || s.valor}: no tiene valor cargado para la fecha del partido (${plural(s.partidos, 'partido', 'partidos')}${s.fechas?.length ? `: ${listaFechas(s.fechas)}` : ''}). Fijate en Valores y porcentaje desde cuándo rige.`)))
   if (r?.reuniones_sin_valor) alertas.push(`Reuniones: «Reunión Mensual Coordinador» no tiene valor cargado para esa fecha (${plural(r.reuniones_sin_valor, 'crédito', 'créditos')} sin generar).`)
   if (r?.reuniones_sin_aprobar?.length) alertas.push(`Reuniones: falta aprobar ${r.reuniones_sin_aprobar.length === 1 ? 'la' : 'las'} del ${r.reuniones_sin_aprobar.join(', ')}. Se aprueban en Eventos.`)
   if (r?.reuniones_sin_disertante?.length) alertas.push(`Reuniones sin disertante: ${r.reuniones_sin_disertante.join(', ')}. Se elige en Reuniones mensuales.`)

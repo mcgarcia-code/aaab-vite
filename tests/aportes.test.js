@@ -50,6 +50,9 @@ describe('aportes', () => {
     expect(alertas).toHaveLength(5)
     expect(alertas[0]).toContain('Cadetes A')
     expect(alertas[1]).toContain('Delegado televisado')
+    const [sinCategoria, sinValor] = alertasDeAportes({ sin_valor: [{ valor: 'Mayores Cab 3º División', partidos: 1, sin_categoria: true, fechas: ['23/11'] }, { valor: 'Cadetes A', partidos: 2, sin_categoria: false, fechas: ['01/11', '02/11'] }] })
+    expect(sinCategoria).toContain('no coincide con ninguna de la lista (1 partido: 23/11)')
+    expect(sinValor).toContain('no tiene valor cargado para la fecha del partido (2 partidos: 01/11, 02/11)')
     expect(alertasDeAportes({ clases_sin_valor: 1, clases_sin_rol: 2 })).toEqual([expect.stringContaining('1 crédito sin generar'), expect.stringContaining('2 personas')])
   })
   it('avisa los partidos sin designar o sin publicar con sus fechas', () => {

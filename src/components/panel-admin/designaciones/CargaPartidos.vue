@@ -12,6 +12,9 @@
               <template v-if="totalSinCancha > 0">
                 · <button type="button" @click="abrirModalPendientes('sin_cancha')" class="btn-contador text-danger fw-bold" title="Ver lista de partidos sin cancha"><i class="bi bi-geo-alt-fill"></i> {{ totalSinCancha }} sin cancha</button>
               </template>
+              <template v-if="partidosSinCategoria.length > 0">
+                · <button type="button" @click="abrirModalPendientes('sin_categoria')" class="btn-contador text-danger fw-bold" title="Ver lista de partidos con la categoría sin reconocer"><i class="bi bi-tag-fill"></i> {{ partidosSinCategoria.length }} sin categoría</button>
+              </template>
               <template v-if="totalConflictos > 0">
                 · <button type="button" @click="abrirModalPendientes('aviso_todos')" class="btn-contador text-danger fw-bold" title="Ver lista de partidos con avisos"><i class="bi bi-exclamation-triangle-fill"></i> {{ totalConflictos }} {{ totalConflictos === 1 ? 'conflicto' : 'conflictos' }}</button>
               </template></p>
@@ -447,14 +450,14 @@ const notificar = inject('notificar')
 //  - useCargaPartidos: semana, días, filtros, canchas, avisos, guardado, Excel y pendientes
 //  - useDesignacionPartido: árbitros, marcas, mesa, observador/delegado, cancha, horario, suspender y borrar
 //  - usePublicarDesignaciones: publicar y descargar
-const carga = useCargaPartidos({ toast })
+const carga = useCargaPartidos({ toast, notificar })
 const {
   designaciones, labelSemana, cargando, semanaAtras, hayPosteriores, camposJuego,
   iniciar, actualizar, semanaAnterior, semanaSiguiente,
   avisosMap, totalConflictos, cantidadAvisosPorColor,
   mostrarModalAvisosPartido, textoAvisosPartidoActual, mostrarAvisosPartido,
   pestanasFechas, fechaSeleccionada, filtroBusqueda, filtroEstado, toggleFiltroEstado, canchas,
-  totalADesignar, totalSinMatch, totalSinCancha, partidosSinPublicar,
+  totalADesignar, totalSinMatch, totalSinCancha, partidosSinCategoria, partidosSinPublicar,
   estadoGuardado, guardarAhora, hayCambios,
   mostrarModalCarga, subiendoExcel, archivoExcel, abrirModalCarga, cerrarModalCarga, seleccionarArchivoExcel, confirmarCargaExcel,
   mostrarModalPendientes, tipoPendientes, partidoResaltado, esModalAvisos, tipoAvisoModal,
