@@ -242,7 +242,7 @@ const confirmarCierre = () => {
   notificar({
     titulo: `¿Cerrar ${nombreMes(previa.value.periodo)}?`,
     mensaje: 'No se puede deshacer: los movimientos del mes pasan al saldo de cada persona y no se pueden modificar. Lo que haya que corregir después se carga como ajuste en el mes siguiente. ' +
-      (notificarArbitros.value ? `Cada persona recibe su saldo por notificación en la web y en el celular, sin mail. Quien debe tiene hasta el ${fechaArg(plazo.vence)} para pagar.` : 'No se avisa a nadie.'),
+      (notificarArbitros.value ? `Cada persona recibe su saldo por notificación en la web y en el celular; por mail, solo quien no tiene activadas las notificaciones. Quien debe tiene hasta el ${fechaArg(plazo.vence)} para pagar.` : 'No se avisa a nadie.'),
     tipo: 'danger',
     textoConfirmar: 'Cerrar el mes',
     alConfirmar: cerrarPeriodo

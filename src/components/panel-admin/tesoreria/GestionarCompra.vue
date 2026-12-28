@@ -21,7 +21,7 @@
       <div v-if="estado === 'rechazado'" class="mt-3">
         <label for="motivo-rechazo-pedido" class="small fw-bold mb-1">Motivo del rechazo *</label>
         <textarea id="motivo-rechazo-pedido" v-model="motivo" rows="3" maxlength="300" class="form-control shadow-none" placeholder="Ej: No recibimos el comprobante de pago"></textarea>
-        <small class="text-muted d-block mt-1">Lo ve en su panel y le llega como aviso y por email.</small>
+        <small class="text-muted d-block mt-1">Lo ve en su panel y le llega como aviso.</small>
       </div>
     </form>
     <template #footer="{ cerrar }">

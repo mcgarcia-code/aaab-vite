@@ -214,7 +214,7 @@
         </p>
         <label class="small fw-bold text-dark mb-1">Motivo del rechazo *</label>
         <textarea aria-label="Motivo del rechazo" v-model="motivoRechazo" class="form-control shadow-none border-secondary-subtle" rows="3" placeholder="Ej: Ese día ya hay otra reunión en el Dickens"></textarea>
-        <small class="text-muted d-block mt-1">Se le envía por email al coordinador del grupo para que reprograme la reunión.</small>
+        <small class="text-muted d-block mt-1">Le llega como aviso al coordinador del grupo para que reprograme la reunión.</small>
       </div>
       <template #footer="{ cerrar }">
         <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
@@ -489,7 +489,7 @@ const resolverReunion = async (action, payload, mensajeOk) => {
 const confirmarAprobacion = (r) => {
   notificar({
     titulo: '¿Aprobar reunión?',
-    mensaje: `${formatearFecha(r.fecha_evento)} · ${r.titulo}. Se le avisará por email al coordinador y la reunión quedará visible para los árbitros.`,
+    mensaje: `${formatearFecha(r.fecha_evento)} · ${r.titulo}. Se le avisará al coordinador y la reunión quedará visible para los árbitros.`,
     tipo: 'success',
     alConfirmar: () => resolverReunion('aprobarReunion', { id: r.id }, 'Reunión aprobada. Se notificó al coordinador.')
   })

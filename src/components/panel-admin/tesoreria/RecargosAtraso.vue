@@ -185,7 +185,7 @@ const confirmar = (accion) => {
   notificar({
     titulo: aplicar ? '¿Aplicar los recargos?' : '¿No aplicar el recargo?',
     mensaje: aplicar
-      ? `Se cargan ${plural(elegidas.value.length, 'débito', 'débitos')} por ${dinero(totalElegido.value)} con fecha de hoy.${avisar.value ? ' Cada persona recibe un aviso y un mail.' : ' No se avisa a nadie.'}`
+      ? `Se cargan ${plural(elegidas.value.length, 'débito', 'débitos')} por ${dinero(totalElegido.value)} con fecha de hoy.${avisar.value ? ' Cada persona recibe un aviso; por mail, solo quien no tiene activadas las notificaciones.' : ' No se avisa a nadie.'}`
       : `${plural(elegidas.value.length, 'persona queda', 'personas quedan')} sin recargo por el cierre de ${nombreMes(cierre.value.periodo)}. Su deuda no cambia.`,
     tipo: 'danger',
     textoConfirmar: aplicar ? 'Aplicar' : 'No aplicar',

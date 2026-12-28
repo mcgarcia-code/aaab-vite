@@ -54,14 +54,14 @@ const toast = inject('toast')
 const { estado, procesando, activo, cargarEstado, activar, desactivar } = usePush()
 
 const TEXTOS_CURSO = {
-  activo: 'Te llegan notificaciones en este dispositivo aunque la app esté cerrada: exámenes habilitados, convocatorias a mini, cambios en el cronograma y los mensajes del curso.',
+  activo: 'Te llegan notificaciones en este dispositivo aunque la app esté cerrada: exámenes habilitados, convocatorias a mini, cambios en el cronograma y los mensajes del curso. Por eso los de cuotas, pagos y observaciones ya no te llegan por email.',
   inactivo: 'Activalos para recibir una notificación en este dispositivo cada vez que tengas un aviso nuevo del curso (exámenes, convocatorias a mini, cronograma, etc.).',
   'no-configurado': 'Los avisos en el dispositivo todavía no están disponibles. Mientras tanto te siguen llegando acá en Notificaciones.'
 }
 
 const TEXTOS = {
   cargando: 'Revisando si este dispositivo recibe avisos…',
-  activo: 'Te llegan notificaciones en este dispositivo aunque la app esté cerrada: designaciones, licencias, sanciones y el resto de los avisos.',
+  activo: 'Te llegan notificaciones en este dispositivo aunque la app esté cerrada: designaciones, licencias, sanciones y el resto de los avisos. Por eso la mayoría ya no te llega por email.',
   inactivo: 'Activalos para recibir una notificación en este dispositivo cada vez que tengas un aviso nuevo (designaciones, licencias, sanciones, etc.).',
   bloqueado: 'Las notificaciones están bloqueadas para este sitio. Para recibirlas tenés que habilitarlas en el navegador:',
   'instalar-ios': 'En iPhone y iPad los avisos llegan solo con la app instalada: en Safari tocá Compartir → «Agregar a inicio» y abrí la app desde ese ícono.',

@@ -99,7 +99,7 @@
               <option value="anulado">Anulado</option>
             </select>
             <small class="text-muted d-block mt-1">
-              Al pasar a <strong>Pendiente</strong>, <strong>Aprobado</strong> o <strong>Desestimado</strong> se le avisa por email al árbitro que cargó el informe.
+              Al pasar a <strong>Pendiente</strong>, <strong>Aprobado</strong> o <strong>Desestimado</strong> se le avisa al árbitro que cargó el informe.
               Si lo pasás a <strong>Anulado</strong>, el informe deja de aparecer en la tabla.
             </small>
           </div>

@@ -227,20 +227,20 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
   /* ====================================================
      AVISOS ENVIADOS
      El back devuelve a quiénes les avisó un cambio en un partido publicado:
-     [{ nombre, motivo: 'nueva' | 'cambio' | 'quitada', conEmail }]
+     [{ nombre, motivo: 'nueva' | 'cambio' | 'quitada', conPush, conEmail }]
      ==================================================== */
   const MOTIVOS_AVISO = { nueva: 'designado', cambio: 'cambio', quitada: 'quitado' }
 
-  // "Se notificó a 2 personas por email y en el panel: Pérez Juan (designado) y Gómez Ana (quitado, sin email: solo panel)."
+  // "Se avisó a 2 personas: Pérez Juan (designado, al celular) y Gómez Ana (quitado, por email). A todas les queda en el panel."
   const textoPersonasAvisadas = (personas) => {
     if (!Array.isArray(personas) || !personas.length) return ''
     const partes = personas.map(a => {
-      const detalle = [MOTIVOS_AVISO[a.motivo] || a.motivo, a.conEmail ? '' : 'sin email: solo panel'].filter(Boolean).join(', ')
+      const detalle = [MOTIVOS_AVISO[a.motivo] || a.motivo, a.conPush ? 'al celular' : a.conEmail ? 'por email' : 'solo en el panel'].filter(Boolean).join(', ')
       return `${capitalizarNombre(a.nombre || '')} (${detalle})`
     })
     const cantidad = personas.length === 1 ? '1 persona' : `${personas.length} personas`
     const ultima = partes.pop()
-    return `Se notificó a ${cantidad} por email, en el panel y en sus dispositivos con avisos activados: ${partes.length ? partes.join(', ') + ' y ' : ''}${ultima}.`
+    return `Se avisó a ${cantidad}: ${partes.length ? partes.join(', ') + ' y ' : ''}${ultima}. El aviso también queda en el panel.`
   }
 
   const avisarPersonasNotificadas = (personas) => {

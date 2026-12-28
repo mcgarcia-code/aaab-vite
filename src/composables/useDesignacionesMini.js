@@ -236,13 +236,13 @@ export function useDesignacionesMini({ toast, notificar }) {
   /* ---------- Publicar, eliminar y descargar ---------- */
   const textoAvisados = (avisados) => {
     if (!avisados.length) return 'No había a quién avisar.'
-    const sinEmail = avisados.filter(a => !a.conEmail).map(a => a.nombre)
-    return `Se avisó a ${avisados.length} ${avisados.length === 1 ? 'persona' : 'personas'}.` + (sinEmail.length ? ` Sin email, solo en el panel: ${sinEmail.join(', ')}.` : '')
+    const soloPanel = avisados.filter(a => !a.conPush && !a.conEmail).map(a => a.nombre)
+    return `Se avisó a ${avisados.length} ${avisados.length === 1 ? 'persona' : 'personas'}.` + (soloPanel.length ? ` Sin celular activado ni email, solo en el panel: ${soloPanel.join(', ')}.` : '')
   }
 
   const publicar = () => notificar({
     titulo: '¿Publicar mini?',
-    mensaje: 'Les aparece en «Mis designaciones» y se avisa por email y en el panel solo a quienes tuvieron cambios. Si la fecha ya pasó, no se avisa a nadie.',
+    mensaje: 'Les aparece en «Mis designaciones» y se avisa solo a quienes tuvieron cambios: en el panel y al celular, o por email a quien no activó los avisos. Si la fecha ya pasó, no se avisa a nadie.',
     tipo: 'warning',
     alConfirmar: async () => {
       const datos = await guardar('publicarMini', { id: mini.value.id })

@@ -4,7 +4,7 @@
     <template v-else>
       <p class="text-muted small">
         El recordatorio les llega a la campanita del panel y como notificación al celular si la tienen activada. No sale por email.
-        Aparte, el sistema les avisa automáticamente una vez por mes, también por email.
+        Aparte, el sistema les avisa automáticamente una vez por mes; a quien no activó los avisos en el celular, también por email.
       </p>
       <input v-model.trim="busqueda" type="search" class="form-control campo-filtro shadow-none mb-2" placeholder="Buscar por apellido, nombre o grupo" aria-label="Buscar por apellido, nombre o grupo">
       <div class="form-check mb-2">

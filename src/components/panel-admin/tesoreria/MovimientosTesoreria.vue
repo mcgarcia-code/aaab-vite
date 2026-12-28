@@ -130,7 +130,7 @@
         <div class="form-check mb-0">
           <input id="avisar-editar" v-model="avisarArbitro" type="checkbox" class="form-check-input shadow-none">
           <label for="avisar-editar" class="form-check-label small fw-bold">Avisar al árbitro</label>
-          <span class="d-block text-muted small">Le llega un mail y una notificación. Queda como lo dejes hasta que salgas de esta pantalla.</span>
+          <span class="d-block text-muted small">Le llega una notificación (por mail si no activó los avisos en el celular). Queda como lo dejes hasta que salgas de esta pantalla.</span>
         </div>
       </form>
 
@@ -293,7 +293,7 @@
             <div class="form-check mb-0">
               <input id="avisar-nuevo" v-model="avisarArbitro" type="checkbox" class="form-check-input shadow-none">
               <label for="avisar-nuevo" class="form-check-label small fw-bold">Avisar al árbitro</label>
-              <span class="d-block text-muted small">Le llega un mail y una notificación. Queda como lo dejes hasta que salgas de esta pantalla.</span>
+              <span class="d-block text-muted small">Le llega una notificación (por mail si no activó los avisos en el celular). Queda como lo dejes hasta que salgas de esta pantalla.</span>
             </div>
           </div>
         </div>
@@ -492,8 +492,8 @@ const mostrarModalManual = ref(false)
 // Vale para crear, editar y anular ajustes. No se reinicia al abrir cada ventana, para cargar varios seguidos sin avisar
 const avisarArbitro = ref(true)
 const textoAviso = (varios = false) => {
-  if (varios) return avisarArbitro.value ? 'Se les avisa por mail y notificación.' : 'No se les avisa.'
-  return avisarArbitro.value ? 'Se le avisa al árbitro por mail y notificación.' : 'No se le avisa al árbitro.'
+  if (varios) return avisarArbitro.value ? 'Se les avisa por notificación, o por mail a quien no la tiene activada.' : 'No se les avisa.'
+  return avisarArbitro.value ? 'Se le avisa al árbitro por notificación, o por mail si no la tiene activada.' : 'No se le avisa al árbitro.'
 }
 
 // Árbitros ([{ id, nombre }]) y fecha: valen para todos los movimientos de la lista

@@ -761,7 +761,7 @@ const guardarCambiosGestion = async () => {
       toast({
         titulo: 'Actualizado',
         mensaje: notificaObservador
-          ? 'Observación modificada. Se le avisó por mail al observador.'
+          ? 'Observación modificada. Se le avisó al observador.'
           : 'Observación modificada con éxito.',
         tipo: 'success'
       })
