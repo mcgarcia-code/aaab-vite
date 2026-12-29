@@ -195,7 +195,7 @@
             </div>
 
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
-              <div class="d-flex flex-wrap align-items-center gap-1">
+              <div class="d-flex flex-wrap align-items-center gap-1 controles-video">
                 <button type="button" class="btn btn-sm btn-light border" title="Atrás 5 s (←)" @click="mover(-5)">-5s</button>
                 <button type="button" class="btn btn-sm btn-light border" title="Cuadro anterior (,)" aria-label="Cuadro anterior" @click="pasoCuadro(-1)">
                   <i class="bi bi-skip-start-fill" aria-hidden="true"></i>
@@ -207,9 +207,14 @@
                   <i class="bi bi-skip-end-fill" aria-hidden="true"></i>
                 </button>
                 <button type="button" class="btn btn-sm btn-light border" title="Adelante 5 s (→)" @click="mover(5)">+5s</button>
-                <span class="tiempo">{{ formatearTiempo(tiempoActual) }} / {{ formatearTiempo(video.duracion) }}</span>
+                <span class="tiempo">{{ formatearTiempo(tiempoActual) }}<span class="d-none d-sm-inline"> / {{ formatearTiempo(video.duracion) }}</span></span>
+                <!-- Celular: zoom, velocidad y lo demás se abren con este botón, para que los controles entren en un renglón -->
+                <button type="button" class="btn btn-sm d-sm-none ms-auto" :class="masControles ? 'btn-dark' : 'btn-light border'" :aria-expanded="masControles"
+                        aria-label="Más controles: zoom y velocidad" @click="masControles = !masControles">
+                  <template v-if="velocidad !== 1">{{ velocidad }}x</template><i v-else class="bi bi-sliders" aria-hidden="true"></i>
+                </button>
               </div>
-              <div class="d-flex flex-wrap align-items-center gap-1">
+              <div class="flex-wrap align-items-center gap-1 d-sm-flex" :class="masControles ? 'd-flex' : 'd-none'">
                 <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del video">
                   <button type="button" class="btn btn-light border" :disabled="!conZoom" aria-label="Alejar" title="Alejar (Ctrl + rueda)" @click="alejar">
                     <i class="bi bi-zoom-out" aria-hidden="true"></i>
@@ -636,6 +641,8 @@ const inputVideo = ref(null)
 const tiempoActual = ref(0)
 const reproduciendo = ref(false)
 const velocidad = ref(1)
+// Celular: muestra zoom, velocidad y cambiar video
+const masControles = ref(false)
 const finPrevia = ref(null)
 // Clip unido: las partes que faltan ver después de la actual
 const tramosPrevia = ref([])
@@ -1583,6 +1590,11 @@ onBeforeUnmount(() => {
 .datos-fila { flex: 1 1 100%; display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; }
 .estado-fila.pill-publicado { padding-left: 0.5em; padding-right: 0.5em; }
 @media (max-width: 575.98px) {
+  /* Controles del video en un solo renglón */
+  .controles-video { width: 100%; }
+  .controles-video .btn { padding-left: 0.45rem; padding-right: 0.45rem; white-space: nowrap; }
+  .controles-video .btn-dark.px-3 { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+  .controles-video .tiempo { font-size: 0.8rem; white-space: nowrap; }
   /* Pasos: los tres a la vista, repartidos, con el nombre en dos renglones si hace falta */
   .pasos { overflow-x: visible; padding: 6px; }
   .paso { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 0.75rem; white-space: normal; text-align: center; line-height: 1.15; border-radius: 12px; }

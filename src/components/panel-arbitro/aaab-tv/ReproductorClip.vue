@@ -54,7 +54,7 @@
     </div>
 
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
-      <div class="d-flex flex-wrap align-items-center gap-1">
+      <div class="d-flex flex-wrap align-items-center gap-1 controles-video">
         <button type="button" class="btn btn-sm btn-light border" :disabled="!hayVideo" title="Cuadro anterior" aria-label="Cuadro anterior" @click="pasoCuadro(-1)">
           <i class="bi bi-skip-start-fill" aria-hidden="true"></i>
         </button>
@@ -68,8 +68,13 @@
           <i class="bi bi-repeat" aria-hidden="true"></i><span class="d-none d-sm-inline"> Repetir</span>
         </button>
         <span class="tiempo">{{ formatearTiempo(posicion) }} / {{ formatearTiempo(duracion) }}</span>
+        <!-- Celular: zoom, velocidad y lo demás se abren con este botón, para que los controles entren en un renglón -->
+        <button type="button" class="btn btn-sm d-sm-none ms-auto" :class="masControles ? 'btn-dark' : 'btn-light border'" :disabled="!hayVideo" :aria-expanded="masControles"
+                aria-label="Más controles: zoom y velocidad" @click="masControles = !masControles">
+          <template v-if="velocidad !== 1">{{ velocidad }}x</template><i v-else class="bi bi-sliders" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="d-flex flex-wrap align-items-center gap-1">
+      <div class="flex-wrap align-items-center gap-1 d-sm-flex" :class="masControles || dibujando ? 'd-flex' : 'd-none'">
         <div class="btn-group btn-group-sm" role="group" aria-label="Zoom del video">
           <button type="button" class="btn btn-light border" :disabled="!hayVideo || !conZoom" aria-label="Alejar" title="Alejar (Ctrl + rueda)" @click="alejar">
             <i class="bi bi-zoom-out" aria-hidden="true"></i>
@@ -185,6 +190,8 @@ const videoRef = ref(null)
 const reproduciendo = ref(false)
 const repetir = ref(true)
 const velocidad = ref(1)
+// Celular: muestra zoom, velocidad, calidad y dibujar
+const masControles = ref(false)
 const actual = ref(props.inicio)
 
 // ─── Ángulos ──────────────────────────────────────────────
@@ -541,4 +548,11 @@ onBeforeUnmount(() => {
   border: 2px solid var(--o-borde, #cbd5e1);
 }
 .muestra.elegida { outline: 2px solid var(--o-texto, #0f172a); outline-offset: 2px; }
+@media (max-width: 575.98px) {
+  /* Celular: controles en un solo renglón */
+  .controles-video { width: 100%; }
+  .controles-video .btn { padding-left: 0.45rem; padding-right: 0.45rem; white-space: nowrap; }
+  .controles-video .btn-dark.px-3 { padding-left: 0.8rem !important; padding-right: 0.8rem !important; }
+  .controles-video .tiempo { font-size: 0.8rem; white-space: nowrap; }
+}
 </style>
