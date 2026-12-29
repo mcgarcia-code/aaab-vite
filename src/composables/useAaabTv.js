@@ -8,7 +8,7 @@ import {
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
   huellaTiempo, actualizarTagsUnificado, sigueEnAaabTv, esClipUnido, unirTags, corteDeTag, nombreArchivoClip,
-  situacionesDe, recalcularUnion, esSecuencia, tituloDeUnion, formatearTiempo
+  situacionesDe, recalcularUnion, esSecuencia, esNombreDeSecuencia, tituloDeUnion, formatearTiempo
 } from '@/utils/aaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
@@ -914,12 +914,15 @@ export function useAaabTv() {
   // Cambia la situación de un clip ya publicado (el autor o el coordinador general).
   // Si el tag del que salió está en el evento abierto, también cambia ahí (estadísticas del partido)
   const cambiarSituacionClip = async (clip, boton) => {
-    if (esSecuencia(clip)) return { ok: false, message: 'Una secuencia no tiene una sola situación.' }
+    // Una secuencia solo cambia su segunda etiqueta: sigue siendo "Secuencia"
+    if (esSecuencia(clip) !== esNombreDeSecuencia(boton.nombre)) return { ok: false, message: 'Una secuencia no se puede pasar a una sola situación.' }
     if (!AAAB_TV_CAMBIAR_SITUACION) return { ok: false, message: 'Todavía no se puede cambiar la situación de un clip publicado.' }
     const res = await repoClips.cambiarSituacionClip({ id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
     if (!res?.ok) return res
     actualizarEnVistas(res.payload?.id ? res.payload : { id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
-    if (clip.idTag) cambiarSituacionTag(clip.idTag, boton)
+    const unido = sesion.tags.find(t => esClipUnido(t) && t.id === clip.idTag)
+    if (unido) Object.assign(unido, { nombre: boton.nombre, color: boton.color })
+    else if (clip.idTag) cambiarSituacionTag(clip.idTag, boton)
     return res
   }
 

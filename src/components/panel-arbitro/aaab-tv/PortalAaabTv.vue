@@ -270,7 +270,7 @@ import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
 import SituacionClip from '@/components/panel-arbitro/aaab-tv/SituacionClip.vue'
-import { nombreDescargaClip, esSecuencia } from '@/utils/aaabTv'
+import { nombreDescargaClip, esSecuencia, situacionesDeFiltro } from '@/utils/aaabTv'
 import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'
@@ -549,7 +549,7 @@ const notaResumen = computed(() => {
     (otros ? ` (${otros} ${otros === 1 ? 'clip donde aparecés quedó' : 'clips donde aparecés quedaron'} afuera).` : '.')
 })
 
-const etiquetas = computed(() => [...new Set(clipsDeVista.value.map(c => c.etiqueta))])
+const etiquetas = computed(() => [...new Set(clipsDeVista.value.flatMap(situacionesDeFiltro))])
 // Filtro por situación: "Todas" más una pestaña por etiqueta
 const pestanasEtiquetas = computed(() => [{ clave: '', etiqueta: 'Todas' }, ...etiquetas.value.map(e => ({ clave: e, etiqueta: e }))])
 
@@ -581,7 +581,7 @@ const filtrarDesdeResumen = (tipo, valor) => {
 const clipsFiltrados = computed(() => {
   const q = normalizarTexto(busqueda.value)
   return clipsDeVista.value.filter(c =>
-    (!etiquetaActiva.value || c.etiqueta === etiquetaActiva.value) &&
+    (!etiquetaActiva.value || situacionesDeFiltro(c).includes(etiquetaActiva.value)) &&
     (!arbitroActivo.value || (c.arbitros || []).some(a => String(a.id) === arbitroActivo.value)) &&
     (!decisionActiva.value || c.decision === decisionActiva.value) &&
     (quienDecidio.value !== 'yo' || decidioYo(c)) &&

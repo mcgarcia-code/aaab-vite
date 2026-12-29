@@ -53,6 +53,7 @@
         <label :for="`clip-actual-titulo-${clip.id}`" class="form-label small fw-bold mb-1">Título de la secuencia</label>
         <input :id="`clip-actual-titulo-${clip.id}`" v-model="clip.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
       </div>
+      <EtiquetaSecuencia :id="`clip-actual-etiqueta-${clip.id}`" :clip="clip" :botones="botones" chico class="mt-3" @elegir="e => Object.assign(clip, e)" />
       <span class="form-label small fw-bold d-block mt-3 mb-1">Situación que valorás</span>
       <div class="d-flex flex-wrap gap-1" role="group" aria-label="Situación que valorás">
         <button v-for="(s, i) in clip.unidos" :key="s.id" type="button" class="btn btn-sm fw-semibold" :class="i === indice ? 'btn-dark' : 'btn-light border'"
@@ -130,6 +131,7 @@
 import { PARTES_PARTIDO } from '@/utils/aaabTv'
 import { ref, computed, watch } from 'vue'
 import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
+import EtiquetaSecuencia from '@/components/panel-arbitro/aaab-tv/EtiquetaSecuencia.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import {
   useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita, MAX_COMENTARIO_CLIP, esClipUnido, recalcularUnion
@@ -155,7 +157,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['anterior', 'siguiente', 'ver', 'cambiar-situacion', 'descargar', 'borrar', 'separar'])
 
-const { sesion, moverTag, ajustarTag } = useAaabTv()
+const { sesion, botones, moverTag, ajustarTag } = useAaabTv()
 const clip = computed(() => sesion.tags.find(t => t.id === props.idTag) || {})
 const unido = computed(() => esClipUnido(clip.value))
 // Lo que se valora: el clip o, si es unido, una de sus situaciones

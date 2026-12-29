@@ -254,7 +254,19 @@ export const tramosParaUnir = (tags, duracionVideo = 0) => {
 // estadísticas por separado. El clip entero no lleva decisión (una puede estar bien y otra mal): es para analizar
 export const NOMBRE_SECUENCIA = 'Secuencia'
 // Un clip publicado que es una secuencia: no cuenta como situación en las estadísticas ni lleva decisión
-export const esSecuencia = (clip) => clip?.etiqueta === NOMBRE_SECUENCIA
+// Puede llevar una segunda etiqueta, de qué es: "Secuencia · 7 metros"
+const PREFIJO_SECUENCIA = `${NOMBRE_SECUENCIA} · `
+export const esNombreDeSecuencia = (nombre) => nombre === NOMBRE_SECUENCIA || String(nombre || '').startsWith(PREFIJO_SECUENCIA)
+export const esSecuencia = (clip) => esNombreDeSecuencia(clip?.etiqueta)
+export const temaDeSecuencia = (nombre) => (esNombreDeSecuencia(nombre) ? nombre.slice(PREFIJO_SECUENCIA.length) : '')
+// Nombre y color de la secuencia según su segunda etiqueta (un botón o una situación; sin nada, solo "Secuencia")
+export const etiquetaDeSecuencia = (boton) => (boton?.nombre
+  ? { nombre: PREFIJO_SECUENCIA + boton.nombre.trim(), color: boton.color }
+  : { nombre: NOMBRE_SECUENCIA, color: 'gris' })
+// Por qué situaciones se encuentra un clip en los filtros: una secuencia, por "Secuencia" y por su segunda etiqueta
+export const situacionesDeFiltro = (clip) => (esSecuencia(clip)
+  ? [NOMBRE_SECUENCIA, temaDeSecuencia(clip.etiqueta)].filter(Boolean)
+  : [clip.etiqueta])
 export const esClipUnido = (tag) => Array.isArray(tag?.unidos) && tag.unidos.length > 1
 // Los tags originales de un tag: los que lo forman, o él mismo
 const originalesDe = (tag) => (esClipUnido(tag) ? tag.unidos : [tag])
@@ -299,8 +311,8 @@ export const recalcularUnion = (tag) => {
   const arbitros = new Map(orden.flatMap(t => t.arbitros || []).map(a => [Number(a.id), { ...a }]))
   return Object.assign(tag, Object.fromEntries(DATOS_DEL_PRIMERO.map(k => [k, orden[0][k]])), {
     idBoton: null,
-    nombre: NOMBRE_SECUENCIA,
-    color: 'gris',
+    // La segunda etiqueta que ya tiene se respeta
+    ...(esNombreDeSecuencia(tag.nombre) ? { nombre: tag.nombre, color: tag.color } : etiquetaDeSecuencia()),
     decision: null,
     jugada: null,
     arbitros: [...arbitros.values()],
@@ -312,8 +324,12 @@ export const recalcularUnion = (tag) => {
 // El tag que reemplaza a los que se unen
 export const unirTags = (tags, id) => {
   const orden = [...tags].sort(compararEnVideo)
+  // Si todas son de la misma situación, esa es la segunda etiqueta; si no, se elige después
+  const situaciones = situacionesDe(orden)
+  const iguales = situaciones.every(t => t.nombre === situaciones[0].nombre)
   return recalcularUnion({
     id,
+    ...etiquetaDeSecuencia(iguales ? situaciones[0] : null),
     titulo: tituloDeUnion(orden) || orden[0].nombre,
     descripcion: juntarTextos(orden, 'descripcion', '\n', 600),
     publicado: false,
@@ -333,6 +349,16 @@ export const numerosDeClips = (tags) => Object.fromEntries(
   (tags || []).filter(t => t.segundo !== null && t.segundo !== undefined).sort(compararTags)
     // Las situaciones de un clip unido llevan el número del clip
     .flatMap((t, i) => [t, ...(esClipUnido(t) ? t.unidos : [])].map(x => [x.id, i + 1])))
+
+// Mes de un evento, 'AAAA-MM': el de la fecha del partido o, si no la tiene, el del día en que se guardó
+export const mesDeEvento = (ev) => {
+  if (/^\d{4}-\d{2}/.test(ev?.fecha || '')) return ev.fecha.slice(0, 7)
+  const d = new Date(ev?.guardadoEl || NaN)
+  return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+// Eventos de un año ('2026') y, si se elige, de un mes ('01' a '12'; vacío: todo el año)
+export const eventosDelPeriodo = (eventos = [], { anio, mes = '' }) =>
+  eventos.filter(ev => mesDeEvento(ev).startsWith(mes ? `${anio}-${mes}` : `${anio}-`))
 
 // Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
 // La selección de clips (para descargar o publicar) no cuenta: es del momento, no un dato del análisis
@@ -662,8 +688,8 @@ export const actualizarTagsUnificado = (actuales = [], partes = []) => {
   }
   const tags = conservarUnidos(actuales, nuevos).map(n => {
     if (!esClipUnido(n)) return mezclar(n)
-    const { titulo, descripcion, publicado } = unidos.get(n.id) || n
-    return recalcularUnion({ ...n, titulo, descripcion, publicado, seleccionado: false, unidos: n.unidos.map(mezclar) })
+    const { nombre, color, titulo, descripcion, publicado } = unidos.get(n.id) || n
+    return recalcularUnion({ ...n, nombre, color, titulo, descripcion, publicado, seleccionado: false, unidos: n.unidos.map(mezclar) })
   })
   const situaciones = situacionesDe(nuevos)
   const ids = new Set(situaciones.map(n => n.id))

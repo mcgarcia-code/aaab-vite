@@ -11,7 +11,7 @@
           <i class="bi bi-folder2-open text-danger fs-5" aria-hidden="true"></i> Elegí un evento
         </h6>
         <div class="d-flex flex-wrap gap-2">
-          <button v-if="eventos.length > 1" type="button" class="btn btn-sm btn-light border fw-bold" @click="unificando = true">
+          <button v-if="eventosFiltrados.length > 1" type="button" class="btn btn-sm btn-light border fw-bold" @click="unificando = true">
             <i class="bi bi-intersect" aria-hidden="true"></i> Unificar eventos
           </button>
           <button v-if="haySesion" type="button" class="btn btn-sm btn-light border fw-bold" @click="eligiendoEvento = false">
@@ -26,6 +26,24 @@
         Si marcaste cada tiempo por separado, unificalos para tener las estadísticas del partido completo.
       </p>
 
+      <!-- Se abre siempre en el mes y año actual -->
+      <div v-if="eventos.length && !errorEventos" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+        <div>
+          <label for="eventos-mes" class="form-label small fw-bold mb-1">Mes</label>
+          <select id="eventos-mes" v-model="periodoEventos.mes" class="form-select form-select-sm">
+            <option value="">Todo el año</option>
+            <option v-for="(m, i) in MESES" :key="m" :value="String(i + 1).padStart(2, '0')">{{ m }}</option>
+          </select>
+        </div>
+        <div>
+          <label for="eventos-anio" class="form-label small fw-bold mb-1">Año</label>
+          <select id="eventos-anio" v-model="periodoEventos.anio" class="form-select form-select-sm">
+            <option v-for="a in aniosEventos" :key="a" :value="a">{{ a }}</option>
+          </select>
+        </div>
+        <span class="small text-muted pb-1" role="status">{{ eventosFiltrados.length }} de {{ eventos.length }} {{ eventos.length === 1 ? 'evento' : 'eventos' }}</span>
+      </div>
+
       <EstadoCargando v-if="cargandoEventos && !eventos.length" texto="Cargando tus eventos" />
 
       <div v-else-if="errorEventos" class="text-center py-3">
@@ -35,8 +53,12 @@
 
       <EstadoVacio v-else-if="!eventos.length" icono="bi-folder2" titulo="Todavía no guardaste eventos" mensaje="Marcá un tiempo en la pestaña En vivo: al tocar “Finalizar” se guarda acá." />
 
+      <EstadoVacio v-else-if="!eventosFiltrados.length" icono="bi-calendar3" :titulo="`No tenés eventos en ${textoPeriodo}`" mensaje="Elegí otro mes o año para ver los anteriores.">
+        <button v-if="periodoEventos.mes" type="button" class="btn btn-sm btn-light border fw-bold mt-2" @click="periodoEventos.mes = ''">Ver todo {{ periodoEventos.anio }}</button>
+      </EstadoVacio>
+
       <ul v-else class="list-unstyled row g-2 m-0">
-        <li v-for="ev in eventos" :key="ev.id" class="col-12 col-md-6 col-xxl-4">
+        <li v-for="ev in eventosFiltrados" :key="ev.id" class="col-12 col-md-6 col-xxl-4">
           <div class="card card-body shadow-sm border-light-subtle rounded-3 py-2 px-3 h-100" :class="{ 'border-danger border-2': ev.id === sesion.idEvento }">
             <!-- El nombre ocupa todo el ancho (hasta dos renglones); abajo, el estado y los datos a la izquierda y los botones a la derecha -->
             <div class="fw-bold nombre-evento" :title="ev.partido || undefined">{{ ev.partido || 'Partido sin nombre' }}</div>
@@ -435,7 +457,7 @@
     </template>
 
     <!-- ============ CAMBIAR LA SITUACIÓN DE UN TAG ============ -->
-    <UnificarEventos :mostrar="unificando" :eventos="eventos" @cerrar="unificando = false" @unificado="unificando = false" />
+    <UnificarEventos :mostrar="unificando" :eventos="eventosFiltrados" @cerrar="unificando = false" @unificado="unificando = false" />
 
     <CambiarSituacion :mostrar="!!cambiandoSituacion" :actual="cambiandoSituacion || undefined" :botones="botones"
                       :aviso="cambiandoSituacion?.publicado ? avisoTagPublicado : ''"
@@ -450,14 +472,16 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { fechaArg } from '@/utils/fechas'
+import { ref, reactive, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { fechaArg, MESES } from '@/utils/fechas'
+import { conAnioActual } from '@/utils/anios'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { crearZip, descargarBlob } from '@/utils/zip'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import {
   useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, faltaSancionEscrita,
-  slug, nombreArchivoClip, tramosDeTag, textoTramos, corteDeTag, esClipUnido, errorUnion, situacionesDe
+  slug, nombreArchivoClip, tramosDeTag, textoTramos, corteDeTag, esClipUnido, errorUnion, situacionesDe, mesDeEvento, eventosDelPeriodo
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
@@ -1093,6 +1117,13 @@ const errorEventos = ref('')
 const eventoOcupado = ref(null)   // id del evento que se está abriendo o borrando
 const unificando = ref(false)      // modal Unificar eventos
 
+// Filtro de Mis eventos, por la fecha del partido. Cada vez que se abre la lista vuelve al mes y año actual
+const mesActual = () => ({ anio: hoyISO().slice(0, 4), mes: hoyISO().slice(5, 7) })
+const periodoEventos = reactive(mesActual())
+const aniosEventos = computed(() => conAnioActual(eventos.value.map(ev => mesDeEvento(ev).slice(0, 4)).filter(Boolean)))
+const eventosFiltrados = computed(() => eventosDelPeriodo(eventos.value, periodoEventos))
+const textoPeriodo = computed(() => (periodoEventos.mes ? `${MESES[Number(periodoEventos.mes) - 1].toLowerCase()} de ${periodoEventos.anio}` : periodoEventos.anio))
+
 
 const fechaGuardado = (iso) => {
   const d = new Date(iso)
@@ -1108,6 +1139,7 @@ const recargarEventos = async () => {
 // Se recarga cada vez que se abre: con servidor puede haber eventos guardados desde otro dispositivo
 const cambiarEvento = () => {
   eligiendoEvento.value = true
+  Object.assign(periodoEventos, mesActual())
   recargarEventos()
 }
 

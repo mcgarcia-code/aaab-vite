@@ -44,6 +44,7 @@
           </div>
           <span class="small text-muted">Las sueltas llevan su decisión y cuentan en las estadísticas de AAAB TV; la secuencia no.</span>
         </fieldset>
+        <EtiquetaSecuencia v-if="esClipUnido(c)" :id="'pub-etiqueta-' + c.id" :clip="c" :botones="botones" :disabled="publicando" class="mb-2" @elegir="e => Object.assign(c, e)" />
         <label :for="'pub-titulo-' + c.id" class="form-label small fw-bold">Título *</label>
         <input :id="'pub-titulo-' + c.id" v-model="c.titulo" type="text" maxlength="100" class="form-control mb-2"
                :class="{ 'is-invalid': intentoPublicar && !c.titulo.trim() }">
@@ -91,6 +92,7 @@ import { ref, reactive, computed, watch, inject } from 'vue'
 import ModalBase from '@/components/ModalBase.vue'
 import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
+import EtiquetaSecuencia from '@/components/panel-arbitro/aaab-tv/EtiquetaSecuencia.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import { nombreDeSituacion } from '@/utils/aaabTv'
 import { useAaabTv, colorTag, textoTramos, esClipUnido, situacionesDe, idGrupoDeClave, DECISIONES } from '@/composables/useAaabTv'
@@ -108,7 +110,7 @@ const props = defineProps({
 const emit = defineEmits(['cerrar', 'publicado'])
 const toast = inject('toast')
 
-const { sesion, video, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado, guardarEvento } = useAaabTv()
+const { sesion, botones, video, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado, guardarEvento } = useAaabTv()
 
 const publicando = ref(false)
 const intentoPublicar = ref(false)

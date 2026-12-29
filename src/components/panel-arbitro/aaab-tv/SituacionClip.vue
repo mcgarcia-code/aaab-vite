@@ -2,16 +2,19 @@
   <span v-if="!puedeCambiar" class="estado-pill text-white" :style="{ background: colorTag(clip.color).solido }">{{ clip.etiqueta }}</span>
   <template v-else>
     <button type="button" class="estado-pill text-white border-0 boton-situacion" :style="{ background: colorTag(clip.color).solido }"
-            :aria-expanded="abierto" :aria-label="`Situación: ${clip.etiqueta}. Cambiar situación`" title="Cambiar situación" @click="alternar">
+            :aria-expanded="abierto" :aria-label="`Situación: ${clip.etiqueta}. ${textoCambiar}`" :title="textoCambiar" @click="alternar">
       {{ clip.etiqueta }} <i class="bi bi-pencil-fill" aria-hidden="true"></i>
     </button>
     <!-- Opciones debajo, a todo el ancho (el detalle del clip ya es un modal) -->
     <div v-if="abierto" class="w-100 card card-body shadow-sm border-light-subtle rounded-3 p-2 p-sm-3">
       <div class="d-flex align-items-center gap-2 mb-2">
-        <span class="small fw-bold text-body">¿Qué situación es?</span>
+        <span class="small fw-bold text-body">{{ secuencia ? '¿De qué es la secuencia?' : '¿Qué situación es?' }}</span>
         <button type="button" class="btn-close ms-auto" aria-label="Cerrar" @click="abierto = false"></button>
       </div>
-      <OpcionesSituacion :actual="clip.etiqueta" :botones="botones" :guardando="guardando" @elegir="elegir" />
+      <OpcionesSituacion :actual="secuencia ? temaDeSecuencia(clip.etiqueta) : clip.etiqueta" :botones="botones" :guardando="guardando" @elegir="elegir" />
+      <button v-if="secuencia && temaDeSecuencia(clip.etiqueta)" type="button" class="btn btn-sm btn-light border fw-bold align-self-start mt-2" :disabled="guardando" @click="elegir(null)">
+        Dejar solo “Secuencia”
+      </button>
     </div>
   </template>
 </template>
@@ -20,12 +23,13 @@
 import { ref, computed, inject, watch } from 'vue'
 import OpcionesSituacion from '@/components/panel-arbitro/aaab-tv/OpcionesSituacion.vue'
 import { useAaabTv, colorTag } from '@/composables/useAaabTv'
-import { esSecuencia } from '@/utils/aaabTv'
+import { esSecuencia, temaDeSecuencia, etiquetaDeSecuencia } from '@/utils/aaabTv'
 import { esUsuarioActual } from '@/api/aaabTvClips'
 import { AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEventos'
 
 // Situación de un clip publicado. Quien lo publicó y la coordinación general la pueden corregir
 // (ej. se marcó "2 minutos" y era "Play on"): se elige entre los botones de su panel.
+// En una secuencia se cambia la segunda etiqueta ("Secuencia · 7 metros").
 // Emite 'cambiado' con el clip actualizado
 const props = defineProps({
   clip: { type: Object, required: true },
@@ -37,7 +41,9 @@ const toast = inject('toast')
 
 const { botones, cargarPanel, cambiarSituacionClip } = useAaabTv()
 
-const puedeCambiar = computed(() => !esSecuencia(props.clip) && AAAB_TV_CAMBIAR_SITUACION && (props.moderar || esUsuarioActual(props.clip.idAutor, props.clip.tipoAutor)))
+const secuencia = computed(() => esSecuencia(props.clip))
+const textoCambiar = computed(() => (secuencia.value ? 'Cambiar la segunda etiqueta' : 'Cambiar situación'))
+const puedeCambiar = computed(() => AAAB_TV_CAMBIAR_SITUACION && (props.moderar || esUsuarioActual(props.clip.idAutor, props.clip.tipoAutor)))
 const abierto = ref(false)
 const guardando = ref(false)
 watch(() => props.clip.id, () => { abierto.value = false })
@@ -48,7 +54,8 @@ const alternar = () => {
   if (abierto.value) cargarPanel()
 }
 
-const elegir = async (boton) => {
+const elegir = async (elegido) => {
+  const boton = secuencia.value ? etiquetaDeSecuencia(elegido) : elegido
   const anterior = props.clip.etiqueta
   guardando.value = true
   try {
@@ -59,7 +66,7 @@ const elegir = async (boton) => {
     }
     abierto.value = false
     emit('cambiado', { ...props.clip, etiqueta: boton.nombre, color: boton.color, ...(res.payload?.id ? res.payload : {}) })
-    toast({ tipo: 'success', titulo: 'Situación cambiada', mensaje: `“${anterior}” pasó a “${boton.nombre}”.` })
+    toast({ tipo: 'success', titulo: secuencia.value ? 'Etiqueta cambiada' : 'Situación cambiada', mensaje: `“${anterior}” pasó a “${boton.nombre}”.` })
   } finally {
     guardando.value = false
   }

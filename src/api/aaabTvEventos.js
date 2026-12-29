@@ -56,7 +56,7 @@ export const AAAB_TV_CAMBIAR_SITUACION = !AAAB_TV_CON_SERVIDOR || import.meta.en
 // se publicó el clip. La coordinación general cierra con un comentario final que fija la decisión.
 // Apagado: como antes (comentan observadores, coordinadores y la coordinación general en cualquier clip)
 export const AAAB_TV_COMENTARIOS_DECISION = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_COMENTARIOS_DECISION === 'true'
-// Comentario final sin decisión en las secuencias (clips unidos, etiqueta "Secuencia"). El Go todavía exige una decisión.
+// Comentario final sin decisión en las secuencias (clips unidos: la etiqueta es "Secuencia" o "Secuencia · 7 metros"). El Go todavía exige una decisión.
 // Apagado: la conversación de una secuencia no se puede cerrar
 export const AAAB_TV_CERRAR_SECUENCIA = !AAAB_TV_CON_SERVIDOR || import.meta.env.VITE_AAAB_TV_CERRAR_SECUENCIA === 'true'
 

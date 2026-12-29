@@ -9,7 +9,7 @@ import {
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
   unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
   parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar,
-  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv, unirTags, corteDeTag, textoTramos, tramosDeTag, errorUnion, recalcularUnion, esSecuencia, nombreDeSituacion
+  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv, unirTags, corteDeTag, textoTramos, tramosDeTag, errorUnion, recalcularUnion, esSecuencia, etiquetaDeSecuencia, temaDeSecuencia, situacionesDeFiltro, mesDeEvento, eventosDelPeriodo, nombreDeSituacion
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -574,6 +574,19 @@ describe('clips unidos', () => {
     expect(nombreDeSituacion(x[0], x)).toBe('1T Roja (00:20)')
     expect(nombreDeSituacion(x[0], [x[0]])).toBe('1T Roja')
   })
+  it('la secuencia lleva una segunda etiqueta: sola si todas son de la misma situación, o la que se elija', () => {
+    const roja = { nombre: '7 metros', color: 'verde' }
+    const u = unirTags([tag('a', 20, roja), tag('b', 100, roja)], 'u')
+    expect(u).toMatchObject({ nombre: 'Secuencia · 7 metros', color: 'verde' })
+    expect(unirTags([tag('a', 20, roja), tag('b', 100)], 'v')).toMatchObject({ nombre: 'Secuencia', color: 'gris' })
+    // Al recalcular se respeta la elegida
+    expect(recalcularUnion(Object.assign(u, etiquetaDeSecuencia({ nombre: 'Ventaja', color: 'amarillo' })))).toMatchObject({ nombre: 'Secuencia · Ventaja', color: 'amarillo' })
+    expect(etiquetaDeSecuencia(null)).toEqual({ nombre: 'Secuencia', color: 'gris' })
+    expect(['Secuencia', 'Secuencia · 7 metros', '7 metros'].map(temaDeSecuencia)).toEqual(['', '7 metros', ''])
+    expect(['Secuencia', 'Secuencia · 7 metros', 'Secuencias', '7 metros', null].map(etiqueta => esSecuencia({ etiqueta }))).toEqual([true, true, false, false, false])
+    expect(situacionesDeFiltro({ etiqueta: 'Secuencia · 7 metros' })).toEqual(['Secuencia', '7 metros'])
+    expect(situacionesDeFiltro({ etiqueta: '7 metros' })).toEqual(['7 metros'])
+  })
   it('no une un solo clip, clips sin ubicar ni más de 5 minutos', () => {
     expect(errorUnion([tag('a', 1)])).toContain('dos')
     expect(errorUnion([tag('a', 1), tag('b', null)])).toContain('sincronizá')
@@ -589,18 +602,33 @@ describe('clips unidos', () => {
   it('actualizar el partido completo conserva la unión entre tiempos y lo valorado', () => {
     const partes = (uno, dos) => [{ parte: T1, evento: { tags: uno, sincronizacion: 0 } }, { parte: T2, evento: { tags: dos, sincronizacion: 0 } }]
     const [a, b, c] = unificarTags(partes([tag('a', 20), tag('b', 100)], [tag('c', 30)]))
-    const u = { ...unirTags([a, c], 'u'), titulo: 'Secuencia', publicado: true }
+    const u = { ...unirTags([a, c], 'u'), nombre: 'Secuencia · Roja', color: 'rojo', titulo: 'Secuencia', publicado: true }
     u.unidos[1].decision = 'correcta'
     const actuales = [recalcularUnion(u), b]
     const res = actualizarTagsUnificado(actuales, partes([tag('a', 22), tag('b', 100), tag('d', 300)], [tag('c', 30)]))
     expect(res).toMatchObject({ agregados: 1, quitados: 0 })
     const nuevo = res.tags.find(t => t.id === 'u')
-    expect(nuevo).toMatchObject({ titulo: 'Secuencia', publicado: true, segundo: 22, decision: null })
+    expect(nuevo).toMatchObject({ nombre: 'Secuencia · Roja', color: 'rojo', titulo: 'Secuencia', publicado: true, segundo: 22, decision: null })
     expect(nuevo.unidos[1].decision).toBe('correcta')
     expect(nuevo.unidos.map(t => [t.id, t.segundo])).toEqual([[`${T1}-a`, 22], [`${T2}-c`, 30]])
     // Si se borró uno de los que la forman, el otro vuelve suelto con su valoración
     const sinA = actualizarTagsUnificado(actuales, partes([tag('b', 100)], [tag('c', 30)]))
     expect(sinA.quitados).toBe(1)
     expect(sinA.tags.map(t => [t.id, t.decision])).toEqual([[`${T1}-b`, null], [`${T2}-c`, 'correcta']])
+  })
+})
+
+describe('filtro de Mis eventos por mes y año', () => {
+  const lista = [
+    { id: 1, fecha: '2026-12-01' }, { id: 2, fecha: '2026-12-31' }, { id: 3, fecha: '2026-11-30' }, { id: 4, fecha: '2027-01-02' },
+    { id: 5, fecha: '', guardadoEl: new Date(2026, 11, 31, 23, 30).toISOString() }, { id: 6, fecha: null }
+  ]
+  const ids = (periodo) => eventosDelPeriodo(lista, periodo).map(e => e.id)
+  it('por la fecha del partido; sin fecha, por el día en que se guardó', () => {
+    expect(ids({ anio: '2026', mes: '12' })).toEqual([1, 2, 5])
+    expect(ids({ anio: '2026', mes: '' })).toEqual([1, 2, 3, 5])
+    expect(ids({ anio: '2027', mes: '01' })).toEqual([4])
+    expect(ids({ anio: '2027', mes: '02' })).toEqual([])
+    expect(mesDeEvento({})).toBe('')
   })
 })
