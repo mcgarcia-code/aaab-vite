@@ -9,7 +9,7 @@ import {
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
   unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
   parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar,
-  tramosParaUnir, sancionesQueNoViajan
+  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -514,5 +514,19 @@ describe('sancionesQueNoViajan', () => {
     expect(sancionesQueNoViajan({ sancion: 'exclusion', sancionCorrecta: null })).toEqual([])
     expect(sancionesQueNoViajan({ sancion: 'perdida_posesion', sancionCorrecta: 'perdida_posesion' })).toEqual(['Pérdida de posesión'])
     expect(sancionesQueNoViajan({ sancion: 'exclusion', sancionCorrecta: 'otra', sancionCorrectaOtra: 'Aviso' })).toEqual(['Aviso'])
+  })
+})
+
+describe('sigueEnAaabTv', () => {
+  const clips = [{ idTag: 'x1' }, { idTag: null }, { idTag: 'segundo_tiempo-x2' }]
+  it('encuentra el clip por el id del tag', () => {
+    expect(sigueEnAaabTv({ id: 'x1' }, clips)).toBe(true)
+    expect(sigueEnAaabTv({ id: 'x9' }, clips)).toBe(false)
+    expect(sigueEnAaabTv({ id: 'x1' }, [])).toBe(false)
+  })
+  it('en el partido completo también busca el id que tenía en su tiempo', () => {
+    expect(sigueEnAaabTv({ id: 'primer_tiempo-x1', parte: 'primer_tiempo' }, clips)).toBe(true)
+    expect(sigueEnAaabTv({ id: 'segundo_tiempo-x2', parte: 'segundo_tiempo' }, clips)).toBe(true)
+    expect(sigueEnAaabTv({ id: 'primer_tiempo-x2', parte: 'primer_tiempo' }, clips)).toBe(false)
   })
 })

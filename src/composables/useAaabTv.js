@@ -7,7 +7,7 @@ import {
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
-  huellaTiempo, actualizarTagsUnificado
+  huellaTiempo, actualizarTagsUnificado, sigueEnAaabTv
 } from '@/utils/aaabTv'
 import { marcarOcupado } from '@/utils/version'
 
@@ -729,6 +729,17 @@ export function useAaabTv() {
     return res
   }
 
+  // Tags que figuran como publicados pero cuyo clip ya se borró de AAAB TV: vuelven a quedar sin publicar.
+  // Se consulta la lista al momento (los que siguen en AAAB TV no se tocan, para no duplicarlos).
+  // Devuelve { ok, payload: { liberados, siguen }, message }
+  const liberarPublicados = async (tags) => {
+    const res = await cargarClips()
+    if (!res?.ok) return { ok: false, message: res?.message || 'No se pudo consultar AAAB TV.' }
+    const borrados = tags.filter(t => !sigueEnAaabTv(t, res.payload))
+    borrados.forEach(t => { t.publicado = false })
+    return { ok: true, payload: { liberados: borrados.length, siguen: tags.length - borrados.length } }
+  }
+
   // ─── Permisos y reproducción ──────────────────────────────
   const puedePublicar = computed(() => esRolPublicador())
   // El coordinador general (o el admin) no pasa por la autorización: lo suyo sale autorizado
@@ -877,7 +888,7 @@ export function useAaabTv() {
     fijarArbitrosPartido,
     marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
-    eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, unificarEventos,
+    eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, unificarEventos, liberarPublicados,
     tiemposDesactualizados, actualizarPartidoCompleto,
     gruposPublicacion, cargarGruposPublicacion, publicarClips, publicarVideoExterno, progresoSubida, cancelarSubida, borrarClipPublicado,
     puedePublicar, publicaAutorizado, clipsVisibles, cargandoClips, cargarClips, canales, cargarCanales, tramoDe,

@@ -33,7 +33,7 @@ import { useRoute } from 'vue-router'
 // Botón "Manual" de la barra de arriba, en los dos paneles: aparece solo en las secciones que tienen manual (PDF en public/manuales).
 // La versión se cambia al reemplazar un PDF: sin eso, el sitio puede seguir mostrando el anterior unas horas
 const VERSION_TESORERIA = '20261228c'
-const VERSION_AAAB_TV = '20261228'
+const VERSION_AAAB_TV = '20261228b'
 
 // En qué página del manual de Tesorería empieza cada sección. Si se cambia el PDF, revisar los números
 const PAGINAS = {

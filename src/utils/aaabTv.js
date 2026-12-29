@@ -221,6 +221,14 @@ export const nombreArchivoClip = (numero, titulo, inicio) => {
   return `${String(numero).padStart(2, '0')}-${slug(titulo) || 'clip'}-${mm}m${ss}s`
 }
 
+// ¿El tag tiene un clip en AAAB TV? Se busca por el id con el que se publicó: el suyo o, si se publicó antes de
+// unificar el partido, el que tenía en el evento de su tiempo (el partido completo le agrega la parte adelante)
+export const sigueEnAaabTv = (tag, clips = []) => {
+  const ids = [String(tag.id)]
+  if (tag.parte && ids[0].startsWith(`${tag.parte}-`)) ids.push(ids[0].slice(tag.parte.length + 1))
+  return clips.some(c => c.idTag !== null && c.idTag !== undefined && ids.includes(String(c.idTag)))
+}
+
 // ─── Unir clips en una secuencia ─────────────────────────────────────
 // Al recortar sin recodificar cada parte puede empezar hasta unos 2 s antes de lo marcado: los clips que se pisan
 // o están más cerca que eso se cortan de corrido, para que la secuencia no repita imágenes

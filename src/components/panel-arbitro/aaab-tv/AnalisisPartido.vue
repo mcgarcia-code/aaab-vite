@@ -355,6 +355,16 @@
             <button type="button" class="btn btn-danger rounded-pill fw-bold w-100" :disabled="!seleccionados.length" @click="abrirPublicar">
               <i class="bi bi-broadcast" aria-hidden="true"></i> Publicar {{ seleccionados.length ? `${seleccionados.length} ${seleccionados.length === 1 ? 'clip' : 'clips'}` : '' }}
             </button>
+            <!-- Elegidos que ya se publicaron: si el clip se borró de AAAB TV, se puede publicar otra vez -->
+            <div v-if="publicadosElegidos.length" class="alert alert-secondary small py-2 mb-0 d-flex flex-wrap align-items-center gap-2" role="status">
+              <span class="flex-grow-1">
+                {{ publicadosElegidos.length === 1 ? '1 clip elegido ya se publicó' : `${publicadosElegidos.length} clips elegidos ya se publicaron` }}.
+                Si {{ publicadosElegidos.length === 1 ? 'lo borraste' : 'los borraste' }} de AAAB TV, podés publicar otra vez.
+              </span>
+              <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :disabled="liberando" @click="volverAPublicar">
+                <span v-if="liberando" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Volver a publicar
+              </button>
+            </div>
           </div>
 
           <!-- Descargar: para todos (cada árbitro se lleva sus clips para analizarlos) -->
@@ -470,7 +480,7 @@ const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
   cargarVideo, soltarVideo, archivoDelVideo, borrarTag, cambiarSituacionTag, puedePublicar,
   sincronizar, publicaAutorizado, fijarArbitrosPartido,
-  eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento,
+  eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, liberarPublicados,
   tiemposDesactualizados, actualizarPartidoCompleto
 } = useAaabTv()
 
@@ -1244,6 +1254,29 @@ const todosSeleccionados = computed(() => clipsElegibles.value.length > 0 && cli
 const alternarTodos = () => {
   const elegir = !todosSeleccionados.value
   clipsElegibles.value.forEach(t => { t.seleccionado = elegir })
+}
+
+// Clips elegidos que figuran como publicados: vuelven a poder publicarse solo si ya no están en AAAB TV
+const publicadosElegidos = computed(() => elegidosDescarga.value.filter(t => t.publicado))
+const liberando = ref(false)
+const volverAPublicar = async () => {
+  liberando.value = true
+  try {
+    const res = await liberarPublicados([...publicadosElegidos.value])
+    if (!res.ok) {
+      toast({ tipo: 'danger', titulo: 'No se pudo comprobar', mensaje: `${res.message} Intentá de nuevo.` })
+      return
+    }
+    const { liberados, siguen } = res.payload
+    const quedan = siguen ? `${siguen === 1 ? '1 clip sigue' : `${siguen} clips siguen`} en AAAB TV: ${siguen === 1 ? 'editalo ahí o borralo antes de volver a publicarlo' : 'editalos ahí o borralos antes de volver a publicarlos'}.` : ''
+    toast(liberados
+      ? { tipo: 'success', titulo: 'Listo para publicar', mensaje: `${liberados === 1 ? '1 clip se puede' : `${liberados} clips se pueden`} publicar otra vez. ${quedan}`.trim() }
+      : { tipo: 'warning', titulo: 'Todavía está en AAAB TV', mensaje: quedan })
+  } catch (e) {
+    toast({ tipo: 'danger', titulo: 'No se pudo comprobar', mensaje: e.message || 'Intentá de nuevo.' })
+  } finally {
+    liberando.value = false
+  }
 }
 
 const abrirPublicar = () => {
