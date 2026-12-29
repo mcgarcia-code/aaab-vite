@@ -9,7 +9,7 @@ import {
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
   unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
   parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar,
-  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv, unirTags, corteDeTag, textoTramos, tramosDeTag, errorUnion, recalcularUnion
+  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv, unirTags, corteDeTag, textoTramos, tramosDeTag, errorUnion, recalcularUnion, esSecuencia, nombreDeSituacion
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -540,7 +540,7 @@ describe('clips unidos', () => {
   const T2 = 'segundo_tiempo'
   it('el clip unido reemplaza a los originales y los guarda en el orden del video', () => {
     const u = unirTags([tag('b', 100, { decision: 'correcta', comentario: 'Dos' }), tag('a', 20, { comentario: 'Uno', publicado: true })], 'u')
-    expect(u).toMatchObject({ id: 'u', segundo: 20, titulo: 'a + b', decision: null, jugada: null, comentario: 'Uno\nDos', publicado: false })
+    expect(u).toMatchObject({ id: 'u', segundo: 20, titulo: 'a + b', nombre: 'Secuencia', decision: null, jugada: null, comentario: 'a: Uno\nb: Dos', publicado: false })
     expect(u.unidos.map(t => t.id)).toEqual(['a', 'b'])
     expect(corteDeTag(u)).toMatchObject({ inicio: 15, duracion: 20, tramos: [{ inicio: 15 }, { inicio: 95 }] })
     expect(textoTramos(u)).toBe('00:15 – 00:25 + 01:35 – 01:45')
@@ -567,7 +567,12 @@ describe('clips unidos', () => {
     const u = unirTags([tag('a', 20), tag('b', 100)], 'u')
     u.unidos[1].decision = 'incorrecta'
     u.unidos[1].comentario = 'Ojo'
-    expect(recalcularUnion(u)).toMatchObject({ decision: null, comentario: 'Ojo' })
+    expect(recalcularUnion(u)).toMatchObject({ decision: null, comentario: 'b: Ojo' })
+    expect(esSecuencia({ etiqueta: u.nombre })).toBe(true)
+    // Dos iguales en el mismo tiempo se distinguen por el minuto
+    const x = [tag('x', 20, { nombre: 'Roja', parte: T1 }), tag('y', 100, { nombre: 'Roja', parte: T1 })]
+    expect(nombreDeSituacion(x[0], x)).toBe('1T Roja (00:20)')
+    expect(nombreDeSituacion(x[0], [x[0]])).toBe('1T Roja')
   })
   it('no une un solo clip, clips sin ubicar ni más de 5 minutos', () => {
     expect(errorUnion([tag('a', 1)])).toContain('dos')

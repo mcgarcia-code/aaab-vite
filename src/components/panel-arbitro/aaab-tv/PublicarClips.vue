@@ -32,8 +32,18 @@
           <span class="small text-muted">{{ textoTramos(c, props.videosPorParte ? 0 : video.duracion) }}</span>
         </div>
         <p v-if="esClipUnido(c)" class="small text-muted mb-2">
-          <i class="bi bi-collection-play" aria-hidden="true"></i> {{ c.unidos.length }} clips unidos: se publica como un solo clip del partido, para analizar, sin correcta ni incorrecta{{ camaras.length ? ', solo con la cámara principal' : '' }}.
+          <i class="bi bi-collection-play" aria-hidden="true"></i> Secuencia de {{ c.unidos.length }}: se publica como un solo clip del partido, para analizar, sin correcta ni incorrecta{{ camaras.length ? ', solo con la cámara principal' : '' }}.
         </p>
+        <!-- Las jugadas de la secuencia que además se publican sueltas: esas llevan decisión y cuentan en las estadísticas -->
+        <fieldset v-if="esClipUnido(c)" class="bg-light rounded-3 p-2 mb-2">
+          <legend class="form-label small fw-bold mb-1">Publicar también cada jugada suelta (opcional)</legend>
+          <div v-for="s in c.unidos" :key="s.id" class="form-check mb-0">
+            <input :id="'pub-suelta-' + s.id" type="checkbox" class="form-check-input" :checked="s.publicado || estaSuelta(s)"
+                   :disabled="s.publicado || publicando" @change="alternarSuelta(s, $event.target.checked)">
+            <label :for="'pub-suelta-' + s.id" class="form-check-label small">{{ nombreDeSituacion(s, c.unidos) }}<template v-if="s.publicado"> · ya publicada</template></label>
+          </div>
+          <span class="small text-muted">Las sueltas llevan su decisión y cuentan en las estadísticas de AAAB TV; la secuencia no.</span>
+        </fieldset>
         <label :for="'pub-titulo-' + c.id" class="form-label small fw-bold">Título *</label>
         <input :id="'pub-titulo-' + c.id" v-model="c.titulo" type="text" maxlength="100" class="form-control mb-2"
                :class="{ 'is-invalid': intentoPublicar && !c.titulo.trim() }">
@@ -82,6 +92,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
+import { nombreDeSituacion } from '@/utils/aaabTv'
 import { useAaabTv, colorTag, textoTramos, esClipUnido, situacionesDe, idGrupoDeClave, DECISIONES } from '@/composables/useAaabTv'
 
 // Publicar en AAAB TV los clips elegidos en "Revisar evento": partido, fecha, canales y los datos de cada clip.
@@ -116,22 +127,31 @@ const textoBotonPublicar = computed(() => {
 // Se puede cancelar mientras el video todavía se está subiendo
 const subiendoVideo = computed(() => publicando.value && progresoSubida.value !== null && progresoSubida.value < 1)
 
+const copiarClip = (t) => ({
+  ...t, decision: t.decision ?? null, arbitros: [...(t.arbitros || [])], jugada: t.jugada ? { ...t.jugada } : null
+})
+// Jugadas de una secuencia que también se publican sueltas: se agregan al final, para completar
+const estaSuelta = (s) => formPublicar.clips.some(c => c.id === s.id)
+const alternarSuelta = (s, elegida) => {
+  formPublicar.clips = formPublicar.clips.filter(c => c.id !== s.id)
+  if (elegida) formPublicar.clips.push(copiarClip(s))
+}
+
 // Al abrir: partido y fecha del evento, y una copia de cada clip para completar
 // (los tags viejos no tienen valoración ni árbitros). Los canales de la vez anterior se mantienen
 watch(() => props.mostrar, (abierto) => {
   if (!abierto) return
   formPublicar.partido = sesion.partido
   formPublicar.fecha = sesion.fecha
-  formPublicar.clips = props.clips.map(t => ({
-    ...t, decision: t.decision ?? null, arbitros: [...(t.arbitros || [])], jugada: t.jugada ? { ...t.jugada } : null
-  }))
+  formPublicar.clips = props.clips.map(copiarClip)
   intentoPublicar.value = false
 })
 
 // Deja guardado en el evento qué clips ya se publicaron (también si solo se publicó una parte): si no, al
 // abrirlo en otro dispositivo se podrían publicar dos veces
 const guardarPublicados = async () => {
-  if (!formPublicar.clips.some(c => sesion.tags.find(t => t.id === c.id)?.publicado)) return
+  const publicados = [...sesion.tags, ...situacionesDe(sesion.tags)].filter(t => t.publicado).map(t => t.id)
+  if (!formPublicar.clips.some(c => publicados.includes(c.id))) return
   if (!sesion.partido.trim()) sesion.partido = formPublicar.partido.trim()
   let res = null
   try { res = await guardarEvento() } catch { /* se avisa abajo */ }

@@ -1,5 +1,5 @@
 <template>
-  <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" :aria-label="titulo">
+  <section v-if="situaciones.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3" :aria-label="titulo">
     <div class="d-flex flex-wrap align-items-center gap-2" :class="nota ? 'mb-1' : 'mb-3'">
       <i :class="['bi', icono, 'text-danger']" aria-hidden="true"></i>
       <h2 class="h6 fw-bold mb-0">{{ titulo }}</h2>
@@ -69,7 +69,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { DECISIONES, colorTag, resumenClips, clipsPorTramo } from '@/utils/aaabTv'
+import { DECISIONES, colorTag, esSecuencia, resumenClips, clipsPorTramo } from '@/utils/aaabTv'
 
 // Resumen de un conjunto de clips: decisiones, situaciones y (en un partido) en qué momentos pasaron.
 // Lo usa el Portal en "Mis clips" (Mis estadísticas) y en la vista de un partido (Resumen del partido)
@@ -94,8 +94,10 @@ const MINUTOS_TRAMO = 10
 const ALTURA_MAXIMA = 60
 
 const abierto = ref(true)
-const resumen = computed(() => resumenClips(props.clips))
-const tramos = computed(() => clipsPorTramo(props.clips, MINUTOS_TRAMO * 60))
+// Las secuencias son para analizar: no cuentan como situación
+const situaciones = computed(() => props.clips.filter(c => !esSecuencia(c)))
+const resumen = computed(() => resumenClips(situaciones.value))
+const tramos = computed(() => clipsPorTramo(situaciones.value, MINUTOS_TRAMO * 60))
 
 const maximoEtiqueta = computed(() => Math.max(1, ...resumen.value.porEtiqueta.map(e => e.cantidad)))
 const porcentaje = (cantidad) => Math.round((cantidad / maximoEtiqueta.value) * 100)

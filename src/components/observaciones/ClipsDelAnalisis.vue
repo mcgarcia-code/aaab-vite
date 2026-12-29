@@ -44,7 +44,7 @@
                 <span class="estado-pill estado-gris fw-bold flex-shrink-0">Clip {{ numeros[t.id] }}</span>
                 <span class="small text-muted flex-shrink-0 minuto">{{ momentoTexto(t) }}</span>
                 <span class="estado-pill flex-shrink-0" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }">{{ t.nombre }}</span>
-                <span v-if="esClipUnido(t)" class="estado-pill estado-azul flex-shrink-0">{{ t.unidos.length }} unidos</span>
+                <span v-if="esClipUnido(t)" class="small text-muted flex-shrink-0">de {{ t.unidos.length }}</span>
                 <span class="small text-truncate flex-grow-1">{{ t.titulo && t.titulo !== t.nombre ? t.titulo : '' }}</span>
                 <i v-if="t.comentario" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                 <span v-if="t.decision" class="estado-pill flex-shrink-0" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>

@@ -163,7 +163,7 @@
           <span class="small text-muted"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ fechaArg(clipAbierto.fecha) }}</span>
           <span v-if="clipAbierto.partido" class="small text-muted"><i class="bi bi-trophy" aria-hidden="true"></i> {{ clipAbierto.partido }}</span>
           <span v-if="clipAbierto.origen === 'externo'" class="small text-muted"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Video externo</span>
-          <span v-else class="small text-muted"><i class="bi bi-clock" aria-hidden="true"></i> Minuto {{ formatearTiempo(clipAbierto.inicio + (clipAbierto.fin - clipAbierto.inicio) / 2) }}</span>
+          <span v-else class="small text-muted"><i class="bi bi-clock" aria-hidden="true"></i> {{ esSecuencia(clipAbierto) ? `Empieza en el minuto ${formatearTiempo(clipAbierto.inicio)}` : `Minuto ${formatearTiempo(clipAbierto.inicio + (clipAbierto.fin - clipAbierto.inicio) / 2)}` }}</span>
         </div>
 
         <!-- Canales donde se ve (el autor ve también los pendientes y los no autorizados) -->
@@ -270,7 +270,7 @@ import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
 import ResumenClips from '@/components/panel-arbitro/aaab-tv/ResumenClips.vue'
 import SituacionClip from '@/components/panel-arbitro/aaab-tv/SituacionClip.vue'
-import { nombreDescargaClip } from '@/utils/aaabTv'
+import { nombreDescargaClip, esSecuencia } from '@/utils/aaabTv'
 import { descargarBlob } from '@/utils/zip'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { useAaabTv, colorTag, formatearTiempo, ESTADOS_DESTINO, DECISIONES, claveCanal, resumenJugada } from '@/composables/useAaabTv'

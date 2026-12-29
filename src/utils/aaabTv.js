@@ -252,6 +252,9 @@ export const tramosParaUnir = (tags, duracionVideo = 0) => {
 // Un clip unido es un tag más del evento (se ve, se descarga y se publica como uno solo), en lugar de los que lo
 // forman, que quedan en "unidos". Cada uno de esos sigue siendo una situación del partido: se valora y cuenta en las
 // estadísticas por separado. El clip entero no lleva decisión (una puede estar bien y otra mal): es para analizar
+export const NOMBRE_SECUENCIA = 'Secuencia'
+// Un clip publicado que es una secuencia: no cuenta como situación en las estadísticas ni lleva decisión
+export const esSecuencia = (clip) => clip?.etiqueta === NOMBRE_SECUENCIA
 export const esClipUnido = (tag) => Array.isArray(tag?.unidos) && tag.unidos.length > 1
 // Los tags originales de un tag: los que lo forman, o él mismo
 const originalesDe = (tag) => (esClipUnido(tag) ? tag.unidos : [tag])
@@ -282,17 +285,27 @@ const juntarTextos = (tags, campo, separador, maximo) =>
   [...new Set(tags.map(t => String(t[campo] || '').trim()).filter(Boolean))].join(separador).slice(0, maximo)
 export const tituloDeUnion = (tags) => juntarTextos(tags, 'titulo', ' + ', 100)
 
-// Lo que el clip unido toma de los que lo forman: el lugar y la situación del primero, y todos los
-// árbitros y comentarios. La decisión y los datos de la jugada no: son de cada situación
-const DATOS_DEL_PRIMERO = ['idBoton', 'nombre', 'color', 'origen', 'parte', 'segundo', 'segundoReloj', 'segundoReal', 'antes', 'despues']
+// Lo que el clip unido toma de los que lo forman: el lugar del primero, y todos los
+// árbitros y comentarios (cada uno con su situación adelante). La decisión y los datos de la jugada no: son de cada situación
+const DATOS_DEL_PRIMERO = ['origen', 'parte', 'segundo', 'segundoReloj', 'segundoReal', 'antes', 'despues']
+// "1T Progresiva"; si hay otra igual en la secuencia, también con el minuto: "1T Progresiva (12:30)"
+export const nombreDeSituacion = (tag, todas = []) => {
+  const nombre = (t) => `${PARTES_PARTIDO[t.parte] ? `${PARTES_PARTIDO[t.parte].corto} ` : ''}${t.nombre}`
+  const repetida = todas.filter(t => nombre(t) === nombre(tag)).length > 1
+  return nombre(tag) + (repetida ? ` (${formatearTiempo(tag.segundoReloj ?? tag.segundo)})` : '')
+}
 export const recalcularUnion = (tag) => {
   const orden = [...tag.unidos].sort(compararEnVideo)
   const arbitros = new Map(orden.flatMap(t => t.arbitros || []).map(a => [Number(a.id), { ...a }]))
   return Object.assign(tag, Object.fromEntries(DATOS_DEL_PRIMERO.map(k => [k, orden[0][k]])), {
+    idBoton: null,
+    nombre: NOMBRE_SECUENCIA,
+    color: 'gris',
     decision: null,
     jugada: null,
     arbitros: [...arbitros.values()],
-    comentario: juntarTextos(orden, 'comentario', '\n', MAX_COMENTARIO_CLIP)
+    comentario: orden.filter(t => t.comentario?.trim())
+      .map(t => `${nombreDeSituacion(t, orden)}: ${t.comentario.trim()}`).join('\n').slice(0, MAX_COMENTARIO_CLIP)
   })
 }
 

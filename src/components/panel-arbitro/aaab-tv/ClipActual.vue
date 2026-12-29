@@ -9,6 +9,7 @@
         <div class="small fw-bold text-muted text-uppercase">Clip {{ posicion }} de {{ total }}</div>
         <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap mt-1">
           <span v-if="numero" class="numero-clip">{{ numero }}</span>
+          <span v-if="unido" class="estado-pill estado-gris">Secuencia de {{ clip.unidos.length }}</span>
           <button type="button" class="estado-pill border-0 boton-situacion" :style="{ background: colorTag(tag.color).fondo, color: colorTag(tag.color).texto }"
                   :aria-label="`Cambiar la situación ${tag.nombre}`" title="Cambiar situación" @click="emit('cambiar-situacion', tag)">
             {{ tag.nombre }} <i class="bi bi-pencil-fill" aria-hidden="true"></i>
@@ -46,10 +47,10 @@
         <i class="bi bi-trash3" aria-hidden="true"></i>
       </button>
     </div>
-    <!-- Clip unido: se elige cuál de sus situaciones se valora -->
+    <!-- Secuencia: se elige cuál de sus situaciones se valora -->
     <template v-if="unido">
       <div class="mt-3">
-        <label :for="`clip-actual-titulo-${clip.id}`" class="form-label small fw-bold mb-1">Título del clip unido</label>
+        <label :for="`clip-actual-titulo-${clip.id}`" class="form-label small fw-bold mb-1">Título de la secuencia</label>
         <input :id="`clip-actual-titulo-${clip.id}`" v-model="clip.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
       </div>
       <span class="form-label small fw-bold d-block mt-3 mb-1">Situación que valorás</span>
@@ -59,7 +60,7 @@
           {{ PARTES_PARTIDO[s.parte]?.corto || `${i + 1}.` }} {{ s.nombre }} <i v-if="s.decision" class="bi bi-check2" role="img" aria-label="Valorada"></i>
         </button>
       </div>
-      <p class="small text-muted mt-1 mb-0">Cada una cuenta por separado en las estadísticas. Para ajustar los tiempos, separalos.</p>
+      <p class="small text-muted mt-1 mb-0">La secuencia no lleva decisión: cada jugada cuenta por separado en las estadísticas del partido. Para ajustar los tiempos, separalas.</p>
     </template>
     <div v-if="ajustando && ubicado && !unido" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
       <div v-for="campo in CAMPOS_AJUSTE" :key="campo.clave" class="d-flex align-items-center gap-1">

@@ -90,16 +90,16 @@
     <form v-else class="mt-2" novalidate @submit.prevent="enviar">
       <label :for="`comentario-${idClip}`" class="visually-hidden">Escribir un comentario</label>
       <textarea :id="`comentario-${idClip}`" v-model="texto" rows="2" maxlength="1000" class="form-control form-control-sm"
-                :class="{ 'is-invalid': intento && !texto.trim() }" :placeholder="esFinal ? 'Escribí la decisión final y por qué' : 'Escribí un comentario'"></textarea>
+                :class="{ 'is-invalid': intento && !texto.trim() }" :placeholder="esFinal ? (secuencia ? 'Escribí la conclusión' : 'Escribí la decisión final y por qué') : 'Escribí un comentario'"></textarea>
       <div class="invalid-feedback">Escribí algo para comentar.</div>
 
       <!-- Comentario final: solo la coordinación general. Fija la decisión del clip y cierra la conversación -->
       <div v-if="puedeCerrar" class="bg-light rounded-3 p-2 mt-2">
         <div class="form-check form-switch m-0">
           <input :id="`final-${idClip}`" v-model="esFinal" class="form-check-input" type="checkbox" role="switch">
-          <label :for="`final-${idClip}`" class="form-check-label small fw-bold">Es la decisión final (cierra la conversación)</label>
+          <label :for="`final-${idClip}`" class="form-check-label small fw-bold">{{ secuencia ? 'Es el comentario final (cierra la conversación)' : 'Es la decisión final (cierra la conversación)' }}</label>
         </div>
-        <div v-if="esFinal" class="mt-2">
+        <div v-if="esFinal && !secuencia" class="mt-2">
           <label :for="`decision-final-${idClip}`" class="form-label small fw-bold mb-1">Decisión *</label>
           <select :id="`decision-final-${idClip}`" v-model="decisionFinal" class="form-select form-select-sm" :class="{ 'is-invalid': intento && !decisionFinal }">
             <option :value="null" disabled>Elegí la decisión</option>
@@ -112,7 +112,7 @@
       <div class="d-flex flex-wrap align-items-center justify-content-end gap-2 mt-2">
         <button type="submit" class="btn btn-sm rounded-pill fw-bold px-3" :class="esFinal ? 'btn-success' : 'btn-dark'" :disabled="enviando">
           <span v-if="enviando" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-          {{ esFinal ? 'Cerrar con la decisión final' : 'Comentar' }}
+          {{ !esFinal ? 'Comentar' : secuencia ? 'Cerrar la conversación' : 'Cerrar con la decisión final' }}
         </button>
       </div>
     </form>
@@ -123,7 +123,8 @@
 import { ref, computed, watch, inject } from 'vue'
 import { useAaabTv, formatearTiempo, DECISIONES } from '@/composables/useAaabTv'
 import { esUsuarioActual, esRolPublicador, publicaAutorizado, participaEnComentarios } from '@/api/aaabTvClips'
-import { AAAB_TV_CON_SERVIDOR, AAAB_TV_COMENTARIOS_DECISION } from '@/api/aaabTvEventos'
+import { esSecuencia } from '@/utils/aaabTv'
+import { AAAB_TV_CON_SERVIDOR, AAAB_TV_COMENTARIOS_DECISION, AAAB_TV_CERRAR_SECUENCIA } from '@/api/aaabTvEventos'
 
 // Comentarios de un clip, para llegar a una decisión.
 // Con VITE_AAAB_TV_COMENTARIOS_DECISION: comentan quien publicó el clip (solo en los suyos), la coordinación
@@ -168,7 +169,9 @@ const participa = computed(() => {
 })
 const cerrado = computed(() => conReglas && comentarios.value.some(c => c.esFinal))
 const puedeEscribir = computed(() => participa.value && !cerrado.value)
-const puedeCerrar = computed(() => conReglas && esCoordinacionGeneral && !cerrado.value)
+// Una secuencia se cierra sin decisión: una jugada puede estar bien y otra mal
+const secuencia = computed(() => esSecuencia(props.clip))
+const puedeCerrar = computed(() => conReglas && esCoordinacionGeneral && !cerrado.value && (!secuencia.value || AAAB_TV_CERRAR_SECUENCIA))
 // Autor = mismo id y mismo tipo de usuario (un árbitro y una autoridad pueden compartir id)
 const puedeBorrar = (c) => props.moderar || (!c.esFinal && !cerrado.value && esUsuarioActual(c.idAutor, c.tipoAutor))
 
@@ -231,8 +234,8 @@ const cargar = async () => {
 const enviar = async () => {
   intento.value = true
   if (!texto.value.trim() || enviando.value) return
-  if (esFinal.value && !decisionFinal.value) return
-  const final = esFinal.value ? { decision: decisionFinal.value } : null
+  if (esFinal.value && !secuencia.value && !decisionFinal.value) return
+  const final = esFinal.value ? { decision: secuencia.value ? null : decisionFinal.value } : null
   enviando.value = true
   try {
     const res = await agregarComentario(props.idClip, texto.value, null, null, final)
@@ -243,7 +246,8 @@ const enviar = async () => {
     comentarios.value = [...comentarios.value, { ...res.payload, ...(final ? { esFinal: true, decision: final.decision } : {}) }]
     if (final) {
       emit('decision-final', final.decision)
-      toast({ tipo: 'success', titulo: 'Decisión final', mensaje: `Quedó como ${DECISIONES[final.decision].etiqueta.toLowerCase()} y se cerró la conversación.` })
+      if (!final.decision) toast({ tipo: 'success', titulo: 'Comentario final', mensaje: 'Se cerró la conversación.' })
+      else toast({ tipo: 'success', titulo: 'Decisión final', mensaje: `Quedó como ${DECISIONES[final.decision].etiqueta.toLowerCase()} y se cerró la conversación.` })
     }
     texto.value = ''
     intento.value = false

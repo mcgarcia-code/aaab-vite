@@ -55,6 +55,8 @@ import { participaEnComentariosDe, idGrupoDe, SANCION_OTRA, MAX_SANCION_ESCRITA,
 //     agregarComentario  { idClip, texto, segundo, idPadre, final?: true, decision? } → comentario
 //       final: solo la coordinación general, sin idPadre y con decision ('correcta'|'incorrecta'|'a_revisar'):
 //       guarda la decisión en el clip y cierra la conversación (después nadie más comenta)
+//       En una secuencia (etiqueta "Secuencia") va sin decision: cierra la conversación y el clip queda sin valorar
+//       (con VITE_AAAB_TV_CERRAR_SECUENCIA)
 //     borrarComentario del comentario final (coordinación general): la conversación se vuelve a abrir
 //     el clip trae puedeComentar (bool: participa y no está cerrada) y comentariosCerrados (bool)
 //     GET  listarAutorizadosComentar {}                          → [idArbitro] (coordinación general)

@@ -58,19 +58,20 @@
           <textarea id="clip-admin-desc" v-model="form.descripcion" rows="3" maxlength="600" class="form-control"></textarea>
 
           <div class="row g-2 mt-1">
-            <div class="col-12 col-md-5">
+            <!-- Una secuencia (clips unidos) no lleva decisión ni datos de la jugada -->
+            <div v-if="!esSecuencia(editando)" class="col-12 col-md-5">
               <label for="clip-admin-decision" class="form-label small fw-bold">Decisión arbitral</label>
               <select id="clip-admin-decision" v-model="form.decision" class="form-select">
                 <option :value="null">Sin valorar</option>
                 <option v-for="(d, clave) in DECISIONES" :key="clave" :value="clave">{{ d.etiqueta }}</option>
               </select>
             </div>
-            <div class="col-12 col-md-7">
+            <div class="col-12" :class="{ 'col-md-7': !esSecuencia(editando) }">
               <span class="form-label small fw-bold d-block">Árbitros involucrados</span>
               <SelectorArbitros id="clip-admin-arbitros" v-model="form.arbitros" />
             </div>
           </div>
-          <DatosJugada id="clip-admin-jugada" v-model="form.jugada" :arbitros="form.arbitros" />
+          <DatosJugada v-if="!esSecuencia(editando)" id="clip-admin-jugada" v-model="form.jugada" :arbitros="form.arbitros" />
 
           <span class="form-label small fw-bold d-block mt-3">Autorización por canal</span>
           <div v-for="d in form.destinos" :key="claveCanal(d.idGrupo)" class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
@@ -138,6 +139,7 @@ import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.vue'
+import { esSecuencia } from '@/utils/aaabTv'
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
 import VistasClip from '@/components/panel-arbitro/aaab-tv/VistasClip.vue'
 import PortalAaabTv from '@/components/panel-arbitro/aaab-tv/PortalAaabTv.vue'

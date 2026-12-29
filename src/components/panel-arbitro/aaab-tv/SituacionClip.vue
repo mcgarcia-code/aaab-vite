@@ -20,6 +20,7 @@
 import { ref, computed, inject, watch } from 'vue'
 import OpcionesSituacion from '@/components/panel-arbitro/aaab-tv/OpcionesSituacion.vue'
 import { useAaabTv, colorTag } from '@/composables/useAaabTv'
+import { esSecuencia } from '@/utils/aaabTv'
 import { esUsuarioActual } from '@/api/aaabTvClips'
 import { AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEventos'
 
@@ -36,7 +37,7 @@ const toast = inject('toast')
 
 const { botones, cargarPanel, cambiarSituacionClip } = useAaabTv()
 
-const puedeCambiar = computed(() => AAAB_TV_CAMBIAR_SITUACION && (props.moderar || esUsuarioActual(props.clip.idAutor, props.clip.tipoAutor)))
+const puedeCambiar = computed(() => !esSecuencia(props.clip) && AAAB_TV_CAMBIAR_SITUACION && (props.moderar || esUsuarioActual(props.clip.idAutor, props.clip.tipoAutor)))
 const abierto = ref(false)
 const guardando = ref(false)
 watch(() => props.clip.id, () => { abierto.value = false })

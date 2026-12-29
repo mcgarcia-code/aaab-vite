@@ -8,7 +8,7 @@ import {
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
   huellaTiempo, actualizarTagsUnificado, sigueEnAaabTv, esClipUnido, unirTags, corteDeTag, nombreArchivoClip,
-  situacionesDe, recalcularUnion, tituloDeUnion, formatearTiempo
+  situacionesDe, recalcularUnion, esSecuencia, tituloDeUnion, formatearTiempo
 } from '@/utils/aaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
@@ -511,6 +511,8 @@ export function useAaabTv() {
       sincronizacion: Number.isFinite(ev.sincronizacion) ? ev.sincronizacion : null,
       idEvento: ev.id
     })
+    // Los que se unieron antes de que fueran "Secuencia"
+    sesion.tags.filter(esClipUnido).forEach(recalcularUnion)
     sesion.huellaGuardada = huellaDe(sesion)
     asegurarIntervalo()
     return { ok: true, payload: ev }
@@ -604,11 +606,14 @@ export function useAaabTv() {
   // destinos: canales elegidos, [idGrupo | null] (null = canal público)
   // archivosPorParte (partido completo): { parte: File }. Los clips de cada parte se publican con el video de
   // su parte, una parte por vez (sin cámaras extra). Sin él, todos con el video cargado
+  // Un tag del evento por su id: también una de las jugadas de una secuencia
+  const buscarTag = (id) => sesion.tags.find(t => t.id === id) || situacionesDe(sesion.tags).find(t => t.id === id)
+
   // Los clips unidos van aparte: cada uno se arma acá y se sube ya cortado, como un clip más del partido
   const publicarClips = async ({ clips, ...datos }) => {
     if (!puedePublicar.value) return { ok: false, message: 'Solo coordinadores y observadores pueden publicar.' }
     // Si un intento anterior falló a mitad de camino, los que ya se publicaron no se vuelven a subir
-    const pendientes = clips.filter(c => !sesion.tags.find(t => t.id === c.id)?.publicado)
+    const pendientes = clips.filter(c => !buscarTag(c.id)?.publicado)
     const sueltos = pendientes.filter(c => !esClipUnido(c))
     let cantidad = 0
     if (sueltos.length) {
@@ -687,12 +692,14 @@ export function useAaabTv() {
   // Lo que se completó al publicar queda también en el análisis (valoración y datos de la jugada). En un clip unido
   // no: la valoración del análisis es la de cada situación
   const marcarPublicado = (clip) => {
-    const tag = sesion.tags.find(t => t.id === clip.id)
+    const tag = buscarTag(clip.id)
     if (!tag) return
     Object.assign(tag, { publicado: true, seleccionado: false, titulo: clip.titulo, descripcion: clip.descripcion })
     if (!esClipUnido(tag)) Object.assign(tag, {
       decision: clip.decision ?? null, arbitros: [...(clip.arbitros || [])], jugada: clip.jugada ? { ...clip.jugada } : null
     })
+    const secuencia = sesion.tags.find(t => esClipUnido(t) && t.unidos.includes(tag))
+    if (secuencia) recalcularUnion(secuencia)
   }
 
   const publicarSueltos = async ({ partido, fecha, destinos, clips, archivosPorParte = null }) => {
@@ -845,9 +852,11 @@ export function useAaabTv() {
   const liberarPublicados = async (tags) => {
     const res = await cargarClips()
     if (!res?.ok) return { ok: false, message: res?.message || 'No se pudo consultar AAAB TV.' }
-    const borrados = tags.filter(t => !sigueEnAaabTv(t, res.payload))
+    // De una secuencia, también las jugadas que se publicaron sueltas
+    const publicados = tags.flatMap(t => (esClipUnido(t) ? [t, ...t.unidos] : [t])).filter(t => t.publicado)
+    const borrados = publicados.filter(t => !sigueEnAaabTv(t, res.payload))
     borrados.forEach(t => { t.publicado = false })
-    return { ok: true, payload: { liberados: borrados.length, siguen: tags.length - borrados.length } }
+    return { ok: true, payload: { liberados: borrados.length, siguen: publicados.length - borrados.length } }
   }
 
   // ─── Permisos y reproducción ──────────────────────────────
@@ -905,12 +914,12 @@ export function useAaabTv() {
   // Cambia la situación de un clip ya publicado (el autor o el coordinador general).
   // Si el tag del que salió está en el evento abierto, también cambia ahí (estadísticas del partido)
   const cambiarSituacionClip = async (clip, boton) => {
+    if (esSecuencia(clip)) return { ok: false, message: 'Una secuencia no tiene una sola situación.' }
     if (!AAAB_TV_CAMBIAR_SITUACION) return { ok: false, message: 'Todavía no se puede cambiar la situación de un clip publicado.' }
     const res = await repoClips.cambiarSituacionClip({ id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
     if (!res?.ok) return res
     actualizarEnVistas(res.payload?.id ? res.payload : { id: clip.id, etiqueta: boton.nombre.trim(), color: boton.color })
-    const tag = clip.idTag ? sesion.tags.find(t => t.id === clip.idTag) : null
-    if (tag) cambiarSituacionDeTag(tag, boton)
+    if (clip.idTag) cambiarSituacionTag(clip.idTag, boton)
     return res
   }
 

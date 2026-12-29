@@ -106,6 +106,7 @@
 
 <script setup>
 import { reactive, ref, inject, nextTick } from 'vue'
+import { NOMBRE_SECUENCIA } from '@/utils/aaabTv'
 import {
   useAaabTv, COLORES_TAG, VENTANA_SEGUNDOS, AJUSTE_MINIMO, AJUSTE_MAXIMO, colorTag, TECLAS_ATAJO, teclaDeBoton,
   ventanaDeBoton, acotarVentana
@@ -164,6 +165,11 @@ const confirmarBorrado = () => {
 const guardarBoton = () => {
   if (!form.nombre.trim()) {
     error.value = 'Escribí el nombre de la situación.'
+    return
+  }
+  // "Secuencia" es el nombre de los clips unidos, que no cuentan como situación en las estadísticas
+  if (form.nombre.trim().toLowerCase() === NOMBRE_SECUENCIA.toLowerCase()) {
+    error.value = '“Secuencia” es el nombre de los clips unidos. Elegí otro.'
     return
   }
   if (!tiempoValido(form.antes) || !tiempoValido(form.despues)) {

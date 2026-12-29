@@ -326,7 +326,7 @@
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
                 <!-- Segundo renglón, debajo del título: la lista es angosta también en computadora -->
                 <span class="datos-fila">
-                  <span v-if="esClipUnido(t)" class="estado-pill estado-azul estado-fila">{{ t.unidos.length }} unidos</span>
+                  <span v-if="esClipUnido(t)" class="estado-pill estado-azul estado-fila">Secuencia de {{ t.unidos.length }}</span>
                   <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                   <!-- Solo el ícono, para que los datos entren en un renglón -->
                   <span v-if="t.publicado" class="estado-pill estado-verde estado-fila pill-publicado" title="Publicado">
@@ -349,7 +349,7 @@
           <div class="d-flex flex-column gap-2 border-bottom pb-3">
             <h6 class="fw-bold m-0 small text-uppercase text-muted">Unir clips</h6>
             <span class="small text-muted">
-              Tildá dos o más, también de distintos tiempos si es el partido completo: pasan a ser un solo clip, para {{ puedePublicar ? 'publicarlo, descargarlo o subirlo a la observación' : 'verlo o descargarlo' }}. En las estadísticas cada situación cuenta por separado. Lo podés separar cuando quieras.
+              Tildá dos o más, también de distintos tiempos si es el partido completo: pasan a ser una secuencia, un solo clip para {{ puedePublicar ? 'publicarlo, descargarlo o subirlo a la observación' : 'verlo o descargarlo' }}. En las estadísticas cada situación cuenta por separado. Lo podés separar cuando quieras.
             </span>
             <button type="button" class="btn btn-sm btn-outline-dark fw-bold align-self-start" :disabled="elegidosDescarga.length < 2 || uniendo || recortando" @click="unirClips">
               <span v-if="uniendo" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
@@ -1281,7 +1281,7 @@ const unirClips = async () => {
   const unido = unirTagsEvento(lista)
   idClipPanel.value = unido.id
   await guardarUnion({
-    titulo: 'Clips unidos',
+    titulo: 'Secuencia lista',
     mensaje: `Quedaron como un solo clip: ahora el evento tiene ${sesion.tags.length}. En las estadísticas cada situación sigue contando por separado.`
   })
 }

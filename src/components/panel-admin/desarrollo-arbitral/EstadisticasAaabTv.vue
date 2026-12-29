@@ -35,6 +35,9 @@
       <div class="row g-4">
         <section class="col-12 col-lg-6">
           <h6 class="fw-bold text-dark text-uppercase small mb-3 pb-2 border-bottom border-2 border-danger">Clips por situación</h6>
+          <p v-if="cantidadSecuencias" class="small text-muted mb-2">
+            Además hay {{ cantidadSecuencias === 1 ? '1 secuencia' : `${cantidadSecuencias} secuencias` }}, que no {{ cantidadSecuencias === 1 ? 'cuenta' : 'cuentan' }} como situación.
+          </p>
           <div class="barras">
             <div v-for="f in porSituacion" :key="f.nombre" class="fila-barra" :title="`${f.nombre}: ${f.cantidad}`">
               <span class="nombre text-truncate">{{ f.nombre }}</span>
@@ -157,6 +160,7 @@ import { ref, computed, inject } from 'vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
+import { esSecuencia } from '@/utils/aaabTv'
 import {
   DECISIONES, ESTADOS_DESTINO, ZONAS_CANCHA, EQUIPOS, nombreSancion, mismaSancion, arbitroDeJugada, estadoGeneral, formatearTiempo
 } from '@/composables/useAaabTv'
@@ -201,14 +205,18 @@ const contar = (lista, clave) => {
   return [...cuentas].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad)
 }
 
+// Las secuencias (clips unidos) son para analizar: se cuentan como clips publicados, pero no como situaciones
+const situaciones = computed(() => clipsDelPeriodo.value.filter(c => !esSecuencia(c)))
+const cantidadSecuencias = computed(() => clipsDelPeriodo.value.length - situaciones.value.length)
+
 const cantidadPendientes = computed(() => clipsDelPeriodo.value.filter(c => estadoGeneral(c) === 'pendiente').length)
 const cantidadAutorizados = computed(() => clipsDelPeriodo.value.filter(c => c.destinos.some(d => d.estado === 'autorizado')).length)
-const valorados = computed(() => clipsDelPeriodo.value.filter(c => c.decision === 'correcta' || c.decision === 'incorrecta'))
+const valorados = computed(() => situaciones.value.filter(c => c.decision === 'correcta' || c.decision === 'incorrecta'))
 const porcentajeCorrectas = computed(() => (valorados.value.length
   ? Math.round((valorados.value.filter(c => c.decision === 'correcta').length / valorados.value.length) * 100)
   : null))
 
-const porSituacion = computed(() => contar(clipsDelPeriodo.value, c => c.etiqueta))
+const porSituacion = computed(() => contar(situaciones.value, c => c.etiqueta))
 const porAutor = computed(() => contar(clipsDelPeriodo.value, c => c.autor || 'Sin nombre').slice(0, 10))
 const porCanal = computed(() => contar(
   clipsDelPeriodo.value.flatMap(c => c.destinos.filter(d => d.estado === 'autorizado')),
@@ -240,7 +248,7 @@ const alto = (cantidad) => `${(cantidad / maximoMes.value) * 100}%`
 // Por árbitro involucrado: cuántas decisiones correctas, incorrectas y a revisar (todos, para el Excel)
 const decisionesPorArbitro = computed(() => {
   const mapa = new Map()
-  clipsDelPeriodo.value.forEach(c => {
+  situaciones.value.forEach(c => {
     if (!DECISIONES[c.decision]) return
     const involucrados = c.arbitros || []
     involucrados.forEach(a => {
@@ -257,10 +265,10 @@ const porArbitro = computed(() => decisionesPorArbitro.value.slice(0, MAXIMO_ARB
 const maximoArbitro = computed(() => Math.max(1, ...porArbitro.value.map(a => a.total)))
 
 // Datos de la jugada: por zona, y las veces que la sanción aplicada no fue la que correspondía
-const porZona = computed(() => contar(clipsDelPeriodo.value, c => ZONAS_CANCHA[c.jugada?.zona]))
+const porZona = computed(() => contar(situaciones.value, c => ZONAS_CANCHA[c.jugada?.zona]))
 const sancionesDistintas = computed(() => {
   const mapa = new Map()
-  clipsDelPeriodo.value.forEach(c => {
+  situaciones.value.forEach(c => {
     const j = c.jugada
     if (!j?.sancion || !j.sancionCorrecta || mismaSancion(j)) return
     const aplicada = nombreSancion(j)
@@ -316,6 +324,7 @@ const exportarExcel = async (formato) => {
       ['Período', nombrePeriodo],
       ['Exportado el', new Date().toLocaleString('es-AR')],
       ['Clips publicados', clipsDelPeriodo.value.length],
+      ['Secuencias (no cuentan como situación)', cantidadSecuencias.value],
       ['Pendientes de autorizar', cantidadPendientes.value],
       ['Autorizados en algún canal', cantidadAutorizados.value],
       ['Decisiones valoradas (correctas o incorrectas)', valorados.value.length],
@@ -365,7 +374,7 @@ const exportarExcel = async (formato) => {
         c.publicadoEl ? new Date(c.publicadoEl).toLocaleString('es-AR') : '',
         ESTADOS_DESTINO[estadoGeneral(c)]?.etiqueta || '',
         c.destinos.map(d => `${d.nombre}: ${ESTADOS_DESTINO[d.estado]?.etiqueta || d.estado}`).join(' · '),
-        DECISIONES[c.decision]?.etiqueta || 'Sin valorar',
+        DECISIONES[c.decision]?.etiqueta || (esSecuencia(c) ? '—' : 'Sin valorar'),
         (c.arbitros || []).map(a => a.nombre).join(' · '),
         ZONAS_CANCHA[c.jugada?.zona] || '',
         arbitroDeJugada(c.jugada, c.arbitros) || EQUIPOS[c.jugada?.equipo] || '',
