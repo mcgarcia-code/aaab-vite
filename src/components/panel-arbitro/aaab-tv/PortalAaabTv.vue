@@ -30,7 +30,7 @@
                 <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
                 <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none border-start-0" aria-label="Buscar clips" placeholder="Buscar por título, descripción o partido">
               </div>
-              <BotonHerramienta tipo="nuevo" class="flex-shrink-0" :texto="puedePublicar ? 'Analizar y publicar' : 'Analizar un partido'" icono="bi-camera-reels" :solo-icono-en-celular="false" @click="emit('ir-estudio')" />
+              <BotonHerramienta v-if="!modoAdmin" tipo="nuevo" class="flex-shrink-0" :texto="puedePublicar ? 'Analizar y publicar' : 'Analizar un partido'" icono="bi-camera-reels" :solo-icono-en-celular="false" @click="emit('ir-estudio')" />
             </div>
 
             <!-- ============ VISTA PARTIDO: todos los clips del partido sobre su línea de tiempo ============ -->
@@ -286,7 +286,9 @@ const CLIPS_POR_PAGINA = 12
 // Lo usan el panel árbitro (AaabTv.vue) y el coordinador general (AaabTvAdmin.vue, con modoAdmin):
 // el coordinador general ve todos los clips de todos los canales, con el estado de cada canal.
 const props = defineProps({
-  modoAdmin: { type: Boolean, default: false }
+  modoAdmin: { type: Boolean, default: false },
+  // Qué se ve al entrar: 'publico' o 'publicados' (al llegar de publicar)
+  vistaInicial: { type: String, default: 'publico' }
 })
 const emit = defineEmits(['ir-estudio'])
 
@@ -444,7 +446,7 @@ const clipAbierto = ref(null)
 
 // Qué se mira: 'publico' o 'g-<idGrupo>' (un canal), 'mis-clips', 'publicados',
 // 'c-<idColeccion>' (colección oficial) o 'l-<idLista>' (una de mis listas)
-const vistaActiva = ref('publico')
+const vistaActiva = ref(props.vistaInicial)
 const PUBLICO = { idGrupo: null, nombre: NOMBRE_CANAL_PUBLICO }
 // El coordinador general entra a todos los canales: el público y el de cada grupo
 const canalesConPublico = computed(() => {

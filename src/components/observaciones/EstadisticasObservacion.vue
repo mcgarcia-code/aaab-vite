@@ -87,7 +87,7 @@
         <EstadoCargando v-if="cargandoAnalisis" texto="Buscando tus análisis" />
         <p v-else-if="errorAnalisis" class="small text-danger mb-0">{{ errorAnalisis }}</p>
         <p v-else-if="!misAnalisis.length" class="small text-muted mb-0">
-          No tenés análisis con situaciones marcadas. Hacelo en AAAB TV (Estudio) y volvé acá.
+          No tenés análisis con situaciones marcadas. Hacelo en AAAB TV (Estudio, en el panel de árbitro) y volvé acá.
         </p>
         <div v-else class="d-flex flex-column flex-sm-row gap-2">
           <label for="analisis-observacion" class="visually-hidden">Análisis del partido</label>

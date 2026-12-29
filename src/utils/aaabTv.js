@@ -235,15 +235,78 @@ export const sigueEnAaabTv = (tag, clips = []) => {
 export const SEPARACION_MINIMA_SECUENCIA = 2
 // Tope de la secuencia (se arma en la memoria del dispositivo)
 export const MAX_SEGUNDOS_SECUENCIA = 5 * 60
-// tags de un mismo video → [{ inicio, fin, duracion }] en el orden del video
+// Orden en el partido: por parte (cada una tiene su video) y por el lugar en el video
+const compararEnVideo = (a, b) => ordenDeParte(a.parte) - ordenDeParte(b.parte) || a.segundo - b.segundo
+// tags → [{ inicio, fin, duracion, parte }] en el orden del partido (parte: solo en el partido completo)
 export const tramosParaUnir = (tags, duracionVideo = 0) => {
   const tramos = []
-  tags.map(t => limitesDeTag(t, duracionVideo)).filter(l => l.duracion > 0).sort((a, b) => a.inicio - b.inicio).forEach(({ inicio, fin }) => {
+  tags.map(t => ({ ...limitesDeTag(t, duracionVideo), parte: t.parte })).filter(l => l.duracion > 0)
+    .sort((a, b) => ordenDeParte(a.parte) - ordenDeParte(b.parte) || a.inicio - b.inicio).forEach(({ inicio, fin, parte }) => {
     const ultimo = tramos[tramos.length - 1]
-    if (ultimo && inicio - ultimo.fin <= SEPARACION_MINIMA_SECUENCIA) ultimo.fin = Math.max(ultimo.fin, fin)
-    else tramos.push({ inicio, fin })
+    if (ultimo && ultimo.parte === parte && inicio - ultimo.fin <= SEPARACION_MINIMA_SECUENCIA) ultimo.fin = Math.max(ultimo.fin, fin)
+    else tramos.push({ inicio, fin, parte })
   })
   return tramos.map(t => ({ ...t, duracion: t.fin - t.inicio }))
+}
+
+// Un clip unido es un tag más del evento (se ve, se descarga y se publica como uno solo), en lugar de los que lo
+// forman, que quedan en "unidos". Cada uno de esos sigue siendo una situación del partido: se valora y cuenta en las
+// estadísticas por separado. El clip entero no lleva decisión (una puede estar bien y otra mal): es para analizar
+export const esClipUnido = (tag) => Array.isArray(tag?.unidos) && tag.unidos.length > 1
+// Los tags originales de un tag: los que lo forman, o él mismo
+const originalesDe = (tag) => (esClipUnido(tag) ? tag.unidos : [tag])
+// Todas las situaciones de un evento: los clips unidos, separados en los que los forman
+export const situacionesDe = (tags = []) => (tags || []).flatMap(originalesDe)
+// Partes del video que muestra un tag: una, o varias si es un clip unido
+export const tramosDeTag = (tag, duracionVideo = 0) =>
+  (esClipUnido(tag) ? tramosParaUnir(tag.unidos, duracionVideo) : [{ ...limitesDeTag(tag, duracionVideo), parte: tag.parte }])
+// "00:06 – 00:14 + 01:10 – 01:30" (en el partido completo, con la parte adelante: "1T 00:06 – 00:14")
+export const textoTramos = (tag, duracionVideo = 0) =>
+  tramosDeTag(tag, duracionVideo).map(t => `${PARTES_PARTIDO[t.parte] ? `${PARTES_PARTIDO[t.parte].corto} ` : ''}${formatearTiempo(t.inicio)} – ${formatearTiempo(t.fin)}`).join(' + ')
+// Lo que necesita el recorte (useRecorteClips) para sacar el video de un tag.
+// archivos (partido completo): { parte: File }, el video de cada parte
+export const corteDeTag = (tag, duracionVideo = 0, archivos = null) => {
+  const tramos = tramosDeTag(tag, duracionVideo).map(t => (archivos ? { ...t, archivo: archivos[t.parte] } : t))
+  return { inicio: tramos[0]?.inicio ?? 0, duracion: tramos.reduce((suma, t) => suma + t.duracion, 0), tramos }
+}
+
+// Por qué no se pueden unir esos tags ('' si se puede)
+export const errorUnion = (tags = [], duracionVideo = 0) => {
+  if (tags.length < 2) return 'Elegí al menos dos clips.'
+  if (tags.some(t => t.segundo === null || t.segundo === undefined)) return 'Primero sincronizá los clips con el video.'
+  const total = tramosParaUnir(situacionesDe(tags), duracionVideo).reduce((suma, t) => suma + t.duracion, 0)
+  return total > MAX_SEGUNDOS_SECUENCIA ? `El clip unido puede durar hasta ${MAX_SEGUNDOS_SECUENCIA / 60} minutos. Elegí menos clips.` : ''
+}
+
+const juntarTextos = (tags, campo, separador, maximo) =>
+  [...new Set(tags.map(t => String(t[campo] || '').trim()).filter(Boolean))].join(separador).slice(0, maximo)
+export const tituloDeUnion = (tags) => juntarTextos(tags, 'titulo', ' + ', 100)
+
+// Lo que el clip unido toma de los que lo forman: el lugar y la situación del primero, y todos los
+// árbitros y comentarios. La decisión y los datos de la jugada no: son de cada situación
+const DATOS_DEL_PRIMERO = ['idBoton', 'nombre', 'color', 'origen', 'parte', 'segundo', 'segundoReloj', 'segundoReal', 'antes', 'despues']
+export const recalcularUnion = (tag) => {
+  const orden = [...tag.unidos].sort(compararEnVideo)
+  const arbitros = new Map(orden.flatMap(t => t.arbitros || []).map(a => [Number(a.id), { ...a }]))
+  return Object.assign(tag, Object.fromEntries(DATOS_DEL_PRIMERO.map(k => [k, orden[0][k]])), {
+    decision: null,
+    jugada: null,
+    arbitros: [...arbitros.values()],
+    comentario: juntarTextos(orden, 'comentario', '\n', MAX_COMENTARIO_CLIP)
+  })
+}
+
+// El tag que reemplaza a los que se unen
+export const unirTags = (tags, id) => {
+  const orden = [...tags].sort(compararEnVideo)
+  return recalcularUnion({
+    id,
+    titulo: tituloDeUnion(orden) || orden[0].nombre,
+    descripcion: juntarTextos(orden, 'descripcion', '\n', 600),
+    publicado: false,
+    seleccionado: true,
+    unidos: situacionesDe(orden).sort(compararEnVideo).map(t => ({ ...JSON.parse(JSON.stringify(t)), seleccionado: false }))
+  })
 }
 
 // Orden de los tags en el Análisis: en el partido completo, por parte y minuto acumulado; si no, por el video
@@ -254,7 +317,9 @@ export const compararTags = (a, b) => (a.parte && b.parte
 // N° de cada clip, { idTag: número }: los tags ubicados en el video, en el orden del Análisis. Es la numeración
 // de la lista de clips, los archivos descargados, el PDF y la observación (los que no están en el video no tienen)
 export const numerosDeClips = (tags) => Object.fromEntries(
-  (tags || []).filter(t => t.segundo !== null && t.segundo !== undefined).sort(compararTags).map((t, i) => [t.id, i + 1]))
+  (tags || []).filter(t => t.segundo !== null && t.segundo !== undefined).sort(compararTags)
+    // Las situaciones de un clip unido llevan el número del clip
+    .flatMap((t, i) => [t, ...(esClipUnido(t) ? t.unidos : [])].map(x => [x.id, i + 1])))
 
 // Huella de un evento: si cambia respecto de la guardada, hay cambios sin guardar
 // La selección de clips (para descargar o publicar) no cuenta: es del momento, no un dato del análisis
@@ -409,7 +474,7 @@ export const momentoDeTag = (tag, sincronizacion = null) => {
 //            partes: [clave de PARTES_PARTIDO] (vacío si no es un partido unificado) }
 // (porEtiqueta suma decisiones: { etiqueta, color, cantidad, correcta, incorrecta, a_revisar })
 export const estadisticasDeTags = (tags = [], sincronizacion = null) => {
-  const situaciones = tags
+  const situaciones = situacionesDe(tags)
     .map(t => {
       const momento = momentoDeTag(t, sincronizacion)
       return {
@@ -495,17 +560,20 @@ export const unificarTags = (partes = []) =>
     .flatMap(({ parte, evento }) => {
       const desde = PARTES_PARTIDO[parte]?.desde ?? 0
       return (Array.isArray(evento?.tags) ? evento.tags : []).map(t => {
-        const momento = momentoDeTag(t, Number.isFinite(evento.sincronizacion) ? evento.sincronizacion : null)
-        const acumulado = momento === null ? null : momento + desde
-        return {
-          ...JSON.parse(JSON.stringify(t)),
-          id: `${parte}-${t.id}`,
-          parte,
-          segundoReloj: acumulado,
-          segundoReal: acumulado,
-          segundo: Number.isFinite(t.segundo) ? t.segundo : null,
-          seleccionado: false
+        const pasar = (tag) => {
+          const momento = momentoDeTag(tag, Number.isFinite(evento.sincronizacion) ? evento.sincronizacion : null)
+          const acumulado = momento === null ? null : momento + desde
+          return {
+            ...JSON.parse(JSON.stringify(tag)),
+            id: `${parte}-${tag.id}`,
+            parte,
+            segundoReloj: acumulado,
+            segundoReal: acumulado,
+            segundo: Number.isFinite(tag.segundo) ? tag.segundo : null,
+            seleccionado: false
+          }
         }
+        return esClipUnido(t) ? { ...pasar(t), unidos: t.unidos.map(pasar) } : pasar(t)
       })
     })
 
@@ -549,6 +617,20 @@ export const huellaTiempo = (evento) => {
 // Lo que sale del tiempo original al actualizar el partido completo: dónde está el clip y cuánto dura
 const DATOS_DEL_TIEMPO = ['id', 'parte', 'segundo', 'segundoReloj', 'segundoReal', 'antes', 'despues']
 
+// Los clips unidos en el partido completo no existen en los tiempos (ahí siguen sueltos): si todos los que los
+// forman siguen estando, se vuelven a unir con sus datos nuevos; si falta alguno, los que quedan van sueltos
+const conservarUnidos = (actuales, nuevos) => {
+  let lista = nuevos
+  actuales.filter(t => esClipUnido(t) && !nuevos.some(n => n.id === t.id)).forEach(unido => {
+    const ids = unido.unidos.map(t => t.id)
+    const partes = lista.filter(n => originalesDe(n).every(o => ids.includes(o.id)))
+    const originales = partes.flatMap(originalesDe)
+    if (originales.length !== ids.length) return
+    lista = [...lista.filter(n => !partes.includes(n)), unirTags(partes.length > 1 ? partes : originales, unido.id)]
+  })
+  return lista
+}
+
 // Actualiza los tags del partido completo con los tiempos como están ahora. partes = [{ parte, evento }].
 // - Situaciones nuevas en un tiempo: se suman. Las que se borraron: se quitan.
 // - Las que siguen: toman del tiempo el momento y el recorte, y conservan la valoración hecha en el partido
@@ -556,16 +638,24 @@ const DATOS_DEL_TIEMPO = ['id', 'parte', 'segundo', 'segundoReloj', 'segundoReal
 // Devuelve { tags, agregados, quitados }
 export const actualizarTagsUnificado = (actuales = [], partes = []) => {
   const nuevos = unificarTags(partes)
-  const porId = new Map(actuales.map(t => [t.id, t]))
-  const tags = nuevos.map(n => {
+  // Las situaciones se comparan una por una, también las de los clips unidos
+  const porId = new Map(situacionesDe(actuales).map(t => [t.id, t]))
+  const unidos = new Map(actuales.filter(esClipUnido).map(t => [t.id, t]))
+  const mezclar = (n) => {
     const actual = porId.get(n.id)
     if (!actual) return n
     if (!actual.decision && n.decision) return n
     return { ...actual, ...Object.fromEntries(DATOS_DEL_TIEMPO.map(k => [k, n[k]])), seleccionado: false }
+  }
+  const tags = conservarUnidos(actuales, nuevos).map(n => {
+    if (!esClipUnido(n)) return mezclar(n)
+    const { titulo, descripcion, publicado } = unidos.get(n.id) || n
+    return recalcularUnion({ ...n, titulo, descripcion, publicado, seleccionado: false, unidos: n.unidos.map(mezclar) })
   })
-  const ids = new Set(nuevos.map(n => n.id))
-  return { tags, agregados: nuevos.filter(n => !porId.has(n.id)).length, quitados: actuales.filter(t => !ids.has(t.id)).length }
+  const situaciones = situacionesDe(nuevos)
+  const ids = new Set(situaciones.map(n => n.id))
+  return { tags, agregados: situaciones.filter(n => !porId.has(n.id)).length, quitados: [...porId.keys()].filter(id => !ids.has(id)).length }
 }
 
 // Situaciones sin valorar (sin decisión) de un análisis
-export const sinValorar = (tags = []) => tags.filter(t => !t.decision).length
+export const sinValorar = (tags = []) => situacionesDe(tags).filter(t => !t.decision).length

@@ -10,11 +10,11 @@
         <div class="d-flex align-items-center justify-content-center gap-1 flex-wrap mt-1">
           <span v-if="numero" class="numero-clip">{{ numero }}</span>
           <button type="button" class="estado-pill border-0 boton-situacion" :style="{ background: colorTag(tag.color).fondo, color: colorTag(tag.color).texto }"
-                  :aria-label="`Cambiar la situación ${tag.nombre}`" title="Cambiar situación" @click="emit('cambiar-situacion')">
+                  :aria-label="`Cambiar la situación ${tag.nombre}`" title="Cambiar situación" @click="emit('cambiar-situacion', tag)">
             {{ tag.nombre }} <i class="bi bi-pencil-fill" aria-hidden="true"></i>
           </button>
           <span class="tiempo-clip">{{ momento }}</span>
-          <span v-if="tag.publicado" class="estado-pill estado-verde">Publicado</span>
+          <span v-if="clip.publicado" class="estado-pill estado-verde">Publicado</span>
         </div>
       </div>
       <button type="button" class="btn btn-light border boton-nav" :disabled="posicion >= total" aria-label="Clip siguiente" title="Clip siguiente (N)" @click="emit('siguiente', { guardar: false })">
@@ -27,20 +27,41 @@
       <button type="button" class="btn btn-sm btn-dark fw-bold" :disabled="!sePuedeVer" @click="emit('ver')">
         <i class="bi bi-play-fill" aria-hidden="true"></i> Ver clip
       </button>
+      <!-- Clip unido: no se mueve ni se ajusta; se puede separar -->
+      <button v-if="unido" type="button" class="btn btn-sm btn-light border fw-bold" title="Volver a los clips originales" @click="emit('separar')">
+        <i class="bi bi-layout-split" aria-hidden="true"></i> Separar
+      </button>
+      <template v-else>
       <button type="button" class="btn btn-sm btn-light border" :disabled="!ubicado" aria-label="Mover el momento 1 segundo antes" title="Mover 1 s antes" @click="moverTag(tag.id, -1)">-1s</button>
       <button type="button" class="btn btn-sm btn-light border" :disabled="!ubicado" aria-label="Mover el momento 1 segundo después" title="Mover 1 s después" @click="moverTag(tag.id, 1)">+1s</button>
       <button type="button" class="btn btn-sm" :class="ajustando ? 'btn-dark' : 'btn-light border'" :disabled="!ubicado" :aria-expanded="ajustando"
               title="Ajustar inicio y fin" @click="ajustando = !ajustando">
         <i class="bi bi-scissors" aria-hidden="true"></i><span class="visually-hidden">Ajustar inicio y fin</span>
       </button>
-      <button type="button" class="btn btn-sm btn-light border ms-auto" :disabled="!sePuedeVer || recortando" :aria-label="`Descargar clip ${tag.titulo}`" title="Descargar clip" @click="emit('descargar')">
+      </template>
+      <button type="button" class="btn btn-sm btn-light border ms-auto" :disabled="!sePuedeVer || recortando" :aria-label="`Descargar clip ${clip.titulo}`" title="Descargar clip" @click="emit('descargar')">
         <i class="bi bi-download" aria-hidden="true"></i>
       </button>
-      <button type="button" class="btn btn-sm btn-light border text-danger" :aria-label="`Borrar ${tag.titulo}`" title="Borrar" @click="emit('borrar')">
+      <button type="button" class="btn btn-sm btn-light border text-danger" :aria-label="`Borrar ${clip.titulo}`" title="Borrar" @click="emit('borrar')">
         <i class="bi bi-trash3" aria-hidden="true"></i>
       </button>
     </div>
-    <div v-if="ajustando && ubicado" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
+    <!-- Clip unido: se elige cuál de sus situaciones se valora -->
+    <template v-if="unido">
+      <div class="mt-3">
+        <label :for="`clip-actual-titulo-${clip.id}`" class="form-label small fw-bold mb-1">Título del clip unido</label>
+        <input :id="`clip-actual-titulo-${clip.id}`" v-model="clip.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
+      </div>
+      <span class="form-label small fw-bold d-block mt-3 mb-1">Situación que valorás</span>
+      <div class="d-flex flex-wrap gap-1" role="group" aria-label="Situación que valorás">
+        <button v-for="(s, i) in clip.unidos" :key="s.id" type="button" class="btn btn-sm fw-semibold" :class="i === indice ? 'btn-dark' : 'btn-light border'"
+                :aria-pressed="i === indice" @click="indice = i">
+          {{ PARTES_PARTIDO[s.parte]?.corto || `${i + 1}.` }} {{ s.nombre }} <i v-if="s.decision" class="bi bi-check2" role="img" aria-label="Valorada"></i>
+        </button>
+      </div>
+      <p class="small text-muted mt-1 mb-0">Cada una cuenta por separado en las estadísticas. Para ajustar los tiempos, separalos.</p>
+    </template>
+    <div v-if="ajustando && ubicado && !unido" class="ajuste-clip bg-light rounded-3 p-2 mt-2">
       <div v-for="campo in CAMPOS_AJUSTE" :key="campo.clave" class="d-flex align-items-center gap-1">
         <span class="small fw-bold etiqueta-ajuste">{{ campo.nombre }}</span>
         <button type="button" class="btn btn-sm btn-light border" :disabled="ventanaDeTag(tag, campo.clave) <= AJUSTE_MINIMO"
@@ -80,7 +101,7 @@
 
     <!-- Sanción, correspondía, zona y título: de a dos -->
     <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" :para-publicar="false" columna="col-6" abierta sin-titulo class="mt-3">
-      <div class="col-6">
+      <div v-if="!unido" class="col-6">
         <label :for="`clip-actual-titulo-${tag.id}`" class="form-label small fw-bold mb-1">Título</label>
         <input :id="`clip-actual-titulo-${tag.id}`" v-model="tag.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">
       </div>
@@ -93,9 +114,9 @@
               class="form-control form-control-sm" placeholder="Qué pasó en la jugada, qué correspondía"></textarea>
     <div class="form-text texto-075">Sale en las estadísticas (PDF y observación). {{ (tag.comentario || '').length }}/{{ MAX_COMENTARIO_CLIP }}</div>
 
-    <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 mt-3 boton-siguiente" :disabled="guardando" @click="emit('siguiente', { guardar: true })">
+    <button type="button" class="btn btn-danger rounded-pill fw-bold w-100 mt-3 boton-siguiente" :disabled="guardando" @click="seguir">
       <span v-if="guardando" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      {{ posicion >= total ? 'Guardar' : 'Guardar y siguiente' }}
+      {{ otraSinValorar >= 0 ? 'Valorar la otra situación' : posicion >= total ? 'Guardar' : 'Guardar y siguiente' }}
       <i v-if="!guardando && posicion < total" class="bi bi-arrow-right" aria-hidden="true"></i>
     </button>
     <p class="small text-muted text-center mt-2 mb-0 d-none d-md-block">
@@ -105,11 +126,12 @@
 </template>
 
 <script setup>
+import { PARTES_PARTIDO } from '@/utils/aaabTv'
 import { ref, computed, watch } from 'vue'
 import ElegirArbitrosFlotante from '@/components/panel-arbitro/aaab-tv/ElegirArbitrosFlotante.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import {
-  useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita, MAX_COMENTARIO_CLIP
+  useAaabTv, DECISIONES, colorTag, ventanaDeTag, AJUSTE_MINIMO, AJUSTE_MAXIMO, faltaSancionEscrita, MAX_COMENTARIO_CLIP, esClipUnido, recalcularUnion
 } from '@/composables/useAaabTv'
 
 // Panel del clip que se está revisando: se valora acá mismo (sin modal) y se pasa al siguiente.
@@ -130,10 +152,22 @@ const props = defineProps({
   guardando: { type: Boolean, default: false },
   recortando: { type: Boolean, default: false }
 })
-const emit = defineEmits(['anterior', 'siguiente', 'ver', 'cambiar-situacion', 'descargar', 'borrar'])
+const emit = defineEmits(['anterior', 'siguiente', 'ver', 'cambiar-situacion', 'descargar', 'borrar', 'separar'])
 
 const { sesion, moverTag, ajustarTag } = useAaabTv()
-const tag = computed(() => sesion.tags.find(t => t.id === props.idTag) || {})
+const clip = computed(() => sesion.tags.find(t => t.id === props.idTag) || {})
+const unido = computed(() => esClipUnido(clip.value))
+// Lo que se valora: el clip o, si es unido, una de sus situaciones
+const indice = ref(0)
+const tag = computed(() => (unido.value ? clip.value.unidos[indice.value] || clip.value.unidos[0] : clip.value))
+// El comentario y los árbitros del clip unido salen de los de sus situaciones
+watch(() => clip.value.unidos, () => { if (unido.value) recalcularUnion(clip.value) }, { deep: true })
+// La próxima situación del clip unido que falta valorar (-1 si no hay)
+const otraSinValorar = computed(() => (unido.value ? clip.value.unidos.findIndex((s, i) => i !== indice.value && !s.decision) : -1))
+const seguir = () => {
+  if (otraSinValorar.value >= 0) indice.value = otraSinValorar.value
+  else emit('siguiente', { guardar: true })
+}
 
 const CAMPOS_AJUSTE = [
   { clave: 'antes', nombre: 'Antes' },
@@ -144,6 +178,7 @@ const ajustando = ref(false)
 const eligiendoArbitros = ref(false)
 // Al pasar a otro clip se cierran el ajuste y el buscador de árbitros
 watch(() => props.idTag, () => {
+  indice.value = 0
   ajustando.value = false
   eligiendoArbitros.value = false
 })

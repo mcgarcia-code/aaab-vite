@@ -36,17 +36,18 @@
 
           <!-- Una pista por situación -->
           <div v-for="p in pistas" :key="p.nombre" class="pista">
-            <button v-for="t in p.tags" :key="t.id" type="button" class="bloque" :class="{ publicado: t.publicado, arrastrando: arrastre?.id === t.id, activo: t.id === activo }"
-                    :style="estiloBloque(t)" :title="`${numeros[t.id] ? numeros[t.id] + '. ' : ''}${t.titulo}`"
+            <!-- Un clip unido tiene un bloque por cada parte (fijos: para moverlos hay que separarlo) -->
+            <button v-for="{ t, tramo, i, unido } in bloquesDe(p.tags)" :key="`${t.id}-${i}`" type="button" class="bloque" :class="{ unido, publicado: t.publicado, arrastrando: arrastre?.id === t.id, activo: t.id === activo }"
+                    :style="estiloBloque(t, tramo)" :title="`${numeros[t.id] ? numeros[t.id] + '. ' : ''}${t.titulo}${unido ? ' (clip unido)' : ''}`"
                     :aria-current="t.id === activo ? 'true' : undefined"
-                    :aria-label="`${numeros[t.id] ? 'Clip ' + numeros[t.id] + ', ' : ''}${t.titulo}: ${formatearTiempo(limitesDeTag(t, duracion).inicio)} a ${formatearTiempo(limitesDeTag(t, duracion).fin)}. Flechas para moverlo 1 segundo`"
+                    :aria-label="`${numeros[t.id] ? 'Clip ' + numeros[t.id] + ', ' : ''}${t.titulo}: ${formatearTiempo(tramo.inicio)} a ${formatearTiempo(tramo.fin)}. ${unido ? 'Clip unido' : 'Flechas para moverlo 1 segundo'}`"
                     @pointerdown.stop="empezar($event, t, 'mover')"
                     @keydown.left.prevent="moverTag(t.id, -1)" @keydown.right.prevent="moverTag(t.id, 1)"
                     @keydown.enter.prevent="emit('ver', t)">
-              <span class="borde inicio" @pointerdown.stop="empezar($event, t, 'inicio')"></span>
-              <span class="momento" :style="{ left: momentoEnBloque(t) + '%' }"></span>
+              <span v-if="!unido" class="borde inicio" @pointerdown.stop="empezar($event, t, 'inicio')"></span>
+              <span v-if="!unido" class="momento" :style="{ left: momentoEnBloque(t) + '%' }"></span>
               <span v-if="numeros[t.id]" class="numero" :style="{ color: colorTag(t.color).texto }" aria-hidden="true">{{ numeros[t.id] }}</span>
-              <span class="borde fin" @pointerdown.stop="empezar($event, t, 'fin')"></span>
+              <span v-if="!unido" class="borde fin" @pointerdown.stop="empezar($event, t, 'fin')"></span>
             </button>
           </div>
 
@@ -59,7 +60,7 @@
 
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, ventanaDeTag } from '@/composables/useAaabTv'
+import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, ventanaDeTag, tramosDeTag, esClipUnido } from '@/composables/useAaabTv'
 
 // Línea de tiempo del análisis, como en Dartfish: una pista por situación con sus clips.
 // - Tocar un clip lo reproduce (emite "ver"); tocar la regla o una pista vacía salta a ese momento ("saltar").
@@ -69,6 +70,8 @@ const props = defineProps({
   duracion: { type: Number, required: true },
   tiempo: { type: Number, default: 0 },
   tags: { type: Array, required: true },
+  // Partido completo: la parte del video que se ve (de un clip unido se muestran solo los tramos de esa parte)
+  parte: { type: String, default: null },
   botones: { type: Array, default: () => [] },
   // Id del clip que se está viendo (se resalta, igual que en la lista de clips)
   activo: { type: [String, Number], default: null },
@@ -92,7 +95,7 @@ const lienzo = ref(null)
 
 const porcentaje = (segundo) => (props.duracion ? Math.min(100, Math.max(0, (segundo / props.duracion) * 100)) : 0)
 
-// Pistas en el orden de "Mi panel"; las situaciones que ya no están en el panel van al final
+// Pistas en el orden de "Mis botones"; las situaciones que ya no están en el panel van al final
 const pistas = computed(() => {
   const conTiempo = props.tags.filter(t => t.segundo !== null)
   const nombres = [...new Set(conTiempo.map(t => t.nombre))]
@@ -108,8 +111,9 @@ const pistas = computed(() => {
     })
 })
 
-const estiloBloque = (t) => {
-  const { inicio, fin } = limitesDeTag(t, props.duracion)
+const bloquesDe = (tags) => tags.flatMap(t =>
+  tramosDeTag(t, props.duracion).filter(tramo => !props.parte || tramo.parte === props.parte).map((tramo, i) => ({ t, tramo, i, unido: esClipUnido(t) })))
+const estiloBloque = (t, { inicio, fin }) => {
   return {
     left: porcentaje(inicio) + '%',
     width: Math.max(0.4, porcentaje(fin) - porcentaje(inicio)) + '%',
@@ -187,7 +191,7 @@ const alMover = (e) => {
   const a = arrastre.value
   if (!a) return
   if (Math.abs(e.clientX - a.x) >= UMBRAL_ARRASTRE) a.movio = true
-  if (!a.movio) return
+  if (!a.movio || a.fijo) return
   const delta = (e.clientX - a.x) / a.pxPorSegundo
   if (a.modo === 'mover') fijarTag(a.id, { segundo: a.original.segundo + delta })
   else if (a.modo === 'inicio') fijarTag(a.id, { antes: a.original.antes - delta })
@@ -213,6 +217,7 @@ const empezar = (e, tag, modo) => {
     modo,
     x: e.clientX,
     movio: false,
+    fijo: esClipUnido(tag),
     pxPorSegundo: lienzo.value.getBoundingClientRect().width / props.duracion,
     original: { segundo: tag.segundo, antes: ventanaDeTag(tag, 'antes'), despues: ventanaDeTag(tag, 'despues') }
   }
@@ -236,6 +241,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.bloque.unido { border-style: dashed; cursor: pointer; }
 .linea-pistas { user-select: none; }
 .valor-zoom { min-width: 46px; font-variant-numeric: tabular-nums; opacity: 1; }
 .cuerpo { display: flex; border: 1px solid var(--o-borde, #e2e8f0); border-radius: 12px; overflow: hidden; }

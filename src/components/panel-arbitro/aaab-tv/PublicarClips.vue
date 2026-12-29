@@ -29,8 +29,11 @@
       <div v-for="(c, i) in formPublicar.clips" :key="c.id" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3">
         <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
           <span class="estado-pill" :style="{ background: colorTag(c.color).fondo, color: colorTag(c.color).texto }">{{ i + 1 }}. {{ c.nombre }}</span>
-          <span class="small text-muted">{{ formatearTiempo(limitesDeTag(c, video.duracion).inicio) }} – {{ formatearTiempo(limitesDeTag(c, video.duracion).fin) }}</span>
+          <span class="small text-muted">{{ textoTramos(c, props.videosPorParte ? 0 : video.duracion) }}</span>
         </div>
+        <p v-if="esClipUnido(c)" class="small text-muted mb-2">
+          <i class="bi bi-collection-play" aria-hidden="true"></i> {{ c.unidos.length }} clips unidos: se publica como un solo clip del partido, para analizar, sin correcta ni incorrecta{{ camaras.length ? ', solo con la cámara principal' : '' }}.
+        </p>
         <label :for="'pub-titulo-' + c.id" class="form-label small fw-bold">Título *</label>
         <input :id="'pub-titulo-' + c.id" v-model="c.titulo" type="text" maxlength="100" class="form-control mb-2"
                :class="{ 'is-invalid': intentoPublicar && !c.titulo.trim() }">
@@ -39,20 +42,21 @@
         <textarea :id="'pub-desc-' + c.id" v-model="c.descripcion" rows="2" maxlength="600" class="form-control"
                   placeholder="Qué pasó y qué dice el reglamento"></textarea>
         <div class="row g-2 mt-1">
-          <div class="col-12 col-md-5">
+          <!-- Un clip unido se publica sin decisión: cada situación puede tener la suya -->
+          <div v-if="!esClipUnido(c)" class="col-12 col-md-5">
             <label :for="'pub-decision-' + c.id" class="form-label small fw-bold">Decisión arbitral</label>
             <select :id="'pub-decision-' + c.id" v-model="c.decision" class="form-select">
               <option :value="null">Sin valorar</option>
               <option v-for="(d, clave) in DECISIONES" :key="clave" :value="clave">{{ d.etiqueta }}</option>
             </select>
           </div>
-          <div class="col-12 col-md-7">
+          <div class="col-12" :class="{ 'col-md-7': !esClipUnido(c) }">
             <span class="form-label small fw-bold d-block">Árbitros involucrados</span>
             <SelectorArbitros v-model="c.arbitros" :id="'pub-arbitros-' + c.id" />
             <span class="small text-muted">Lo ven en "Mis clips" cuando se autoriza.</span>
           </div>
         </div>
-        <DatosJugada v-model="c.jugada" :id="'pub-jugada-' + c.id" :arbitros="c.arbitros" />
+        <DatosJugada v-if="!esClipUnido(c)" v-model="c.jugada" :id="'pub-jugada-' + c.id" :arbitros="c.arbitros" />
       </div>
     </form>
 
@@ -78,7 +82,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.vue'
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
-import { useAaabTv, colorTag, formatearTiempo, limitesDeTag, idGrupoDeClave, DECISIONES } from '@/composables/useAaabTv'
+import { useAaabTv, colorTag, textoTramos, esClipUnido, situacionesDe, idGrupoDeClave, DECISIONES } from '@/composables/useAaabTv'
 
 // Publicar en AAAB TV los clips elegidos en "Revisar evento": partido, fecha, canales y los datos de cada clip.
 // Con servidor sube el video del evento a la VPS (se puede cancelar mientras sube) y la VPS corta los clips.
@@ -93,7 +97,7 @@ const props = defineProps({
 const emit = defineEmits(['cerrar', 'publicado'])
 const toast = inject('toast')
 
-const { sesion, video, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado } = useAaabTv()
+const { sesion, video, publicarClips, progresoSubida, cancelarSubida, publicaAutorizado, guardarEvento } = useAaabTv()
 
 const publicando = ref(false)
 const intentoPublicar = ref(false)
@@ -124,6 +128,16 @@ watch(() => props.mostrar, (abierto) => {
   intentoPublicar.value = false
 })
 
+// Deja guardado en el evento qué clips ya se publicaron (también si solo se publicó una parte): si no, al
+// abrirlo en otro dispositivo se podrían publicar dos veces
+const guardarPublicados = async () => {
+  if (!formPublicar.clips.some(c => sesion.tags.find(t => t.id === c.id)?.publicado)) return
+  if (!sesion.partido.trim()) sesion.partido = formPublicar.partido.trim()
+  let res = null
+  try { res = await guardarEvento() } catch { /* se avisa abajo */ }
+  if (!res?.ok) toast({ tipo: 'warning', titulo: 'Falta guardar el evento', mensaje: 'Los clips se publicaron, pero no se pudo guardar el evento. Entrá a “Revisar evento” y tocá “Guardar”.' })
+}
+
 const publicar = async () => {
   intentoPublicar.value = true
   const valido = formPublicar.partido.trim() && formPublicar.fecha && formPublicar.canales.length &&
@@ -132,7 +146,7 @@ const publicar = async () => {
   publicando.value = true
   try {
     const archivosPorParte = props.videosPorParte
-      ? await props.videosPorParte([...new Set(formPublicar.clips.map(c => c.parte))])
+      ? await props.videosPorParte([...new Set(situacionesDe(formPublicar.clips).map(c => c.parte))])
       : null
     const res = await publicarClips({
       partido: formPublicar.partido.trim(),
@@ -141,12 +155,13 @@ const publicar = async () => {
       clips: formPublicar.clips,
       archivosPorParte
     })
+    if (res?.ok) sesion.partido = formPublicar.partido.trim()
+    await guardarPublicados()
     if (res?.cancelado) {
       toast({ tipo: 'warning', titulo: 'Subida cancelada', mensaje: res.message })
       return
     }
-    if (!res.ok) throw new Error(res.message)
-    sesion.partido = formPublicar.partido.trim()
+    if (!res?.ok) throw new Error(res?.message)
     emit('cerrar')
     const uno = res.payload === 1
     toast(publicaAutorizado.value

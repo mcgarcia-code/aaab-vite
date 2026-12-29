@@ -46,14 +46,14 @@
                 <i :class="['bi', estadoEvento(ev).icono]" aria-hidden="true"></i> {{ estadoEvento(ev).texto }}
               </span>
               <div class="small text-muted mt-1">
-                {{ fechaArg(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}
+                {{ fechaArg(ev.fecha) }} · {{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'clip' : 'clips' }}
               </div>
               <div class="small text-muted">Guardado el {{ fechaGuardado(ev.guardadoEl) }}</div>
             </div>
             <div class="d-flex gap-1 flex-shrink-0">
               <button type="button" class="btn btn-sm btn-danger rounded-pill fw-bold" :disabled="!!eventoOcupado" @click="ev.id === sesion.idEvento ? (eligiendoEvento = false) : pedirAbrirEvento(ev)">
                 <span v-if="eventoOcupado === ev.id" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                {{ ev.id === sesion.idEvento ? 'Abierto' : 'Abrir' }}
+                {{ ev.id === sesion.idEvento ? 'Continuar' : 'Abrir' }}
               </button>
               <button type="button" class="btn btn-sm btn-light border text-danger" :disabled="!!eventoOcupado" :aria-label="`Borrar evento ${ev.partido}`" title="Borrar" @click="pedirBorrarEvento(ev)">
                 <i class="bi bi-trash3" aria-hidden="true"></i>
@@ -80,7 +80,7 @@
           <div class="d-flex flex-wrap align-items-center gap-1 small text-muted">
             <input id="tv-fecha" v-model="sesion.fecha" type="date" class="form-control form-control-sm input-plano input-fecha" aria-label="Fecha">
             <span v-if="esUnificado" class="estado-pill estado-azul text-nowrap"><i class="bi bi-intersect" aria-hidden="true"></i> Partido completo</span>
-            <span class="text-nowrap">· {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ cantidadValorados }} valorados</span>
+            <span class="text-nowrap">· {{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }} · {{ hayUnidos ? `${cantidadValorados} de ${situaciones.length} situaciones valoradas` : `${cantidadValorados} valorados` }}</span>
           </div>
         </div>
         <!-- Árbitros del partido: se eligen una vez y cada clip arranca con ellos al valorarlo -->
@@ -180,7 +180,7 @@
                        @loadedmetadata="alCargarMetadatos" @timeupdate="alAvanzarVideo" @play="reproduciendo = true" @pause="reproduciendo = false"
                        @error="formatoNoCompatible = true"></video>
               </div>
-              <span v-if="finPrevia !== null" class="aviso-previa">Viendo clip · termina en {{ formatearTiempo(finPrevia) }}</span>
+              <span v-if="finPrevia !== null" class="aviso-previa">Viendo clip · {{ tramosPrevia.length ? 'esta parte termina' : 'termina' }} en {{ formatearTiempo(finPrevia) }}</span>
               <span v-if="conZoom" class="aviso-zoom">Zoom {{ textoZoom }} · arrastrá para moverte · doble clic vuelve</span>
             </div>
 
@@ -190,7 +190,7 @@
                  :aria-valuetext="formatearTiempo(tiempoActual)"
                  @pointerdown="empezarArrastreLinea" @pointermove="moverArrastreLinea" @pointerup="terminarArrastreLinea" @pointercancel="terminarArrastreLinea"
                  @wheel.prevent="moverConRueda">
-              <span v-for="m in marcasLinea" :key="m.id" class="marca-clip" :class="{ activa: m.id === idClipActivo }" :style="m.estilo" :title="m.titulo"></span>
+              <span v-for="m in marcasLinea" :key="m.clave" class="marca-clip" :class="{ activa: m.id === idClipActivo }" :style="m.estilo" :title="m.titulo"></span>
               <span class="cabezal" :style="{ left: porcentaje(tiempoActual) + '%' }"></span>
             </div>
 
@@ -241,7 +241,7 @@
             <!-- Línea de tiempo por situación: ver, mover y ajustar cada clip -->
             <!-- En el celular no va: se navega con la lista de clips y el panel queda pegado al video -->
             <LineaTiempoPistas v-if="paso === 2 && video.duracion && clipsDescargables.length" class="d-none d-md-block" :duracion="video.duracion" :tiempo="tiempoActual"
-                               :tags="clipsDescargables" :botones="botones" :activo="idClipActivo" :numeros="numerosClip"
+                               :tags="clipsDescargables" :parte="parteVideo" :botones="botones" :activo="idClipActivo" :numeros="numerosClip"
                                @saltar="irAlSegundo" @ver="verClip" />
           </template>
         </section>
@@ -272,12 +272,8 @@
           <p v-if="errorSync" class="text-danger small fw-semibold mt-2 mb-0" role="alert">{{ errorSync }}</p>
         </section>
 
-        <!-- Otras cámaras del mismo partido (con la principal cargada) -->
-        <CamarasPartido v-if="paso === 1 && video.url && !esUnificado" :principal="videoRef" :reproduciendo="reproduciendo"
-                        :tiempo="tiempoActual" :velocidad="velocidad" />
-
         <!-- Paso 1 listo: a revisar -->
-        <div v-if="paso === 1" class="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+        <div v-if="paso === 1" class="d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!sesion.tags.length" @click="empezarARevisar">
             Empezar a revisar {{ sesion.tags.length === 1 ? 'el clip' : `los ${sesion.tags.length} clips` }} <i class="bi bi-arrow-right" aria-hidden="true"></i>
           </button>
@@ -286,7 +282,9 @@
           </span>
         </div>
 
-
+        <!-- Otras cámaras del mismo partido (con la principal cargada) -->
+        <CamarasPartido v-if="paso === 1 && video.url && !esUnificado" :principal="videoRef" :reproduciendo="reproduciendo"
+                        :tiempo="tiempoActual" :velocidad="velocidad" />
       </div>
 
       <!-- ============ CLIPS DEL EVENTO (tags), al costado: revisar, ajustar, descargar y publicar ============ -->
@@ -297,7 +295,7 @@
                       :posicion="posicionPanel" :total="tagsOrdenados.length" :momento="momentoTexto(clipPanel)"
                       :hay-video="!!video.url && enVideo(clipPanel)" :arbitros-partido="sesion.arbitros" :guardando="guardandoClip" :recortando="recortando"
                       @anterior="irAClipVecino(-1)" @siguiente="guardarYSeguir" @ver="verClip(clipPanel)"
-                      @cambiar-situacion="cambiandoSituacion = clipPanel" @descargar="descargarClips([clipPanel])" @borrar="borrarClipPanel" />
+                      @cambiar-situacion="t => cambiandoSituacion = t" @descargar="descargarClips([clipPanel])" @borrar="borrarClipPanel()" @separar="separarClip(clipPanel)" />
         </div>
 
         <section class="card card-body shadow-sm border-light-subtle rounded-3 p-3">
@@ -306,14 +304,14 @@
             <button v-if="paso === 3 && clipsElegibles.length" type="button" class="btn btn-link btn-sm p-0 text-decoration-none" @click="alternarTodos">
               {{ todosSeleccionados ? 'Quitar todos' : 'Elegir todos' }}
             </button>
-            <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ sesion.tags.length }} valorados</span>
+            <span v-else-if="sesion.tags.length" class="small text-muted">{{ cantidadValorados }} de {{ situaciones.length }} {{ hayUnidos ? 'situaciones valoradas' : 'valorados' }}</span>
           </div>
 
           <div v-if="paso !== 2 && tagsSinSincronizar.length && !esUnificado" class="alert alert-warning small py-2 mb-2">
-            {{ tagsSinSincronizar.length }} {{ tagsSinSincronizar.length === 1 ? 'tag marcado en vivo' : 'tags marcados en vivo' }} sin sincronizar con el video.
+            {{ tagsSinSincronizar.length }} {{ tagsSinSincronizar.length === 1 ? 'clip marcado en vivo' : 'clips marcados en vivo' }} sin sincronizar con el video.
           </div>
 
-          <EstadoVacio v-if="!sesion.tags.length" icono="bi-bookmark" titulo="Todavía no marcaste nada" :mensaje="`Cada tag genera un clip de ${VENTANA_SEGUNDOS * 2} segundos.`" />
+          <EstadoVacio v-if="!sesion.tags.length" icono="bi-bookmark" titulo="Todavía no marcaste nada" :mensaje="`Cada toque genera un clip de ${VENTANA_SEGUNDOS * 2} segundos.`" />
 
           <!-- Índice compacto: una fila por clip; tocarla lleva el panel (y el video) a ese clip -->
           <ul v-else ref="listaClips" class="list-unstyled m-0 d-flex flex-column gap-1 clips">
@@ -328,13 +326,16 @@
                 <span class="nombre-fila text-truncate">{{ t.titulo || t.nombre }}</span>
                 <!-- Segundo renglón, debajo del título: la lista es angosta también en computadora -->
                 <span class="datos-fila">
+                  <span v-if="esClipUnido(t)" class="estado-pill estado-azul estado-fila">{{ t.unidos.length }} unidos</span>
                   <i v-if="t.comentario?.trim()" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                   <!-- Solo el ícono, para que los datos entren en un renglón -->
                   <span v-if="t.publicado" class="estado-pill estado-verde estado-fila pill-publicado" title="Publicado">
                     <i class="bi bi-broadcast" aria-hidden="true"></i><span class="visually-hidden">Publicado</span>
                   </span>
-                  <span class="tiempo-fila"><template v-if="esUnificado && PARTES_PARTIDO[t.parte]">{{ PARTES_PARTIDO[t.parte].corto }} </template>{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
+                  <span class="tiempo-fila"><template v-if="esUnificado && PARTES_PARTIDO[t.parte]">{{ PARTES_PARTIDO[t.parte].corto }}&nbsp;</template>{{ esUnificado || t.segundo === null ? formatearTiempo(t.segundoReloj) : formatearTiempo(limitesDeTag(t, video.duracion).inicio) }}</span>
                   <span v-if="t.decision" class="estado-pill estado-fila" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
+                  <!-- Un clip unido no tiene decisión: la tiene cada una de sus situaciones -->
+                  <span v-else-if="esClipUnido(t)" class="estado-fila text-muted" title="Situaciones valoradas">{{ t.unidos.length - sinValorar([t]) }}/{{ t.unidos.length }}<span class="visually-hidden"> situaciones valoradas</span></span>
                   <span v-else class="estado-fila text-muted">Sin valorar</span>
                 </span>
               </button>
@@ -344,6 +345,19 @@
 
         <!-- Paso 3: lo que se hace con los clips -->
         <section v-if="paso === 3 && sesion.tags.length" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 d-flex flex-column gap-3" :aria-label="PASOS[2].nombre">
+          <!-- Unir: los clips elegidos pasan a ser uno solo en el evento -->
+          <div class="d-flex flex-column gap-2 border-bottom pb-3">
+            <h6 class="fw-bold m-0 small text-uppercase text-muted">Unir clips</h6>
+            <span class="small text-muted">
+              Tildá dos o más, también de distintos tiempos si es el partido completo: pasan a ser un solo clip, para {{ puedePublicar ? 'publicarlo, descargarlo o subirlo a la observación' : 'verlo o descargarlo' }}. En las estadísticas cada situación cuenta por separado. Lo podés separar cuando quieras.
+            </span>
+            <button type="button" class="btn btn-sm btn-outline-dark fw-bold align-self-start" :disabled="elegidosDescarga.length < 2 || uniendo || recortando" @click="unirClips">
+              <span v-if="uniendo" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+              <i v-else class="bi bi-collection-play" aria-hidden="true"></i>
+              {{ elegidosDescarga.length < 2 ? 'Unir clips' : `Unir los ${elegidosDescarga.length} clips en uno` }}
+            </button>
+          </div>
+
           <!-- Publicar: coordinadores y observadores -->
           <div v-if="puedePublicar" class="d-flex flex-column gap-2">
             <h6 class="fw-bold m-0 small text-uppercase text-muted">Publicar en AAAB TV</h6>
@@ -383,20 +397,10 @@
                 <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas (PDF)
               </button>
             </div>
-            <!-- Unir: los clips elegidos en un solo video, para ver la secuencia -->
-            <div>
-              <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :disabled="elegidosDescarga.length < 2 || (!video.url && !esUnificado) || recortando" @click="unirClips">
-                <i class="bi bi-collection-play" aria-hidden="true"></i>
-                {{ elegidosDescarga.length < 2 ? 'Unir clips en un video' : `Unir los ${elegidosDescarga.length} clips en un video` }}
-              </button>
-              <span class="small text-muted d-block mt-1">
-                Tildá dos o más del mismo video: quedan uno detrás del otro para verlos seguidos{{ puedePublicar ? ', descargarlos o publicarlos' : ' o descargarlos' }}.
-              </span>
-            </div>
             <div v-if="primeroSinValorar" class="alert alert-warning small py-2 mb-0 d-flex flex-wrap align-items-center gap-2" role="status">
               <span class="flex-grow-1">
                 <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                {{ cantidadSinValorar === 1 ? 'Queda 1 clip sin valorar' : `Quedan ${cantidadSinValorar} clips sin valorar` }}: no cuentan en el porcentaje de correctas del PDF ni de la observación.
+                {{ cantidadSinValorar === 1 ? 'Queda 1 situación sin valorar' : `Quedan ${cantidadSinValorar} situaciones sin valorar` }}: no cuentan en el porcentaje de correctas del PDF ni de la observación.
               </span>
               <button type="button" class="btn btn-sm btn-outline-dark fw-bold" @click="irAClip(primeroSinValorar)">Valorar</button>
             </div>
@@ -437,9 +441,6 @@
     <PublicarClips :mostrar="mostrarPublicar" :clips="seleccionados" :camaras="esUnificado ? [] : camarasSincronizadas"
                    :videos-por-parte="esUnificado ? videosPorParte : null"
                    @cerrar="mostrarPublicar = false" @publicado="emit('publicado')" />
-
-    <!-- Clips unidos en un solo video -->
-    <SecuenciaClips :secuencia="secuencia" @cerrar="secuencia = null" @publicado="emit('publicado')" />
   </div>
 </template>
 
@@ -451,7 +452,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import {
   useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, faltaSancionEscrita,
-  slug, nombreArchivoClip, tramosParaUnir, MAX_SEGUNDOS_SECUENCIA
+  slug, nombreArchivoClip, tramosDeTag, textoTramos, corteDeTag, esClipUnido, errorUnion, situacionesDe
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
@@ -464,7 +465,6 @@ import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEve
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
-import SecuenciaClips from '@/components/panel-arbitro/aaab-tv/SecuenciaClips.vue'
 import ClipActual from '@/components/panel-arbitro/aaab-tv/ClipActual.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
 import UnificarEventos from '@/components/panel-arbitro/aaab-tv/UnificarEventos.vue'
@@ -478,13 +478,13 @@ const notificar = inject('notificar')
 
 const {
   botones, sesion, video, archivoCamara, tagsOrdenados, tagsSinSincronizar,
-  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, cambiarSituacionTag, puedePublicar,
+  cargarVideo, soltarVideo, archivoDelVideo, borrarTag, unirTagsEvento, separarTag, cambiarSituacionTag, puedePublicar,
   sincronizar, publicaAutorizado, fijarArbitrosPartido,
   eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, liberarPublicados,
   tiemposDesactualizados, actualizarPartidoCompleto
 } = useAaabTv()
 
-const { recortando, progreso, recortar, unir } = useRecorteClips()
+const { recortando, progreso, recortar } = useRecorteClips()
 
 // ─── Estadísticas del partido (PDF) ──────────────────────────
 const { generando: generandoPdf, descargarPdfEstadisticas } = usePdfEstadisticas()
@@ -506,7 +506,7 @@ const descargarEstadisticas = async () => {
 
 // Clips sin decisión: avisan antes del PDF (no cuentan en el porcentaje de correctas)
 const cantidadSinValorar = computed(() => sinValorar(sesion.tags))
-const primeroSinValorar = computed(() => tagsOrdenados.value.find(t => !t.decision) || null)
+const primeroSinValorar = computed(() => tagsOrdenados.value.find(t => sinValorar([t])) || null)
 
 // ─── Partido completo desactualizado ──────────────────────────
 // Al abrir un partido completo se mira si algún tiempo cambió desde que se unificó
@@ -550,11 +550,12 @@ const VELOCIDADES = [0.25, 0.5, 1, 2]
 const { duracionCuadro, observar: observarCuadros } = useCuadrosPorSegundo()
 const momentoTexto = (t) => {
   if (esUnificado.value) {
+    if (esClipUnido(t)) return t.unidos.map(s => `${PARTES_PARTIDO[s.parte]?.corto || ''} ${formatearTiempo(s.segundoReloj)}`.trim()).join(' + ')
     const parte = PARTES_PARTIDO[t.parte]?.corto
     return `Minuto ${formatearTiempo(t.segundoReloj)}${parte ? ` · ${parte}` : ''}`
   }
   return t.segundo !== null
-    ? `${formatearTiempo(limitesDeTag(t, video.duracion).inicio)} – ${formatearTiempo(limitesDeTag(t, video.duracion).fin)}`
+    ? textoTramos(t, video.duracion)
     : `En vivo ${formatearTiempo(t.segundoReloj)}`
 }
 // Tag cuya situación se está corrigiendo (se tocó un botón por otro)
@@ -577,7 +578,7 @@ const camarasSincronizadas = computed(() => sesion.camaras.filter(c => c.desfase
 // Resumen del evento: cuántas veces se marcó cada situación, de más a menos
 const resumenEvento = computed(() => {
   const cuentas = new Map()
-  sesion.tags.forEach(t => cuentas.set(t.nombre, (cuentas.get(t.nombre) || 0) + 1))
+  situacionesDe(sesion.tags).forEach(t => cuentas.set(t.nombre, (cuentas.get(t.nombre) || 0) + 1))
   return [...cuentas].map(([nombre, cantidad]) => ({ nombre, cantidad })).sort((a, b) => b.cantidad - a.cantidad)
 })
 const maximoResumen = computed(() => Math.max(1, ...resumenEvento.value.map(r => r.cantidad)))
@@ -600,7 +601,10 @@ watch(() => sesion.idEvento, () => {
   parteVideo.value = esUnificado.value ? (conVideo || partesUnificado.value[0])?.parte ?? null : null
 }, { immediate: true })
 // El clip está en el video cargado (en un unificado, solo los de la parte que se está viendo)
-const enVideo = (t) => !!t && t.segundo !== null && t.segundo !== undefined && (!esUnificado.value || t.parte === parteVideo.value)
+// Un clip unido puede tener tramos de más de una parte
+const enVideo = (t) => !!t && t.segundo !== null && t.segundo !== undefined &&
+  (!esUnificado.value || situacionesDe([t]).some(s => s.parte === parteVideo.value))
+const tramosEnVideo = (t) => tramosDeTag(t, video.duracion).filter(x => !esUnificado.value || x.parte === parteVideo.value)
 // Archivos de video de cada parte abiertos en esta sesión (para descargar clips de varias partes juntos)
 let archivosPartes = {}
 watch(() => sesion.idEvento, () => { archivosPartes = {} })
@@ -608,6 +612,8 @@ watch(() => sesion.idEvento, () => { archivosPartes = {} })
 const clipPendiente = ref(null)
 const elegirParteVideo = (parte) => {
   if (parte === parteVideo.value) return
+  finPrevia.value = null
+  tramoPendiente = null
   clipPendiente.value = null
   parteVideo.value = parte
 }
@@ -631,6 +637,26 @@ const tiempoActual = ref(0)
 const reproduciendo = ref(false)
 const velocidad = ref(1)
 const finPrevia = ref(null)
+// Clip unido: las partes que faltan ver después de la actual
+const tramosPrevia = ref([])
+// Tramo que se reproduce cuando cargue el video de su parte
+let tramoPendiente = null
+// Reproduce un tramo; si es de otra parte del partido completo, primero pasa al video de esa parte
+const reproducirTramo = (tramo) => {
+  const v = videoRef.value
+  if (esUnificado.value && tramo.parte !== parteVideo.value) {
+    v?.pause()
+    finPrevia.value = null
+    tramoPendiente = tramo
+    parteVideo.value = tramo.parte
+    return
+  }
+  if (!v) return
+  tiempoActual.value = tramo.inicio
+  v.currentTime = tramo.inicio
+  finPrevia.value = video.duracion ? Math.min(tramo.fin, video.duracion) : tramo.fin
+  v.play().catch(() => {})
+}
 
 // Carga un archivo como video del evento (devuelve false si no es un video)
 const usarArchivoVideo = (archivo) => {
@@ -700,6 +726,11 @@ watch(claveDelVideo, async (clave) => {
   else if (video.url && (video.idEvento !== sesion.idEvento || (video.parte ?? null) !== parteVideo.value)) soltarVideo()
   videoRecordado.value = null
   if (!clave || video.url) return
+  // Partido completo: el video de esta parte ya se eligió en esta sesión
+  if (esUnificado.value && archivosPartes[parteVideo.value]) {
+    usarArchivoVideo(archivosPartes[parteVideo.value])
+    return
+  }
   const recordado = await consultarRecordado(clave)
   if (clave !== claveDelVideo.value || video.url) return
   if (recordado?.listo) {
@@ -718,7 +749,11 @@ const alCargarMetadatos = () => {
   // Se había tocado un clip de esta parte: ahora que cargó su video, se reproduce
   const pendiente = sesion.tags.find(t => t.id === clipPendiente.value)
   clipPendiente.value = null
-  if (pendiente && enVideo(pendiente) && !formatoNoCompatible.value) verClip(pendiente)
+  const tramo = tramoPendiente
+  tramoPendiente = null
+  if (formatoNoCompatible.value) return
+  if (pendiente && enVideo(pendiente)) verClip(pendiente)
+  else if (tramo && tramo.parte === parteVideo.value) reproducirTramo(tramo)
 }
 
 const pasoCuadro = (sentido) => {
@@ -735,6 +770,11 @@ const alAvanzarVideo = () => {
   tiempoActual.value = v.currentTime
   // Al ver un clip, se corta solo al llegar al final de la ventana
   if (finPrevia.value !== null && v.currentTime >= finPrevia.value) {
+    const siguiente = tramosPrevia.value.shift()
+    if (siguiente) {
+      reproducirTramo(siguiente)
+      return
+    }
     v.pause()
     finPrevia.value = null
   }
@@ -816,14 +856,14 @@ const alGirarRuedaVideo = (e) => {
 }
 
 const marcasLinea = computed(() =>
-  sesion.tags.filter(t => enVideo(t) && video.duracion).map(t => {
-    const { inicio, fin } = limitesDeTag(t, video.duracion)
+  sesion.tags.filter(t => enVideo(t) && video.duracion).flatMap(t => tramosEnVideo(t).map(({ inicio, fin }, i) => {
     return {
       id: t.id,
+      clave: `${t.id}-${i}`,
       titulo: `${numerosClip.value[t.id]}. ${t.titulo} · ${formatearTiempo(inicio)} – ${formatearTiempo(fin)}`,
       estilo: { left: porcentaje(inicio) + '%', width: Math.max(0.6, porcentaje(fin) - porcentaje(inicio)) + '%', background: colorTag(t.color).solido }
     }
-  })
+  }))
 )
 
 // Desde la línea de tiempo: lleva el video a ese segundo
@@ -837,13 +877,17 @@ const irAlSegundo = (segundo) => {
 const verClip = (t) => {
   const v = videoRef.value
   if (!v) return
-  const { inicio, fin } = limitesDeTag(t, video.duracion)
+  const [primero, ...resto] = tramosDeTag(t, esUnificado.value ? 0 : video.duracion)
+  tramosPrevia.value = resto
+  tramoPendiente = null
   idClipElegido.value = t.id
   idClipPanel.value = t.id
-  tiempoActual.value = inicio
-  v.currentTime = inicio
-  finPrevia.value = fin
-  v.play().catch(() => {})
+  reproducirTramo(primero)
+}
+
+// Partido completo: si el clip del panel no tiene nada en el video que se ve (al unir, separar o borrar), pasa al suyo
+const verVideoDelClip = (t) => {
+  if (esUnificado.value && t?.parte && t.segundo !== null && !enVideo(t)) elegirParteVideo(t.parte)
 }
 
 // ─── Clip que se está viendo: une la línea de tiempo con la lista de clips ───
@@ -857,8 +901,7 @@ const idClipActivo = computed(() => {
   if (!video.url || !video.duracion) return null
   const ahora = tiempoActual.value
   const debajo = clipsDescargables.value.filter(t => {
-    const { inicio, fin } = limitesDeTag(t, video.duracion)
-    return ahora >= inicio && ahora <= fin
+    return tramosEnVideo(t).some(({ inicio, fin }) => ahora >= inicio && ahora <= fin)
   })
   if (!debajo.length) return null
   if (debajo.some(t => t.id === idClipElegido.value)) return idClipElegido.value
@@ -896,8 +939,12 @@ const panelClip = ref(null)
 const clipActual = ref(null)
 const guardandoClip = ref(false)
 const clipPanel = computed(() => tagsOrdenados.value.find(t => t.id === idClipPanel.value) || tagsOrdenados.value[0] || null)
+watch(() => clipPanel.value?.id, () => verVideoDelClip(clipPanel.value))
 const posicionPanel = computed(() => tagsOrdenados.value.findIndex(t => t.id === clipPanel.value?.id) + 1)
-const cantidadValorados = computed(() => sesion.tags.filter(t => t.decision).length)
+// Las situaciones del partido (las de un clip unido se cuentan por separado)
+const situaciones = computed(() => situacionesDe(sesion.tags))
+const hayUnidos = computed(() => sesion.tags.some(esClipUnido))
+const cantidadValorados = computed(() => situaciones.value.filter(t => t.decision).length)
 
 watch(idClipActivo, (id) => {
   if (!id || id === idClipPanel.value) return
@@ -911,6 +958,8 @@ const irAClip = (t) => {
   idClipPanel.value = t.id
   // Unificado: un clip de otra parte cambia al video de esa parte y se reproduce cuando carga
   if (esUnificado.value && t.parte && t.parte !== parteVideo.value && t.segundo !== null) {
+    finPrevia.value = null
+    tramoPendiente = null
     parteVideo.value = t.parte
     clipPendiente.value = t.id
     return
@@ -925,7 +974,7 @@ const irAClipVecino = (paso) => {
 // "Guardar y siguiente": guarda el evento (si hay cambios) y pasa al próximo clip
 const guardarYSeguir = async ({ guardar }) => {
   if (guardar) {
-    if (faltaSancionEscrita(clipPanel.value?.jugada)) {
+    if (clipPanel.value && situacionesDe([clipPanel.value]).some(t => faltaSancionEscrita(t.jugada))) {
       toast({ tipo: 'warning', titulo: 'Falta la sanción', mensaje: 'Elegiste "Otra": escribí cuál fue antes de seguir.' })
       return
     }
@@ -951,9 +1000,18 @@ const guardarYSeguir = async ({ guardar }) => {
 }
 
 // Al borrar el clip del panel, el panel pasa al siguiente (o al anterior si era el último)
-const borrarClipPanel = () => {
+const borrarClipPanel = (confirmado = false) => {
   const actual = clipPanel.value
   if (!actual) return
+  if (esClipUnido(actual) && !confirmado) {
+    notificar({
+      tipo: 'danger',
+      titulo: 'Borrar clip unido',
+      mensaje: `Se borran también los ${actual.unidos.length} clips que lo forman. Si solo querés deshacer la unión, tocá “Separar”.`,
+      alConfirmar: () => borrarClipPanel(true)
+    })
+    return
+  }
   const vecino = tagsOrdenados.value[posicionPanel.value] || tagsOrdenados.value[posicionPanel.value - 2] || null
   borrarTag(actual.id)
   idClipPanel.value = vecino?.id ?? null
@@ -997,7 +1055,7 @@ const errorSync = ref('')
 const aplicarSincronizacion = (segundo) => {
   sincronizar(segundo)
   errorSync.value = ''
-  toast({ tipo: 'success', titulo: 'Tags sincronizados', mensaje: `El en vivo arranca en el ${formatearTiempo(segundo)} del video.` })
+  toast({ tipo: 'success', titulo: 'Clips sincronizados', mensaje: `El en vivo arranca en el ${formatearTiempo(segundo)} del video.` })
 }
 
 const sincronizarAca = () => aplicarSincronizacion(tiempoActual.value)
@@ -1057,9 +1115,9 @@ const guardarEventoActual = async () => {
     const res = await guardarEvento()
     if (!res?.ok) throw new Error(res?.message)
     const n = res.payload.tags.length
-    toast({ tipo: 'success', titulo: 'Evento guardado', mensaje: `“${res.payload.partido}” quedó guardado con ${n} ${n === 1 ? 'tag' : 'tags'}. Abrilo en “Revisar evento” para cargar el video.` })
+    toast({ tipo: 'success', titulo: 'Evento guardado', mensaje: `“${res.payload.partido}” quedó guardado con ${n} ${n === 1 ? 'clip' : 'clips'}. Abrilo en “Revisar evento” para cargar el video.` })
   } catch (e) {
-    toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${e.message || 'Intentá de nuevo.'} Tus tags siguen en pantalla.` })
+    toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${e.message || 'Intentá de nuevo.'} Tus clips siguen en pantalla.` })
   } finally {
     guardandoEvento.value = false
   }
@@ -1079,8 +1137,8 @@ const abrirEventoElegido = async (ev) => {
       mensaje: evento.modo === MODO_UNIFICADO
         ? `${evento.partido}: partido completo con ${evento.tags.length} ${evento.tags.length === 1 ? 'situación' : 'situaciones'}. Valoralas, comentalas y descargá las estadísticas.`
         : sinSincronizar
-        ? `Cargá el video del partido y sincronizalo para ubicar ${sinSincronizar === 1 ? 'el tag marcado' : `los ${sinSincronizar} tags marcados`} en vivo.`
-        : `${evento.partido}: ${evento.tags.length} ${evento.tags.length === 1 ? 'tag' : 'tags'}. Cargá el video para ver y descargar los clips.`
+        ? `Cargá el video del partido y sincronizalo para ubicar ${sinSincronizar === 1 ? 'el clip marcado' : `los ${sinSincronizar} clips marcados`} en vivo.`
+        : `${evento.partido}: ${evento.tags.length} ${evento.tags.length === 1 ? 'clip' : 'clips'}. Cargá el video para ver y descargar los clips.`
     })
   } catch (e) {
     toast({ tipo: 'danger', titulo: 'No se pudo abrir', mensaje: e.message || 'Intentá de nuevo.' })
@@ -1093,8 +1151,8 @@ const pedirAbrirEvento = (ev) => {
   if (!hayCambiosSinGuardar.value) return abrirEventoElegido(ev)
   notificar({
     tipo: 'danger',
-    titulo: 'Tags sin guardar',
-    mensaje: 'La sesión que tenés abierta tiene tags sin guardar. Si abrís otro evento, se pierden.',
+    titulo: 'Clips sin guardar',
+    mensaje: 'La sesión que tenés abierta tiene clips sin guardar. Si abrís otro evento, se pierden.',
     alConfirmar: () => abrirEventoElegido(ev)
   })
 }
@@ -1103,7 +1161,7 @@ const pedirBorrarEvento = (ev) => {
   notificar({
     tipo: 'danger',
     titulo: 'Borrar evento',
-    mensaje: `Se borra “${ev.partido || 'Partido sin nombre'}” de Mis eventos. Si lo tenés abierto, los tags siguen en pantalla.`,
+    mensaje: `Se borra “${ev.partido || 'Partido sin nombre'}” de Mis eventos. Si lo tenés abierto, los clips siguen en pantalla.`,
     alConfirmar: async () => {
       eventoOcupado.value = ev.id
       const res = await borrarEvento(ev.id)
@@ -1139,18 +1197,20 @@ const videosPorParte = async (partes) => {
 }
 
 const descargarClipsPartes = async (lista) => {
-  const partes = [...new Set(lista.map(t => t.parte))].sort((a, b) => ordenDeParte(a) - ordenDeParte(b))
+  const partesDe = (tags) => [...new Set(tags.map(t => t.parte))].sort((a, b) => ordenDeParte(a) - ordenDeParte(b))
   const recortes = []
-  const sinVideo = []
+  // Un clip unido puede necesitar el video de más de una parte
+  const necesarias = partesDe(situacionesDe(lista))
+  const archivos = await videosPorParte(necesarias)
+  const sinVideo = necesarias.filter(p => !archivos[p]).map(p => PARTES_PARTIDO[p]?.nombre || p)
+  const listos = lista.filter(t => situacionesDe([t]).every(s => archivos[s.parte]))
   let tipo = 'video/mp4'
   try {
-    for (const parte of partes) {
-      const archivo = await videoDeParte(parte)
-      if (!archivo) { sinVideo.push(PARTES_PARTIDO[parte]?.nombre || parte); continue }
+    for (const parte of partesDe(listos)) {
+      const archivo = archivos[parte]
       tipo = archivo.type || tipo
-      const clips = lista.filter(t => t.parte === parte).map(t => {
-        const { inicio, duracion } = limitesDeTag(t, video.parte === parte ? video.duracion : 0)
-        return { nombre: nombreClip(t, numerosClip.value[t.id]), inicio, duracion }
+      const clips = listos.filter(t => t.parte === parte).map(t => {
+        return { nombre: nombreClip(t, numerosClip.value[t.id]), ...corteDeTag(t, !esClipUnido(t) && video.parte === parte ? video.duracion : 0, archivos) }
       })
       recortes.push(...await recortar(archivo, clips))
     }
@@ -1178,9 +1238,8 @@ const descargarClips = async (lista) => {
     return
   }
   const clips = lista.map(t => {
-    const { inicio, duracion } = limitesDeTag(t, video.duracion)
     const numero = clipsDescargables.value.findIndex(c => c.id === t.id) + 1
-    return { nombre: nombreClip(t, numero), inicio, duracion }
+    return { nombre: nombreClip(t, numero), ...corteDeTag(t, video.duracion) }
   })
   try {
     const recortes = await recortar(archivo, clips)
@@ -1195,48 +1254,48 @@ const descargarClips = async (lista) => {
   }
 }
 
-// ─── Unir clips en un solo video ─────────────────────────────
-// Los clips elegidos, uno detrás del otro. Tienen que ser del mismo video (se unen sin recodificar)
-const secuencia = ref(null)
+// ─── Unir y separar clips ────────────────────────────────────
+// El clip unido queda en el evento en lugar de los elegidos: se ve, se valora, se descarga, se publica y se suma
+// a la observación como uno solo. Se guarda enseguida, para que la observación ya lo encuentre
+const uniendo = ref(false)
+const guardarUnion = async (toastOk) => {
+  uniendo.value = true
+  try {
+    const res = await guardarEvento()
+    if (!res?.ok) throw new Error(res?.message)
+    toast({ tipo: 'success', ...toastOk })
+  } catch (e) {
+    toast({ tipo: 'warning', titulo: 'Falta guardar el evento', mensaje: `${e.message || 'No se pudo guardar.'} El cambio está en pantalla: tocá “Guardar”.` })
+  } finally {
+    uniendo.value = false
+  }
+}
 const unirClips = async () => {
   const lista = [...elegidosDescarga.value]
-  if (lista.length < 2 || recortando.value) return
-  const parte = esUnificado.value ? lista[0].parte : null
-  if (esUnificado.value && lista.some(t => t.parte !== parte)) {
-    toast({ tipo: 'warning', titulo: 'Son de videos distintos', mensaje: 'Solo se pueden unir clips del mismo tiempo del partido. Dejá tildados los de uno solo.' })
+  if (uniendo.value) return
+  const error = errorUnion(lista, esUnificado.value ? 0 : video.duracion)
+  if (error) {
+    toast({ tipo: 'warning', titulo: 'No se pueden unir', mensaje: error })
     return
   }
-  const archivo = esUnificado.value ? await videoDeParte(parte) : archivoDelVideo()
-  if (!archivo) {
-    toast({ tipo: 'warning', titulo: 'Falta el video', mensaje: 'Cargá el video del partido para unir los clips.' })
-    return
-  }
-  const tramos = tramosParaUnir(lista, !esUnificado.value || video.parte === parte ? video.duracion : 0)
-  if (tramos.reduce((suma, t) => suma + t.duracion, 0) > MAX_SEGUNDOS_SECUENCIA) {
-    toast({ tipo: 'warning', titulo: 'La secuencia es muy larga', mensaje: `Puede durar hasta ${MAX_SEGUNDOS_SECUENCIA / 60} minutos. Elegí menos clips.` })
-    return
-  }
-  try {
-    const { nombre, datos } = await unir(archivo, tramos, `secuencia-${slug(sesion.partido) || 'clips'}-${sesion.fecha || 'sin-fecha'}`)
-    // Árbitros: los de cada clip o, si no tiene, los del partido. Situación: solo si es la misma en todos
-    const arbitros = new Map(lista.flatMap(t => (t.arbitros?.length ? t.arbitros : sesion.arbitros)).map(a => [Number(a.id), { id: a.id, nombre: a.nombre }]))
-    const boton = botones.value.find(b => b.id === lista[0].idBoton)
-    secuencia.value = {
-      cantidad: lista.length,
-      inicial: {
-        archivo: new File([datos], nombre, { type: archivo.type || 'video/mp4' }),
-        idBoton: boton && lista.every(t => t.idBoton === boton.id) ? boton.id : '',
-        titulo: '',
-        descripcion: `Secuencia: ${lista.map((t, i) => `${i + 1}. ${t.titulo || t.nombre}`).join(' · ')}`.slice(0, 600),
-        partido: sesion.partido.trim().slice(0, 80),
-        ...(sesion.fecha ? { fecha: sesion.fecha } : {}),
-        arbitros: [...arbitros.values()]
-      }
+  const unido = unirTagsEvento(lista)
+  idClipPanel.value = unido.id
+  await guardarUnion({
+    titulo: 'Clips unidos',
+    mensaje: `Quedaron como un solo clip: ahora el evento tiene ${sesion.tags.length}. En las estadísticas cada situación sigue contando por separado.`
+  })
+}
+const separarClip = (t) => {
+  notificar({
+    tipo: 'danger',
+    titulo: 'Separar clips',
+    mensaje: `Vuelven los ${t.unidos.length} clips originales, con la valoración de cada uno.${t.publicado ? ' El que ya publicaste sigue en AAAB TV.' : ''}`,
+    alConfirmar: async () => {
+      const originales = separarTag(t.id)
+      idClipPanel.value = originales[0]?.id ?? null
+      await guardarUnion({ titulo: 'Clips separados', mensaje: `Volvieron los ${originales.length} clips originales.` })
     }
-  } catch (e) {
-    console.error('Unir clips:', e)
-    toast({ tipo: 'danger', titulo: 'No se pudieron unir los clips', mensaje: 'Revisá tu conexión (la primera vez se descarga la herramienta de recorte) o probá con menos clips.' })
-  }
+  })
 }
 
 // ─── Publicar ───────────────────────────────────────────────
@@ -1291,7 +1350,7 @@ const abrirPublicar = () => {
 // ─── Teclado: controles del video ───
 const alPresionarTecla = (e) => {
   const destino = e.target
-  if (mostrarPublicar.value || secuencia.value || cambiandoSituacion.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mostrarPublicar.value || cambiandoSituacion.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (destino.closest?.('input, textarea, select, [contenteditable="true"]')) return
 
   if (e.code === 'Space' && videoRef.value) {

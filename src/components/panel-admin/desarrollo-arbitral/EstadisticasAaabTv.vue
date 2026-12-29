@@ -162,6 +162,7 @@ import {
 } from '@/composables/useAaabTv'
 import { pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
 import { fechaArg } from '@/utils/fechas'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
 // Estadísticas de AAAB TV para el coordinador general, a partir de todos los clips.
 // Conteos con barras de un solo color (magnitud); las decisiones con los colores de estado,
@@ -374,7 +375,7 @@ const exportarExcel = async (formato) => {
         c.descripcion || ''
       ]), [36, 18, 28, 12, 9, 10, 14, 22, 18, 14, 40, 13, 34, 24, 12, 26, 26, 8, 50], [0, 1, 2, 7, 10, 12, 13, 15, 16, 18])
 
-    const hoy = new Date().toISOString().slice(0, 10)
+    const hoy = hoyISO()
     await descargarLibro(libro, `aaab-tv-estadisticas-${periodo.value === 'todo' ? 'todo' : `${periodo.value}-dias`}-${hoy}.xlsx`, formato)
   } catch (e) {
     console.error('Exportar estadísticas de AAAB TV:', e)

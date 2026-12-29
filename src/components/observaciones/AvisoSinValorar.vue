@@ -3,7 +3,7 @@
     <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
     <span>
       {{ cantidad === 1 ? 'Este análisis tiene 1 situación sin valorar' : `Este análisis tiene ${cantidad} situaciones sin valorar` }}:
-      no cuentan en el porcentaje de correctas. Valoralas en AAAB TV (Estudio → Revisar evento){{ despues ? ' y después tocá “Actualizar con el análisis”' : '' }}.
+      no cuentan en el porcentaje de correctas. Valoralas en AAAB TV (panel de árbitro, Estudio → Revisar evento){{ despues ? ' y después tocá “Actualizar con el análisis”' : '' }}.
     </span>
   </div>
 </template>

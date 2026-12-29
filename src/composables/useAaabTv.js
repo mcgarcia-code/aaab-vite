@@ -7,8 +7,11 @@ import {
   acotarVentana, ventanaDeBoton, ventanaDeTag, cambiarSituacionDeTag, aplicarArbitrosEvento, arbitrosDeTags,
   segundosCronometro, segundosDesdePitazo, segundoEnVideo, normalizarSincronizacion, desfaseCamara,
   MODO_UNIFICADO, PARTES_PARTIDO, errorUnificacion, unificarTags, ordenDeParte, compararTags,
-  huellaTiempo, actualizarTagsUnificado, sigueEnAaabTv
+  huellaTiempo, actualizarTagsUnificado, sigueEnAaabTv, esClipUnido, unirTags, corteDeTag, nombreArchivoClip,
+  situacionesDe, recalcularUnion, tituloDeUnion, formatearTiempo
 } from '@/utils/aaabTv'
+import { useRecorteClips } from '@/composables/useRecorteClips'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 import { marcarOcupado } from '@/utils/version'
 
 // Los cálculos puros están en utils/aaabTv.js; se vuelven a exportar para los componentes
@@ -63,7 +66,7 @@ let temporizadorPanel = null
 
 const SESION_VACIA = () => ({
   partido: '',
-  fecha: new Date().toISOString().slice(0, 10),
+  fecha: hoyISO(),
   modo: 'vivo',
   tags: [],
   // En vivo: el tiempo desde el pitazo (se guarda para no perderlo si se recarga la página).
@@ -108,6 +111,11 @@ const eventos = ref([])          // resúmenes, de la lista
 const cargandoEventos = ref(false)
 
 watch(sesion, (v) => guardar(claveStorage('sesion'), v), { deep: true })
+
+// Tope del servidor para un clip publicado
+const MAX_SEGUNDOS_PUBLICAR = 120
+const errorLargo = (clip, segundos) =>
+  `“${clip.titulo}” dura ${formatearTiempo(segundos)} y en AAAB TV un clip puede durar hasta ${formatearTiempo(MAX_SEGUNDOS_PUBLICAR)}. Separalo y uní menos clips.`
 
 const copiar = (valor) => JSON.parse(JSON.stringify(valor))
 // Id de un evento nuevo: UUID (lo usa el servidor como clave), con respaldo si el navegador no lo tiene
@@ -332,7 +340,7 @@ export function useAaabTv() {
   // y/o cuántos segundos antes y después dura el clip, siempre dentro de los límites permitidos
   const fijarTag = (id, { segundo, antes, despues }) => {
     const tag = sesion.tags.find(t => t.id === id)
-    if (!tag || tag.segundo === null) return
+    if (!tag || tag.segundo === null || esClipUnido(tag)) return
     if (segundo !== undefined) tag.segundo = Math.max(0, Math.round(segundo))
     if (antes !== undefined) tag.antes = acotarVentana(antes)
     if (despues !== undefined) tag.despues = acotarVentana(despues)
@@ -341,22 +349,45 @@ export function useAaabTv() {
   // Ajuste del inicio o del fin de un clip: cuántos segundos antes y después del momento marcado
   const ajustarTag = (id, campo, delta) => {
     const tag = sesion.tags.find(t => t.id === id)
-    if (!tag || !['antes', 'despues'].includes(campo)) return
+    if (!tag || esClipUnido(tag) || !['antes', 'despues'].includes(campo)) return
     tag[campo] = acotarVentana(ventanaDeTag(tag, campo) + delta)
   }
   const borrarTag = (id) => { sesion.tags = sesion.tags.filter(t => t.id !== id) }
 
+  // Une varios clips en uno solo, que queda en el evento en lugar de ellos (validar antes con errorUnion).
+  // Un clip unido no se mueve ni se ajusta: para eso se separa. Devuelve el tag nuevo
+  const unirTagsEvento = (tags) => {
+    const unido = unirTags(tags, nuevoId())
+    const ids = tags.map(t => t.id)
+    sesion.tags = [...sesion.tags.filter(t => !ids.includes(t.id)), unido]
+    return unido
+  }
+  // Vuelve a los clips originales, con la valoración que tiene cada uno. Los devuelve
+  const separarTag = (id) => {
+    const unido = sesion.tags.find(t => t.id === id)
+    if (!esClipUnido(unido)) return []
+    const originales = copiar(unido.unidos)
+    sesion.tags = [...sesion.tags.filter(t => t.id !== id), ...originales]
+    return originales
+  }
+
   // Se marcó un botón por otro (ej. "2 minutos" y era "Play on"): el tag pasa a ser de la situación
   // elegida, sin perder el momento, los tiempos ni la valoración
   const cambiarSituacionTag = (id, boton) => {
-    const tag = sesion.tags.find(t => t.id === id)
-    if (tag && boton?.nombre) cambiarSituacionDeTag(tag, boton)
+    // También una de las situaciones de un clip unido: el título del clip acompaña si no se escribió a mano
+    const tag = situacionesDe(sesion.tags).find(t => t.id === id)
+    if (!tag || !boton?.nombre) return
+    const unido = sesion.tags.find(t => esClipUnido(t) && t.unidos.some(x => x.id === id))
+    const tituloAutomatico = unido && unido.titulo === tituloDeUnion(unido.unidos)
+    cambiarSituacionDeTag(tag, boton)
+    if (tituloAutomatico) unido.titulo = tituloDeUnion(unido.unidos)
+    if (unido) recalcularUnion(unido)
   }
 
   // Ajuste fino de un tag (±1 s) por si se marcó un poco antes o después
   const moverTag = (id, delta) => {
     const tag = sesion.tags.find(t => t.id === id)
-    if (!tag || tag.segundo === null) return
+    if (!tag || tag.segundo === null || esClipUnido(tag)) return
     tag.segundo = Math.max(0, tag.segundo + delta)
   }
 
@@ -364,7 +395,8 @@ export function useAaabTv() {
   // Devuelve cuántos clips cambiaron
   const fijarArbitrosPartido = (lista) => {
     const nuevos = (lista || []).map(a => ({ id: a.id, nombre: a.nombre }))
-    const cambiados = aplicarArbitrosEvento(sesion.tags, nuevos, sesion.arbitros)
+    const cambiados = aplicarArbitrosEvento(situacionesDe(sesion.tags), nuevos, sesion.arbitros)
+    sesion.tags.filter(esClipUnido).forEach(recalcularUnion)
     sesion.arbitros = nuevos
     return cambiados
   }
@@ -401,10 +433,11 @@ export function useAaabTv() {
   const sincronizar = (segundoInicioEnVideo) => {
     const offset = normalizarSincronizacion(segundoInicioEnVideo)
     sesion.sincronizacion = offset
-    sesion.tags.forEach(t => {
+    situacionesDe(sesion.tags).forEach(t => {
       const segundo = t.origen === 'vivo' ? segundoEnVideo(t, offset) : null
       if (segundo !== null) t.segundo = segundo
     })
+    sesion.tags.filter(esClipUnido).forEach(recalcularUnion)
   }
 
   const nuevaSesion = () => {
@@ -571,8 +604,98 @@ export function useAaabTv() {
   // destinos: canales elegidos, [idGrupo | null] (null = canal público)
   // archivosPorParte (partido completo): { parte: File }. Los clips de cada parte se publican con el video de
   // su parte, una parte por vez (sin cámaras extra). Sin él, todos con el video cargado
-  const publicarClips = async ({ partido, fecha, destinos, clips, archivosPorParte = null }) => {
+  // Los clips unidos van aparte: cada uno se arma acá y se sube ya cortado, como un clip más del partido
+  const publicarClips = async ({ clips, ...datos }) => {
     if (!puedePublicar.value) return { ok: false, message: 'Solo coordinadores y observadores pueden publicar.' }
+    // Si un intento anterior falló a mitad de camino, los que ya se publicaron no se vuelven a subir
+    const pendientes = clips.filter(c => !sesion.tags.find(t => t.id === c.id)?.publicado)
+    const sueltos = pendientes.filter(c => !esClipUnido(c))
+    let cantidad = 0
+    if (sueltos.length) {
+      const res = await publicarSueltos({ ...datos, clips: sueltos })
+      if (!res?.ok) return res
+      cantidad += res.payload
+    }
+    for (const clip of pendientes.filter(esClipUnido)) {
+      const res = await publicarUnido(clip, datos)
+      if (!res?.ok) {
+        return cantidad ? { ...res, message: `${res?.message || 'No se pudo publicar.'} Ya se ${cantidad === 1 ? 'publicó 1 clip' : `publicaron ${cantidad} clips`}.` } : res
+      }
+      cantidad++
+    }
+    return { ok: true, payload: cantidad }
+  }
+
+  // Segundos reales de un video armado acá (cada parte puede empezar un poco antes de lo marcado). 0 si no se puede leer
+  const duracionDe = (archivo) => new Promise((resolver) => {
+    const lector = document.createElement('video')
+    const url = URL.createObjectURL(archivo)
+    const listo = (segundos) => { URL.revokeObjectURL(url); resolver(segundos) }
+    lector.preload = 'metadata'
+    lector.onloadedmetadata = () => listo(Number.isFinite(lector.duration) ? lector.duration : 0)
+    lector.onerror = () => listo(0)
+    lector.src = url
+  })
+
+  const publicarUnido = async (clip, { partido, fecha, destinos, archivosPorParte = null }) => {
+    const archivo = archivosPorParte ? archivosPorParte[clip.parte] : archivoVideo
+    const faltan = archivosPorParte ? [...new Set(clip.unidos.map(t => t.parte))].filter(p => !archivosPorParte[p]) : []
+    if (!archivo || faltan.length) {
+      const nombres = faltan.map(p => PARTES_PARTIDO[p]?.nombre || p).join(', ')
+      return { ok: false, message: `Falta el video${nombres ? ` de: ${nombres}` : ''} para armar el clip unido.` }
+    }
+    const corte = corteDeTag(clip, archivosPorParte ? 0 : video.duracion, archivosPorParte)
+    if (corte.duracion > MAX_SEGUNDOS_PUBLICAR) return { ok: false, message: errorLargo(clip, corte.duracion) }
+    let armado
+    try {
+      const [recorte] = await useRecorteClips().recortar(archivo, [{ nombre: nombreArchivoClip(1, clip.titulo, corte.inicio), ...corte }])
+      armado = new File([recorte.datos], recorte.nombre, { type: archivo.type || 'video/mp4', lastModified: archivo.lastModified })
+    } catch (e) {
+      console.error('Armar clip unido:', e)
+      return { ok: false, message: 'No se pudo armar el clip unido en este dispositivo. Probá desde una computadora.' }
+    }
+    const duracion = await duracionDe(armado) || corte.duracion
+    if (duracion > MAX_SEGUNDOS_PUBLICAR) return { ok: false, message: errorLargo(clip, duracion) }
+    progresoSubida.value = 0
+    controlSubida = { cancelado: false }
+    try {
+      const res = await repoClips.publicarClips({
+        archivo: armado,
+        partido,
+        fecha,
+        destinos,
+        idEvento: sesion.idEvento,
+        // Queda en el partido en el lugar de su primera parte, con el largo del video armado (así no se recorta nada)
+        clips: [{
+          ...clip, titulo: clip.titulo.trim(), descripcion: (clip.descripcion || '').trim(), archivoListo: armado,
+          inicio: corte.inicio, fin: corte.inicio + duracion, duracion
+        }],
+        alProgresar: (fraccion) => { progresoSubida.value = fraccion },
+        control: controlSubida
+      })
+      if (!res?.ok) return res
+      const nuevos = Array.isArray(res.payload?.clips) ? res.payload.clips : []
+      clipsVisibles.value = [...nuevos, ...clipsVisibles.value.filter(c => !nuevos.some(n => n.id === c.id))]
+      marcarPublicado(clip)
+      return res
+    } finally {
+      progresoSubida.value = null
+      controlSubida = null
+    }
+  }
+
+  // Lo que se completó al publicar queda también en el análisis (valoración y datos de la jugada). En un clip unido
+  // no: la valoración del análisis es la de cada situación
+  const marcarPublicado = (clip) => {
+    const tag = sesion.tags.find(t => t.id === clip.id)
+    if (!tag) return
+    Object.assign(tag, { publicado: true, seleccionado: false, titulo: clip.titulo, descripcion: clip.descripcion })
+    if (!esClipUnido(tag)) Object.assign(tag, {
+      decision: clip.decision ?? null, arbitros: [...(clip.arbitros || [])], jugada: clip.jugada ? { ...clip.jugada } : null
+    })
+  }
+
+  const publicarSueltos = async ({ partido, fecha, destinos, clips, archivosPorParte = null }) => {
     if (archivosPorParte) return publicarClipsPorParte({ partido, fecha, destinos, clips, archivosPorParte })
     if (!archivoVideo) return { ok: false, message: 'Cargá el video para poder publicar los clips.' }
     if (!destinos?.length) return { ok: false, message: 'Elegí al menos un canal.' }
@@ -612,14 +735,7 @@ export function useAaabTv() {
         })
       }
       clipsVisibles.value = [...nuevos, ...clipsVisibles.value.filter(c => !nuevos.some(n => n.id === c.id))]
-      clips.forEach(c => {
-        const tag = sesion.tags.find(t => t.id === c.id)
-        // Lo que se completó al publicar queda también en el análisis (valoración y datos de la jugada)
-        if (tag) Object.assign(tag, {
-          publicado: true, seleccionado: false, titulo: c.titulo, descripcion: c.descripcion,
-          decision: c.decision ?? null, arbitros: [...(c.arbitros || [])], jugada: c.jugada ? { ...c.jugada } : null
-        })
-      })
+      clips.forEach(c => marcarPublicado(c))
       return { ok: true, payload: res.payload?.cantidad ?? nuevos.length }
     } finally {
       progresoSubida.value = null
@@ -660,13 +776,7 @@ export function useAaabTv() {
         }
         const nuevos = Array.isArray(res.payload?.clips) ? res.payload.clips : []
         clipsVisibles.value = [...nuevos, ...clipsVisibles.value.filter(c => !nuevos.some(n => n.id === c.id))]
-        deParte.forEach(c => {
-          const tag = sesion.tags.find(t => t.id === c.id)
-          if (tag) Object.assign(tag, {
-            publicado: true, seleccionado: false, titulo: c.titulo, descripcion: c.descripcion,
-            decision: c.decision ?? null, arbitros: [...(c.arbitros || [])], jugada: c.jugada ? { ...c.jugada } : null
-          })
-        })
+        deParte.forEach(c => marcarPublicado(c))
         cantidad += res.payload?.cantidad ?? nuevos.length
       }
       return { ok: true, payload: cantidad }
@@ -886,7 +996,7 @@ export function useAaabTv() {
     cargarPanel, agregarBoton, editarBoton, borrarBoton, restablecerBotones, estadoPanel, guardarPanelAhora,
     cargarVideo, soltarVideo, archivoDelVideo, agregarCamara, cargarArchivoCamara, archivoCamara, quitarCamara, sincronizarCamara,
     fijarArbitrosPartido,
-    marcarTag, borrarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
+    marcarTag, borrarTag, unirTagsEvento, separarTag, moverTag, ajustarTag, fijarTag, cambiarSituacionTag, cambiarSituacionClip,
     iniciarReloj, pausarReloj, reiniciarReloj, sincronizar, nuevaSesion,
     eventos, cargandoEventos, cargarEventos, hayCambiosSinGuardar, guardarEvento, abrirEvento, borrarEvento, unificarEventos, liberarPublicados,
     tiemposDesactualizados, actualizarPartidoCompleto,

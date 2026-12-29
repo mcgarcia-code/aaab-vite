@@ -35,7 +35,7 @@
       </li>
     </ul>
 
-    <!-- ============ NUEVA / EDITAR: nombre → clips → a quién está dirigida ============ -->
+    <!-- ============ NUEVA / EDITAR: nombre → a quién está dirigida → clips ============ -->
     <ModalBase :show="mostrar" :titulo="form.id ? 'Editar colección' : 'Nueva colección'" icono="bi-bookmark-star"
                color-icono="bg-danger-subtle text-danger" max-width="820px" :hay-cambios="hayCambios" @close="mostrar = false">
       <form id="form-coleccion" novalidate @submit.prevent="guardar">
@@ -53,7 +53,32 @@
           </div>
         </div>
 
-        <!-- 2. Clips: los elegidos, en orden -->
+        <!-- 2. A quién está dirigida -->
+        <fieldset class="mt-3 pt-2 border-top">
+          <legend class="form-label small fw-bold mb-2">¿A quién está dirigida? *</legend>
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check m-0">
+              <input id="col-para-todos" v-model="dirigida" class="form-check-input" type="radio" value="todos">
+              <label class="form-check-label" for="col-para-todos">A todos (canal público)</label>
+            </div>
+            <div class="form-check m-0">
+              <input id="col-para-grupo" v-model="dirigida" class="form-check-input" type="radio" value="grupo">
+              <label class="form-check-label" for="col-para-grupo">A uno o más grupos</label>
+            </div>
+          </div>
+          <div v-if="dirigida === 'grupo'" class="d-flex flex-wrap gap-3 mt-2 ps-3" role="group" aria-label="Grupos">
+            <div v-for="g in opcionesGrupo" :key="g.clave" class="form-check m-0">
+              <input :id="`col-grupo-${g.clave}`" v-model="form.canales" class="form-check-input" type="checkbox" :value="g.clave">
+              <label class="form-check-label" :for="`col-grupo-${g.clave}`">{{ g.nombre }}</label>
+            </div>
+          </div>
+          <p v-if="intento && !form.canales.length" class="small text-danger mt-1 mb-0" role="alert">Elegí al menos un grupo.</p>
+          <p v-else-if="form.canales.length > 1 && !variosGrupos" class="small text-muted mt-1 mb-0">
+            Se guarda una colección por grupo, con el mismo nombre y los mismos clips.
+          </p>
+        </fieldset>
+
+        <!-- 3. Clips: los elegidos, en orden -->
         <h6 class="fw-bold text-dark text-uppercase small mt-3 mb-2 pb-2 border-bottom border-2 border-danger">Clips de la colección ({{ form.idsClips.length }})</h6>
         <p v-if="intento && !form.idsClips.length" class="small text-danger mb-2" role="alert">Agregá al menos un clip.</p>
         <p v-else-if="!form.idsClips.length" class="small text-muted mb-2">Agregalos desde la lista de abajo o subí un clip externo.</p>
@@ -105,36 +130,11 @@
         <div v-if="subirExterno" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mt-2">
           <p class="small text-muted mb-2">
             Se publica para {{ textoDestino }} y se agrega al final de la colección.
-            Si la colección es para grupos, elegilos abajo antes de subir.
+            Si la colección es para grupos, elegilos arriba antes de subir.
           </p>
           <SubirVideoExterno :canales-fijos="form.canales.length ? form.canales : ['publico']" @publicado="agregarSubido" />
         </div>
       </div>
-
-      <!-- 3. A quién está dirigida -->
-      <fieldset class="mt-3 pt-2 border-top">
-        <legend class="form-label small fw-bold mb-2">¿A quién está dirigida? *</legend>
-        <div class="d-flex flex-wrap align-items-center gap-3">
-          <div class="form-check m-0">
-            <input id="col-para-todos" v-model="dirigida" class="form-check-input" type="radio" value="todos">
-            <label class="form-check-label" for="col-para-todos">A todos (canal público)</label>
-          </div>
-          <div class="form-check m-0">
-            <input id="col-para-grupo" v-model="dirigida" class="form-check-input" type="radio" value="grupo">
-            <label class="form-check-label" for="col-para-grupo">A uno o más grupos</label>
-          </div>
-        </div>
-        <div v-if="dirigida === 'grupo'" class="d-flex flex-wrap gap-3 mt-2 ps-3" role="group" aria-label="Grupos">
-          <div v-for="g in opcionesGrupo" :key="g.clave" class="form-check m-0">
-            <input :id="`col-grupo-${g.clave}`" v-model="form.canales" class="form-check-input" type="checkbox" :value="g.clave">
-            <label class="form-check-label" :for="`col-grupo-${g.clave}`">{{ g.nombre }}</label>
-          </div>
-        </div>
-        <p v-if="intento && !form.canales.length" class="small text-danger mt-1 mb-0" role="alert">Elegí al menos un grupo.</p>
-        <p v-else-if="form.canales.length > 1 && !variosGrupos" class="small text-muted mt-1 mb-0">
-          Se guarda una colección por grupo, con el mismo nombre y los mismos clips.
-        </p>
-      </fieldset>
 
       <template #footer>
         <div class="d-flex gap-2 justify-content-end w-100">
@@ -159,8 +159,8 @@ import { canalesDeColeccion } from '@/api/aaabTvClips'
 import { normalizarTexto } from '@/utils/texto'
 import { fechaArg } from '@/utils/fechas'
 
-// Colecciones oficiales de AAAB TV: las arma el coordinador general en este orden: nombre, clips (cualquiera
-// subido a AAAB TV, o uno externo) y a quién está dirigida (todos = canal público, o uno o más grupos).
+// Colecciones oficiales de AAAB TV: las arma el coordinador general en este orden: nombre, a quién está dirigida
+// (todos = canal público, o uno o más grupos) y clips (cualquiera subido a AAAB TV, o uno externo).
 // Con VITE_AAAB_TV_COLECCION_VARIOS_GRUPOS es una sola colección para todos los grupos marcados; sin eso
 // (el Go guarda un canal por colección), se guarda una colección por grupo.
 // Para que quien la recibe vea todos los clips, cada clip tiene que quedar autorizado en ese canal:

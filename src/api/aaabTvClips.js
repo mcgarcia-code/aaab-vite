@@ -283,8 +283,9 @@ const subirClipsCortados = async ({ archivo, camaras, clips, alProgresar, contro
         inicio: clip.inicio + cam.desfase, fin: clip.fin + cam.desfase
       }))
     ]
-    const cortados = []
-    for (const tramo of tramos) {
+    // Un clip unido ya viene armado (de varias partes): se sube tal cual, sin las otras cámaras
+    const cortados = clip.archivoListo ? [{ archivo: clip.archivoListo }] : []
+    for (const tramo of clip.archivoListo ? [] : tramos) {
       const inicio = Math.max(0, tramo.inicio)
       if (tramo.fin - inicio <= 0) continue
       try {

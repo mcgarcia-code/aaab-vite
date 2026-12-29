@@ -4,7 +4,7 @@
     <!-- Tiempo finalizado que no se pudo guardar (sin internet, por ejemplo) -->
     <div v-if="pendienteGuardar" class="alert alert-warning d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-0" role="alert">
       <div class="flex-grow-1 small">
-        <strong>{{ etiquetaEvento(sesion) }}</strong> no se guardó todavía ({{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'tag' : 'tags' }}).
+        <strong>{{ etiquetaEvento(sesion) }}</strong> no se guardó todavía ({{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }}).
       </div>
       <div class="d-flex gap-2">
         <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="guardando" @click="confirmarDescarte">Descartar</button>
@@ -34,7 +34,7 @@
           <i class="bi bi-play-fill" aria-hidden="true"></i> Iniciar en vivo
         </button>
         <p class="small text-muted text-center mt-2 mb-0">
-          <template v-if="!botones.length">Primero armá tus botones en “Mi panel”.</template>
+          <template v-if="!botones.length">Primero armá tus botones en “Mis botones”.</template>
           <template v-else>Tocalo con el pitazo inicial.</template>
         </p>
       </div>
@@ -59,7 +59,7 @@
         <li v-for="ev in guardadosHoy" :key="ev.id" class="list-group-item d-flex align-items-center gap-2 py-2">
           <div class="flex-grow-1 min-w-0">
             <div class="fw-bold text-truncate">{{ ev.partido || 'Partido sin nombre' }}</div>
-            <div class="small text-muted">{{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'tag' : 'tags' }}</div>
+            <div class="small text-muted">{{ ev.cantidadTags }} {{ ev.cantidadTags === 1 ? 'clip' : 'clips' }}</div>
           </div>
           <button type="button" class="btn btn-sm btn-light border fw-bold" :disabled="!!abriendo" @click="revisarEvento(ev)">
             <span v-if="abriendo === ev.id" class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -91,7 +91,7 @@
           </button>
         </header>
 
-        <!-- Botones de "Mi panel": llenan la pantalla. En escritorio, con su tecla (0 a 9, Q a P) -->
+        <!-- Botones de "Mis botones": llenan la pantalla. En escritorio, con su tecla (0 a 9, Q a P) -->
         <div class="pad">
           <button v-for="(b, i) in botones" :key="b.id" type="button" class="boton-tag" :class="{ destello: destelloId === b.id, 'tag-negro': b.color === 'negro' }"
                   :style="{ background: colorTag(b.color).solido }" :aria-keyshortcuts="teclaDeBoton(i) || undefined" @click="marcar(b)">
@@ -109,7 +109,7 @@
           <button type="button" class="btn btn-sm btn-vivo" :disabled="!ultimoTag" @click="deshacer">
             <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> Deshacer
           </button>
-          <button type="button" class="btn btn-sm btn-vivo" :aria-expanded="verHoja" aria-controls="vivo-hoja" :aria-label="`Ver los ${sesion.tags.length} tags marcados`" @click="verHoja = !verHoja">
+          <button type="button" class="btn btn-sm btn-vivo" :aria-expanded="verHoja" aria-controls="vivo-hoja" :aria-label="`Ver los ${sesion.tags.length} clips marcados`" @click="verHoja = !verHoja">
             <i class="bi bi-list-ul" aria-hidden="true"></i> <span class="badge rounded-pill text-bg-light">{{ sesion.tags.length }}</span>
           </button>
         </footer>
@@ -117,9 +117,9 @@
         <!-- Hoja inferior: tags marcados y reinicio del reloj -->
         <template v-if="verHoja">
           <div class="velo" aria-hidden="true" @click="verHoja = false"></div>
-          <section id="vivo-hoja" class="hoja" aria-label="Tags marcados">
+          <section id="vivo-hoja" class="hoja" aria-label="Clips marcados">
             <div class="hoja-cabeza">
-              <span class="fw-bold">Tags marcados · {{ sesion.tags.length }}</span>
+              <span class="fw-bold">Clips marcados · {{ sesion.tags.length }}</span>
               <button type="button" class="btn btn-sm btn-vivo" aria-label="Cerrar" @click="verHoja = false"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
             </div>
             <ul class="list-unstyled m-0 hoja-lista">
@@ -149,7 +149,7 @@
                color-icono="bg-danger-subtle text-danger" max-width="420px" :z-index="1050" @close="mostrarConfirmar = false">
       <p class="text-center mb-0">
         Se detiene el reloj en <strong>{{ formatearTiempo(segundosAlFinalizar) }}</strong> y se guarda el evento con
-        <strong>{{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'tag' : 'tags' }}</strong>.
+        <strong>{{ sesion.tags.length }} {{ sesion.tags.length === 1 ? 'clip' : 'clips' }}</strong>.
       </p>
       <template #footer>
         <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="mostrarConfirmar = false">Seguir marcando</button>
@@ -161,7 +161,7 @@
     <ModalBase :show="!!guardado" titulo="Evento guardado" icono="bi-check-lg"
                color-icono="bg-success-subtle text-success" max-width="420px" :z-index="1050" @close="listo">
       <template v-if="guardado">
-        <p class="text-center text-muted mb-3">{{ guardado.partido }} · {{ formatearTiempo(guardado.duracion) }} · {{ guardado.cantidad }} {{ guardado.cantidad === 1 ? 'tag' : 'tags' }}</p>
+        <p class="text-center text-muted mb-3">{{ guardado.partido }} · {{ formatearTiempo(guardado.duracion) }} · {{ guardado.cantidad }} {{ guardado.cantidad === 1 ? 'clip' : 'clips' }}</p>
         <div class="d-flex flex-wrap justify-content-center gap-1">
           <span v-for="r in guardado.resumen" :key="r.nombre" class="estado-pill" :style="{ background: colorTag(r.color).fondo, color: colorTag(r.color).texto }">
             {{ r.nombre }} {{ r.cantidad }}
@@ -187,6 +187,7 @@ import ModalBase from '@/components/ModalBase.vue'
 import { useAaabTv, colorTag, formatearTiempo, teclaDeBoton, botonDeTecla } from '@/composables/useAaabTv'
 import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
 import { conCortesDeSilaba } from '@/utils/texto'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
 // En vivo de AAAB TV: un evento por tiempo. Se prepara (título, ej. "River vs. Ferro — 1º tiempo", y fecha), se inicia con el
 // pitazo inicial y se marca a pantalla completa sin pausar. "Finalizar" detiene el reloj y guarda el evento.
@@ -199,7 +200,6 @@ const {
   nuevaSesion, hayCambiosSinGuardar, guardarEvento, eventos, cargarEventos, abrirEvento
 } = useAaabTv()
 
-const hoy = () => new Date().toISOString().slice(0, 10)
 const etiquetaEvento = (s) => s.partido || 'Evento sin título'
 // Momento del tag desde el pitazo (los eventos viejos solo tienen el del cronómetro)
 // Momento del tag desde el pitazo (los eventos viejos solo tienen el del cronómetro)
@@ -211,7 +211,7 @@ const enVivo = computed(() => sesion.reloj.corriendo)
 const pendienteGuardar = computed(() => !enVivo.value && hayCambiosSinGuardar.value)
 
 // ─── Preparar ───────────────────────────────────────────────
-const form = reactive({ partido: sesion.partido, fecha: sesion.fecha || hoy() })
+const form = reactive({ partido: sesion.partido, fecha: sesion.fecha || hoyISO() })
 const errores = reactive({ partido: '', fecha: '' })
 const verAyuda = ref(false)
 
@@ -260,7 +260,7 @@ const confirmarReinicio = () => {
   notificar({
     tipo: 'danger',
     titulo: 'Reiniciar el reloj',
-    mensaje: 'El reloj vuelve a cero desde ahora. Los tags marcados hasta acá se borran porque quedarían mal ubicados en el video.',
+    mensaje: 'El reloj vuelve a cero desde ahora. Los clips marcados hasta acá se borran porque quedarían mal ubicados en el video.',
     textoConfirmar: 'Reiniciar',
     alConfirmar: () => {
       sesion.tags = []
@@ -305,7 +305,7 @@ const guardarTiempo = async () => {
       resumen: resumenTags()
     }
   } catch (e) {
-    toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${e.message || 'Intentá de nuevo.'} Los tags siguen en este dispositivo.` })
+    toast({ tipo: 'danger', titulo: 'No se pudo guardar', mensaje: `${e.message || 'Intentá de nuevo.'} Los clips siguen en este dispositivo.` })
   } finally {
     guardando.value = false
   }
@@ -366,7 +366,7 @@ const confirmarDescarte = () => {
   notificar({
     tipo: 'danger',
     titulo: 'Descartar el tiempo',
-    mensaje: `Se borran los ${sesion.tags.length} tags de ${etiquetaEvento(sesion)}. No se puede deshacer.`,
+    mensaje: `Se borran los ${sesion.tags.length} clips de ${etiquetaEvento(sesion)}. No se puede deshacer.`,
     textoConfirmar: 'Descartar',
     alConfirmar: () => nuevaSesion()
   })
@@ -392,12 +392,12 @@ const revisarGuardado = () => {
 
 const listo = () => {
   nuevaSesion()
-  Object.assign(form, { partido: '', fecha: hoy() })
+  Object.assign(form, { partido: '', fecha: hoyISO() })
   guardado.value = null
 }
 
 // ─── Guardados hoy ──────────────────────────────────────────
-const guardadosHoy = computed(() => eventos.value.filter(ev => ev.fecha === hoy()).slice(0, 6))
+const guardadosHoy = computed(() => eventos.value.filter(ev => ev.fecha === hoyISO()).slice(0, 6))
 const abriendo = ref(null)
 
 const revisarEvento = async (ev) => {
@@ -435,7 +435,7 @@ watch(enVivo, (activo) => {
   activo ? mantenerPantalla() : soltarPantalla()
 }, { immediate: true })
 
-// Teclado (escritorio): cada tecla de TECLAS_ATAJO marca el botón en esa posición de "Mi panel"
+// Teclado (escritorio): cada tecla de TECLAS_ATAJO marca el botón en esa posición de "Mis botones"
 const alPresionarTecla = (e) => {
   if (!sesion.reloj.corriendo || mostrarConfirmar.value || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key.length !== 1 || e.target.closest?.('input, textarea, select')) return

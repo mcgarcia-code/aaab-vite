@@ -9,7 +9,7 @@ import {
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
   unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
   parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar,
-  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv
+  tramosParaUnir, sancionesQueNoViajan, sigueEnAaabTv, unirTags, corteDeTag, textoTramos, tramosDeTag, errorUnion, recalcularUnion
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -528,5 +528,74 @@ describe('sigueEnAaabTv', () => {
     expect(sigueEnAaabTv({ id: 'primer_tiempo-x1', parte: 'primer_tiempo' }, clips)).toBe(true)
     expect(sigueEnAaabTv({ id: 'segundo_tiempo-x2', parte: 'segundo_tiempo' }, clips)).toBe(true)
     expect(sigueEnAaabTv({ id: 'primer_tiempo-x2', parte: 'primer_tiempo' }, clips)).toBe(false)
+  })
+})
+
+describe('clips unidos', () => {
+  const tag = (id, segundo, extra = {}) => ({
+    id, segundo, segundoReloj: segundo, antes: 5, despues: 5, nombre: id, titulo: id, color: 'rojo', decision: null,
+    arbitros: [], jugada: null, comentario: '', publicado: false, seleccionado: true, ...extra
+  })
+  const T1 = 'primer_tiempo'
+  const T2 = 'segundo_tiempo'
+  it('el clip unido reemplaza a los originales y los guarda en el orden del video', () => {
+    const u = unirTags([tag('b', 100, { decision: 'correcta', comentario: 'Dos' }), tag('a', 20, { comentario: 'Uno', publicado: true })], 'u')
+    expect(u).toMatchObject({ id: 'u', segundo: 20, titulo: 'a + b', decision: null, jugada: null, comentario: 'Uno\nDos', publicado: false })
+    expect(u.unidos.map(t => t.id)).toEqual(['a', 'b'])
+    expect(corteDeTag(u)).toMatchObject({ inicio: 15, duracion: 20, tramos: [{ inicio: 15 }, { inicio: 95 }] })
+    expect(textoTramos(u)).toBe('00:15 – 00:25 + 01:35 – 01:45')
+    expect(tramosDeTag(tag('a', 20))).toEqual([{ inicio: 15, fin: 25, duracion: 10 }])
+    expect(unirTags([u, tag('c', 200)], 'v').unidos.map(t => t.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('en las estadísticas cada situación cuenta por separado, con el número del clip', () => {
+    const sueltos = [tag('a', 20, { decision: 'correcta' }), tag('b', 100, { decision: 'incorrecta' }), tag('c', 200)]
+    const tags = [unirTags(sueltos.slice(0, 2), 'u'), sueltos[2]]
+    expect(tags[0].decision).toBeNull()
+    expect(estadisticasDeTags(tags, 0)).toEqual(estadisticasDeTags(sueltos, 0))
+    expect(sinValorar(tags)).toBe(1)
+    expect(numerosDeClips(tags)).toEqual({ u: 1, a: 1, b: 1, c: 2 })
+  })
+  it('une clips de distintos tiempos, en el orden del partido y cada uno de su video', () => {
+    const u = unirTags([tag('b', 10, { parte: T2 }), tag('a', 900, { parte: T1 })], 'u')
+    expect(u).toMatchObject({ parte: T1, segundo: 900 })
+    expect(textoTramos(u)).toBe('1T 14:55 – 15:05 + 2T 00:05 – 00:15')
+    expect(corteDeTag(u, 0, { [T1]: 'v1', [T2]: 'v2' }).tramos.map(t => [t.inicio, t.archivo])).toEqual([[895, 'v1'], [5, 'v2']])
+    // Mismo lugar en videos distintos: no se pisan
+    expect(tramosDeTag(unirTags([tag('a', 10, { parte: T1 }), tag('b', 10, { parte: T2 })], 'u'))).toHaveLength(2)
+  })
+  it('el clip unido no lleva decisión, solo los comentarios de sus situaciones', () => {
+    const u = unirTags([tag('a', 20), tag('b', 100)], 'u')
+    u.unidos[1].decision = 'incorrecta'
+    u.unidos[1].comentario = 'Ojo'
+    expect(recalcularUnion(u)).toMatchObject({ decision: null, comentario: 'Ojo' })
+  })
+  it('no une un solo clip, clips sin ubicar ni más de 5 minutos', () => {
+    expect(errorUnion([tag('a', 1)])).toContain('dos')
+    expect(errorUnion([tag('a', 1), tag('b', null)])).toContain('sincronizá')
+    expect(errorUnion([0, 1, 2].map(i => tag(`t${i}`, 100 + i * 500, { antes: 60, despues: 60 })))).toContain('5 minutos')
+    expect(errorUnion([tag('a', 20, { parte: T1 }), tag('b', 100, { parte: T2 })])).toBe('')
+  })
+  it('una unión hecha en un tiempo pasa al partido completo', () => {
+    const evento = { tags: [unirTags([tag('a', 20), tag('b', 100)], 'u')], sincronizacion: 0 }
+    const [u] = unificarTags([{ parte: T2, evento }])
+    expect(u).toMatchObject({ id: `${T2}-u`, segundo: 20, segundoReloj: 1820 })
+    expect(u.unidos.map(t => [t.id, t.segundoReloj])).toEqual([[`${T2}-a`, 1820], [`${T2}-b`, 1900]])
+  })
+  it('actualizar el partido completo conserva la unión entre tiempos y lo valorado', () => {
+    const partes = (uno, dos) => [{ parte: T1, evento: { tags: uno, sincronizacion: 0 } }, { parte: T2, evento: { tags: dos, sincronizacion: 0 } }]
+    const [a, b, c] = unificarTags(partes([tag('a', 20), tag('b', 100)], [tag('c', 30)]))
+    const u = { ...unirTags([a, c], 'u'), titulo: 'Secuencia', publicado: true }
+    u.unidos[1].decision = 'correcta'
+    const actuales = [recalcularUnion(u), b]
+    const res = actualizarTagsUnificado(actuales, partes([tag('a', 22), tag('b', 100), tag('d', 300)], [tag('c', 30)]))
+    expect(res).toMatchObject({ agregados: 1, quitados: 0 })
+    const nuevo = res.tags.find(t => t.id === 'u')
+    expect(nuevo).toMatchObject({ titulo: 'Secuencia', publicado: true, segundo: 22, decision: null })
+    expect(nuevo.unidos[1].decision).toBe('correcta')
+    expect(nuevo.unidos.map(t => [t.id, t.segundo])).toEqual([[`${T1}-a`, 22], [`${T2}-c`, 30]])
+    // Si se borró uno de los que la forman, el otro vuelve suelto con su valoración
+    const sinA = actualizarTagsUnificado(actuales, partes([tag('b', 100)], [tag('c', 30)]))
+    expect(sinA.quitados).toBe(1)
+    expect(sinA.tags.map(t => [t.id, t.decision])).toEqual([[`${T1}-b`, null], [`${T2}-c`, 'correcta']])
   })
 })

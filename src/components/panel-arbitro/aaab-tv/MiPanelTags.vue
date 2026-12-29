@@ -1,7 +1,7 @@
 <template>
   <div>
     <p class="text-muted small mb-3">
-      Elegí qué situaciones vas a marcar. Cada tag genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>,
+      Elegí qué situaciones vas a marcar. Cada toque genera un clip de <strong>{{ VENTANA_SEGUNDOS }} segundos antes y {{ VENTANA_SEGUNDOS }} después</strong>,
       salvo que le cambies los tiempos al botón; en "Revisar evento" podés ajustar el inicio y el fin de cada clip. En la computadora, cada botón se marca también con su tecla (0 a 9 y Q a P, en el orden de la lista).
     </p>
 
@@ -14,7 +14,7 @@
         </span>
       </header>
       <div v-if="estadoPanel === 'error'" class="alert alert-danger small py-2 mb-3 d-flex flex-wrap align-items-center gap-2" role="alert">
-        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> No se pudieron guardar los cambios del panel.
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> No se pudieron guardar los cambios de tus botones.
         <button type="button" class="btn btn-sm btn-danger fw-bold ms-auto" @click="guardarPanelAhora">Reintentar</button>
       </div>
 

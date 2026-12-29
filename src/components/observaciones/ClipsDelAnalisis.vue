@@ -44,6 +44,7 @@
                 <span class="estado-pill estado-gris fw-bold flex-shrink-0">Clip {{ numeros[t.id] }}</span>
                 <span class="small text-muted flex-shrink-0 minuto">{{ momentoTexto(t) }}</span>
                 <span class="estado-pill flex-shrink-0" :style="{ background: colorTag(t.color).fondo, color: colorTag(t.color).texto }">{{ t.nombre }}</span>
+                <span v-if="esClipUnido(t)" class="estado-pill estado-azul flex-shrink-0">{{ t.unidos.length }} unidos</span>
                 <span class="small text-truncate flex-grow-1">{{ t.titulo && t.titulo !== t.nombre ? t.titulo : '' }}</span>
                 <i v-if="t.comentario" class="bi bi-chat-left-text text-muted flex-shrink-0" title="Tiene comentario" aria-label="Tiene comentario"></i>
                 <span v-if="t.decision" class="estado-pill flex-shrink-0" :class="DECISIONES[t.decision].clase">{{ DECISIONES[t.decision].etiqueta }}</span>
@@ -102,7 +103,7 @@ import { MAX_CLIPS } from '@/api/observacionesClips'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { claveVideo, consultarRecordado, abrirRecordado } from '@/composables/useVideosRecordados'
 import {
-  MODO_UNIFICADO, PARTES_PARTIDO, DECISIONES, colorTag, formatearTiempo, limitesDeTag, momentoDeTag,
+  MODO_UNIFICADO, PARTES_PARTIDO, DECISIONES, colorTag, formatearTiempo, corteDeTag, esClipUnido, situacionesDe, momentoDeTag,
   numerosDeClips, compararTags, nombreArchivoClip
 } from '@/utils/aaabTv'
 import { fechaArg } from '@/utils/fechas'
@@ -196,8 +197,8 @@ const videoDeClip = (t) => {
   return { clave: claveVideo(parte?.idEvento ?? `${evento.value.id}-${t.parte}`), nombre: `Video del ${PARTES_PARTIDO[t.parte]?.nombre || 'partido'}` }
 }
 const sinRepetir = (lista) => [...new Map(lista.map(v => [v.clave, v])).values()]
-const todosLosVideos = computed(() => sinRepetir(clips.value.map(videoDeClip)))
-const videosNecesarios = computed(() => sinRepetir(clips.value.filter(t => elegidos.value.includes(t.id)).map(videoDeClip)))
+const todosLosVideos = computed(() => sinRepetir(situacionesDe(clips.value).map(videoDeClip)))
+const videosNecesarios = computed(() => sinRepetir(situacionesDe(clips.value.filter(t => elegidos.value.includes(t.id))).map(videoDeClip)))
 
 const puedeAgregar = computed(() => !recortando.value && elegidos.value.length > 0 && elegidos.value.length <= props.lugar &&
   videosNecesarios.value.every(v => archivos[v.clave]))
@@ -221,14 +222,16 @@ const agregar = async () => {
   if (!puedeAgregar.value) return
   const lista = clips.value.filter(t => elegidos.value.includes(t.id))
   const resultado = []
+  const archivosDePartes = Object.fromEntries(situacionesDe(lista).map(t => [t.parte, archivos[videoDeClip(t).clave]]))
   try {
     // Se recorta de a un video (cada parte del partido completo tiene el suyo)
     for (const v of videosNecesarios.value) {
       const archivo = archivos[v.clave]
       const delVideo = lista.filter(t => videoDeClip(t).clave === v.clave)
       const recortes = await recortar(archivo, delVideo.map(t => {
-        const { inicio, duracion } = limitesDeTag(t)
-        return { nombre: nombreArchivoClip(numeros.value[t.id], t.titulo || t.nombre, inicio), inicio, duracion }
+        // Un clip unido puede tener tramos de los videos de varias partes
+        const corte = corteDeTag(t, 0, esUnificado.value ? archivosDePartes : null)
+        return { nombre: nombreArchivoClip(numeros.value[t.id], t.titulo || t.nombre, corte.inicio), ...corte }
       }))
       recortes.forEach((r, i) => resultado.push({
         numero: numeros.value[delVideo[i].id],

@@ -8,7 +8,7 @@
         </button>
       </li>
     </ul>
-    <p v-else class="small text-muted m-0">No tenés otras situaciones en tu panel. Agregalas en "Mi panel".</p>
+    <p v-else class="small text-muted m-0">No tenés otras situaciones en tus botones. Agregalas en "Mis botones".</p>
     <div v-if="guardando" class="d-flex align-items-center gap-2 small fw-semibold mt-2" role="status">
       <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Guardando...
     </div>

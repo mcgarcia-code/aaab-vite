@@ -6,7 +6,7 @@
       <button type="button" class="btn btn-sm btn-light border fw-bold" @click="cargar">Reintentar</button>
     </div>
     <p v-else-if="!analisis.length" class="small text-muted mb-0">
-      No tenés análisis con situaciones marcadas. Hacelo en AAAB TV (Estudio); también lo podés vincular después, desde Mis observaciones.
+      No tenés análisis con situaciones marcadas. Hacelo en AAAB TV (Estudio, en el panel de árbitro); también lo podés vincular después, desde Mis observaciones.
     </p>
     <template v-else>
       <label for="carga-analisis-observacion" class="visually-hidden">Análisis del partido</label>

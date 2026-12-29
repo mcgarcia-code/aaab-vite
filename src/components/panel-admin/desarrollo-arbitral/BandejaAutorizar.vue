@@ -128,10 +128,11 @@
         </ul>
 
         <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-          <button v-if="pendientesDe(seleccionado).length" type="button" class="btn btn-success rounded-pill px-4 fw-bold" :disabled="ocupado"
+          <!-- Con un solo canal pendiente alcanza con el botón de su renglón -->
+          <button v-if="pendientesDe(seleccionado).length > 1" type="button" class="btn btn-success rounded-pill px-4 fw-bold" :disabled="ocupado"
                   @click="decidir(seleccionado, pendientesDe(seleccionado), 'autorizado')">
             <span v-if="ocupado" class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
-            {{ pendientesDe(seleccionado).length > 1 ? `Autorizar los ${pendientesDe(seleccionado).length} canales pendientes` : 'Autorizar' }}
+            Autorizar los {{ pendientesDe(seleccionado).length }} canales pendientes
           </button>
           <button type="button" class="btn btn-light border rounded-pill px-4 fw-bold" @click="emit('abrir', seleccionado)">
             <i class="bi bi-pencil-square" aria-hidden="true"></i> Revisar y comentar

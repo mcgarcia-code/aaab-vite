@@ -1,7 +1,7 @@
 <template>
   <div>
     <!-- Para qué sirve esta pestaña (no se muestra cuando se sube desde una colección) -->
-    <div v-if="!canalesFijos && !inicial" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row gap-3">
+    <div v-if="!canalesFijos" class="card card-body shadow-sm border-light-subtle rounded-3 p-3 mb-3 d-flex flex-row gap-3">
       <i class="bi bi-whatsapp text-success fs-3 lh-1" aria-hidden="true"></i>
       <div>
         <h6 class="fw-bold text-dark text-uppercase mb-1">Subir un video externo</h6>
@@ -37,7 +37,7 @@
                 <i class="bi bi-file-earmark-play" aria-hidden="true"></i> {{ archivo.name }}
                 <template v-if="duracion"> · {{ formatearTiempo(duracion) }}</template>
               </span>
-              <button v-if="!inicial" type="button" class="btn btn-sm btn-light border fw-bold flex-shrink-0" :disabled="subiendo" @click="inputArchivo?.click()">
+              <button type="button" class="btn btn-sm btn-light border fw-bold flex-shrink-0" :disabled="subiendo" @click="inputArchivo?.click()">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Cambiar
               </button>
             </div>
@@ -58,7 +58,7 @@
             <option value="" disabled>Elegí la situación</option>
             <option v-for="b in botones" :key="b.id" :value="b.id">{{ b.nombre }}</option>
           </select>
-          <div class="invalid-feedback">Elegí la situación (son los botones de "Mi panel").</div>
+          <div class="invalid-feedback">Elegí la situación (son los de "Mis botones").</div>
 
           <label for="ext-titulo" class="form-label small fw-bold mt-2">Título *</label>
           <input id="ext-titulo" v-model="form.titulo" type="text" maxlength="100" class="form-control"
@@ -120,24 +120,19 @@ import SelectorCanales from '@/components/panel-arbitro/aaab-tv/SelectorCanales.
 import SelectorArbitros from '@/components/SelectorArbitros.vue'
 import DatosJugada from '@/components/panel-arbitro/aaab-tv/DatosJugada.vue'
 import { AAAB_TV_CON_SERVIDOR } from '@/api/aaabTvEventos'
+import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
 // Pestaña "Subir video" del Estudio (solo observadores y coordinadores): publica un video que llegó
 // por fuera del análisis (ej. por WhatsApp) entero, como un solo clip, con el mismo circuito de canales.
 // canalesFijos: claves de los canales ('publico' o 'g-<id>') cuando se sube desde una colección: se publica solo ahí
-// inicial: { archivo, idBoton, titulo, descripcion, partido, fecha, arbitros } cuando el video ya viene armado
-// (una secuencia de clips unidos en el Análisis): no se elige archivo y los datos salen completos
-const props = defineProps({
-  canalesFijos: { type: Array, default: null },
-  inicial: { type: Object, default: null }
-})
+const props = defineProps({ canalesFijos: { type: Array, default: null } })
 const emit = defineEmits(['publicado'])
 const toast = inject('toast')
 const { botones, publicarVideoExterno, progresoSubida, cancelarSubida, publicaAutorizado } = useAaabTv()
 
-const hoy = () => new Date().toISOString().slice(0, 10)
-// idBoton: la situación, uno de los botones de "Mi panel" (el clip toma su nombre y su color)
+// idBoton: la situación, uno de los botones de "Mis botones" (el clip toma su nombre y su color)
 const formVacio = () => ({
-  idBoton: '', titulo: '', descripcion: '', partido: '', fecha: hoy(), canales: props.canalesFijos?.length ? [...props.canalesFijos] : ['publico'], decision: null, arbitros: [], jugada: null
+  idBoton: '', titulo: '', descripcion: '', partido: '', fecha: hoyISO(), canales: props.canalesFijos?.length ? [...props.canalesFijos] : ['publico'], decision: null, arbitros: [], jugada: null
 })
 const conServidor = AAAB_TV_CON_SERVIDOR
 // El navegador no puede mostrar el video (HEVC, .mov): con servidor se sube igual y la VPS lo convierte
@@ -158,20 +153,6 @@ const liberarPrevia = () => {
   urlPrevia.value = ''
 }
 
-const usarArchivo = (elegido) => {
-  liberarPrevia()
-  archivo.value = elegido
-  urlPrevia.value = URL.createObjectURL(elegido)
-  duracion.value = 0
-  noSeVe.value = false
-}
-
-if (props.inicial) {
-  const { archivo: armado, ...datos } = props.inicial
-  Object.assign(form, datos)
-  usarArchivo(armado)
-}
-
 const elegirArchivo = (e) => {
   const elegido = e.target.files?.[0]
   e.target.value = ''
@@ -180,7 +161,11 @@ const elegirArchivo = (e) => {
     toast({ tipo: 'warning', titulo: 'Archivo no válido', mensaje: 'Elegí un archivo de video (MP4).' })
     return
   }
-  usarArchivo(elegido)
+  liberarPrevia()
+  archivo.value = elegido
+  urlPrevia.value = URL.createObjectURL(elegido)
+  duracion.value = 0
+  noSeVe.value = false
 }
 
 const alCargarMetadatos = (e) => {

@@ -85,7 +85,7 @@
     </p>
     <p v-else-if="!puedeEscribir" class="small text-muted mt-2 mb-0">
       <i class="bi bi-lock" aria-hidden="true"></i>
-      {{ conReglas ? 'Comentan quien publicó el clip, la coordinación general y las personas autorizadas.' : 'Comentan observadores, coordinadores y la coordinación general.' }}
+      {{ conReglas ? 'Comentan quien publicó el clip, la coordinación general, los coordinadores de los grupos donde se publicó y las personas autorizadas.' : 'Comentan observadores, coordinadores y la coordinación general.' }}
     </p>
     <form v-else class="mt-2" novalidate @submit.prevent="enviar">
       <label :for="`comentario-${idClip}`" class="visually-hidden">Escribir un comentario</label>

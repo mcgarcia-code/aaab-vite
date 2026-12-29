@@ -12,11 +12,8 @@
         </div>
 
         <div class="card-body p-3 p-md-4">
-          <!-- ======================= ESTUDIO ======================= -->
-          <EstudioAaabTv v-if="vista === 'estudio'" @publicado="alPublicar" />
-
           <!-- ======================= AAAB TV: el portal completo, todos los canales ======================= -->
-          <PortalAaabTv v-else-if="vista === 'tv'" modo-admin @ir-estudio="irA('estudio')" />
+          <PortalAaabTv v-if="vista === 'tv'" modo-admin />
 
           <!-- ======================= COLECCIONES OFICIALES ======================= -->
           <ColeccionesAaabTv v-else-if="vista === 'colecciones'" />
@@ -143,7 +140,6 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import ReproductorClip from '@/components/panel-arbitro/aaab-tv/ReproductorClip.vue'
 import ComentariosClip from '@/components/panel-arbitro/aaab-tv/ComentariosClip.vue'
 import VistasClip from '@/components/panel-arbitro/aaab-tv/VistasClip.vue'
-import EstudioAaabTv from '@/components/panel-arbitro/aaab-tv/EstudioAaabTv.vue'
 import PortalAaabTv from '@/components/panel-arbitro/aaab-tv/PortalAaabTv.vue'
 import ColeccionesAaabTv from '@/components/panel-admin/desarrollo-arbitral/ColeccionesAaabTv.vue'
 import EstadisticasAaabTv from '@/components/panel-admin/desarrollo-arbitral/EstadisticasAaabTv.vue'
@@ -175,8 +171,7 @@ const DESCRIPCION_VISTA = {
   tv: 'AAAB TV: todos los canales, todos los clips y tus listas',
   colecciones: 'Colecciones oficiales de cada canal',
   estadisticas: 'Estadísticas de AAAB TV',
-  autorizados: 'Personas autorizadas a comentar los clips',
-  estudio: 'Analizá partidos y subí videos a AAAB TV'
+  autorizados: 'Quiénes pueden comentar los clips'
 }
 
 const errorCarga = ref('')
@@ -186,13 +181,14 @@ const recargar = async () => {
 }
 onMounted(recargar)
 
-// ─── Pestañas: Autorizar / AAAB TV / Colecciones / Estadísticas / Estudio (quedan en la URL: ?vista=...) ───
-// El coordinador general también ve el portal entero, analiza y sube videos
+// ─── Pestañas: Autorizar / AAAB TV / Colecciones / Estadísticas / Quiénes comentan (quedan en la URL: ?vista=...) ───
+// El Estudio no está acá: los partidos se analizan desde el usuario de árbitro (panel árbitro)
+// El coordinador general también ve el portal entero
 const route = useRoute()
 const router = useRouter()
-// "Autorizados" (quiénes comentan): solo con los comentarios para decidir y para la coordinación general
+// "Quiénes comentan": solo con los comentarios para decidir y para la coordinación general
 const conAutorizados = AAAB_TV_COMENTARIOS_DECISION && publicaAutorizado()
-const VISTAS = ['autorizar', 'tv', 'colecciones', 'estadisticas', ...(conAutorizados ? ['autorizados'] : []), 'estudio']
+const VISTAS = ['autorizar', 'tv', 'colecciones', 'estadisticas', ...(conAutorizados ? ['autorizados'] : [])]
 const vista = computed(() => (VISTAS.includes(route.query.vista) ? route.query.vista : 'autorizar'))
 const irA = (destino) => router.replace({ query: destino === 'autorizar' ? {} : { vista: destino } })
 const pestanas = computed(() => [
@@ -200,21 +196,13 @@ const pestanas = computed(() => [
   { clave: 'tv', etiqueta: 'AAAB TV', icono: 'bi-play-btn' },
   { clave: 'colecciones', etiqueta: 'Colecciones', icono: 'bi-bookmark-star' },
   { clave: 'estadisticas', etiqueta: 'Estadísticas', icono: 'bi-bar-chart' },
-  ...(conAutorizados ? [{ clave: 'autorizados', etiqueta: 'Autorizados', icono: 'bi-person-check' }] : []),
-  { clave: 'estudio', etiqueta: 'Estudio', icono: 'bi-camera-reels' }
+  ...(conAutorizados ? [{ clave: 'autorizados', etiqueta: 'Quiénes comentan', icono: 'bi-person-check' }] : [])
 ])
-
-// Lo que publica el coordinador general sale autorizado: se ve en Autorizar, filtro "Autorizados"
-const alPublicar = () => {
-  filtro.value = 'autorizado'
-  irA('autorizar')
-  recargar()
-}
 
 // Color del botón elegido en la autorización por canal (ventana Revisar y comentar)
 const CLASE_BOTON = { pendiente: 'btn-warning', autorizado: 'btn-success', no_autorizado: 'btn-dark' }
 
-// Filtro de estado de la bandeja (queda acá: al publicar se pasa a "Autorizados")
+// Filtro de estado de la bandeja
 const filtro = ref('pendiente')
 const pendientes = computed(() => clipsModeracion.value.filter(c => estadoGeneral(c) === 'pendiente').length)
 
