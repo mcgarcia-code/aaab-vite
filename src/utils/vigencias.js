@@ -39,3 +39,30 @@ export const avisosDeCambio = (desde, hasta, vigente) => {
   else avisos.push('Sin fecha de fin, rige hasta que cargues otro.')
   return avisos
 }
+
+// Períodos ya cargados (varios valores con las mismas fechas), primero los que todavía no empezaron y después los de más valores.
+// items: filas de Valores y porcentaje ({ desde, hasta, proximo })
+export const periodosCargados = (items) => {
+  const periodos = new Map()
+  const sumar = (desde, hasta, programado) => {
+    if (!desde) return
+    const clave = `${desde}|${hasta || ''}`
+    const p = periodos.get(clave) || { clave, desde, hasta: hasta || '', programado, cantidad: 0 }
+    p.cantidad++
+    periodos.set(clave, p)
+  }
+  items.forEach(i => {
+    sumar(i.desde, i.hasta, false)
+    sumar(i.proximo?.fecha_desde, i.proximo?.fecha_hasta, true)
+  })
+  return [...periodos.values()].filter(p => p.cantidad > 1).sort((a, b) => (b.programado - a.programado) || (b.cantidad - a.cantidad))
+}
+
+// Lo cargado para un ítem en una fecha: { valor, exento }. Sin fecha, lo de hoy
+export const cargadoEn = (item, fecha) => {
+  const rige = (desde, hasta) => desde && desde <= fecha && (!hasta || hasta >= fecha)
+  const p = item.proximo
+  if (fecha && p && rige(p.fecha_desde, p.fecha_hasta)) return { valor: Number(p.valor), exento: Number(p.exento) === 1 }
+  if (fecha && !rige(item.desde, item.hasta)) return { valor: null, exento: false }
+  return { valor: item.valor, exento: item.exento }
+}

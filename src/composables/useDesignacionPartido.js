@@ -684,14 +684,14 @@ export function useDesignacionPartido({ carga, toast, notificar }) {
       })
 
       if (!resultado.ok || resultado.payload !== true) {
-        throw new Error((resultado.payload && resultado.payload.mensaje) ? resultado.payload.mensaje : 'Error del servidor')
+        throw new Error(resultado.message || 'No se pudo borrar el partido.')
       }
 
       designaciones.value = designaciones.value.filter(d => d !== p)
       toast({ titulo: 'Éxito', mensaje: 'Partido borrado correctamente.', tipo: 'success' })
     } catch (err) {
       console.error('Error al borrar partido:', err)
-      toast({ titulo: 'Error', mensaje: 'No se pudo borrar el partido.', tipo: 'danger' })
+      toast({ titulo: 'Error', mensaje: err.message || 'No se pudo borrar el partido.', tipo: 'danger' })
     }
   }
 
