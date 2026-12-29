@@ -373,6 +373,16 @@
                 <i v-else class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Estadísticas (PDF)
               </button>
             </div>
+            <!-- Unir: los clips elegidos en un solo video, para ver la secuencia -->
+            <div>
+              <button type="button" class="btn btn-sm btn-outline-dark fw-bold" :disabled="elegidosDescarga.length < 2 || (!video.url && !esUnificado) || recortando" @click="unirClips">
+                <i class="bi bi-collection-play" aria-hidden="true"></i>
+                {{ elegidosDescarga.length < 2 ? 'Unir clips en un video' : `Unir los ${elegidosDescarga.length} clips en un video` }}
+              </button>
+              <span class="small text-muted d-block mt-1">
+                Tildá dos o más del mismo video: quedan uno detrás del otro para verlos seguidos{{ puedePublicar ? ', descargarlos o publicarlos' : ' o descargarlos' }}.
+              </span>
+            </div>
             <div v-if="primeroSinValorar" class="alert alert-warning small py-2 mb-0 d-flex flex-wrap align-items-center gap-2" role="status">
               <span class="flex-grow-1">
                 <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
@@ -417,6 +427,9 @@
     <PublicarClips :mostrar="mostrarPublicar" :clips="seleccionados" :camaras="esUnificado ? [] : camarasSincronizadas"
                    :videos-por-parte="esUnificado ? videosPorParte : null"
                    @cerrar="mostrarPublicar = false" @publicado="emit('publicado')" />
+
+    <!-- Clips unidos en un solo video -->
+    <SecuenciaClips :secuencia="secuencia" @cerrar="secuencia = null" @publicado="emit('publicado')" />
   </div>
 </template>
 
@@ -428,7 +441,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import {
   useAaabTv, VENTANA_SEGUNDOS, colorTag, formatearTiempo, limitesDeTag, faltaSancionEscrita,
-  slug, nombreArchivoClip
+  slug, nombreArchivoClip, tramosParaUnir, MAX_SEGUNDOS_SECUENCIA
 } from '@/composables/useAaabTv'
 import { useRecorteClips } from '@/composables/useRecorteClips'
 import { usePdfEstadisticas } from '@/composables/usePdfEstadisticas'
@@ -441,6 +454,7 @@ import { AAAB_TV_CON_SERVIDOR, AAAB_TV_CAMBIAR_SITUACION } from '@/api/aaabTvEve
 import CamarasPartido from '@/components/panel-arbitro/aaab-tv/CamarasPartido.vue'
 import LineaTiempoPistas from '@/components/panel-arbitro/aaab-tv/LineaTiempoPistas.vue'
 import PublicarClips from '@/components/panel-arbitro/aaab-tv/PublicarClips.vue'
+import SecuenciaClips from '@/components/panel-arbitro/aaab-tv/SecuenciaClips.vue'
 import ClipActual from '@/components/panel-arbitro/aaab-tv/ClipActual.vue'
 import CambiarSituacion from '@/components/panel-arbitro/aaab-tv/CambiarSituacion.vue'
 import UnificarEventos from '@/components/panel-arbitro/aaab-tv/UnificarEventos.vue'
@@ -460,7 +474,7 @@ const {
   tiemposDesactualizados, actualizarPartidoCompleto
 } = useAaabTv()
 
-const { recortando, progreso, recortar } = useRecorteClips()
+const { recortando, progreso, recortar, unir } = useRecorteClips()
 
 // ─── Estadísticas del partido (PDF) ──────────────────────────
 const { generando: generandoPdf, descargarPdfEstadisticas } = usePdfEstadisticas()
@@ -1171,6 +1185,50 @@ const descargarClips = async (lista) => {
   }
 }
 
+// ─── Unir clips en un solo video ─────────────────────────────
+// Los clips elegidos, uno detrás del otro. Tienen que ser del mismo video (se unen sin recodificar)
+const secuencia = ref(null)
+const unirClips = async () => {
+  const lista = [...elegidosDescarga.value]
+  if (lista.length < 2 || recortando.value) return
+  const parte = esUnificado.value ? lista[0].parte : null
+  if (esUnificado.value && lista.some(t => t.parte !== parte)) {
+    toast({ tipo: 'warning', titulo: 'Son de videos distintos', mensaje: 'Solo se pueden unir clips del mismo tiempo del partido. Dejá tildados los de uno solo.' })
+    return
+  }
+  const archivo = esUnificado.value ? await videoDeParte(parte) : archivoDelVideo()
+  if (!archivo) {
+    toast({ tipo: 'warning', titulo: 'Falta el video', mensaje: 'Cargá el video del partido para unir los clips.' })
+    return
+  }
+  const tramos = tramosParaUnir(lista, !esUnificado.value || video.parte === parte ? video.duracion : 0)
+  if (tramos.reduce((suma, t) => suma + t.duracion, 0) > MAX_SEGUNDOS_SECUENCIA) {
+    toast({ tipo: 'warning', titulo: 'La secuencia es muy larga', mensaje: `Puede durar hasta ${MAX_SEGUNDOS_SECUENCIA / 60} minutos. Elegí menos clips.` })
+    return
+  }
+  try {
+    const { nombre, datos } = await unir(archivo, tramos, `secuencia-${slug(sesion.partido) || 'clips'}-${sesion.fecha || 'sin-fecha'}`)
+    // Árbitros: los de cada clip o, si no tiene, los del partido. Situación: solo si es la misma en todos
+    const arbitros = new Map(lista.flatMap(t => (t.arbitros?.length ? t.arbitros : sesion.arbitros)).map(a => [Number(a.id), { id: a.id, nombre: a.nombre }]))
+    const boton = botones.value.find(b => b.id === lista[0].idBoton)
+    secuencia.value = {
+      cantidad: lista.length,
+      inicial: {
+        archivo: new File([datos], nombre, { type: archivo.type || 'video/mp4' }),
+        idBoton: boton && lista.every(t => t.idBoton === boton.id) ? boton.id : '',
+        titulo: '',
+        descripcion: `Secuencia: ${lista.map((t, i) => `${i + 1}. ${t.titulo || t.nombre}`).join(' · ')}`.slice(0, 600),
+        partido: sesion.partido.trim().slice(0, 80),
+        ...(sesion.fecha ? { fecha: sesion.fecha } : {}),
+        arbitros: [...arbitros.values()]
+      }
+    }
+  } catch (e) {
+    console.error('Unir clips:', e)
+    toast({ tipo: 'danger', titulo: 'No se pudieron unir los clips', mensaje: 'Revisá tu conexión (la primera vez se descarga la herramienta de recorte) o probá con menos clips.' })
+  }
+}
+
 // ─── Publicar ───────────────────────────────────────────────
 // Los seleccionados que se pueden publicar: ubicados en el video y todavía sin publicar
 // En el partido completo, de todas las partes (cada una se publica con su video)
@@ -1200,7 +1258,7 @@ const abrirPublicar = () => {
 // ─── Teclado: controles del video ───
 const alPresionarTecla = (e) => {
   const destino = e.target
-  if (mostrarPublicar.value || cambiandoSituacion.value || e.ctrlKey || e.metaKey || e.altKey) return
+  if (mostrarPublicar.value || secuencia.value || cambiandoSituacion.value || e.ctrlKey || e.metaKey || e.altKey) return
   if (destino.closest?.('input, textarea, select, [contenteditable="true"]')) return
 
   if (e.code === 'Space' && videoRef.value) {

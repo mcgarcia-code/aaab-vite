@@ -5,10 +5,8 @@ import {
   AAAB_TV_COLECCION_VARIOS_GRUPOS, AAAB_TV_ARBITRO_DECISION, AAAB_TV_SANCION_OTRA, AAAB_TV_COMENTARIOS_DECISION, DESTINO_AAAB_TV
 } from '@/api/aaabTvEventos'
 import { useRecorteClips } from '@/composables/useRecorteClips'
-import { participaEnComentariosDe, idGrupoDe, SANCION_OTRA, MAX_SANCION_ESCRITA } from '@/utils/aaabTv'
+import { participaEnComentariosDe, idGrupoDe, SANCION_OTRA, MAX_SANCION_ESCRITA, SANCIONES_SIN_SERVIDOR } from '@/utils/aaabTv'
 
-// Sanciones que el Go todavía no conoce (ver AAAB_TV_SANCION_OTRA): necesitan una migración nueva en el Go
-const SANCIONES_NUEVAS = ['perdida_posesion', SANCION_OTRA]
 
 // =====================================================================
 // AAAB TV · panel de botones, canales, clips, autorización, comentarios, dibujos, listas,
@@ -320,7 +318,7 @@ const jugadaDe = (jugada) => {
   if (!jugada) return null
   const { zona = null, arbitro = null } = jugada
   // Sin AAAB_TV_SANCION_OTRA el Go no conoce "perdida_posesion" ni "otra": no viajan
-  const sancionValida = (clave) => (!AAAB_TV_SANCION_OTRA && SANCIONES_NUEVAS.includes(clave) ? null : clave || null)
+  const sancionValida = (clave) => (!AAAB_TV_SANCION_OTRA && SANCIONES_SIN_SERVIDOR.includes(clave) ? null : clave || null)
   const sancion = sancionValida(jugada.sancion)
   const sancionCorrecta = sancionValida(jugada.sancionCorrecta)
   const escrita = (clave, texto) => (clave === SANCION_OTRA ? String(texto || '').trim().slice(0, MAX_SANCION_ESCRITA) || null : null)

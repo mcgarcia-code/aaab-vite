@@ -164,6 +164,12 @@ export const faltaSancionEscrita = (jugada) =>
 export const mismaSancion = (jugada) =>
   !!jugada?.sancion && jugada.sancion === jugada.sancionCorrecta &&
   (jugada.sancion !== SANCION_OTRA || normalizarTexto(nombreSancion(jugada)) === normalizarTexto(nombreSancion(jugada, 'sancionCorrecta')))
+// Sanciones que el servidor de AAAB TV todavía no guarda (ver AAAB_TV_SANCION_OTRA en api/aaabTvEventos.js)
+export const SANCIONES_SIN_SERVIDOR = ['perdida_posesion', SANCION_OTRA]
+// Nombres de las sanciones de la jugada que se perderían al publicar (para avisar antes)
+export const sancionesQueNoViajan = (jugada) => [...new Set(Object.keys(CAMPO_SANCION_ESCRITA)
+  .filter(campo => SANCIONES_SIN_SERVIDOR.includes(jugada?.[campo]))
+  .map(campo => nombreSancion(jugada, campo)))]
 // Nombre del árbitro que tomó la decisión, buscado entre los involucrados ([{ id, nombre }])
 export const arbitroDeJugada = (jugada, arbitros = []) =>
   (jugada?.arbitro ? (arbitros || []).find(a => Number(a.id) === Number(jugada.arbitro))?.nombre || '' : '')
@@ -213,6 +219,23 @@ export const nombreArchivoClip = (numero, titulo, inicio) => {
   const mm = String(Math.floor(inicio / 60)).padStart(2, '0')
   const ss = String(Math.floor(inicio % 60)).padStart(2, '0')
   return `${String(numero).padStart(2, '0')}-${slug(titulo) || 'clip'}-${mm}m${ss}s`
+}
+
+// ─── Unir clips en una secuencia ─────────────────────────────────────
+// Al recortar sin recodificar cada parte puede empezar hasta unos 2 s antes de lo marcado: los clips que se pisan
+// o están más cerca que eso se cortan de corrido, para que la secuencia no repita imágenes
+export const SEPARACION_MINIMA_SECUENCIA = 2
+// Tope de la secuencia (se arma en la memoria del dispositivo)
+export const MAX_SEGUNDOS_SECUENCIA = 5 * 60
+// tags de un mismo video → [{ inicio, fin, duracion }] en el orden del video
+export const tramosParaUnir = (tags, duracionVideo = 0) => {
+  const tramos = []
+  tags.map(t => limitesDeTag(t, duracionVideo)).filter(l => l.duracion > 0).sort((a, b) => a.inicio - b.inicio).forEach(({ inicio, fin }) => {
+    const ultimo = tramos[tramos.length - 1]
+    if (ultimo && inicio - ultimo.fin <= SEPARACION_MINIMA_SECUENCIA) ultimo.fin = Math.max(ultimo.fin, fin)
+    else tramos.push({ inicio, fin })
+  })
+  return tramos.map(t => ({ ...t, duracion: t.fin - t.inicio }))
 }
 
 // Orden de los tags en el Análisis: en el partido completo, por parte y minuto acumulado; si no, por el video

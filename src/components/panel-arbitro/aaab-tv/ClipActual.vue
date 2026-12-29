@@ -79,7 +79,7 @@
     <p v-else class="small text-muted mb-0">Elegí los árbitros de esta jugada, o los del partido arriba.</p>
 
     <!-- Sanción, correspondía, zona y título: de a dos -->
-    <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" columna="col-6" abierta sin-titulo class="mt-3">
+    <DatosJugada :id="`clip-actual-jugada-${tag.id}`" v-model="tag.jugada" :arbitros="arbitrosClip" :con-arbitro="false" :para-publicar="false" columna="col-6" abierta sin-titulo class="mt-3">
       <div class="col-6">
         <label :for="`clip-actual-titulo-${tag.id}`" class="form-label small fw-bold mb-1">Título</label>
         <input :id="`clip-actual-titulo-${tag.id}`" v-model="tag.titulo" type="text" maxlength="100" class="form-control form-control-sm" placeholder="Título">

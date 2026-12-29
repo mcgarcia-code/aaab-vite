@@ -35,6 +35,13 @@
                type="text" :maxlength="MAX_SANCION_ESCRITA" class="form-control form-control-sm mt-1" placeholder="¿Cuál?"
                :aria-label="`${s.etiqueta}: escribí cuál`" @input="cambiarEscrita(s.campo, $event.target.value)">
       </div>
+      <div v-if="sinGuardar.length" class="col-12">
+        <div class="alert alert-warning small py-2 mb-0" role="status">
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          {{ sinGuardar.map(s => `“${s}”`).join(' y ') }} todavía no se {{ sinGuardar.length === 1 ? 'guarda' : 'guardan' }} en los clips publicados:
+          el clip va a salir sin ese dato. Si es importante, escribilo en la descripción.
+        </div>
+      </div>
       <!-- Campos extra de quien lo usa (el panel del clip suma el título) -->
       <slot />
     </div>
@@ -44,8 +51,9 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import {
-  ZONAS_CANCHA, SANCIONES, SANCION_OTRA, MAX_SANCION_ESCRITA, CAMPO_SANCION_ESCRITA, JUGADA_VACIA, resumenJugada
+  ZONAS_CANCHA, SANCIONES, SANCION_OTRA, MAX_SANCION_ESCRITA, CAMPO_SANCION_ESCRITA, JUGADA_VACIA, resumenJugada, sancionesQueNoViajan
 } from '@/composables/useAaabTv'
+import { AAAB_TV_SANCION_OTRA } from '@/api/aaabTvEventos'
 
 // Datos de la jugada de un clip: zona de la cancha, qué árbitro tomó la decisión, sanción aplicada y la que correspondía.
 // Todos opcionales; plegado por defecto (se abre solo si ya tiene algo cargado).
@@ -61,6 +69,8 @@ const props = defineProps({
   conArbitro: { type: Boolean, default: true },
   // Sin el título "Datos de la jugada" (el panel del clip muestra los campos sueltos)
   sinTitulo: { type: Boolean, default: false },
+  // false: los datos quedan en el análisis (no avisa de las sanciones que el servidor no guarda al publicar)
+  paraPublicar: { type: Boolean, default: true },
   // Clases de cada campo (el panel angosto los pone de a dos)
   columna: { type: String, default: 'col-6 col-md-3' }
 })
@@ -74,6 +84,8 @@ const CAMPOS_SANCION = [
 const modelo = computed(() => jugada.value || JUGADA_VACIA())
 const resumen = computed(() => resumenJugada(jugada.value, props.arbitros))
 const abierto = ref(!!resumen.value)
+// Sanciones elegidas que se perderían al publicar (el servidor todavía no las guarda)
+const sinGuardar = computed(() => (props.paraPublicar && !AAAB_TV_SANCION_OTRA ? sancionesQueNoViajan(jugada.value) : []))
 
 const cambiar = (campo, valor) => {
   const datos = { ...modelo.value, [campo]: valor || null }

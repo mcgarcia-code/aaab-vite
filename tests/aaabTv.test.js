@@ -8,7 +8,8 @@ import {
   VENTANA_TAGS_VIEJOS, ventanaDeTag, ventanaDeBoton, acotarVentana, cambiarSituacionDeTag,
   nombreSancion, mismaSancion, faltaSancionEscrita, aplicarArbitrosEvento, arbitrosDeTags, mismosArbitros,
   unificarTags, errorUnificacion, PARTES_PARTIDO, numerosDeClips,
-  parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar
+  parteDesdeTitulo, basePartido, eventosDelMismoPartido, huellaTiempo, actualizarTagsUnificado, sinValorar,
+  tramosParaUnir, sancionesQueNoViajan
 } from '@/utils/aaabTv'
 import { conCortesDeSilaba } from '@/utils/texto'
 
@@ -485,5 +486,33 @@ describe('partido completo: sugerencias y actualización', () => {
     expect(tags[0]).toMatchObject({ segundo: 104, antes: 12, decision: 'incorrecta', comentario: 'Ojo' })
     expect(tags[1].decision).toBe('correcta')
     expect(sinValorar([{ decision: null }, { decision: 'correcta' }, {}])).toBe(2)
+  })
+})
+
+describe('tramosParaUnir', () => {
+  const tag = (segundo, antes = 5, despues = 5) => ({ segundo, antes, despues })
+  it('ordena por el video y deja separados los clips lejanos', () => {
+    expect(tramosParaUnir([tag(100), tag(20)])).toEqual([
+      { inicio: 15, fin: 25, duracion: 10 }, { inicio: 95, fin: 105, duracion: 10 }
+    ])
+  })
+  it('corta de corrido los que se pisan, están pegados o quedan adentro de otro', () => {
+    expect(tramosParaUnir([tag(20), tag(28)])).toEqual([{ inicio: 15, fin: 33, duracion: 18 }])
+    expect(tramosParaUnir([tag(20), tag(32)])).toEqual([{ inicio: 15, fin: 37, duracion: 22 }])
+    expect(tramosParaUnir([tag(50, 30, 30), tag(50)])).toEqual([{ inicio: 20, fin: 80, duracion: 60 }])
+  })
+  it('no pasa del final del video ni incluye clips vacíos', () => {
+    expect(tramosParaUnir([tag(20), tag(58), tag(90)], 60)).toEqual([
+      { inicio: 15, fin: 25, duracion: 10 }, { inicio: 53, fin: 60, duracion: 7 }
+    ])
+  })
+})
+
+describe('sancionesQueNoViajan', () => {
+  it('nombra solo las que el servidor todavía no guarda, sin repetir', () => {
+    expect(sancionesQueNoViajan(null)).toEqual([])
+    expect(sancionesQueNoViajan({ sancion: 'exclusion', sancionCorrecta: null })).toEqual([])
+    expect(sancionesQueNoViajan({ sancion: 'perdida_posesion', sancionCorrecta: 'perdida_posesion' })).toEqual(['Pérdida de posesión'])
+    expect(sancionesQueNoViajan({ sancion: 'exclusion', sancionCorrecta: 'otra', sancionCorrectaOtra: 'Aviso' })).toEqual(['Aviso'])
   })
 })
