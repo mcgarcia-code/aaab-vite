@@ -2,7 +2,7 @@ import { computed } from 'vue'
 import { auth } from '@/api/auth'
 
 // AAAB TV en prueba: solo estos ID de árbitro (la ruta del router usa la misma lista)
-export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107]
+export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107, 103]
 
 // Módulos del Panel Árbitro, agrupados por categoría.
 // Los usan la lista del Inicio (celular) y el menú lateral (escritorio).
