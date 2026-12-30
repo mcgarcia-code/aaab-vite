@@ -30,7 +30,7 @@
 
             <template v-else-if="cuenta">
               <DatosCuentaCobro :cuenta="cuenta" />
-              <p class="small text-muted mt-2 mb-3">{{ actual.quienes }}<template v-if="tipo === 'aportes' && usanAportes"> También se usa para {{ usanAportes }}.</template> Última modificación: {{ fechaArg(cuenta.actualizado_en) }}, {{ cuenta.responsable }}.</p>
+              <p class="small text-muted mt-2 mb-3">{{ actual.quienes }}<template v-if="tipo === 'aportes' && usanAportes"> Por ahora también se usa para {{ usanAportes }}, que no {{ usanAportes.includes(' e ') ? 'tienen' : 'tiene' }} una propia.</template> Última modificación: {{ fechaArg(cuenta.actualizado_en) }}, {{ cuenta.responsable }}.</p>
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="editar">Cambiar cuenta</button>
                 <button v-if="tipo !== 'aportes' && cuentas.aportes" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="confirmarUsarAportes">Usar la misma que Aportes</button>
@@ -38,7 +38,7 @@
             </template>
             <!-- Curso e Indumentaria sin cuenta propia: usan la de Aportes -->
             <template v-else-if="cuentas.aportes">
-              <div class="alert alert-info small py-2" role="status"><i class="bi bi-info-circle me-1"></i>Usa la misma cuenta que Aportes. Si la cambiás ahí, también cambia acá.</div>
+              <div class="alert alert-info small py-2" role="status"><i class="bi bi-info-circle me-1"></i>{{ actual.etiqueta }} todavía no tiene una cuenta propia: por ahora se muestra la de Aportes. Para cargarle una distinta, tocá «Usar otra cuenta».</div>
               <DatosCuentaCobro :cuenta="cuentas.aportes" class="mb-3" />
               <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="editar">Usar otra cuenta</button>
             </template>

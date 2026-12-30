@@ -26,7 +26,7 @@
           <label for="obs-alumno" class="form-label small fw-bold text-dark">Alumno *</label>
           <select id="obs-alumno" v-model="form.idAlumno" class="form-select" :disabled="!form.modalidad || cargandoAspirantes" :class="{ 'is-invalid': intento && !form.idAlumno }" @change="form.idEncuentro = null">
             <option :value="null" disabled>{{ cargandoAspirantes ? 'Cargando...' : (form.modalidad ? 'Seleccionar alumno...' : 'Elegí primero el curso') }}</option>
-            <option v-for="a in aspirantesParaSelect" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
+            <option v-for="a in aspirantesParaSelect" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }}{{ hayVariosAnios && a.anio_curso ? ` · curso ${a.anio_curso}` : '' }}</option>
           </select>
           <div v-if="form.modalidad && !cargandoAspirantes && !aspirantesParaSelect.length" class="form-text">
             {{ esObservador ? 'No hay alumnos de este curso presentes en encuentros de mini en los que fuiste profesor a cargo.' : 'No hay alumnos regulares en este curso.' }}
@@ -111,6 +111,7 @@ import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { CAMPOS_OBSERVACION_CURSO, TIPOS_OBSERVACION_CURSO, observacionCursoVacia, observacionCursoDesdeFila } from '@/composables/useObservacionesCurso'
 import { fechaLargaClase } from '@/composables/useCronogramaCurso'
 import { fechaArg } from '@/utils/fechas'
+import { anioActual } from '@/utils/anios'
 
 const props = defineProps({
   observacion: { type: Object, default: null },
@@ -163,6 +164,9 @@ const aspirantesParaSelect = computed(() => {
   }
   return lista
 })
+
+// En enero y febrero conviven los del curso anterior (con prácticas) y los del nuevo
+const hayVariosAnios = computed(() => new Set(aspirantes.value.map(a => a.anio_curso)).size > 1 || aspirantes.value.some(a => a.anio_curso && a.anio_curso !== Number(anioActual())))
 
 const cargarAspirantes = async (modalidad) => {
   aspirantes.value = []

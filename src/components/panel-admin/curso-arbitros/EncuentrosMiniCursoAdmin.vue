@@ -158,16 +158,20 @@
             <div class="d-flex justify-content-between align-items-center mb-2">
               <span class="form-label small fw-bold text-dark m-0">Alumnos convocados * <span class="text-muted fw-normal">({{ form.aspirantes.length }} seleccionados)</span></span>
               <div class="d-flex gap-2">
-                <button type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="form.aspirantes = aspirantesParaElegir.map(a => a.id)">Todos</button>
+                <template v-if="aniosParaElegir.length > 1">
+                  <button v-for="a in aniosParaElegir" :key="a" type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="elegirAnio(a)">Curso {{ a }}</button>
+                </template>
+                <button v-else type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="form.aspirantes = aspirantesParaElegir.map(a => a.id)">Todos</button>
                 <button type="button" class="btn btn-link btn-sm p-0 fw-bold text-secondary" @click="form.aspirantes = []">Ninguno</button>
               </div>
             </div>
             <div v-if="cargandoAspirantes" class="text-center py-3"><span class="spinner-border spinner-border-sm text-danger"></span></div>
-            <div v-else-if="!aspirantesParaElegir.length" class="small text-muted fst-italic">No hay alumnos regulares del curso anual en {{ anioFormulario }}.</div>
+            <div v-else-if="!aspirantesParaElegir.length" class="small text-muted fst-italic">No hay alumnos regulares del curso anual de {{ anioFormulario - 1 }} ni de {{ anioFormulario }}.</div>
             <div v-else class="lista-aspirantes border rounded-3 p-2" :class="{ 'border-danger': intento && !form.aspirantes.length }">
               <div v-for="a in aspirantesParaElegir" :key="a.id" class="form-check m-0 py-1">
                 <input :id="'mini-asp-' + a.id" v-model="form.aspirantes" class="form-check-input" type="checkbox" :value="a.id">
                 <label class="form-check-label small text-uppercase" :for="'mini-asp-' + a.id">{{ a.apellido }}, {{ a.nombre }}</label>
+                <span v-if="a.anio_curso && (aniosParaElegir.length > 1 || a.anio_curso !== anioFormulario)" class="badge bg-light text-dark border ms-1">Curso {{ a.anio_curso }}</span>
                 <span v-if="otraSedeDe(a.id)" class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1 text-wrap">Ya en {{ otraSedeDe(a.id) }}</span>
               </div>
             </div>
@@ -369,8 +373,15 @@ const aspirantesParaElegir = computed(() => {
   convocadosOriginales.value.forEach(c => {
     if (!lista.some(a => a.id === c.id)) lista.push(c)
   })
-  return lista.sort((a, b) => `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`))
+  return lista.sort((a, b) => (a.anio_curso || 0) - (b.anio_curso || 0) || `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`))
 })
+
+// El anual tiene prácticas en febrero del año siguiente: ahí conviven alumnos de dos cursos
+const aniosParaElegir = computed(() => [...new Set(aspirantesParaElegir.value.map(a => a.anio_curso).filter(Boolean))])
+const elegirAnio = (a) => {
+  const delAnio = aspirantesParaElegir.value.filter(x => x.anio_curso === a).map(x => x.id)
+  form.value.aspirantes = [...new Set([...form.value.aspirantes, ...delAnio])]
+}
 
 const cargarAspirantes = async (anioAspirantes) => {
   cargandoAspirantes.value = true
@@ -410,7 +421,7 @@ const abrirEditar = (e) => {
     docentes: [...(e.docentes || [])],
     aspirantes: e.aspirantes.map(a => a.id),
   }
-  convocadosOriginales.value = e.aspirantes.map(({ id, apellido, nombre }) => ({ id, apellido, nombre }))
+  convocadosOriginales.value = e.aspirantes.map(({ id, apellido, nombre, anio_curso }) => ({ id, apellido, nombre, anio_curso }))
   intento.value = false
   mostrarModal.value = true
   cargarAspirantes(Number(e.fecha.substring(0, 4)))
