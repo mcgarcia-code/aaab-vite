@@ -5,7 +5,7 @@
       <!-- NUEVA NOTIFICACIÓN -->
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 border-bottom">
-          <p class="seccion-descripcion">Mensajes a los alumnos del curso {{ conteo?.anio || anioActual }}: llegan a la campanita del panel del curso y como notificación al celular de quienes activaron los avisos.</p>
+          <p class="seccion-descripcion">Mensajes a los alumnos del curso: llegan a la campanita del panel del curso y como notificación al celular de quienes activaron los avisos.</p>
         </div>
 
         <div class="card-body bg-white p-3 p-md-4">
@@ -48,13 +48,19 @@
 
               <fieldset>
                 <legend class="form-label small fw-bold mb-2">¿A quiénes?</legend>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                  <label for="push-anio" class="small fw-bold text-nowrap">Curso del año</label>
+                  <select id="push-anio" v-model="form.anio" class="form-select form-select-sm shadow-none w-auto" @change="anioElegido = true">
+                    <option v-for="a in ANIOS" :key="a" :value="a">{{ a }}</option>
+                  </select>
+                </div>
                 <div class="d-flex flex-column flex-sm-row gap-2">
                   <label v-for="o in DESTINOS" :key="o.valor" class="opcion-destino flex-fill" :class="{ activa: form.destino === o.valor }">
                     <input v-model="form.destino" type="radio" :value="o.valor" class="form-check-input mt-0">
                     <span><i class="bi me-1" :class="o.icono"></i>{{ o.texto }}</span>
                   </label>
                 </div>
-                <div class="form-text">Le llega a los alumnos que pueden entrar al panel del curso este año (dados de alta, regulares y reinscriptos).</div>
+                <div class="form-text">Le llega solo a los alumnos del curso {{ form.anio }} que lo están cursando (dados de alta y regulares). Los de otros años no lo reciben.</div>
               </fieldset>
 
               <div class="form-check">
@@ -85,7 +91,7 @@
               <div class="destinatarios border rounded-3 p-3 small" aria-live="polite">
                 <template v-if="conteo">
                   <div class="d-flex align-items-center gap-2 fw-bold fs-6">
-                    <i class="bi bi-people text-danger"></i>Le llega a {{ conteo.alumnos }} {{ conteo.alumnos === 1 ? 'alumno' : 'alumnos' }}
+                    <i class="bi bi-people text-danger"></i>Le llega a {{ conteo.alumnos }} {{ conteo.alumnos === 1 ? 'alumno' : 'alumnos' }} del curso {{ form.anio }}
                   </div>
                   <ul class="list-unstyled mb-0 mt-2 d-flex flex-column gap-1 text-muted">
                     <li><i class="bi bi-bell me-1"></i>En la campanita del panel del curso: {{ conteo.alumnos }}</li>
@@ -153,6 +159,7 @@ import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import CuandoEnviar from '@/components/comunes/push/CuandoEnviar.vue'
+import { anioActual, conAnioActual } from '@/utils/anios'
 import { validarProgramacion, textoProgramacion } from '@/utils/programacion'
 
 useHead({
@@ -169,13 +176,22 @@ const LARGO_MENSAJE = 500
 // Igual que ColaEnvios::resumenPush en el back: lo que se ve en la notificación del celular
 const LARGO_RESUMEN_PUSH = 180
 
-const anioActual = new Date().getFullYear()
+// Hasta el año que viene: en diciembre ya puede haber alumnos dados de alta para el próximo curso
+const ANIOS = conAnioActual([Number(anioActual()) + 1])
 const DESTINOS = [
   { valor: 'todos', texto: 'Todos los alumnos', icono: 'bi-people-fill' },
   { valor: 'anual', texto: 'Modalidad anual', icono: 'bi-calendar3' },
   { valor: 'intensivo', texto: 'Modalidad intensivo', icono: 'bi-lightning-charge' }
 ]
-const form = reactive({ titulo: '', mensaje: '', destino: 'todos', email: false, programar: false, fecha: '' })
+const form = reactive({ titulo: '', mensaje: '', destino: 'todos', anio: anioActual(), email: false, programar: false, fecha: '' })
+
+// Si se programa para otro año y no se eligió el curso a mano, va al curso de ese año
+const anioElegido = ref(false)
+watch(() => [form.programar, form.fecha], () => {
+  if (anioElegido.value) return
+  const anio = form.programar ? String(form.fecha).slice(0, 4) : anioActual()
+  if (ANIOS.includes(anio)) form.anio = anio
+})
 
 const resumen = computed(() => {
   const texto = form.mensaje.replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
@@ -192,7 +208,7 @@ const conteo = ref(null)
 const historial = ref([])
 const cargandoHistorial = ref(false)
 
-const destinoPayload = () => ({ destino: form.destino })
+const destinoPayload = () => ({ destino: form.destino, anio: Number(form.anio) })
 
 // Cuenta los destinatarios cada vez que cambia el destino
 let temporizador = null
@@ -208,7 +224,7 @@ const contarDestinatarios = () => {
     }
   }, 300)
 }
-watch(() => form.destino, contarDestinatarios)
+watch(() => [form.destino, form.anio], contarDestinatarios)
 
 const errorCarga = ref(false)
 const cargarHistorial = async () => {
@@ -243,13 +259,13 @@ const confirmarEnvio = () => {
   if (!validar()) return
   const cantidad = conteo.value?.alumnos
   if (cantidad === 0) {
-    notificar({ titulo: 'Sin destinatarios', mensaje: 'No hay alumnos habilitados para ese destino.', tipo: 'danger' })
+    notificar({ titulo: 'Sin destinatarios', mensaje: `No hay alumnos cursando en ${form.anio} para ese destino.`, tipo: 'danger' })
     return
   }
   const aQuienes = DESTINOS.find(o => o.valor === form.destino).texto.toLowerCase()
   notificar({
     titulo: form.programar ? '¿Programar la notificación?' : '¿Enviar la notificación?',
-    mensaje: `Le va a llegar a ${aQuienes === 'todos los alumnos' ? aQuienes : `los alumnos de ${aQuienes}`}${cantidad ? ` (${cantidad})` : ''}${form.email ? ', también por email' : ''}${form.programar ? ` el ${textoProgramacion(form.fecha)}. Hasta entonces la podés cancelar desde el historial.` : '. No se puede deshacer.'}`,
+    mensaje: `Le va a llegar a ${aQuienes === 'todos los alumnos' ? aQuienes : `los alumnos de ${aQuienes}`} del curso ${form.anio}${cantidad ? ` (${cantidad})` : ''}${form.email ? ', también por email' : ''}${form.programar ? ` el ${textoProgramacion(form.fecha)}. Hasta entonces la podés cancelar desde el historial.` : '. No se puede deshacer.'}`,
     tipo: 'success',
     textoConfirmar: form.programar ? 'Programar' : 'Enviar',
     alConfirmar: enviar

@@ -27,6 +27,10 @@
                 <option value="">Todos los años</option>
                 <option v-for="a in aniosLegajos" :key="a" :value="a">{{ a }}</option>
               </select>
+              <select v-model="filtros.modalidad_curso" class="form-select shadow-none w-auto" aria-label="Curso anual o intensivo">
+                <option value="">Anual e intensivo</option>
+                <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
+              </select>
               <BotonHerramienta tipo="filtros" texto="Más filtros" :cantidad="filtrosActivos" :solo-icono-en-celular="false" :aria-expanded="mostrarFiltros" @click="mostrarFiltros = !mostrarFiltros" />
             </div>
 
@@ -34,11 +38,17 @@
               <i class="bi bi-calendar-plus me-1"></i>Hay inscriptos al curso {{ anioSiguiente }}: ver
             </button>
 
+            <!-- Dados de alta que esperan el comienzo del curso -->
+            <div v-if="conAlta.length" class="aviso-comienzo d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
+              <span class="small flex-grow-1"><b>{{ conAlta.length }} {{ conAlta.length === 1 ? 'persona dada' : 'personas dadas' }} de alta.</b> Al empezar el curso hay que pasar a Regular a quienes lo cursan: recién ahí figuran en asistencia y exámenes.</span>
+              <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 text-nowrap" @click="mostrarComienzo = true"><i class="bi bi-play-circle me-1"></i>Comenzó el curso</button>
+            </div>
+
             <CajaFiltros v-if="mostrarFiltros" v-model:filtros="filtros" :secciones="SECCIONES_FILTROS" prefijo="filtro-curso" class="mb-3" />
 
             <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
 
-            <ListaLegajosCurso :legajos="legajosPaginados" :error="errorCarga" @ficha="idFicha = $event.id" @editar="abrirEditar" @estado="legajoEstado = $event" @reintentar="cargarDatos" />
+            <ListaLegajosCurso :legajos="legajosPaginados" :error="errorCarga" @ficha="idFicha = $event.id" @editar="abrirEditar" @estado="legajoEstado = $event" @alta="confirmarAlta" @reintentar="cargarDatos" />
 
             <BarraPaginacion v-model="paginaActual" :total="totalPaginas" class="mt-4 mb-3" />
           </template>
@@ -84,6 +94,8 @@
     <FichaAlumnoCurso :id-alumno="idFicha" @close="idFicha = null" @cambio="cargarDatos" />
 
     <ModalEstadoCurso :legajo="legajoEstado" @close="legajoEstado = null" @guardado="cargarDatos" />
+
+    <ModalComienzoCurso :show="mostrarComienzo" :alumnos="conAlta" @close="mostrarComienzo = false" @guardado="cargarDatos" />
   </div>
 </template>
 
@@ -97,6 +109,7 @@ import CajaFiltros from '@/components/comunes/CajaFiltros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import ListaLegajosCurso from '@/components/panel-admin/curso-arbitros/ListaLegajosCurso.vue'
 import ModalEstadoCurso from '@/components/panel-admin/curso-arbitros/ModalEstadoCurso.vue'
+import ModalComienzoCurso from '@/components/panel-admin/curso-arbitros/ModalComienzoCurso.vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { useHead } from '@unhead/vue'
@@ -150,8 +163,7 @@ const COLUMNAS = [
 // ─── Más filtros ─────────────────────────────────────────────────
 const SI_NO = [{ valor: 'SI', texto: 'Sí' }, { valor: 'NO', texto: 'No' }]
 const SECCIONES_FILTROS = [
-  { titulo: 'Curso y datos', campos: [
-    { campo: 'modalidad_curso', etiqueta: 'Curso', opciones: Object.entries(MODALIDADES_CURSO).map(([valor, m]) => ({ valor, texto: m.corta })) },
+  { titulo: 'Datos e inscripción', campos: [
     { campo: 'genero', etiqueta: 'Género', opciones: GENEROS_CURSO.map(g => ({ valor: g.valor, texto: g.etiqueta })) },
     { campo: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', ejemplo: '2004' },
     { campo: 'fecha_registro', etiqueta: 'Fecha de inscripción', ejemplo: '03/2026' },
@@ -203,7 +215,8 @@ const busqueda = ref('')
 const anio = ref(anioActual()) // arranca en el año en curso, como el resto de los filtros de año
 const pestana = ref('todos')
 const mostrarFiltros = ref(false)
-const filtrosVacios = () => Object.fromEntries(SECCIONES_FILTROS.flatMap(s => s.campos.map(c => [c.campo, ''])))
+// modalidad_curso está a la vista, fuera de "Más filtros"
+const filtrosVacios = () => ({ modalidad_curso: '', ...Object.fromEntries(SECCIONES_FILTROS.flatMap(s => s.campos.map(c => [c.campo, '']))) })
 const filtros = reactive(filtrosVacios())
 
 // Las cantidades de las pestañas acompañan a la búsqueda y a los filtros. Solo se muestran los estados que tienen a alguien
@@ -217,8 +230,8 @@ const pestanas = computed(() => [
 const legajosFiltrados = computed(() => (pestana.value === 'todos' ? coincidentes.value : coincidentes.value.filter(l => l.estado === pestana.value)))
 const { totalPaginas, paginados: legajosPaginados } = usePaginacion(legajosFiltrados, 25, paginaActual)
 
-const filtrosActivos = computed(() => Object.values(filtros).filter(Boolean).length)
-const hayFiltros = computed(() => !!busqueda.value.trim() || filtrosActivos.value > 0 || pestana.value !== 'todos' || anio.value !== anioActual())
+const filtrosActivos = computed(() => Object.entries(filtros).filter(([campo, valor]) => campo !== 'modalidad_curso' && valor).length)
+const hayFiltros = computed(() => !!busqueda.value.trim() || filtrosActivos.value > 0 || !!filtros.modalidad_curso || pestana.value !== 'todos' || anio.value !== anioActual())
 const limpiarFiltros = () => {
   busqueda.value = ''
   pestana.value = 'todos'
@@ -309,6 +322,30 @@ const guardar = async () => {
 const idFicha = ref(null)
 const legajoEstado = ref(null)
 
+const confirmarAlta = (l) => {
+  const curso = [MODALIDADES_CURSO[l.modalidad_curso]?.etiqueta.toLowerCase(), l.anio_curso].filter(Boolean).join(' ')
+  notificar({
+    titulo: '¿Dar de alta?',
+    mensaje: `${l.nombre} ${l.apellido} queda dado/a de alta en el ${curso}. Le llega un email para entrar a su panel.`,
+    tipo: 'success',
+    textoConfirmar: 'Dar de alta',
+    alConfirmar: () => darDeAlta(l),
+  })
+}
+const darDeAlta = async (l) => {
+  const res = await api.post({ entity: 'legajos_curso_arbitro', action: 'cambiarEstadoCurso', payload: { id: l.id, estado: 'alta', motivo: '' } })
+  if (!res?.ok) {
+    notificar({ titulo: 'Error', mensaje: res?.message || 'No se pudo dar de alta', tipo: 'danger' })
+    return
+  }
+  toast({ titulo: 'Listo', mensaje: `${l.nombre} ${l.apellido} ya está de alta.`, tipo: 'success' })
+  cargarDatos()
+}
+
+// ─── Comienzo del curso (de alta a regular, varios a la vez) ─────
+const mostrarComienzo = ref(false)
+const conAlta = computed(() => coincidentes.value.filter(l => l.estado === 'alta' && !l.anterior))
+
 // ─── Excel ───────────────────────────────────────────────────────
 const exportarExcel = async (formato) => {
   const columnas = [
@@ -335,4 +372,10 @@ onMounted(() => {
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>
 
 <style scoped>
+.aviso-comienzo {
+  border: 1px solid var(--o-borde, #e2e8f0);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--o-chip, #f8fafc);
+}
 </style>

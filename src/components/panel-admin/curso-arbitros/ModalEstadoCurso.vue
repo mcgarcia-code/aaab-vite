@@ -2,7 +2,7 @@
   <!-- Cambiar estado / nota final del alumno (mismas reglas que Legajos del curso) -->
   <ModalBase :show="!!legajo" :hay-cambios="hayCambios" @close="emit('close')" icono="swap_horiz" colorIcono="bg-danger-subtle text-danger" maxWidth="540px" :z-index="zIndex">
     <template #header>
-      <span class="fw-bold fs-5">Estado y nota final</span>
+      <span class="fw-bold fs-5">Cambiar estado</span>
     </template>
     <div v-if="legajo" class="text-start">
       <p class="mb-2 text-dark">
@@ -14,21 +14,18 @@
         <span class="estado-pill" :class="ESTADOS_CURSO[legajo.estado]?.clase || 'estado-gris'">{{ ESTADOS_CURSO[legajo.estado]?.etiqueta || legajo.estado }}</span>
       </p>
 
-      <div class="etiqueta-grupo">Nota final</div>
-      <div class="d-flex flex-column gap-2 mb-3" role="radiogroup" aria-label="Nota final">
-        <label v-for="op in NOTA" :key="op.estado" class="opcion-estado d-flex align-items-center gap-2" :class="{ activa: nuevoEstado === op.estado }">
-          <input v-model="nuevoEstado" class="form-check-input m-0" type="radio" :value="op.estado">
-          <span class="estado-pill" :class="op.clase">{{ op.etiqueta }}</span>
-        </label>
+      <div v-for="g in grupos" :key="g.titulo" class="mb-3" role="radiogroup" :aria-label="g.titulo">
+        <div class="etiqueta-grupo">{{ g.titulo }}</div>
+        <div class="d-flex flex-column gap-2">
+          <label v-for="op in g.opciones" :key="op.estado" class="opcion-estado d-flex align-items-center gap-2" :class="{ activa: nuevoEstado === op.estado }">
+            <input v-model="nuevoEstado" class="form-check-input m-0 flex-shrink-0" type="radio" name="estado-curso" :value="op.estado">
+            <span class="estado-pill flex-shrink-0" :class="ESTADOS_CURSO[op.estado].clase">{{ ESTADOS_CURSO[op.estado].etiqueta }}</span>
+            <span class="small text-muted">{{ op.ayuda }}</span>
+          </label>
+        </div>
       </div>
-      <div class="etiqueta-grupo">Otro estado</div>
-      <select v-model="nuevoEstado" class="form-select mb-3" aria-label="Otro estado">
-        <option value="" disabled>Elegir…</option>
-        <option v-for="clave in OTROS" :key="clave" :value="clave">{{ ESTADOS_CURSO[clave].etiqueta }}</option>
-      </select>
 
       <div v-if="nuevoEstado === 'aprobado'" class="alert alert-info small py-2">Va a ver en su panel el acceso para registrarse como árbitro y podrá descargar su certificado.</div>
-      <div v-if="nuevoEstado === 'reinscripcion'" class="alert alert-info small py-2">La reinscripción lo pasa al curso de este año.</div>
 
       <label for="estado-motivo" class="form-label small fw-bold text-dark">Observación {{ requiereMotivo ? '*' : '(opcional, la ve el aspirante)' }}</label>
       <textarea id="estado-motivo" v-model.trim="motivo" rows="3" maxlength="500" class="form-control" :class="{ 'is-invalid': intento && requiereMotivo && motivo.length < 3 }"></textarea>
@@ -59,12 +56,25 @@ const emit = defineEmits(['close', 'guardado'])
 const notificar = inject('notificar')
 const toast = inject('toast', (m) => notificar(m))
 
-const NOTA = [
-  { estado: 'aprobado', etiqueta: 'Aprobó el curso', clase: 'estado-verde' },
-  { estado: 'desaprobado', etiqueta: 'Desaprobó el curso', clase: 'estado-rojo' },
-  { estado: 'regular', etiqueta: 'Pendiente (regular)', clase: 'estado-gris' },
+const GRUPOS = [
+  { titulo: 'Inscripción', opciones: [
+    { estado: 'inscripto', ayuda: 'Falta verificar sus datos. No entra al panel.' },
+    { estado: 'alta', ayuda: 'Datos verificados. Ya entra al panel.' },
+    { estado: 'rechazado', ayuda: 'No se aceptó la inscripción. No entra al panel.' },
+  ] },
+  { titulo: 'Cursada', opciones: [
+    { estado: 'regular', ayuda: 'Está cursando: figura en asistencia y exámenes.' },
+    { estado: 'baja', ayuda: 'Dejó el curso. Entra al panel a ver su recorrido.' },
+  ] },
+  { titulo: 'Nota final', opciones: [
+    { estado: 'aprobado', ayuda: 'Aprobó el curso.' },
+    { estado: 'desaprobado', ayuda: 'No aprobó. Puede volver a anotarse.' },
+  ] },
 ]
-const OTROS = ['inscripto', 'alta', 'reinscripcion', 'baja', 'rechazado']
+// Reinscripción ya no se elige (quien vuelve a cursar se anota con el formulario): solo se ve en los legajos que la tienen
+const grupos = computed(() => (props.legajo?.estado !== 'reinscripcion' ? GRUPOS : GRUPOS.map(g => (g.titulo !== 'Cursada' ? g : {
+  ...g, opciones: [{ estado: 'reinscripcion', ayuda: 'Está cursando de nuevo.' }, ...g.opciones],
+}))))
 
 const nuevoEstado = ref('')
 const motivo = ref('')
@@ -77,6 +87,15 @@ watch(() => props.legajo, (l) => {
   motivo.value = l.motivo_estado || ''
   intento.value = false
 }, { immediate: true })
+
+// La observación es del estado: al elegir otro se vacía, y al volver al que tenía se recupera
+watch(nuevoEstado, (nuevo, anterior) => {
+  const l = props.legajo
+  if (!l) return
+  const guardada = l.motivo_estado || ''
+  if (anterior === l.estado && motivo.value === guardada) motivo.value = ''
+  else if (nuevo === l.estado && !motivo.value) motivo.value = guardada
+})
 
 const requiereMotivo = computed(() => nuevoEstado.value === 'baja' || nuevoEstado.value === 'rechazado')
 const hayCambios = computed(() => !!props.legajo && (nuevoEstado.value !== props.legajo.estado || motivo.value !== (props.legajo.motivo_estado || '')))

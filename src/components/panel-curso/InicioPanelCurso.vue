@@ -3,6 +3,12 @@
 
     <!-- ============ PRÓXIMA CLASE ============ -->
     <section class="area-hero">
+      <!-- De baja: entra solo a ver su recorrido -->
+      <div v-if="!cargando && estado === 'baja'" class="alert alert-secondary mb-3" role="status">
+        <div class="fw-bold">Estás dado/a de baja del curso</div>
+        <div v-if="motivoBaja" class="small text-break">Motivo: {{ motivoBaja }}</div>
+        <div class="small">Podés seguir viendo tu recorrido. Ante cualquier consulta comunicate con la coordinación.</div>
+      </div>
       <div v-if="cargando" class="tarjeta-hero placeholder-glow" aria-hidden="true">
         <span class="placeholder col-5 rounded mb-3"></span>
         <div class="d-flex gap-3 align-items-center mb-3">
@@ -152,6 +158,7 @@ const DIAS_CORTOS = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB']
 
 const cargando = ref(true)
 const estado = ref('')
+const motivoBaja = ref('')
 const proximasClases = ref([])
 const cumpleanos = ref([])
 // Mi curso: seguimiento propio y lo próximo (null si no es regular o si falló)
@@ -231,6 +238,7 @@ const cargarInicio = async () => {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerInicioCurso', payload: {} })
     if (!res?.ok) throw new Error(res?.message)
     estado.value = res.payload.estado
+    motivoBaja.value = res.payload.motivoBaja || ''
     proximasClases.value = res.payload.proximasClases || []
     cumpleanos.value = res.payload.cumpleanos || []
     situacion.value = res.payload.situacion || null

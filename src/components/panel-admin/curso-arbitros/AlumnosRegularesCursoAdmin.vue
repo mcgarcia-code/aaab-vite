@@ -194,7 +194,7 @@
         </div>
         <div class="d-flex flex-column gap-2 mb-3" role="radiogroup" aria-label="Nota final">
           <label v-for="(op, clave) in NOTA_FINAL" :key="clave" class="opcion-final d-flex align-items-center gap-2" :class="{ activa: notaFinal.valor === clave }">
-            <input v-model="notaFinal.valor" class="form-check-input m-0" type="radio" :value="clave">
+            <input :checked="notaFinal.valor === clave" class="form-check-input m-0" type="radio" name="nota-final-curso" :value="clave" @change="cambiarNotaFinal(clave)">
             <span class="estado-pill" :class="op.clase">{{ op.etiqueta }}</span>
           </label>
         </div>
@@ -348,6 +348,15 @@ const { hayCambios: hayCambiosNotaFinal } = useCambiosSinGuardar(
 const abrirNotaFinal = (f) => {
   // Arranca con la observación guardada, para verla y no borrarla al volver a guardar
   notaFinal.value = { fila: f, valor: f.notaFinal, motivo: f.alumno.motivoEstado || '' }
+}
+
+// La observación es de esa nota: al elegir otra se vacía, y al volver a la que tenía se recupera
+const cambiarNotaFinal = (clave) => {
+  const n = notaFinal.value
+  const guardada = n.fila.alumno.motivoEstado || ''
+  if (n.valor === n.fila.notaFinal && n.motivo === guardada) n.motivo = ''
+  else if (clave === n.fila.notaFinal && !n.motivo) n.motivo = guardada
+  n.valor = clave
 }
 
 const guardarNotaFinal = async () => {

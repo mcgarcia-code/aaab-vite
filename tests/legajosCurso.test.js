@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { camposBuscablesCurso, coincideFiltrosCurso } from '@/utils/legajosCurso'
+import { camposBuscablesCurso, coincideFiltrosCurso, cursosConAlta } from '@/utils/legajosCurso'
 import { coincideBusqueda } from '@/utils/legajos'
 import { PESTANAS_INFORMES } from '@/utils/informes'
 
@@ -20,4 +20,12 @@ it('reparte los informes en pestañas', () => {
   expect(en({ estado: 'aprobado', cargado_larry: 0 })).toEqual(['todos', 'sin_larry'])
   expect(en({ estado: 'aprobado', cargado_larry: '1' })).toEqual(['todos', 'en_larry'])
   expect(en({ estado: 'desestimado', cargado_larry: 0 })).toEqual(['todos', 'desestimados'])
+})
+
+it('los dados de alta se separan por curso y por año', () => {
+  const alta = (id, modalidad_curso, anio_curso) => ({ id, modalidad_curso, anio_curso })
+  const grupos = cursosConAlta([alta(1, 'anual', 2027), alta(2, 'intensivo', 2027), alta(3, 'anual', 2027), alta(4, 'anual', 2026)])
+  expect(grupos.map(g => [g.etiqueta, g.alumnos.map(a => a.id)])).toEqual([
+    ['Curso anual 2027', [1, 3]], ['Curso intensivo 2027', [2]], ['Curso anual 2026', [4]],
+  ])
 })
