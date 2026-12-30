@@ -262,7 +262,7 @@ export function useOrdenMerito({ toast, modo = 'coordinador' }) {
       if (!resultado.ok) throw new Error(resultado.message || 'Error del servidor')
       guardados.value = { ...guardados.value, [tipo]: ids }
       ordenes.value = { ...ordenes.value, [tipo]: ids }
-      infoGuardado.value = { ...infoGuardado.value, [tipo]: ids === null ? null : { fecha: new Date().toISOString().slice(0, 19).replace('T', ' '), por: 'vos' } }
+      infoGuardado.value = { ...infoGuardado.value, [tipo]: ids === null ? null : { fecha: new Date().toLocaleString('sv-SE') /* aaaa-mm-dd hh:mm:ss, hora local */, por: 'vos' } }
       toast({ titulo: 'Orden guardado', mensaje: ids === null ? 'Quedó el orden automático.' : 'El orden se guardó.', tipo: 'success' })
     } catch (err) {
       console.error('Error al guardar el orden de mérito:', err)

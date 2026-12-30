@@ -66,7 +66,8 @@
         <BitacoraEventos
           v-model:filtro="logFilter"
           :eventos="filteredLog"
-          :pendientes="state.unsyncedEvents.length"
+          :pendientes="pendientesSync"
+          :sin-conexion="errorSync"
           @descargar="downloadLog"
           @eliminar="pedirEliminarEvento"
         />
@@ -163,7 +164,7 @@ const EQUIPOS = [
 
 // La lógica de la planilla (cronómetro, reglas, bitácora y sincronización) vive en el composable
 const {
-  state, isRunning, logFilter,
+  state, isRunning, logFilter, pendientesSync, errorSync,
   formattedTime, currentPeriodText, localPlayersLess, visitorPlayersLess, disqualifiedLocal, disqualifiedVisitor, filteredLog,
   modalJugador, modalTiempo, modalProrroga, modalConfig, hayCambiosConfig, modalPenalidad,
   resetMatch, abrirConfig, guardarConfig, abrirModalTiempo, confirmarAjusteTiempo,

@@ -56,7 +56,8 @@ function manejarSesionVencida() {
 }
 
 // Siempre devuelve un objeto { ok, payload, message }: nunca lanza por errores de red o del servidor,
-// así cada pantalla puede chequear res.ok sin un try/catch obligatorio
+// así cada pantalla puede chequear res.ok sin un try/catch obligatorio.
+// sinRespuesta: true = no hay conexión o el servidor falló (no es un "no" del sistema): sirve reintentar
 async function request(metodo, datos = {}, tipoPost = 'json', destino = {}) {
   const esOtroServidor = !!destino.baseUrl
   const base = destino.baseUrl || BASE_URL
@@ -92,17 +93,17 @@ async function request(metodo, datos = {}, tipoPost = 'json', destino = {}) {
     try {
       cuerpo = await respuesta.json()
     } catch {
-      return { ok: false, payload: null, message: 'El servidor respondió algo inesperado. Intentá de nuevo.' }
+      return { ok: false, payload: null, message: 'El servidor respondió algo inesperado. Intentá de nuevo.', sinRespuesta: true }
     }
 
     if (!respuesta.ok && cuerpo && typeof cuerpo === 'object') {
-      return { ...cuerpo, ok: false, message: cuerpo.message || 'No se pudo completar la operación.' }
+      return { ...cuerpo, ok: false, message: cuerpo.message || 'No se pudo completar la operación.', sinRespuesta: respuesta.status >= 500 }
     }
     return cuerpo
   } catch (error) {
     if (error instanceof Error && error.message.includes('requiere un payload')) throw error
     console.error('Error de red:', error)
-    return { ok: false, payload: null, message: 'No hay conexión con el servidor. Revisá tu internet e intentá de nuevo.' }
+    return { ok: false, payload: null, message: 'No hay conexión con el servidor. Revisá tu internet e intentá de nuevo.', sinRespuesta: true }
   }
 }
 

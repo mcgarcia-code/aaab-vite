@@ -26,6 +26,8 @@
           </div>
         </div>
 
+        <AvisoReintentar v-if="faltanSanciones" mensaje="No se pudieron cargar las sanciones: puede haber sancionados que figuren como disponibles." class="m-3" @reintentar="cargarDatos" />
+
         <div :class="['bg-light p-3 border-bottom', mostrarFiltrosMobile ? 'd-block' : 'd-none']">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <span class="small fw-bold text-dark text-uppercase">Filtrar Árbitros</span>
@@ -295,6 +297,7 @@
 <script setup>
 import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import { descargarLibro } from '@/composables/useExcelPlanilla'
+import AvisoReintentar from '@/components/comunes/AvisoReintentar.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, onMounted, computed, reactive, watch, inject } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
@@ -303,7 +306,7 @@ import { fechaArg } from '@/utils/fechas'
 import { abrirWhatsApp } from '@/utils/whatsapp'
 import { normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 
@@ -366,17 +369,21 @@ const toggleTodasColumnas = (val) => {
 }
 
 
+const faltanSanciones = ref(false)
 const cargarDatos = async () => {
+  faltanSanciones.value = false
   try {
-    const {payload} = await api.get({
+    const { ok, payload } = await api.get({
       entity: "arbitros",
       action:"getArbitros"
     })
+    if (!ok) throw new Error('No se pudieron cargar los árbitros')
 
     let sancionesPayload = []
     try {
       const resSanciones = await api.get({ entity: "sanciones", action: "obtenerEstadoSanciones" })
-      sancionesPayload = resSanciones.payload || []
+      sancionesPayload = listaDe(resSanciones)
+      faltanSanciones.value = !resSanciones?.ok
     } catch(e) {
       console.error("Error al cargar sanciones:", e)
     }

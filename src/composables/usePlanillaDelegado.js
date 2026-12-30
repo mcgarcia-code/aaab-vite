@@ -5,15 +5,20 @@
 // Lo usa DelegadosTecnicos.vue.
 import { ref, reactive, computed, watch, onMounted, onUnmounted } from 'vue'
 import { api } from '@/api/api'
+import { usePantallaEncendida } from '@/composables/usePantallaEncendida'
+import { crearSegundero } from '@/utils/segundero'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { formatEventType } from '@/components/panel-arbitro/delegado-tecnico/ayudasPlanilla'
 
 export function usePlanillaDelegado({ toast, notificar }) {
   const STORAGE_KEY = 'aaab_delegado_match_state'
 
+  // Identifica el partido en el servidor: cada partido nuevo (o reiniciado) lleva el suyo
+  const nuevoIdPartido = () => Math.floor(Date.now() / 1000)
+
   // ─── ESTADO PRINCIPAL ────────────────────────────────────────────────────────
   const state = reactive({
-    matchId: 1,
+    matchId: nuevoIdPartido(),
     localClubId: '',
     visitorClubId: '',
     clubes: [],
@@ -31,6 +36,11 @@ export function usePlanillaDelegado({ toast, notificar }) {
     },
     eventLog: [],
     unsyncedEvents: [],
+    // ids de eventos borrados acá que todavía hay que borrar en el servidor
+    borradosPendientes: [],
+    // Reloj en marcha y hora del último segundo contado: si se cierra la pantalla, al volver se suma lo que pasó
+    corriendo: false,
+    ultimoPulso: 0,
     activePenalties: [],
     activeTTO: null,
     // { team, playerNumber, reason } — jugadores descalificados permanentemente
@@ -46,12 +56,12 @@ export function usePlanillaDelegado({ toast, notificar }) {
     breakType:          null,
   })
 
-  const isRunning  = ref(false)
+  const isRunning  = computed(() => state.corriendo)
   const isSyncing  = ref(false)
+  const errorSync  = ref(false)
   const logFilter  = ref('all')
-  let timerInterval = null
-  let ttoInterval   = null
-  let breakInterval = null
+  let reintentoSync = null
+  let desmontado    = false
 
   // ─── MODALES ─────────────────────────────────────────────────────────────────
   const modalJugador   = reactive({ visible: false, team: '', type: '', dorsal: '' })
@@ -139,10 +149,32 @@ export function usePlanillaDelegado({ toast, notificar }) {
       parsed.breakActive         ??= false
       parsed.breakTimeRemaining  ??= 0
       parsed.breakType           ??= null
+      parsed.borradosPendientes  ??= []
+      parsed.corriendo           ??= false
+      parsed.ultimoPulso         ??= 0
+      // Antes todos los partidos se guardaban con el número 1
+      if (parsed.matchId === 1 && !parsed.eventLog?.length) parsed.matchId = nuevoIdPartido()
       Object.assign(state, parsed)
     }
-    if (state.activeTTO?.timeRemaining > 0) resumeTTOTimer()
-    if (state.breakActive && state.breakTimeRemaining > 0) resumeBreakTimer()
+    retomarRelojes()
+  }
+
+  // Al volver a la pantalla, lo que estaba corriendo sigue por donde tiene que ir
+  const retomarRelojes = () => {
+    const afuera = state.ultimoPulso ? Math.max(0, Math.floor((Date.now() - state.ultimoPulso) / 1000)) : 0
+    if (state.corriendo) {
+      avanzarReloj(afuera)
+      if (state.corriendo) segunderoReloj.iniciar()
+      if (afuera >= 5) mostrarNotificacion('El reloj siguió corriendo', 'Se sumó el tiempo que no estuviste en esta pantalla. Si hace falta, pausalo y ajustalo.', 'info')
+    }
+    if (state.activeTTO) {
+      avanzarTTO(afuera)
+      if (state.activeTTO) segunderoTTO.iniciar()
+    }
+    if (state.breakActive) {
+      avanzarDescanso(afuera)
+      if (state.breakActive) segunderoDescanso.iniciar()
+    }
   }
 
   watch(state, (newState) => {
@@ -154,7 +186,7 @@ export function usePlanillaDelegado({ toast, notificar }) {
   }, { deep: true })
 
   watch(() => state.unsyncedEvents.length, (n) => {
-    if (n > 0 && !isSyncing.value) syncWithBackend()
+    if (n > 0) syncWithBackend()
   })
 
   // ─── RESET ───────────────────────────────────────────────────────────────────
@@ -164,12 +196,14 @@ export function usePlanillaDelegado({ toast, notificar }) {
       mensaje: '¿Estás seguro que deseas reiniciar el partido? Se perderán los datos locales no sincronizados.',
       tipo: 'danger',
       alConfirmar: () => {
-        if (isRunning.value) toggleTimer()
-        if (ttoInterval)   clearInterval(ttoInterval)
-        if (breakInterval) clearInterval(breakInterval)
+        pausarReloj()
+        segunderoReloj.reiniciar()
+        segunderoTTO.reiniciar()
+        segunderoDescanso.reiniciar()
         // Preservamos la configuración al reiniciar
         const savedConfig = { ...state.config }
         Object.assign(state, {
+          matchId:        nuevoIdPartido(),
           score:          { local: 0, visitor: 0 },
           timeInSeconds:  0,
           period:         1,
@@ -216,30 +250,58 @@ export function usePlanillaDelegado({ toast, notificar }) {
   }
 
   // ─── SINCRONIZACIÓN ──────────────────────────────────────────────────────────
-  const syncWithBackend = async () => {
-    if (state.unsyncedEvents.length === 0 || isSyncing.value) return
-    isSyncing.value = true
-    try {
-      const eventsToSend = [...state.unsyncedEvents]
+  const REINTENTO_SYNC_MS = 15 * 1000
+  const pendientesSync = computed(() => state.unsyncedEvents.length + state.borradosPendientes.length)
+
+  const enviarEventos = async () => {
+    const eventsToSend = [...state.unsyncedEvents]
+    if (!eventsToSend.length) return true
+    const result = await api.post({
+      entity: 'delegados',
+      action: 'sincronizarEventos',
+      payload: { match_id: state.matchId, events: eventsToSend },
+    })
+    if (!result?.ok) return false
+    eventsToSend.forEach(u => {
+      const log = state.eventLog.find(e => e.id === u.id)
+      if (log) log.synced = true
+    })
+    state.unsyncedEvents = state.unsyncedEvents.filter(
+      e => !eventsToSend.some(s => s.id === e.id)
+    )
+    return true
+  }
+
+  const enviarBorrados = async () => {
+    for (const id of [...state.borradosPendientes]) {
       const result = await api.post({
         entity: 'delegados',
-        action: 'sincronizarEventos',
-        payload: { match_id: state.matchId, events: eventsToSend },
+        action: 'eliminarEvento',
+        payload: { event_local_id: id },
       })
-      if (result === true || result?.payload === true || result?.status === 'success') {
-        eventsToSend.forEach(u => {
-          const log = state.eventLog.find(e => e.id === u.id)
-          if (log) log.synced = true
-        })
-        state.unsyncedEvents = state.unsyncedEvents.filter(
-          e => !eventsToSend.some(s => s.id === e.id)
-        )
-      }
+      if (!result?.ok) return false
+      state.borradosPendientes = state.borradosPendientes.filter(b => b !== id)
+    }
+    return true
+  }
+
+  // Primero los eventos y después los borrados, siempre de a un envío.
+  // Si falla se reintenta solo, cada REINTENTO_SYNC_MS y apenas vuelve internet
+  const syncWithBackend = async () => {
+    if (isSyncing.value || desmontado || !pendientesSync.value) return
+    clearTimeout(reintentoSync)
+    isSyncing.value = true
+    try {
+      errorSync.value = !((await enviarEventos()) && (await enviarBorrados()))
     } catch (err) {
       console.error('Error sincronizando:', err)
+      errorSync.value = true
     } finally {
       isSyncing.value = false
     }
+    if (desmontado || !pendientesSync.value) return
+    if (errorSync.value) reintentoSync = setTimeout(syncWithBackend, REINTENTO_SYNC_MS)
+    else syncWithBackend() // se cargó algo más mientras se enviaba
   }
 
   // ─── CONFIGURACIÓN ───────────────────────────────────────────────────────────
@@ -311,28 +373,41 @@ export function usePlanillaDelegado({ toast, notificar }) {
     }
 
     state.timeInSeconds = newTime
+    segunderoReloj.reiniciar()
     guardarEventoEnLog('sistema', 'tiempo_ajustado', null, `Ajuste manual a ${m}:${s.toString().padStart(2, '0')}`)
     modalTiempo.visible = false
   }
 
   // ─── CRONÓMETRO ──────────────────────────────────────────────────────────────
-  const toggleTimer = () => {
-    if (isRunning.value) {
-      clearInterval(timerInterval)
-    } else {
-      timerInterval = setInterval(() => {
-        if (state.timeInSeconds < currentPeriodDuration.value) {
-          state.timeInSeconds++
-          state.activePenalties.forEach(p => { if (p.timeRemaining > 0) p.timeRemaining-- })
-          state.activePenalties = state.activePenalties.filter(p => p.timeRemaining > 0)
-        } else {
-          clearInterval(timerInterval)
-          isRunning.value = false
-        }
-      }, 1000)
+  // Suma los segundos que pasaron (más de uno si el celular estuvo bloqueado), sin pasarse del final del período
+  const avanzarReloj = (segundos) => {
+    const pasan = Math.min(segundos, Math.max(0, currentPeriodDuration.value - state.timeInSeconds))
+    if (pasan > 0) {
+      state.timeInSeconds += pasan
+      state.activePenalties.forEach(p => { p.timeRemaining = Math.max(0, p.timeRemaining - pasan) })
+      state.activePenalties = state.activePenalties.filter(p => p.timeRemaining > 0)
     }
-    isRunning.value = !isRunning.value
+    state.ultimoPulso = Date.now()
+    if (state.timeInSeconds >= currentPeriodDuration.value) {
+      pausarReloj()
+      segunderoReloj.reiniciar()
+    }
   }
+  const segunderoReloj = crearSegundero(avanzarReloj)
+
+  const arrancarReloj = () => {
+    if (state.timeInSeconds >= currentPeriodDuration.value) return
+    state.corriendo = true
+    state.ultimoPulso = Date.now()
+    segunderoReloj.iniciar()
+  }
+
+  const pausarReloj = () => {
+    segunderoReloj.detener()
+    state.corriendo = false
+  }
+
+  const toggleTimer = () => { state.corriendo ? pausarReloj() : arrancarReloj() }
 
   const toggleDirection = () => { state.isCountdown = !state.isCountdown }
 
@@ -344,6 +419,7 @@ export function usePlanillaDelegado({ toast, notificar }) {
    */
   const nextPeriod = () => {
     if (isRunning.value || state.breakActive) return
+    segunderoReloj.reiniciar()
 
     // ── Fin del tiempo reglamentario ────────────────────────────────────────────
     if (state.period === 2) {
@@ -396,6 +472,7 @@ export function usePlanillaDelegado({ toast, notificar }) {
 
   const prevPeriod = () => {
     if (isRunning.value || state.period === 1) return
+    segunderoReloj.reiniciar()
     // Si hay un descanso activo, cancelarlo al retroceder
     if (state.breakActive) endBreak()
     state.period--
@@ -498,10 +575,7 @@ export function usePlanillaDelegado({ toast, notificar }) {
   // ─── SANCIONES ───────────────────────────────────────────────────────────────
   const pedirDorsal = (team, type) => {
     // Las exclusiones pausan el reloj automáticamente
-    if (['2_min', 'red_card', 'blue_card'].includes(type) && isRunning.value) {
-      clearInterval(timerInterval)
-      isRunning.value = false
-    }
+    if (['2_min', 'red_card', 'blue_card'].includes(type)) pausarReloj()
     Object.assign(modalJugador, { visible: true, team, type, dorsal: '' })
   }
 
@@ -660,14 +734,11 @@ export function usePlanillaDelegado({ toast, notificar }) {
         state.eventLog       = state.eventLog.filter(e => e.id !== eventToDel.id)
         state.unsyncedEvents = state.unsyncedEvents.filter(e => e.id !== eventToDel.id)
 
-        if (eventToDel.synced) {
-          try {
-            await api.post({
-              entity: 'delegados',
-              action: 'eliminarEvento',
-              payload: { event_local_id: eventToDel.id },
-            })
-          } catch (e) { console.error('Error al eliminar en backend:', e) }
+        // Aunque figure sin enviar, pudo haber llegado al servidor y haberse cortado la respuesta
+        state.borradosPendientes.push(eventToDel.id)
+        await syncWithBackend()
+        if (errorSync.value && state.borradosPendientes.includes(eventToDel.id)) {
+          mostrarNotificacion('Borrado en la planilla', 'No se pudo borrar en el servidor. Se va a reintentar solo.', 'warning')
         }
       },
     })
@@ -708,19 +779,20 @@ export function usePlanillaDelegado({ toast, notificar }) {
     state.breakActive        = true
     state.breakTimeRemaining = seconds
     state.breakType          = type
-    resumeBreakTimer()
+    state.ultimoPulso        = Date.now()
+    segunderoDescanso.reiniciar()
+    segunderoDescanso.iniciar()
   }
 
-  const resumeBreakTimer = () => {
-    if (breakInterval) clearInterval(breakInterval)
-    breakInterval = setInterval(() => {
-      state.breakTimeRemaining--
-      if (state.breakTimeRemaining <= 0) endBreak()
-    }, 1000)
+  const avanzarDescanso = (segundos) => {
+    state.breakTimeRemaining = Math.max(0, state.breakTimeRemaining - segundos)
+    state.ultimoPulso = Date.now()
+    if (state.breakTimeRemaining === 0) endBreak()
   }
+  const segunderoDescanso = crearSegundero(avanzarDescanso)
 
   const endBreak = () => {
-    if (breakInterval) clearInterval(breakInterval)
+    segunderoDescanso.reiniciar()
     state.breakActive        = false
     state.breakTimeRemaining = 0
     state.breakType          = null
@@ -747,7 +819,7 @@ export function usePlanillaDelegado({ toast, notificar }) {
 
   const requestTTO = (team) => {
     if (!canUseTimeout(team)) return
-    if (isRunning.value) { clearInterval(timerInterval); isRunning.value = false }
+    pausarReloj()
 
     const t = state.timeouts[team]
     if (state.period === 1) t.h1++
@@ -758,21 +830,23 @@ export function usePlanillaDelegado({ toast, notificar }) {
     t.total++
 
     state.activeTTO = { team, timeRemaining: 60 }
-    resumeTTOTimer()
+    state.ultimoPulso = Date.now()
+    segunderoTTO.reiniciar()
+    segunderoTTO.iniciar()
     guardarEventoEnLog(team, 'timeout', null)
   }
 
-  const resumeTTOTimer = () => {
-    if (ttoInterval) clearInterval(ttoInterval)
-    ttoInterval = setInterval(() => {
-      state.activeTTO.timeRemaining--
-      if (state.activeTTO.timeRemaining <= 0) cancelTTO()
-    }, 1000)
+  const avanzarTTO = (segundos) => {
+    if (!state.activeTTO) return
+    state.activeTTO.timeRemaining = Math.max(0, state.activeTTO.timeRemaining - segundos)
+    state.ultimoPulso = Date.now()
+    if (state.activeTTO.timeRemaining === 0) cancelTTO()
   }
+  const segunderoTTO = crearSegundero(avanzarTTO)
 
   const cancelTTO = () => {
-    if (ttoInterval) clearInterval(ttoInterval)
     state.activeTTO = null
+    segunderoTTO.reiniciar()
   }
 
   const downloadLog = () => {
@@ -794,15 +868,25 @@ export function usePlanillaDelegado({ toast, notificar }) {
     link.click()
   }
 
-  onMounted(() => { loadState(); cargarClubes() })
+  usePantallaEncendida(computed(() => state.corriendo || state.activeTTO !== null || state.breakActive))
+
+  onMounted(() => {
+    loadState()
+    cargarClubes()
+    syncWithBackend()
+    window.addEventListener('online', syncWithBackend)
+  })
   onUnmounted(() => {
-    if (timerInterval) clearInterval(timerInterval)
-    if (ttoInterval)   clearInterval(ttoInterval)
-    if (breakInterval) clearInterval(breakInterval)
+    desmontado = true
+    clearTimeout(reintentoSync)
+    window.removeEventListener('online', syncWithBackend)
+    segunderoReloj.detener()
+    segunderoTTO.detener()
+    segunderoDescanso.detener()
   })
 
   return {
-    state, isRunning, logFilter,
+    state, isRunning, logFilter, pendientesSync, errorSync,
     // computados
     formattedTime, currentPeriodText, localPlayersLess, visitorPlayersLess, disqualifiedLocal, disqualifiedVisitor, filteredLog,
     // modales

@@ -20,6 +20,7 @@
         </div>
 
         <div class="card-body p-3 bg-white">
+          <AvisoReintentar v-if="avisoIncompleto && !cargando" :mensaje="avisoIncompleto" class="mb-3" @reintentar="cargarDatos" />
 
           <!-- SPINNER DE CARGA -->
           <EstadoCargando v-if="cargando" texto="Cargando árbitros" />
@@ -201,6 +202,7 @@
 <script setup>
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import AvisoReintentar from '@/components/comunes/AvisoReintentar.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import { descargarLibro } from '@/composables/useExcelPlanilla'
@@ -214,7 +216,7 @@ import { fechaArg } from '@/utils/fechas'
 import { abrirWhatsApp } from '@/utils/whatsapp'
 import { coincideEnTexto, normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import { textoFamiliares } from '@/composables/useFamiliares'
 
@@ -318,8 +320,10 @@ const paginaActual = ref(1)
 const registrosPorPagina = 8
 
 const errorCarga = ref(false)
+const avisoIncompleto = ref('') // faltan las sanciones o los tildes, el resto se cargó
 const cargarDatos = async () => {
   errorCarga.value = false
+  avisoIncompleto.value = ''
   cargando.value = true
   try {
     const [resArbitros, resFamiliares] = await Promise.all([
@@ -337,7 +341,8 @@ const cargarDatos = async () => {
     let sancionesPayload = []
     try {
       const resSanciones = await api.get({ entity: "sanciones", action: "obtenerEstadoSanciones" })
-      sancionesPayload = resSanciones.payload || []
+      sancionesPayload = listaDe(resSanciones)
+      if (!resSanciones?.ok) avisoIncompleto.value = 'No se pudieron cargar las sanciones: puede haber sancionados que figuren como disponibles.'
     } catch(e) {
       console.error("Error al cargar sanciones:", e)
     }
@@ -376,7 +381,8 @@ const cargarDatos = async () => {
       entity: 'designaciones',
       action: 'obtener_tildes',
     })
-    const listaTildes = resChecks.payload
+    if (!resChecks?.ok) avisoIncompleto.value = [avisoIncompleto.value, 'No se pudieron cargar los tildes puestos a mano.'].filter(Boolean).join(' ')
+    const listaTildes = resChecks?.payload
 
     if (listaTildes && Array.isArray(listaTildes)) {
       designadosSabado.value.clear()

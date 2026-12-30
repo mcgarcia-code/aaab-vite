@@ -24,6 +24,12 @@
             <p class="text-white mt-3 fw-bold">Cargando sanciones...</p>
           </div>
 
+          <div v-else-if="errorCarga" class="text-center py-5 bg-dark bg-opacity-25 rounded-4 border border-secondary border-opacity-25 shadow-sm" role="alert">
+            <i class="bi bi-wifi-off display-1 text-warning opacity-75" aria-hidden="true"></i>
+            <p class="text-white mt-3 mb-2 fw-bold fs-5">No se pudieron cargar las sanciones.</p>
+            <button type="button" class="btn btn-outline-light fw-bold rounded-pill px-4 mt-2" @click="fetchSanciones"><i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>Reintentar</button>
+          </div>
+
           <div v-else-if="sancionesFiltradas.length === 0" class="text-center py-5 bg-dark bg-opacity-25 rounded-4 border border-secondary border-opacity-25 shadow-sm">
             <i class="bi bi-shield-check display-1 text-success opacity-75"></i>
             <p class="text-white mt-3 fw-bold fs-5">No hay sanciones registradas.</p>
@@ -129,11 +135,12 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import BarraPaginacion from '@/components/comunes/BarraPaginacion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
 
 
 const sanciones = ref([])
 const cargando = ref(false)
+const errorCarga = ref(false)
 const filtro = ref('')
 
 // Configuración de Paginación Dinámica
@@ -147,9 +154,11 @@ const fetchSanciones = async () => {
       entity: 'sanciones',
       action: 'obtenerSanciones'
     })
-    sanciones.value = res.payload ?? []
+    errorCarga.value = !res?.ok
+    sanciones.value = listaDe(res)
   } catch (err) {
     console.error(err)
+    errorCarga.value = true
   } finally {
     cargando.value = false
   }

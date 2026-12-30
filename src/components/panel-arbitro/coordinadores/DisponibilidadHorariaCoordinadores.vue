@@ -21,6 +21,7 @@
           <EstadoError v-else-if="errorCarga" @reintentar="cargarDatos" />
 
           <template v-else>
+          <AvisoReintentar v-if="faltanSanciones" mensaje="No se pudieron cargar las sanciones: puede haber sancionados que figuren como disponibles." class="mb-3" @reintentar="cargarDatos" />
           <div class="barra-filtros mb-3">
             <input v-model="filtros.busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por nombre, grupo, zona o club" aria-label="Buscar por nombre, grupo, zona o club">
             <select v-model="filtros.grupo" class="form-select campo-filtro shadow-none" aria-label="Filtrar por grupo">
@@ -201,6 +202,7 @@
 
 <script setup>
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
+import AvisoReintentar from '@/components/comunes/AvisoReintentar.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonDescargar from '@/components/comunes/BotonDescargar.vue'
 import { descargarLibro } from '@/composables/useExcelPlanilla'
@@ -216,7 +218,7 @@ import { fechaArg } from '@/utils/fechas'
 import { abrirWhatsApp } from '@/utils/whatsapp'
 import { coincideEnTexto, normalizarTexto } from '@/utils/texto'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 
@@ -230,6 +232,7 @@ useHead({
 const arbitros             = ref([])
 const cargando             = ref(true)
 const errorCarga           = ref(false)
+const faltanSanciones      = ref(false)
 const mostrarFiltros       = ref(false)
 const mostrarModalExcel    = ref(false)
 const paginaActual         = ref(1)
@@ -337,6 +340,7 @@ const obtenerClaseFila = (a) => {
 const cargarDatos = async () => {
   cargando.value = true
   errorCarga.value = false
+  faltanSanciones.value = false
   try {
     const { ok, payload } = await api.get({
       entity: 'arbitros',
@@ -347,7 +351,8 @@ const cargarDatos = async () => {
     let sancionesPayload = []
     try {
       const resSanciones = await api.get({ entity: 'sanciones', action: 'obtenerEstadoSanciones' })
-      sancionesPayload = resSanciones.payload || []
+      sancionesPayload = listaDe(resSanciones)
+      faltanSanciones.value = !resSanciones?.ok
     } catch (e) {
       console.error('Error al cargar sanciones:', e)
     }

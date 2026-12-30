@@ -61,9 +61,10 @@
         <div v-if="fechaPartidoCarga" class="col-12 col-md-6">
           <label class="form-label small fw-bold text-dark mb-1">Partido *</label>
           <select aria-label="Partido" v-model="idPartidoCarga" class="form-select form-select-sm shadow-none" :disabled="cargandoPartidos">
-            <option :value="null" disabled>{{ cargandoPartidos ? 'Cargando...' : (partidosCarga.length ? 'Seleccioná partido' : 'No hay partidos para esa fecha') }}</option>
+            <option :value="null" disabled>{{ cargandoPartidos ? 'Cargando...' : (errorPartidos ? 'No se pudieron cargar' : partidosCarga.length ? 'Seleccioná partido' : 'No hay partidos para esa fecha') }}</option>
             <option v-for="p in partidosCarga" :key="p.id" :value="p.id">{{ p.local }} vs {{ p.visitante }}</option>
           </select>
+          <AvisoReintentar v-if="errorPartidos && !cargandoPartidos" mensaje="No se pudieron cargar los partidos." class="mt-2" @reintentar="obtenerPartidosCarga" />
         </div>
       </div>
 
@@ -144,7 +145,8 @@
 <script setup>
 import { ref, reactive, computed, watch, inject } from 'vue'
 import { OPCIONES_TORNEO } from '@/utils/informes'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
+import AvisoReintentar from '@/components/comunes/AvisoReintentar.vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 
@@ -258,7 +260,9 @@ const seleccionarCategoriaCarga = () => {
   idPartidoCarga.value = null
 }
 
+const errorPartidos = ref(false)
 const obtenerPartidosCarga = async () => {
+  errorPartidos.value = false
   partidosCarga.value = []
   idPartidoCarga.value = null
   if (!fechaPartidoCarga.value || !idCategoriaCarga.value) return
@@ -269,9 +273,11 @@ const obtenerPartidosCarga = async () => {
       action: 'obtenerPartidos',
       payload: { fecha: fechaPartidoCarga.value, idCategoria: idCategoriaCarga.value }
     })
-    if (r.ok) partidosCarga.value = r.payload
+    errorPartidos.value = !r?.ok
+    partidosCarga.value = listaDe(r)
   } catch (err) {
     console.error('Error pidiendo partidos:', err)
+    errorPartidos.value = true
   } finally {
     cargandoPartidos.value = false
   }

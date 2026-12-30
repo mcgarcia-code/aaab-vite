@@ -32,7 +32,11 @@
               </div>
             </div>
 
-            <div>
+            <div v-if="errorCarga" role="alert">
+              <p class="text-white fw-bold mb-1"><i class="bi bi-wifi-off text-warning me-2" aria-hidden="true"></i>No se pudieron cargar las designaciones.</p>
+              <button type="button" class="btn btn-outline-light fw-bold rounded-pill px-4 mt-2" @click="fetchDesignaciones"><i class="bi bi-arrow-clockwise me-2" aria-hidden="true"></i>Reintentar</button>
+            </div>
+            <div v-else>
               <button
                 type="button"
                 @click="descargar(designacionPrincipal.semanaAtras)"
@@ -123,12 +127,16 @@ useHead({
   ],
 })
 
+const errorCarga = ref(false)
 const fetchDesignaciones = async () => {
+  errorCarga.value = false
+  etiquetaPlaceholder.value = 'Cargando...'
   try {
     const res = await api.get({
       entity: 'designaciones',
       action: 'obtenerHistorialDesignaciones'
     })
+    if (!res?.ok) throw new Error(res?.message || 'Sin respuesta')
 
     const lista = Array.isArray(res.payload) ? res.payload : []
     const principal = lista.find(item => item.semanaAtras === 0)
@@ -146,6 +154,7 @@ const fetchDesignaciones = async () => {
   } catch (error) {
     console.error("Error cargando designaciones", error)
     etiquetaPlaceholder.value = 'Información no disponible'
+    errorCarga.value = true
   }
 }
 
@@ -174,6 +183,8 @@ onMounted(fetchDesignaciones)
 .public-wrapper {
   width: 100%;
   min-height: 100vh;
+  /* Lo que entra animado desde los costados no agranda la página */
+  overflow-x: clip;
   /* Fondo institucional azulado */
   background-color: #0f172a;
   font-family: 'segoe ui', Tahoma, Verdana, sans-serif;

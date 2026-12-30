@@ -3,7 +3,7 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
       <h3 class="m-0 fs-5 fw-bold text-dark">Eventos</h3>
       <span class="estado-pill" :class="pendientes > 0 ? 'estado-ambar' : 'estado-verde'">
-        {{ pendientes > 0 ? '☁️ Sincronizando...' : '✅ Sincronizado' }}
+        {{ textoSync }}
       </span>
     </div>
 
@@ -65,10 +65,16 @@ import { formatEventType, letraEquipo } from '@/components/panel-arbitro/delegad
 const props = defineProps({
   eventos: { type: Array, default: () => [] },
   filtro: { type: String, default: 'all' },
-  pendientes: { type: Number, default: 0 }
+  pendientes: { type: Number, default: 0 },
+  sinConexion: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:filtro', 'descargar', 'eliminar'])
+
+const textoSync = computed(() => {
+  if (!props.pendientes) return '✅ Sincronizado'
+  return props.sinConexion ? '⚠️ Sin enviar: se reintenta solo' : '☁️ Sincronizando...'
+})
 
 const filtroLocal = computed({
   get: () => props.filtro,

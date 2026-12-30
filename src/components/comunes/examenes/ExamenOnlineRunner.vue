@@ -31,6 +31,26 @@
         <p class="fw-bold text-muted mb-0 fs-5">Calculando tu resultado...</p>
       </div>
 
+      <!-- Finalizó sin conexión: las respuestas siguen acá y se reintenta solo -->
+      <div v-else-if="fase === 'sinEnviar'" class="text-center py-5 my-md-5 px-2" role="alert">
+        <i class="bi bi-wifi-off fs-1 text-warning mb-3"></i>
+        <p class="fw-bold text-dark mb-1 fs-4">Todavía no se pudo entregar</p>
+        <p class="text-muted small mb-4">Tus respuestas están en esta pantalla: no la cierres. Se van a enviar solas cuando vuelva la conexión.</p>
+        <button type="button" class="btn btn-danger rounded-pill px-4 fw-bold w-100 w-sm-auto" @click="finalizar">
+          <i class="bi bi-arrow-clockwise me-2"></i>Enviar ahora
+        </button>
+      </div>
+
+      <!-- Se había entregado, pero se cortó antes de recibir el resultado -->
+      <div v-else-if="fase === 'entregado'" class="text-center py-5 my-md-5 px-2" role="status">
+        <i class="bi bi-check-circle-fill fs-1 text-success mb-3"></i>
+        <p class="fw-bold text-dark mb-1 fs-4">Tu examen quedó entregado</p>
+        <p class="text-muted small mb-4">Se cortó la conexión antes de mostrarte la nota. La vas a ver en la lista de exámenes.</p>
+        <button type="button" class="btn btn-outline-danger rounded-pill px-4 fw-bold w-100 w-sm-auto" @click="emit('salir')">
+          Volver a mi panel
+        </button>
+      </div>
+
       <!-- Resultado -->
       <div v-else-if="fase === 'resultado'" class="resultado-wrap">
         <div class="text-center mb-4">
@@ -73,6 +93,10 @@
           </div>
         </div>
 
+        <div v-if="sinGuardar" class="alert alert-warning small py-2 px-3 mb-3" role="status">
+          <i class="bi bi-wifi-off me-1" aria-hidden="true"></i><strong>Sin conexión.</strong> Podés seguir respondiendo, pero no cierres esta pantalla: se guarda solo cuando vuelva internet.
+        </div>
+
         <PreguntaCuestionario
           :texto="preguntaActual?.texto"
           :opciones="opcionesActuales"
@@ -102,6 +126,7 @@ import { ref, computed, onMounted, onBeforeUnmount, inject } from 'vue'
 import { api } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import { useGuardadoEnCola } from '@/composables/useGuardadoEnCola'
+import { crearSegundero } from '@/utils/segundero'
 import { useTiempoVisible } from '@/composables/useTiempoVisible'
 import RevisionPractica from '@/components/comunes/practica-catalogo/RevisionPractica.vue'
 import PreguntaCuestionario from '@/components/comunes/cuestionario/PreguntaCuestionario.vue'
@@ -128,7 +153,7 @@ useHead({
 const notificar = inject('notificar')
 const emit = defineEmits(['terminar', 'salir'])
 
-// fase: 'cargando' | 'examen' | 'enviando' | 'resultado' | 'error'
+// fase: 'cargando' | 'examen' | 'enviando' | 'sinEnviar' | 'entregado' | 'resultado' | 'error'
 const fase = ref('cargando')
 const mensajeError = ref('')
 
@@ -138,7 +163,6 @@ const seleccion = ref({})
 const indice = ref(0)
 const limiteSeg = ref(0)
 const restante = ref(0)
-let timer = null
 
 // Tiempo con el examen a la vista en esta sesión (Page Visibility API)
 const tiempoVisible = useTiempoVisible()
@@ -188,23 +212,44 @@ const { guardar: encolarGuardado } = useGuardadoEnCola(() => api.post({
   payload: estadoActual()
 }))
 
+// Sin conexión no se corta el examen: las respuestas quedan en pantalla y se reintenta solo,
+// cada REINTENTO_MS y apenas el teléfono avisa que volvió internet
+const REINTENTO_MS = 5000
+const sinGuardar = ref(false)
+let reintento = null
+const cancelarReintento = () => { clearTimeout(reintento); reintento = null }
+const programarReintento = () => {
+  cancelarReintento()
+  reintento = setTimeout(reintentar, REINTENTO_MS)
+}
+function reintentar() {
+  if (fase.value === 'sinEnviar') finalizar()
+  else if (fase.value === 'examen' && sinGuardar.value) guardarAvance()
+}
+
 async function guardarAvance() {
+  cancelarReintento()
   let res
   try {
     res = await encolarGuardado()
   } catch { return }
+  if (fase.value === 'examen') {
+    sinGuardar.value = res?.sinRespuesta === true
+    if (sinGuardar.value) return programarReintento()
+  }
   // Si el examen ya se finalizó, un guardado que llega tarde no debe tapar el resultado
   if (res?.ok === false && fase.value === 'examen') {
-    detenerReloj()
-    detenerTrackingVisibilidad()
     mensajeError.value = res.message || 'No podés continuar con este examen'
     fase.value = 'error'
+    detenerReloj()
+    detenerTrackingVisibilidad()
   }
 }
 
 
 async function iniciar() {
   fase.value = 'cargando'
+  sinGuardar.value = false
   try {
     const res = await api.post({
       entity: props.entity,
@@ -238,15 +283,29 @@ function pedirConfirmacionFinalizar() {
 }
 
 async function finalizar() {
+  if (fase.value !== 'examen' && fase.value !== 'sinEnviar') return
+  const esReintento = fase.value === 'sinEnviar'
+  fase.value = 'enviando' // antes de frenar el reloj: si justo se cumple el tiempo, no se entrega dos veces
+  cancelarReintento()
   detenerReloj()
   detenerTrackingVisibilidad()
-  fase.value = 'enviando'
   try {
     const res = await api.post({
       entity: props.entity,
       action: props.acciones.finalizar,
       payload: estadoActual()
     })
+    if (res?.sinRespuesta) {
+      fase.value = 'sinEnviar'
+      programarReintento()
+      return
+    }
+    // El envío anterior había llegado, pero se cortó la respuesta
+    if (esReintento && /ya rendiste/i.test(res?.message || '')) {
+      fase.value = 'entregado'
+      emit('terminar')
+      return
+    }
     if (res?.ok === false) throw new Error(res.message || 'No se pudo finalizar el examen')
     resultado.value = res?.payload ?? res
     fase.value = 'resultado'
@@ -257,14 +316,17 @@ async function finalizar() {
   }
 }
 
+// Con la hora real: si el celular se bloquea, al volver se descuenta el tiempo que pasó.
+// Si ya se cumplió, se entrega con las respuestas que había
+const segundero = crearSegundero((segundos) => {
+  restante.value = Math.max(0, restante.value - segundos)
+  if (restante.value === 0 && fase.value === 'examen') finalizar()
+})
 function arrancarReloj() {
-  detenerReloj()
-  timer = setInterval(() => {
-    restante.value--
-    if (restante.value <= 0) { restante.value = 0; finalizar() }
-  }, 1000)
+  segundero.reiniciar()
+  segundero.iniciar()
 }
-function detenerReloj() { if (timer) { clearInterval(timer); timer = null } }
+function detenerReloj() { segundero.detener() }
 
 const relojTexto = computed(() => {
   const m = String(Math.floor(restante.value / 60)).padStart(2, '0')
@@ -275,10 +337,14 @@ const relojTexto = computed(() => {
 
 onMounted(() => {
   document.body.style.overflow = 'hidden'
+  window.addEventListener('online', reintentar)
   iniciar()
 })
 onBeforeUnmount(() => {
   document.body.style.overflow = ''
+  window.removeEventListener('online', reintentar)
+  fase.value = 'cerrado'
+  cancelarReintento()
   detenerReloj()
   detenerTrackingVisibilidad()
 })

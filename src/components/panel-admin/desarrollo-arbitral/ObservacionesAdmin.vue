@@ -204,9 +204,10 @@
           <div v-if="fechaPartido" class="mb-2 animate__animated animate__fadeIn">
             <label class="form-label fw-bold text-uppercase small text-dark">Partido *</label>
             <select aria-label="Partido" v-model="idPartido" class="form-select shadow-sm border-secondary-subtle" required :disabled="cargandoPartidos">
-              <option value="" disabled>{{ cargandoPartidos ? 'Cargando...' : (partidos.length ? 'Seleccione partido' : 'No hay partidos para esa fecha') }}</option>
+              <option :value="null" disabled>{{ cargandoPartidos ? 'Cargando...' : (errorPartidos ? 'No se pudieron cargar' : partidos.length ? 'Seleccione partido' : 'No hay partidos para esa fecha') }}</option>
               <option v-for="p in partidos" :key="p.id" :value="p.id">{{ p.local }} vs {{ p.visitante }}</option>
             </select>
+            <AvisoReintentar v-if="errorPartidos && !cargandoPartidos" mensaje="No se pudieron cargar los partidos." class="mt-2" @reintentar="obtenerPartidos" />
           </div>
         </div>
 
@@ -555,7 +556,8 @@ import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { fechaArg, fechaHoraArg, MESES as MESES_LARGOS } from '@/utils/fechas'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
+import AvisoReintentar from '@/components/comunes/AvisoReintentar.vue'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
@@ -886,7 +888,9 @@ const seleccionarCategoria = async () => {
   idPartido.value = null
 }
 
+const errorPartidos = ref(false)
 const obtenerPartidos = async () => {
+  errorPartidos.value = false
   partidos.value = []
   idPartido.value = null
   if (!fechaPartido.value || !idCategoria.value) return
@@ -896,8 +900,12 @@ const obtenerPartidos = async () => {
       entity: 'designaciones', action: 'obtenerPartidos',
       payload: { fecha: fechaPartido.value, idCategoria: idCategoria.value }
     })
-    if (r.ok) partidos.value = r.payload
-  } catch (error) { console.error('Error pidiendo partidos:', error) }
+    errorPartidos.value = !r?.ok
+    partidos.value = listaDe(r)
+  } catch (error) {
+    console.error('Error pidiendo partidos:', error)
+    errorPartidos.value = true
+  }
   finally { cargandoPartidos.value = false }
 }
 

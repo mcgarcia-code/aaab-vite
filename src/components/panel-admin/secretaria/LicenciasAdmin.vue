@@ -181,13 +181,13 @@
       <template #header>
         <div class="text-center">
           <div class="fw-bold fs-5">Historial de {{ licenciaSeleccionada?.apellido }}, {{ licenciaSeleccionada?.nombre }}</div>
-          <span v-if="!cargandoHistorial" class="badge bg-dark rounded-pill fs-6" title="Total de licencias pedidas">{{ historialLicencia.length }}</span>
+          <span v-if="!cargandoHistorial && !errorHistorial" class="badge bg-dark rounded-pill fs-6" title="Total de licencias pedidas">{{ historialLicencia.length }}</span>
         </div>
       </template>
 
       <EstadoCargando v-if="cargandoHistorial" texto="Cargando historial" />
 
-      <EstadoVacio v-else-if="historialLicencia.length === 0" icono="bi-inbox" titulo="No hay registros en el historial" />
+      <EstadoVacio v-else-if="historialLicencia.length === 0" :error="errorHistorial" @reintentar="verHistorialLicencia(licenciaSeleccionada)" icono="bi-inbox" titulo="No hay registros en el historial" />
 
       <div v-else>
         <!-- Tabla Historial (Escritorio) -->
@@ -253,7 +253,7 @@ import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { cargarExcelJS } from '@/utils/librerias'
-import { api } from '@/api/api'
+import { api, listaDe } from '@/api/api'
 import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import LicenciasPendientes from '@/components/panel-admin/secretaria/LicenciasPendientes.vue'
@@ -298,6 +298,7 @@ const { hayCambios } = useCambiosSinGuardar(formModal, mostrarModal)
 
 const mostrarModalHistorial = ref(false)
 const cargandoHistorial = ref(false)
+const errorHistorial = ref(false)
 const licenciaSeleccionada = ref(null)
 const historialLicencia = ref([])
 
@@ -573,6 +574,7 @@ const verHistorialLicencia = async (lic) => {
   mostrarModalHistorial.value = true
   cargandoHistorial.value = true
   historialLicencia.value = []
+  errorHistorial.value = false
 
   try {
     const res = await api.get({
@@ -580,11 +582,11 @@ const verHistorialLicencia = async (lic) => {
       action: 'obtenerHistorial',
       payload: { id_arbitro: lic.id_arbitro }
     })
-    if (res.payload) {
-      historialLicencia.value = res.payload
-    }
+    errorHistorial.value = !res?.ok
+    historialLicencia.value = listaDe(res)
   } catch (error) {
     console.error("Error al cargar historial", error)
+    errorHistorial.value = true
   } finally {
     cargandoHistorial.value = false
   }

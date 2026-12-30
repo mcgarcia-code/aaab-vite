@@ -111,15 +111,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 
 // 1. Importación de imágenes para procesamiento de Vite
 import heroBg from '@/assets/fotos/hero-background.webp'
 import ctaBg from '@/assets/fotos/imagen-cta.webp'
-
-// Variable reactiva para la fecha que viene del JSON
-const fechaDesignacion = ref('...')
 
 // --- TÍTULOS DINÁMICOS PARA SEO ---
 useHead({
@@ -148,26 +144,6 @@ useHead({
     }
   ],
 })
-
-// Función para obtener la fecha desde el archivo de configuración
-const fetchFecha = async () => {
-  try {
-    /** * SE AGREGA EL TIMESTAMP (?v=...)
-     * Esto obliga al navegador a pedir el archivo real al servidor
-     * en lugar de usar una versión vieja guardada en caché.
-     */
-    const response = await fetch(`/data/config.json?v=${Date.now()}`)
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const datos = await response.json()
-    fechaDesignacion.value = datos.fecha || 'Próximamente'
-  } catch (error) {
-    console.error("Error cargando la fecha en el inicio", error)
-    // Valor por defecto por si falla la carga
-    fechaDesignacion.value = 'Próximamente'
-  }
-}
-
-onMounted(fetchFecha)
 </script>
 
 
