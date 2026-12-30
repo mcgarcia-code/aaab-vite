@@ -27,7 +27,7 @@
     <ul class="list-unstyled border rounded-3 mb-4">
       <li v-for="c in curso.cuotas" :key="c.mes" class="fila d-flex justify-content-between align-items-center gap-3 p-3">
         <div>
-          <span class="fw-bold d-block">{{ MESES[c.mes - 1] }}</span>
+          <span class="fw-bold d-block">{{ nombreCuota(c.mes) }}</span>
           <span class="small text-muted">{{ detalleCuota(c) }}</span>
         </div>
         <span v-if="enRevision.has(c.mes) && c.debe > 0" class="estado-pill estado-ambar flex-shrink-0">En revisión</span>
@@ -75,8 +75,8 @@ import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
 import PagosEnRevision from '@/components/comunes/pagos/PagosEnRevision.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { dinero, porcentaje } from '@/utils/aportes'
-import { estadoCuota, nombreMedio, nombresMeses, situacionCuotas, sumar } from '@/utils/cuotasCurso'
-import { MESES, fechaArg } from '@/utils/fechas'
+import { estadoCuota, nombreCuota, nombreMedio, nombresMeses, situacionCuotas, sumar } from '@/utils/cuotasCurso'
+import { fechaArg } from '@/utils/fechas'
 
 // Cuotas y pagos del curso de una persona. Sin idAlumno: los de quien inició sesión (panel del alumno).
 // Con idAlumno: la ficha del alumno en el panel de gestión

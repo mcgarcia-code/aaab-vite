@@ -11,7 +11,7 @@
 
     <h2 class="titulo-bloque">Por cuota</h2>
     <ListaRegistros :filas="filasCuotas" :columnas="COLUMNAS_CUOTAS" icono="bi-calendar-check" vacio="Todavía no hay valores cargados">
-      <template #cuota="{ fila: f }"><span class="fw-bold">{{ MESES[f.mes - 1] }}</span></template>
+      <template #cuota="{ fila: f }"><span class="fw-bold">{{ nombreCuota(f.mes) }}</span></template>
       <template #pagaron="{ fila: f }"><span class="d-lg-none text-muted">Pagaron: </span>{{ f.pagaron }} de {{ f.alumnos }}</template>
       <template #esperado="{ fila: f }"><span class="d-lg-none text-muted">A cobrar: </span>{{ dinero(f.esperado) }}</template>
       <template #vencido="{ fila: f }"><span class="d-lg-none text-muted">Vencido: </span><span :class="{ 'text-danger fw-bold': f.vencido > 0 }">{{ dinero(f.vencido) }}</span></template>
@@ -34,8 +34,7 @@
 import { computed } from 'vue'
 import ListaRegistros from '@/components/comunes/ListaRegistros.vue'
 import { dinero, nombreMes } from '@/utils/aportes'
-import { sumar } from '@/utils/cuotasCurso'
-import { MESES } from '@/utils/fechas'
+import { nombreCuota, sumar } from '@/utils/cuotasCurso'
 
 // cuotas: resumenPorCuota. ingresos: ingresosPorMes
 const props = defineProps({

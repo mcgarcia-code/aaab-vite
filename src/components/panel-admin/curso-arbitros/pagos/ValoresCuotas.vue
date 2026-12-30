@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="small text-muted">Cargá cuánto sale cada cuota y hasta qué día se puede pagar. Los meses sin valor no se cobran: para una cuota única, cargá uno solo. Si cambia el valor, lo que ya está pago no se modifica.</p>
+    <p class="small text-muted">Cargá cuánto sale cada cuota y hasta qué día se puede pagar. Los meses sin valor no se cobran: para una cuota única, cargá uno solo. La matrícula es solo del curso anual, desde 2027. Si cambia el valor, lo que ya está pago no se modifica.</p>
     <div class="row g-3">
       <div v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" class="col-lg-6">
         <!-- Ya cargado: se ve lo guardado y se edita a pedido -->
@@ -11,7 +11,7 @@
           </div>
           <ul class="list-unstyled small mb-3">
             <li v-for="c in cuotasDe(clave)" :key="c.mes" class="d-flex flex-wrap justify-content-between gap-2 py-1 border-bottom">
-              <span class="fw-bold">{{ MESES[c.mes - 1] }}</span>
+              <span class="fw-bold">{{ nombreCuota(c.mes) }}</span>
               <span>{{ dinero(c.monto) }} <span class="text-muted">· hasta el {{ fechaArg(c.vence) }}</span></span>
             </li>
           </ul>
@@ -40,15 +40,15 @@
           </div>
 
           <div class="row g-2 small text-muted mb-1" aria-hidden="true">
-            <span class="col-3">Mes</span><span class="col-4">Valor</span><span class="col-5">Fecha máxima</span>
+            <span class="col-3">Cuota</span><span class="col-4">Valor</span><span class="col-5">Fecha máxima</span>
           </div>
-          <div v-for="(mes, i) in MESES" :key="mes" class="row g-2 mb-2 align-items-center">
-            <label :for="`cuota-${clave}-${i + 1}`" class="col-3 small fw-bold text-truncate" :title="mes">{{ mes }}</label>
+          <div v-for="n in cuotasDelForm(clave)" :key="n" class="row g-2 mb-2 align-items-center">
+            <label :for="`cuota-${clave}-${n}`" class="col-3 small fw-bold text-truncate" :title="nombreCuota(n)">{{ nombreCuota(n) }}</label>
             <div class="col-4">
-              <input :id="`cuota-${clave}-${i + 1}`" v-model="form[clave][i + 1]" type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none" placeholder="No se cobra">
+              <input :id="`cuota-${clave}-${n}`" v-model="form[clave][n]" type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none" placeholder="No se cobra">
             </div>
             <div class="col-5">
-              <input v-if="tieneValor(clave, i + 1)" v-model="fechas[clave][i + 1]" type="date" :min="`${anio}-01-01`" :max="`${anio}-12-31`" class="form-control form-control-sm shadow-none" :aria-label="`Fecha máxima de pago de ${mes.toLowerCase()}, curso ${m.corta}`">
+              <input v-if="tieneValor(clave, n)" v-model="fechas[clave][n]" type="date" :min="`${anio}-01-01`" :max="`${anio}-12-31`" class="form-control form-control-sm shadow-none" :aria-label="`Fecha máxima de pago de ${nombreCuota(n).toLowerCase()}, curso ${m.corta}`">
             </div>
           </div>
 
@@ -69,7 +69,7 @@
 import { ref, reactive, watch, inject } from 'vue'
 import { api } from '@/api/api'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
-import { venceComun } from '@/utils/cuotasCurso'
+import { MATRICULA, llevaMatricula, nombreCuota, venceComun } from '@/utils/cuotasCurso'
 import { dinero } from '@/utils/aportes'
 import { MESES, fechaArg } from '@/utils/fechas'
 
@@ -92,14 +92,17 @@ const errores = reactive(porModalidad(() => ''))
 const guardando = ref('')
 const editando = reactive(porModalidad(() => false))
 
+// La matrícula (solo del anual, desde 2027) y los 12 meses
+const cuotasDelForm = (clave) => [...(llevaMatricula(clave, props.anio) ? [MATRICULA] : []), ...MESES.map((_, i) => i + 1)]
+
 // Solo los meses con valor: { mes: monto }
 const conValor = (valores) => Object.fromEntries(Object.entries(valores || {}).filter(([, v]) => v !== '' && v !== null).map(([mes, v]) => [mes, Number(v)]))
 const tieneValor = (clave, mes) => ![undefined, null, ''].includes(form[clave][mes])
 // Valor y fecha de cada mes que se cobra, para comparar con lo guardado
 const texto = (valores, vencen) => JSON.stringify(Object.entries(conValor(valores)).map(([mes, v]) => [mes, v, vencen?.[mes] || '']))
 const cambio = (clave) => texto(form[clave], fechas[clave]) !== texto(props.valores[clave], props.vencimientos[clave])
-// Los meses sin fecha guardada proponen el día común
-const fechasDe = (guardadas) => Object.fromEntries(MESES.map((_, i) => [i + 1, guardadas?.[i + 1] || venceComun(props.anio, i + 1)]))
+// Los meses sin fecha guardada proponen el día común; la de la matrícula hay que elegirla
+const fechasDe = (guardadas) => ({ [MATRICULA]: guardadas?.[MATRICULA] || '', ...Object.fromEntries(MESES.map((_, i) => [i + 1, guardadas?.[i + 1] || venceComun(props.anio, i + 1)])) })
 
 const cargado = (clave) => Object.keys(conValor(props.valores[clave])).length > 0
 const cuotasDe = (clave) => Object.entries(conValor(form[clave])).map(([mes, monto]) => ({ mes: Number(mes), monto, vence: fechas[clave][mes] }))
@@ -138,6 +141,7 @@ const guardar = async (clave) => {
   const valores = conValor(form[clave])
   errores[clave] = Object.values(valores).some(v => !(v > 0)) ? 'Cada cuota tiene que ser mayor a cero. Si un mes no se cobra, dejalo vacío.' : ''
   const vencimientos = Object.fromEntries(Object.keys(valores).map(mes => [mes, fechas[clave][mes]]))
+  if (!errores[clave] && MATRICULA in valores && !fechas[clave][MATRICULA]) errores[clave] = 'Elegí hasta qué fecha se paga la matrícula.'
   if (!errores[clave] && Object.values(vencimientos).some(f => !f?.startsWith(props.anio))) errores[clave] = `Cada cuota necesita una fecha máxima de pago de ${props.anio}.`
   if (errores[clave]) return
   guardando.value = clave

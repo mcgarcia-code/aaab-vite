@@ -38,10 +38,10 @@
               <i class="bi bi-calendar-plus me-1"></i>Hay inscriptos al curso {{ anioSiguiente }}: ver
             </button>
 
-            <!-- Dados de alta que esperan el comienzo del curso -->
+            <!-- Dados de alta que todavía no son regulares -->
             <div v-if="conAlta.length" class="aviso-comienzo d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
-              <span class="small flex-grow-1"><b>{{ conAlta.length }} {{ conAlta.length === 1 ? 'persona dada' : 'personas dadas' }} de alta.</b> Al empezar el curso hay que pasar a Regular a quienes lo cursan: recién ahí figuran en asistencia y exámenes.</span>
-              <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 text-nowrap" @click="mostrarComienzo = true"><i class="bi bi-play-circle me-1"></i>Comenzó el curso</button>
+              <span class="small flex-grow-1"><b>{{ conAlta.length }} {{ conAlta.length === 1 ? 'persona dada' : 'personas dadas' }} de alta.</b> Pasan a Regular cuando se registra su pago, y ahí figuran en asistencia y exámenes. Si alguien no tiene que pagar, pasalo a mano.</span>
+              <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 text-nowrap" @click="mostrarComienzo = true"><i class="bi bi-person-check me-1"></i>Pasar a Regular</button>
             </div>
 
             <CajaFiltros v-if="mostrarFiltros" v-model:filtros="filtros" :secciones="SECCIONES_FILTROS" prefijo="filtro-curso" class="mb-3" />

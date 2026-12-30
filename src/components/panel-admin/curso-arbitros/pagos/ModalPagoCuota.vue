@@ -20,7 +20,7 @@
             :aria-pressed="form.meses.includes(c.mes)"
             @click="alternar(c.mes)"
           >
-            <span class="fw-bold d-block">{{ MESES[c.mes - 1] }}</span>
+            <span class="fw-bold d-block">{{ nombreCuota(c.mes) }}</span>
             <span class="small">{{ dinero(c.debe) }}</span>
           </button>
         </div>
@@ -102,8 +102,7 @@ import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
 import VisorArchivo from '@/components/comunes/VisorArchivo.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { MEDIOS_PAGO, dinero, errorDePago } from '@/utils/aportes'
-import { debeDe, errorDePagoCuota, sumar } from '@/utils/cuotasCurso'
-import { MESES } from '@/utils/fechas'
+import { debeDe, errorDePagoCuota, nombreCuota, sumar } from '@/utils/cuotasCurso'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
 // alumno: { alumno, cuotas }, o null (cerrado). Para registrar es el de la planilla (con id);

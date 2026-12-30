@@ -72,7 +72,7 @@ const notificar = inject('notificar')
 
 const PESTANAS = [
   { clave: 'aportes', etiqueta: 'Aportes', icono: 'bi-cash-coin', quienes: 'La ven los árbitros al pagar sus aportes.' },
-  { clave: 'curso', etiqueta: 'Curso de árbitros', icono: 'bi-mortarboard', quienes: 'La ven los alumnos del curso al pagar, y va en los emails de inscripción y de alta.' },
+  { clave: 'curso', etiqueta: 'Curso de árbitros', icono: 'bi-mortarboard', quienes: 'La ven los alumnos del curso en su panel, al pagar.' },
   { clave: 'indumentaria', etiqueta: 'Indumentaria', icono: 'bi-bag', quienes: 'La ven los árbitros al pagar un pedido de indumentaria.' }
 ]
 const tipo = ref('aportes')

@@ -27,13 +27,8 @@
         <p class="text-muted small mb-4">
           A partir del alta vas a poder iniciar sesión con tu usuario <strong class="text-dark">{{ usuarioCreado }}</strong>
           y la contraseña que elegiste.
+          <strong class="text-dark d-block mt-2">Por ahora no tenés que pagar nada: el pago se hace desde tu panel, después del alta.</strong>
         </p>
-        <div v-if="pago" class="pago mx-auto text-start mb-4">
-          <h6 class="fw-bold text-dark">Cómo pagar</h6>
-          <p class="small text-muted mb-2">{{ pago.texto }} Se paga por transferencia:</p>
-          <DatosCuentaCobro :cuenta="pago.cuenta" />
-          <p class="small text-muted mt-2 mb-0">Guardá el comprobante: cuando te demos de alta lo vas a poder subir desde tu panel, en Cuota del curso. Estos datos también te los mandamos por email.</p>
-        </div>
         <router-link to="/" class="btn btn-danger fw-bold px-4 py-2 rounded-pill">
           <i class="bi bi-house-door me-1"></i> Volver al inicio
         </router-link>
@@ -81,7 +76,6 @@
 
 <script setup>
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
-import DatosCuentaCobro from '@/components/comunes/pagos/DatosCuentaCobro.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import { ref, computed, watch, onMounted, inject, nextTick } from 'vue'
 import { useHead } from '@unhead/vue'
@@ -127,7 +121,6 @@ const enviando = ref(false)
 const inscripto = ref(false)
 const usuarioCreado = ref('')
 const yaEstuvo = ref(false) // ya tenía un curso con el mismo DNI
-const pago = ref(null) // { texto, cuenta }: solo si ya están cargados el valor del curso y la cuenta para transferir
 
 // El curso lo define el enlace
 watch(() => props.modalidad, (m) => { form.value.modalidadCurso = m }, { immediate: true })
@@ -170,7 +163,6 @@ const enviarInscripcion = async () => {
     })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo completar la inscripción')
     usuarioCreado.value = res.payload?.usuario || ''
-    pago.value = res.payload?.pago || null
     yaEstuvo.value = !!res.payload?.reinscripcion
     form.value.password = ''
     form.value.passwordConfirmacion = ''
@@ -202,9 +194,6 @@ onMounted(cargar)
 .logo-img {
   width: 56px;
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
-}
-.pago {
-  max-width: 460px;
 }
 .campo-trampa {
   position: absolute;

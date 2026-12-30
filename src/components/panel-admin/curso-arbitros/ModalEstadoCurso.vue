@@ -59,11 +59,11 @@ const toast = inject('toast', (m) => notificar(m))
 const GRUPOS = [
   { titulo: 'Inscripción', opciones: [
     { estado: 'inscripto', ayuda: 'Falta verificar sus datos. No entra al panel.' },
-    { estado: 'alta', ayuda: 'Datos verificados. Ya entra al panel.' },
+    { estado: 'alta', ayuda: 'Datos verificados. Entra al panel para pagar.' },
     { estado: 'rechazado', ayuda: 'No se aceptó la inscripción. No entra al panel.' },
   ] },
   { titulo: 'Cursada', opciones: [
-    { estado: 'regular', ayuda: 'Está cursando: figura en asistencia y exámenes.' },
+    { estado: 'regular', ayuda: 'Ya pagó: figura en asistencia y exámenes.' },
     { estado: 'baja', ayuda: 'Dejó el curso. Entra al panel a ver su recorrido.' },
   ] },
   { titulo: 'Nota final', opciones: [

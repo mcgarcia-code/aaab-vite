@@ -107,7 +107,7 @@ import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { MEDIOS_PAGO, dinero, nombreMes, plural } from '@/utils/aportes'
-import { esBecado, estadoCuota, ingresosPorMes, nombreMedio, nombresMeses, resumenPorCuota, sumar } from '@/utils/cuotasCurso'
+import { esBecado, estadoCuota, ingresosPorMes, nombreCuota, nombreMedio, nombresMeses, resumenPorCuota, sumar } from '@/utils/cuotasCurso'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { normalizarTexto } from '@/utils/texto'
@@ -263,7 +263,7 @@ const descripcion = computed(() => {
 const exportarResumen = async (formato) => {
   const { libro, hoja } = await crearPlanillaExcel('Resumen')
   hoja.addRow(['Cuota', 'Pagaron', 'Alumnos', 'A cobrar', 'Cobrado', 'Vencido', 'Por vencer'])
-  porCuota.value.forEach(c => hoja.addRow([MESES[c.mes - 1], c.pagaron, c.alumnos, c.esperado, c.cobrado, c.vencido, c.porVencer]))
+  porCuota.value.forEach(c => hoja.addRow([nombreCuota(c.mes), c.pagaron, c.alumnos, c.esperado, c.cobrado, c.vencido, c.porVencer]))
   hoja.addRow([])
   const titulos = hoja.addRow(['Lo que entró por mes', '', '', 'Efectivo', 'Transferencia', 'Total'])
   titulos.font = { bold: true }
@@ -279,7 +279,7 @@ const exportarExcel = async (formato) => {
   const esCuotas = pestana.value === 'cuotas'
   const { libro, hoja } = await crearPlanillaExcel(esCuotas ? 'Cuotas' : 'Pagos')
   if (esCuotas) {
-    hoja.addRow(['Alumno', 'DNI', 'Curso', 'Estado', 'Fecha de baja', 'Beca %', ...meses.value.map(m => MESES[m - 1]), 'Pagado', 'Vencido'])
+    hoja.addRow(['Alumno', 'DNI', 'Curso', 'Estado', 'Fecha de baja', 'Beca %', ...meses.value.map(nombreCuota), 'Pagado', 'Vencido'])
     alumnosFiltrados.value.forEach(a => hoja.addRow([
       a.alumno, a.dni, MODALIDADES_CURSO[a.modalidad]?.corta || '', ESTADOS_CURSO[a.estado]?.etiqueta || '', a.fechaBaja ? fechaArg(a.fechaBaja) : '', a.beca,
       ...meses.value.map(m => {

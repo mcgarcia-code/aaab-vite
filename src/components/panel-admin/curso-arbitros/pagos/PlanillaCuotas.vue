@@ -10,7 +10,7 @@
         <thead class="table-light">
           <tr>
             <th class="py-3 ps-3 text-uppercase text-muted texto-075">Alumno</th>
-            <th v-for="mes in meses" :key="mes" class="py-3 text-center text-muted texto-075" :title="MESES[mes - 1]">{{ MESES_CORTOS[mes - 1] }}</th>
+            <th v-for="mes in meses" :key="mes" class="py-3 text-center text-muted texto-075" :title="nombreCuota(mes)">{{ nombreCuotaCorto(mes) }}</th>
             <th class="py-3 text-uppercase text-muted texto-075">Vencido</th>
             <th class="py-3 pe-3"><span class="visually-hidden">Acciones</span></th>
           </tr>
@@ -48,7 +48,7 @@
         <div class="d-flex flex-wrap gap-2 mt-3">
           <span v-for="c in a.cuotas" :key="c.mes" class="text-center" :title="titulo(c)">
             <span class="cuota" :class="estadoCuota(c).clase"><i class="bi" :class="estadoCuota(c).icono" aria-hidden="true"></i><span class="visually-hidden">{{ titulo(c) }}</span></span>
-            <span class="d-block texto-075 text-muted" aria-hidden="true">{{ MESES_CORTOS[c.mes - 1] }}</span>
+            <span class="d-block texto-075 text-muted" aria-hidden="true">{{ nombreCuotaCorto(c.mes) }}</span>
           </span>
         </div>
         <div class="d-flex gap-2 mt-3">
@@ -63,8 +63,8 @@
 <script setup>
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { dinero, porcentaje } from '@/utils/aportes'
-import { LEYENDA_CUOTAS, estadoCuota } from '@/utils/cuotasCurso'
-import { MESES, MESES_CORTOS, fechaArg } from '@/utils/fechas'
+import { LEYENDA_CUOTAS, estadoCuota, nombreCuota, nombreCuotaCorto } from '@/utils/cuotasCurso'
+import { MESES, fechaArg } from '@/utils/fechas'
 
 // alumnos: los de la página. meses: los que se cobran en alguno de los dos cursos
 defineProps({
@@ -80,13 +80,14 @@ const detalle = (a) => [
   MODALIDADES_CURSO[a.modalidad]?.corta || 'Sin curso',
   a.desdeManual && `Desde ${MESES[a.desdeManual - 1].toLowerCase()}`,
   (a.hastaManual || a.hasta < 12) && `Hasta ${MESES[(a.hastaManual || a.hasta) - 1].toLowerCase()}`,
-  a.beca > 0 && `Beca ${porcentaje(a.beca)}`
+  a.beca > 0 && `Beca ${porcentaje(a.beca)}`,
+  a.sinMatricula && 'Sin matrícula'
 ].filter(Boolean).join(' · ')
 
 const textoBaja = (a) => (a.fechaBaja ? `Baja el ${fechaArg(a.fechaBaja)}` : 'Baja')
 
 const titulo = (c) => {
-  const estado = `${MESES[c.mes - 1]}: ${estadoCuota(c).etiqueta.toLowerCase()}`
+  const estado = `${nombreCuota(c.mes)}: ${estadoCuota(c).etiqueta.toLowerCase()}`
   if (c.estado === 'becada') return estado
   if (c.estado === 'parcial') return `${estado}, faltan ${dinero(c.debe)} de ${dinero(c.valor)}`
   return `${estado}, ${dinero(c.valor)}`

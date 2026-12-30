@@ -1,9 +1,16 @@
 // Cuotas del curso de árbitros: cómo se muestra cada una y qué falta para registrar un pago.
 import { MEDIOS_PAGO, dinero, errorDePago } from '@/utils/aportes'
-import { MESES, fechaArg } from '@/utils/fechas'
+import { MESES, MESES_CORTOS, fechaArg } from '@/utils/fechas'
 
 // Fecha máxima de pago de una cuota si no se elige otra: el 10 de su mes (el back usa la misma)
 export const venceComun = (anio, mes) => `${anio}-${String(mes).padStart(2, '0')}-10`
+
+// La matrícula del curso anual viaja como el mes 0: se paga aparte de las cuotas y la beca no la descuenta
+export const MATRICULA = 0
+const MATRICULA_DESDE = 2027 // en 2026 no se cobró
+export const llevaMatricula = (modalidad, anio) => modalidad === 'anual' && Number(anio) >= MATRICULA_DESDE
+export const nombreCuota = (mes) => (mes === MATRICULA ? 'Matrícula' : MESES[mes - 1])
+export const nombreCuotaCorto = (mes) => (mes === MATRICULA ? 'Matr.' : MESES_CORTOS[mes - 1])
 
 const ESTADOS = {
   pagada: { etiqueta: 'Pagada', icono: 'bi-check-lg', clase: 'cuota-verde', pildora: 'estado-verde' },
@@ -22,14 +29,14 @@ export const esBecado = (alumno) => alumno.beca >= 100
 export const nombreMedio = (clave) => MEDIOS_PAGO.find(m => m.clave === clave)?.etiqueta || '-'
 
 // [4, 5] → "Abril, mayo"
-export const nombresMeses = (meses) => meses.map((m, i) => (i ? MESES[m - 1].toLowerCase() : MESES[m - 1])).join(', ')
+export const nombresMeses = (meses) => meses.map((m, i) => (i ? nombreCuota(m).toLowerCase() : nombreCuota(m))).join(', ')
 
 // Suma en centavos, para que no aparezcan diferencias de redondeo
 export const sumar = (montos) => montos.reduce((total, m) => total + Math.round(Number(m) * 100), 0) / 100
 
-// Total de un alumno: las cuotas de sus meses y lo que paga con la beca. valores: { 4: 80000, ... }
+// Total de un alumno: las cuotas de sus meses (sin la matrícula) y lo que paga con la beca. valores: { 4: 80000, ... }
 export const totalConBeca = (valores, desde, hasta, beca) => {
-  const total = sumar(Object.entries(valores || {}).filter(([mes]) => mes >= desde && mes <= hasta).map(([, monto]) => monto))
+  const total = sumar(Object.entries(valores || {}).filter(([mes]) => Number(mes) !== MATRICULA && mes >= desde && mes <= hasta).map(([, monto]) => monto))
   return { total, paga: sumar([total * (1 - Number(beca || 0) / 100)]) }
 }
 
@@ -40,7 +47,7 @@ export const situacionCuotas = (cuotas, esAlumno = true) => {
   const vencidas = cuotas.filter(c => c.vencida)
   if (vencidas.length) return { titulo: `${esAlumno ? 'Debés' : 'Debe'} ${dinero(sumar(vencidas.map(c => c.debe)))}`, detalle: `Vencido: ${nombresMeses(vencidas.map(c => c.mes)).toLowerCase()}`, clase: 'text-danger' }
   const [proxima] = cuotas.filter(c => c.debe > 0).sort((a, b) => a.vence.localeCompare(b.vence))
-  if (proxima) return { titulo: esAlumno ? 'Estás al día' : 'Al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${fechaArg(proxima.vence)}`, clase: 'text-success' }
+  if (proxima) return { titulo: esAlumno ? 'Estás al día' : 'Al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${nombreCuota(proxima.mes).toLowerCase()}, vence el ${fechaArg(proxima.vence)}`, clase: 'text-success' }
   return { titulo: esAlumno ? 'No debés nada' : 'No debe nada', detalle: 'No quedan cuotas por pagar', clase: 'text-success' }
 }
 

@@ -1,12 +1,12 @@
 <template>
-  <!-- Comenzó el curso: pasa a Regular a varios dados de alta a la vez -->
+  <!-- Pasa a Regular a mano a dados de alta: desde 2027 lo hace solo el sistema cuando pagan -->
   <ModalBase :show="show" :hay-cambios="false" @close="emit('close')" icono="how_to_reg" colorIcono="bg-danger-subtle text-danger" maxWidth="560px">
     <template #header>
-      <span class="fw-bold fs-5">Comenzó el curso</span>
+      <span class="fw-bold fs-5">Pasar a Regular</span>
     </template>
     <div class="text-start">
       <template v-if="cursos.length > 1">
-        <label for="comienzo-curso" class="form-label small fw-bold text-dark">¿Qué curso comenzó? *</label>
+        <label for="comienzo-curso" class="form-label small fw-bold text-dark">¿De qué curso? *</label>
         <select id="comienzo-curso" v-model="curso" class="form-select mb-3">
           <option value="" disabled>Elegir…</option>
           <option v-for="c in cursos" :key="c.clave" :value="c.clave">{{ c.etiqueta }} ({{ c.alumnos.length }})</option>
@@ -15,14 +15,14 @@
       <p v-else-if="cursos.length" class="fw-bold mb-2">{{ cursos[0].etiqueta }}</p>
 
       <template v-if="delCurso.length">
-        <p class="small text-muted mb-2">Destildá a quien todavía no empiece. {{ elegidos.length }} de {{ delCurso.length }} elegidos.</p>
+        <p class="small text-muted mb-2">Desde el curso 2027, quien paga pasa a Regular automáticamente. Elegí acá solo a quien no tiene que pagar, por ejemplo por una beca completa. {{ elegidos.length }} de {{ delCurso.length }} elegidos.</p>
         <div class="d-flex flex-column gap-1 mb-3 lista">
           <label v-for="l in delCurso" :key="l.id" class="fila d-flex align-items-center gap-2 small">
             <input v-model="elegidos" class="form-check-input m-0 flex-shrink-0" type="checkbox" :value="l.id">
             <span class="fw-bold text-dark text-break">{{ l.apellido }}, {{ l.nombre }}</span>
           </label>
         </div>
-        <div class="form-text">Pasan a Regular, figuran en asistencia y exámenes, y les llega "Comenzó el curso" por notificación y email.</div>
+        <div class="form-text">Pasan a Regular, figuran en asistencia y exámenes, y les llega "Ya sos alumno/a regular" por notificación y email.</div>
       </template>
     </div>
     <template #footer="{ cerrar }">
@@ -60,7 +60,7 @@ const delCurso = computed(() => cursos.value.find(c => c.clave === curso.value)?
 watch(() => props.show, (abierto) => {
   if (abierto) curso.value = cursos.value.length === 1 ? cursos.value[0].clave : ''
 })
-watch(delCurso, (lista) => { elegidos.value = lista.map(l => l.id) })
+watch([() => props.show, delCurso], () => { elegidos.value = [] })
 
 const guardar = async () => {
   guardando.value = true

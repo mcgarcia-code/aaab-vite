@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debeDe, errorDePagoCuota, estadoCuota, ingresosPorMes, resumenPorCuota, situacionCuotas, sumar, totalConBeca } from '@/utils/cuotasCurso'
+import { debeDe, errorDePagoCuota, estadoCuota, ingresosPorMes, llevaMatricula, nombresMeses, resumenPorCuota, situacionCuotas, sumar, totalConBeca } from '@/utils/cuotasCurso'
 
 const cuotas = [
   { mes: 4, debe: 0, estado: 'pagada', vencida: false },
@@ -22,6 +22,12 @@ describe('cuotas del curso', () => {
     const valores = Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map(m => [m, 80000]))
     expect(totalConBeca(valores, 1, 12, 25)).toEqual({ total: 640000, paga: 480000 })
     expect(totalConBeca(valores, 10, 12, 0)).toEqual({ total: 160000, paga: 160000 })
+  })
+  it('la matrícula es el mes 0, solo del anual desde 2027, y no entra en la beca', () => {
+    expect([llevaMatricula('anual', '2026'), llevaMatricula('anual', '2027'), llevaMatricula('intensivo', 2027)]).toEqual([false, true, false])
+    expect(nombresMeses([0, 4])).toBe('Matrícula, abril')
+    expect(totalConBeca({ 0: 50000, 4: 80000, 5: 80000 }, 1, 12, 50)).toEqual({ total: 160000, paga: 80000 })
+    expect(situacionCuotas([{ mes: 0, debe: 50000, vencida: false, vence: '2027-03-31' }]).detalle).toContain('de matrícula, vence el 31/03/2027')
   })
   it('le dice al alumno qué debe o cuándo vence lo próximo', () => {
     expect(situacionCuotas(cuotas)).toMatchObject({ detalle: 'Vencido: mayo, junio', clase: 'text-danger' })

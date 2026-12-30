@@ -24,7 +24,7 @@
             :aria-pressed="form.meses.includes(c.mes)"
             @click="alternar(c.mes)"
           >
-            <span class="fw-bold d-block">{{ MESES[c.mes - 1] }}</span>
+            <span class="fw-bold d-block">{{ nombreCuota(c.mes) }}</span>
             <span class="small">{{ dinero(c.debe) }}</span>
           </button>
         </div>
@@ -84,8 +84,7 @@ import CampoArchivo from '@/components/comunes/CampoArchivo.vue'
 import DatosCuentaCobro from '@/components/comunes/pagos/DatosCuentaCobro.vue'
 import { useCambiosSinGuardar } from '@/composables/useCambiosSinGuardar'
 import { dinero, errorDePago } from '@/utils/aportes'
-import { debeDe, errorDePagoCuota } from '@/utils/cuotasCurso'
-import { MESES } from '@/utils/fechas'
+import { debeDe, errorDePagoCuota, nombreCuota } from '@/utils/cuotasCurso'
 import { hoyISO } from '@/utils/solicitudesInstitucionales'
 
 // Curso: cuotas (las que debe y no están en revisión) y anio. Aportes: saldo (lo que debe y no está en revisión).
