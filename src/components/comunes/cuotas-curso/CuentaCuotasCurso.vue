@@ -4,7 +4,7 @@
   <EstadoVacio v-else-if="!curso" icono="bi-cash-coin" :titulo="esAlumno ? 'Todavía no tenés cuotas del curso' : 'No tiene cuotas del curso'" />
 
   <div v-else>
-    <PestanasSeccion v-if="cursos.length > 1" v-model="anio" :pestanas="pestanasAnios" class="mb-3" />
+    <PestanasSeccion v-if="cursos.length > 1" v-model="elegido" :pestanas="pestanasCursos" class="mb-3" />
 
     <!-- RESUMEN -->
     <div class="border rounded-3 p-3 mb-3 text-center">
@@ -15,7 +15,7 @@
         {{ esAlumno ? 'Pagaste' : 'Pagó' }} <strong class="text-dark text-nowrap">{{ dinero(curso.pagado) }}</strong> de <span class="text-nowrap">{{ dinero(total) }}</span>
         <template v-if="curso.beca > 0"> · Beca del {{ porcentaje(curso.beca) }}</template>
       </p>
-      <button v-if="esAlumno && cuentaCobro && aInformar.length" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 py-2 mt-3" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
+      <button v-if="esAlumno && !curso.deOtroLegajo && cuentaCobro && aInformar.length" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 py-2 mt-3" @click="informando = true"><i class="bi bi-bank me-2" aria-hidden="true"></i>Pagar por transferencia</button>
     </div>
 
     <template v-if="esAlumno">
@@ -95,7 +95,7 @@ const COLUMNAS = [
 
 const cursos = ref([])
 const diaVence = ref(DIA_VENCE)
-const anio = ref('')
+const elegido = ref('') // clave del curso que se está viendo
 const cargando = ref(true)
 const errorCarga = ref(false)
 const visto = ref(null)
@@ -122,18 +122,19 @@ const cargar = async () => {
   informados.value = resInformados?.ok ? resInformados.payload.informados : []
   errorCarga.value = !res.ok
   if (res.ok) {
-    cursos.value = res.payload.cursos
+    // En un mismo año puede haber hecho el intensivo y el anual
+    cursos.value = res.payload.cursos.map(c => ({ ...c, clave: `${c.anio}-${c.modalidad}` }))
     diaVence.value = res.payload.diaVence
-    if (!cursos.value.some(c => String(c.anio) === anio.value)) anio.value = String(cursos.value[0]?.anio || '')
+    if (!cursos.value.some(c => c.clave === elegido.value)) elegido.value = cursos.value[0]?.clave || ''
   }
   cargando.value = false
 }
 watch(() => props.idAlumno, cargar, { immediate: true })
 defineExpose({ cargar, cargando })
 
-const pestanasAnios = computed(() => cursos.value.map(c => ({ clave: String(c.anio), etiqueta: `Curso ${c.anio}` })))
-const curso = computed(() => cursos.value.find(c => String(c.anio) === anio.value))
-const informadosDelCurso = computed(() => informados.value.filter(i => i.anio === curso.value.anio))
+const pestanasCursos = computed(() => cursos.value.map(c => ({ clave: c.clave, etiqueta: `${MODALIDADES_CURSO[c.modalidad]?.etiqueta || 'Curso'} ${c.anio}` })))
+const curso = computed(() => cursos.value.find(c => c.clave === elegido.value))
+const informadosDelCurso = computed(() => (curso.value.deOtroLegajo ? [] : informados.value.filter(i => i.anio === curso.value.anio)))
 const enRevision = computed(() => new Set(informadosDelCurso.value.filter(i => i.estado === 'pendiente').flatMap(i => i.meses)))
 const aInformar = computed(() => curso.value.cuotas.filter(c => c.debe > 0 && !enRevision.value.has(c.mes)))
 const total = computed(() => sumar(curso.value.cuotas.map(c => c.valor)))

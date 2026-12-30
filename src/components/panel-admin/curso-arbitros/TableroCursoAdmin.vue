@@ -30,6 +30,9 @@
               </div>
             </div>
 
+            <!-- APERTURA Y CIERRE DE INSCRIPCIONES (no depende del año elegido arriba) -->
+            <InscripcionesCurso />
+
             <!-- RESUMEN DEL AÑO -->
             <h2 class="titulo-bloque"><i class="bi bi-people me-2"></i>Alumnos {{ anio }}</h2>
             <div class="row g-2 mb-4">
@@ -163,6 +166,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import FichaAlumnoCurso from '@/components/panel-admin/curso-arbitros/ficha/FichaAlumnoCurso.vue'
+import InscripcionesCurso from '@/components/panel-admin/curso-arbitros/InscripcionesCurso.vue'
 import ModalBase from '@/components/ModalBase.vue'
 import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'

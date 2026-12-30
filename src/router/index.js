@@ -16,13 +16,15 @@ const rutaPanel = (user) => {
 }
 
 // Páginas sin login que sí se usan dentro de la app instalada (el resto del sitio público no)
-const PUBLICAS_EN_APP = ['LoginArbitro', 'OlvidePassword', 'RestablecerPassword', 'RegistroArbitro', 'RegistroArbitroCurso', 'CredencialArbitro']
+const PUBLICAS_EN_APP = ['LoginArbitro', 'OlvidePassword', 'RestablecerPassword', 'RegistroArbitro', 'RegistroCursoAnual', 'RegistroCursoIntensivo', 'CredencialArbitro']
 
 // --- PUBLIC ---
 const routes = [
   { path: '/', name: 'inicio', component: HomeView },
   { path: '/descargas', name: 'descargas', component: () => import('@/views/public/DescargasView.vue') },
-  { path: '/escuela-arbitros', name: 'escuelaArbitros', component: () => import('@/views/public/EscuelaArbitros.vue') },
+  { path: '/escuela-arbitros', name: 'escuelaArbitros', redirect: '/escuela-arbitros/curso-anual' },
+  { path: '/escuela-arbitros/curso-anual', name: 'CursoAnual', component: () => import('@/views/public/EscuelaArbitros.vue'), props: { modalidad: 'anual' } },
+  { path: '/escuela-arbitros/curso-intensivo', name: 'CursoIntensivo', component: () => import('@/views/public/EscuelaArbitros.vue'), props: { modalidad: 'intensivo' } },
   { path: '/preguntas-frecuentes', name: 'faq', component: () => import('@/views/public/FaqView.vue') },
   { path: '/designaciones', name: 'designaciones', component: () => import('@/views/public/DesignacionesView.vue') },
   { path: '/tribunal-de-etica', name: 'tribunalEtica', component: () => import('@/views/public/TribunalEticaView.vue') },
@@ -36,7 +38,9 @@ const routes = [
   { path: '/contactos-celulares', name: 'ContactosCelulares', component: () => import('@/views/public/ContactosCelularesView.vue'), meta: { requiresAuth: true } },
   { path: '/coordinadores-base', name: 'CoordinadoresBase', component: () => import('@/views/public/CoordinadoresDatosView.vue'), meta: { requiresAuth: true } },
   { path: '/registro-arbitro', name: 'RegistroArbitro', component: () => import('@/views/public/RegistroArbitro.vue') },
-  { path: '/registro-curso-arbitro', name: 'RegistroArbitroCurso', component: () => import('@/views/public/RegistroArbitroCurso.vue') },
+  // Un enlace de inscripción por curso
+  { path: '/registro-curso-anual', name: 'RegistroCursoAnual', component: () => import('@/views/public/RegistroArbitroCurso.vue'), props: { modalidad: 'anual' } },
+  { path: '/registro-curso-intensivo', name: 'RegistroCursoIntensivo', component: () => import('@/views/public/RegistroArbitroCurso.vue'), props: { modalidad: 'intensivo' } },
 
   // --- LOGIN & RECUPERACIÓN DE CLAVE ---
   {

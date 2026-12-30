@@ -30,6 +30,10 @@
               <BotonHerramienta tipo="filtros" texto="Más filtros" :cantidad="filtrosActivos" :solo-icono-en-celular="false" :aria-expanded="mostrarFiltros" @click="mostrarFiltros = !mostrarFiltros" />
             </div>
 
+            <button v-if="anioSiguiente && anio && Number(anio) < anioSiguiente" type="button" class="btn btn-sm btn-outline-danger rounded-pill fw-bold mb-3" @click="anio = String(anioSiguiente)">
+              <i class="bi bi-calendar-plus me-1"></i>Hay inscriptos al curso {{ anioSiguiente }}: ver
+            </button>
+
             <CajaFiltros v-if="mostrarFiltros" v-model:filtros="filtros" :secciones="SECCIONES_FILTROS" prefijo="filtro-curso" class="mb-3" />
 
             <PestanasSeccion v-model="pestana" :pestanas="pestanas" class="mb-3" />
@@ -227,6 +231,8 @@ watch(anio, () => cargarDatos()) // se pide al servidor solo ese año
 
 const aniosServidor = ref([])
 const aniosLegajos = computed(() => conAnioActual(aniosServidor.value))
+// En diciembre ya puede haber inscriptos al curso del año que viene, y el filtro arranca en el año en curso
+const anioSiguiente = computed(() => aniosServidor.value.map(Number).find(a => a > Number(anioActual())))
 
 // ─── Cargas ──────────────────────────────────────────────────────
 const cargarDatos = async () => {

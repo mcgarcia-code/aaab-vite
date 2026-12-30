@@ -1,6 +1,7 @@
 <template>
   <div>
     <!-- CURSO AL QUE SE ANOTA -->
+    <template v-if="elegirModalidad">
     <h6 class="titulo-seccion"><i class="bi bi-mortarboard me-1"></i> Curso al que te anotás *</h6>
     <div class="row g-2 mb-1">
       <div v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" class="col-12 col-sm-6">
@@ -12,6 +13,7 @@
     </div>
     <div v-if="mostrarErrores && errores.modalidadCurso" class="text-danger small mb-3">{{ errores.modalidadCurso }}</div>
     <div v-else class="mb-4"></div>
+    </template>
 
     <!-- USUARIO DEL CURSO -->
     <h6 class="titulo-seccion"><i class="bi bi-person-lock me-1"></i> Usuario para iniciar sesión</h6>
@@ -218,6 +220,7 @@ const props = defineProps({
   prefijo: { type: String, default: 'curso' },
   passwordObligatoria: { type: Boolean, default: true },
   ayudaPassword: { type: String, default: '' },
+  elegirModalidad: { type: Boolean, default: true }, // false en la inscripción pública: el curso lo define el enlace
 })
 
 const emit = defineEmits(['error'])

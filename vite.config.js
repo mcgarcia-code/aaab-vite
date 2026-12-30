@@ -50,7 +50,8 @@ export default defineConfig({
       // Rutas para indexar
       dynamicRoutes: [
         '/descargas',
-        '/escuela-arbitros',
+        '/escuela-arbitros/curso-anual',
+        '/escuela-arbitros/curso-intensivo',
         '/designaciones',
         '/tribunal-de-etica',
         '/sanciones',
