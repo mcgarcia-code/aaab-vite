@@ -57,7 +57,7 @@
           </template>
 
           <!-- A VERIFICAR -->
-          <PagosAVerificar v-else-if="pestana === 'verificar'" :pendientes="informados.pendientes" :rechazados="informados.rechazados" @confirmar="p => aPagar = { alumno: p.persona, cuotas: p.cuotas, informado: p }" @cambio="alRechazar" />
+          <PagosAVerificar v-else-if="pestana === 'verificar'" :pendientes="informados.pendientes" :rechazados="informados.rechazados" @confirmar="p => aPagar = { alumno: p.persona, cuotas: p.cuotas, estado: p.estadoAlumno, informado: p }" @cambio="alRechazar" />
 
           <!-- PAGOS -->
           <template v-else-if="pestana === 'pagos'">

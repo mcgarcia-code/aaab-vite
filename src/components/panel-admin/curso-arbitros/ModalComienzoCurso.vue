@@ -1,5 +1,5 @@
 <template>
-  <!-- Pasa a Regular a mano a dados de alta: desde 2027 lo hace solo el sistema cuando pagan -->
+  <!-- Pasa a Regular a mano a dados de alta: también se puede al registrar o confirmar el pago -->
   <ModalBase :show="show" :hay-cambios="false" @close="emit('close')" icono="how_to_reg" colorIcono="bg-danger-subtle text-danger" maxWidth="560px">
     <template #header>
       <span class="fw-bold fs-5">Pasar a Regular</span>
@@ -15,7 +15,7 @@
       <p v-else-if="cursos.length" class="fw-bold mb-2">{{ cursos[0].etiqueta }}</p>
 
       <template v-if="delCurso.length">
-        <p class="small text-muted mb-2">Desde el curso 2027, quien paga pasa a Regular automáticamente. Elegí acá solo a quien no tiene que pagar, por ejemplo por una beca completa. {{ elegidos.length }} de {{ delCurso.length }} elegidos.</p>
+        <p class="small text-muted mb-2">Elegí a quienes ya tienen el pago verificado o no tienen que pagar. {{ elegidos.length }} de {{ delCurso.length }} elegidos.</p>
         <div class="d-flex flex-column gap-1 mb-3 lista">
           <label v-for="l in delCurso" :key="l.id" class="fila d-flex align-items-center gap-2 small">
             <input v-model="elegidos" class="form-check-input m-0 flex-shrink-0" type="checkbox" :value="l.id">

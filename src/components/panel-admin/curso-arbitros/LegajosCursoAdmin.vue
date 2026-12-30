@@ -40,7 +40,7 @@
 
             <!-- Dados de alta que todavía no son regulares -->
             <div v-if="conAlta.length" class="aviso-comienzo d-flex flex-column flex-sm-row align-items-sm-center gap-2 mb-3">
-              <span class="small flex-grow-1"><b>{{ conAlta.length }} {{ conAlta.length === 1 ? 'persona dada' : 'personas dadas' }} de alta.</b> Pasan a Regular cuando se registra su pago, y ahí figuran en asistencia y exámenes. Si alguien no tiene que pagar, pasalo a mano.</span>
+              <span class="small flex-grow-1"><b>{{ conAlta.length }} {{ conAlta.length === 1 ? 'persona dada' : 'personas dadas' }} de alta.</b> Cuando verifiques su pago, pasalas a Regular: recién ahí figuran en asistencia y exámenes. También podés hacerlo al confirmar el pago.</span>
               <button type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3 text-nowrap" @click="mostrarComienzo = true"><i class="bi bi-person-check me-1"></i>Pasar a Regular</button>
             </div>
 

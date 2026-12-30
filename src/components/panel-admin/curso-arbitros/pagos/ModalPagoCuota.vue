@@ -66,6 +66,13 @@
           <label for="cuotaObservacion" class="small fw-bold mb-1">Observación</label>
           <input id="cuotaObservacion" v-model.trim="form.descripcion" maxlength="255" class="form-control shadow-none" placeholder="Opcional">
         </div>
+        <div v-if="puedePasarARegular" class="col-12">
+          <div class="form-check m-0">
+            <input id="cuotaRegular" v-model="form.pasarARegular" type="checkbox" class="form-check-input">
+            <label for="cuotaRegular" class="form-check-label small fw-bold">Pasar a Regular</label>
+          </div>
+          <p class="small text-muted mb-0">Está en Alta. Si lo marcás, queda como alumno regular y le llega el aviso.</p>
+        </div>
       </div>
 
       <p v-if="falta > 0" class="small text-muted mt-3 mb-0">Es un pago parcial: quedan <strong>{{ dinero(falta) }}</strong> de las cuotas elegidas.</p>
@@ -115,7 +122,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'guardado'])
 const toast = inject('toast')
 
-const form = reactive({ meses: [], medio: '', monto: '', fecha: '', comprobante: '', descripcion: '' })
+const form = reactive({ meses: [], medio: '', monto: '', fecha: '', comprobante: '', descripcion: '', pasarARegular: false })
 const archivo = ref(null)
 const error = ref('')
 const guardando = ref(false)
@@ -124,6 +131,7 @@ const { hayCambios } = useCambiosSinGuardar(() => ({ ...form, archivo: archivo.v
 const pago = computed(() => props.alumno?.pago || null)
 const informado = computed(() => props.alumno?.informado || null)
 const verComprobante = ref(false)
+const puedePasarARegular = computed(() => !pago.value && props.alumno?.estado === 'alta')
 const textos = computed(() => {
   if (informado.value) return { titulo: 'Confirmar pago', boton: 'Confirmar pago', listo: 'Pago confirmado' }
   if (pago.value) return { titulo: 'Modificar pago', boton: 'Guardar cambios', listo: 'Pago modificado' }
@@ -143,6 +151,7 @@ const falta = computed(() => (Number(form.monto) > 0 && !mismoReparto.value ? su
 watch(() => props.alumno, (a) => {
   if (!a) return
   archivo.value = null
+  form.pasarARegular = false // lo decide quien verifica el pago
   verComprobante.value = false
   const cargado = a.pago || a.informado
   if (cargado) {
@@ -178,7 +187,7 @@ const guardar = async () => {
       error.value = res.message || 'No se pudo guardar el pago.'
       return
     }
-    toast({ titulo: textos.value.listo, mensaje: `${props.alumno.alumno}: ${dinero(form.monto)}.`, tipo: 'success' })
+    toast({ titulo: textos.value.listo, mensaje: `${props.alumno.alumno}: ${dinero(form.monto)}.${form.pasarARegular ? ' Pasó a Regular.' : ''}`, tipo: 'success' })
     emit('guardado')
   } catch (err) {
     console.error('Error al guardar el pago del curso:', err)
