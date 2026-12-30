@@ -23,25 +23,25 @@
           </select>
         </div>
         <div class="col-12 col-md-8">
-          <label for="obs-alumno" class="form-label small fw-bold text-dark">Aspirante *</label>
+          <label for="obs-alumno" class="form-label small fw-bold text-dark">Alumno *</label>
           <select id="obs-alumno" v-model="form.idAlumno" class="form-select" :disabled="!form.modalidad || cargandoAspirantes" :class="{ 'is-invalid': intento && !form.idAlumno }" @change="form.idEncuentro = null">
-            <option :value="null" disabled>{{ cargandoAspirantes ? 'Cargando...' : (form.modalidad ? 'Seleccionar aspirante...' : 'Elegí primero el curso') }}</option>
+            <option :value="null" disabled>{{ cargandoAspirantes ? 'Cargando...' : (form.modalidad ? 'Seleccionar alumno...' : 'Elegí primero el curso') }}</option>
             <option v-for="a in aspirantesParaSelect" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }}</option>
           </select>
           <div v-if="form.modalidad && !cargandoAspirantes && !aspirantesParaSelect.length" class="form-text">
-            {{ esObservador ? 'No hay aspirantes de este curso presentes en encuentros de mini en los que fuiste profesor a cargo.' : 'No hay aspirantes regulares en este curso.' }}
+            {{ esObservador ? 'No hay alumnos de este curso presentes en encuentros de mini en los que fuiste profesor a cargo.' : 'No hay alumnos regulares en este curso.' }}
           </div>
         </div>
 
-        <!-- ENCUENTRO DE MINI: solo los que el aspirante tiene presente (el observador, solo los suyos como profesor a cargo) -->
+        <!-- ENCUENTRO DE MINI: solo los que el alumno tiene presente (el observador, solo los suyos como profesor a cargo) -->
         <div v-if="esMini" class="col-12">
           <label for="obs-encuentro" class="form-label small fw-bold text-dark">Encuentro de mini *</label>
           <select id="obs-encuentro" v-model="form.idEncuentro" class="form-select" :disabled="!form.idAlumno || cargandoEncuentros" :class="{ 'is-invalid': intento && !form.idEncuentro }">
-            <option :value="null" disabled>{{ cargandoEncuentros ? 'Cargando...' : (form.idAlumno ? 'Seleccionar encuentro...' : 'Elegí primero el aspirante') }}</option>
+            <option :value="null" disabled>{{ cargandoEncuentros ? 'Cargando...' : (form.idAlumno ? 'Seleccionar encuentro...' : 'Elegí primero el alumno') }}</option>
             <option v-for="e in encuentros" :key="e.id" :value="e.id">{{ textoEncuentro(e) }}</option>
           </select>
           <div v-if="form.idAlumno && !cargandoEncuentros && !encuentros.length" class="form-text text-danger">
-            {{ esObservador ? 'El aspirante no tiene presente en encuentros de mini en los que fuiste profesor a cargo.' : 'El aspirante no tiene presente en ningún encuentro de mini.' }}
+            {{ esObservador ? 'El alumno no tiene presente en encuentros de mini en los que fuiste profesor a cargo.' : 'El alumno no tiene presente en ningún encuentro de mini.' }}
           </div>
           <div v-if="encuentroElegido" class="encuentro-elegido small mt-2">
             <div class="fw-bold text-dark">{{ fechaLargaClase(encuentroElegido.fecha) }}<template v-if="encuentroElegido.hora"> · {{ encuentroElegido.hora }} hs</template></div>
@@ -154,7 +154,7 @@ const cambiarTipo = (tipo) => {
   }
 }
 
-// Al editar, el aspirante puede ya no ser regular: se agrega igual a la lista
+// Al editar, el alumno puede ya no ser regular: se agrega igual a la lista
 const aspirantesParaSelect = computed(() => {
   const lista = [...aspirantes.value]
   const o = props.observacion
@@ -170,7 +170,7 @@ const cargarAspirantes = async (modalidad) => {
   cargandoAspirantes.value = true
   try {
     const res = await api.get({ entity: 'observaciones_curso_arbitro', action: 'obtenerAspirantesObservacionCurso', payload: { modalidad } })
-    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar los aspirantes')
+    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar los alumnos')
     if (form.value.modalidad === modalidad) aspirantes.value = res.payload || []
   } catch (e) {
     avisar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
@@ -181,7 +181,7 @@ const cargarAspirantes = async (modalidad) => {
 
 watch(() => form.value.modalidad, cargarAspirantes)
 
-// ─── Encuentros de mini del aspirante (con presente) ─────────────
+// ─── Encuentros de mini del alumno (con presente) ─────────────
 const encuentros = ref([])
 const cargandoEncuentros = ref(false)
 

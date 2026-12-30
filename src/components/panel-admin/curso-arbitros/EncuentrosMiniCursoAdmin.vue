@@ -4,7 +4,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Convocatoria y asistencia · {{ fechas.length }} {{ fechas.length === 1 ? 'fecha' : 'fechas' }} · {{ encuentros.length }} sedes en {{ anio }} · solo para aspirantes del curso anual</p>
+          <p class="seccion-descripcion">Convocatoria y asistencia · {{ fechas.length }} {{ fechas.length === 1 ? 'fecha' : 'fechas' }} · {{ encuentros.length }} sedes en {{ anio }} · solo para alumnos del curso anual</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <select v-model="anio" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 110px;" aria-label="Año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
@@ -151,18 +151,19 @@
           </div>
           <div class="col-12">
             <label for="mini-obs" class="form-label small fw-bold text-dark">Observaciones</label>
-            <textarea id="mini-obs" v-model.trim="form.observaciones" rows="2" maxlength="2000" class="form-control"></textarea>
+            <textarea id="mini-obs" v-model.trim="form.observaciones" rows="2" maxlength="2000" class="form-control" aria-describedby="mini-obs-ayuda"></textarea>
+            <div id="mini-obs-ayuda" class="form-text">Las ven los alumnos convocados en su panel.</div>
           </div>
           <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-2">
-              <span class="form-label small fw-bold text-dark m-0">Aspirantes convocados * <span class="text-muted fw-normal">({{ form.aspirantes.length }} seleccionados)</span></span>
+              <span class="form-label small fw-bold text-dark m-0">Alumnos convocados * <span class="text-muted fw-normal">({{ form.aspirantes.length }} seleccionados)</span></span>
               <div class="d-flex gap-2">
                 <button type="button" class="btn btn-link btn-sm p-0 fw-bold" @click="form.aspirantes = aspirantesParaElegir.map(a => a.id)">Todos</button>
                 <button type="button" class="btn btn-link btn-sm p-0 fw-bold text-secondary" @click="form.aspirantes = []">Ninguno</button>
               </div>
             </div>
             <div v-if="cargandoAspirantes" class="text-center py-3"><span class="spinner-border spinner-border-sm text-danger"></span></div>
-            <div v-else-if="!aspirantesParaElegir.length" class="small text-muted fst-italic">No hay aspirantes regulares del curso anual en {{ anioFormulario }}.</div>
+            <div v-else-if="!aspirantesParaElegir.length" class="small text-muted fst-italic">No hay alumnos regulares del curso anual en {{ anioFormulario }}.</div>
             <div v-else class="lista-aspirantes border rounded-3 p-2" :class="{ 'border-danger': intento && !form.aspirantes.length }">
               <div v-for="a in aspirantesParaElegir" :key="a.id" class="form-check m-0 py-1">
                 <input :id="'mini-asp-' + a.id" v-model="form.aspirantes" class="form-check-input" type="checkbox" :value="a.id">
@@ -189,7 +190,7 @@
       :subtitulo="encuentroAsistencia ? `${fechaLargaClase(encuentroAsistencia.fecha)} · ${encuentroAsistencia.titulo}` : ''"
       :alumnos="filasAsistencia"
       :guardando="guardandoAsistencia"
-      mensaje-vacio="No hay aspirantes convocados a este encuentro."
+      mensaje-vacio="No hay alumnos convocados a este encuentro."
       @close="encuentroAsistencia = null"
       @guardar="guardarAsistencia"
     />
@@ -375,7 +376,7 @@ const cargarAspirantes = async (anioAspirantes) => {
   cargandoAspirantes.value = true
   try {
     const res = await api.get({ entity: 'mini_curso_arbitro', action: 'obtenerAspirantesMiniCurso', payload: { anio: anioAspirantes } })
-    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar los aspirantes')
+    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar los alumnos')
     aspirantes.value = res.payload || []
   } catch (e) {
     notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })
@@ -419,7 +420,7 @@ const guardar = async () => {
   intento.value = true
   const f = form.value
   if (!f.titulo || !f.aspirantes.length) {
-    notificar({ titulo: 'Faltan datos', mensaje: 'Completá la sede y elegí al menos un aspirante.', tipo: 'danger' })
+    notificar({ titulo: 'Faltan datos', mensaje: 'Completá la sede y elegí al menos un alumno.', tipo: 'danger' })
     return
   }
   guardando.value = true

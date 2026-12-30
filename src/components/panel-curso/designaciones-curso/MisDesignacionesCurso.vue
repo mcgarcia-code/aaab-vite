@@ -15,7 +15,7 @@
       <!-- ================= BODY ================= -->
       <div class="card-body p-2 p-sm-3 p-md-4">
 
-        <EstadoCargando v-if="cargando" texto="Cargando tus designaciones" />
+        <EstadoCargando v-if="cargando" texto="Cargando tus encuentros" />
         <EstadoError v-else-if="errorCarga" @reintentar="cargar" />
 
         <EstadoVacio v-else-if="modalidad && modalidad !== 'anual'" icono="bi-info-circle" titulo="Los encuentros de mini son solo para el curso anual" />
@@ -33,7 +33,7 @@
 
           <!-- ================= PROXIMAS ================= -->
           <div v-if="vistaActiva === 'proximas'">
-            <EstadoVacio v-if="proximas.length === 0" icono="bi-calendar-x" titulo="No tenés designaciones próximas" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
+            <EstadoVacio v-if="proximas.length === 0" icono="bi-calendar-x" titulo="No tenés encuentros próximos" mensaje="Cuando te convoquen a un encuentro de mini va a aparecer acá." />
 
             <div v-else v-for="dia in diasProximas" :key="'prox-' + dia.fecha" class="mb-4">
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -63,7 +63,7 @@
                     </div>
                     <div v-if="e.comentarios" class="mt-2 pt-2 border-top small d-flex align-items-start gap-1 text-dark">
                       <i class="bi bi-chat-text text-danger flex-shrink-0 texto-15px"></i>
-                      <span class="text-break comentarios"><strong>Comentarios:</strong> {{ e.comentarios }}</span>
+                      <span class="text-break comentarios"><strong>Observaciones:</strong> {{ e.comentarios }}</span>
                     </div>
                   </div>
                 </div>
@@ -73,7 +73,7 @@
 
           <!-- ================= ANTERIORES ================= -->
           <div v-else class="anteriores">
-            <EstadoVacio v-if="anteriores.length === 0" icono="bi-clock-history" titulo="Todavía no tenés designaciones anteriores" />
+            <EstadoVacio v-if="anteriores.length === 0" icono="bi-clock-history" titulo="Todavía no tenés encuentros anteriores" />
 
             <template v-else>
               <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
@@ -140,7 +140,7 @@
                             </div>
                             <div v-if="e.comentarios" class="mt-2 pt-2 border-top small d-flex align-items-start gap-1 text-dark">
                               <i class="bi bi-chat-text text-secondary flex-shrink-0 texto-15px"></i>
-                              <span class="text-break comentarios"><strong>Comentarios:</strong> {{ e.comentarios }}</span>
+                              <span class="text-break comentarios"><strong>Observaciones:</strong> {{ e.comentarios }}</span>
                             </div>
                           </div>
                         </div>
@@ -170,7 +170,7 @@ import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { anioActual } from '@/utils/anios'
 
-useHead({ title: 'Mis Designaciones | Curso AAAB' })
+useHead({ title: 'Encuentros de mini | Curso AAAB' })
 
 
 const encuentros = ref([])
@@ -275,7 +275,7 @@ const cargar = async () => {
   errorCarga.value = false
   try {
     const res = await api.get({ entity: 'perfil_curso_arbitro', action: 'obtenerMisDesignacionesCurso', payload: {} })
-    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar tus designaciones')
+    if (!res?.ok) throw new Error(res?.message || 'No se pudieron cargar tus encuentros')
     modalidad.value = res.payload?.modalidad || ''
     encuentros.value = res.payload?.encuentros || []
   } catch {

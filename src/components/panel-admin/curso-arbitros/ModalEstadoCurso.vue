@@ -1,5 +1,5 @@
 <template>
-  <!-- Cambiar estado / nota final del alumno (mismas reglas que Legajos del curso) -->
+  <!-- Cambiar estado / nota final del alumno (mismas reglas que Inscripciones y legajos) -->
   <ModalBase :show="!!legajo" :hay-cambios="hayCambios" @close="emit('close')" icono="swap_horiz" colorIcono="bg-danger-subtle text-danger" maxWidth="540px" :z-index="zIndex">
     <template #header>
       <span class="fw-bold fs-5">Cambiar estado</span>
@@ -27,7 +27,7 @@
 
       <div v-if="nuevoEstado === 'aprobado'" class="alert alert-info small py-2">Va a ver en su panel el acceso para registrarse como árbitro y podrá descargar su certificado.</div>
 
-      <label for="estado-motivo" class="form-label small fw-bold text-dark">Observación {{ requiereMotivo ? '*' : '(opcional, la ve el aspirante)' }}</label>
+      <label for="estado-motivo" class="form-label small fw-bold text-dark">Observación {{ requiereMotivo ? '*' : '(opcional, la ve el alumno)' }}</label>
       <textarea id="estado-motivo" v-model.trim="motivo" rows="3" maxlength="500" class="form-control" :class="{ 'is-invalid': intento && requiereMotivo && motivo.length < 3 }"></textarea>
       <div class="form-text">Si cambia el estado o la observación, se le avisa por notificación y email.</div>
     </div>

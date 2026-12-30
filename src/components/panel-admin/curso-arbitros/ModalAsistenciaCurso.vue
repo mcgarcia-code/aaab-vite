@@ -1,5 +1,5 @@
 <template>
-  <!-- Toma de asistencia del curso: la usan Clases y Asistencia y Encuentros de Mini -->
+  <!-- Toma de asistencia del curso: la usan Clases y Encuentros de mini -->
   <ModalBase :show="show" @close="intentarCerrar" icono="how_to_reg" colorIcono="bg-success-subtle text-success" maxWidth="640px">
     <template #header>
       <div class="text-center w-100">
@@ -23,7 +23,7 @@
         <!-- Buscador y marcado masivo -->
         <div class="d-flex flex-column flex-sm-row gap-2 mb-3">
           <div class="busqueda-asistencia flex-grow-1">
-            <input v-model="busqueda" class="form-control campo-filtro shadow-none" placeholder="Buscar apellido o nombre" aria-label="Buscar aspirante">
+            <input v-model="busqueda" class="form-control campo-filtro shadow-none" placeholder="Buscar apellido o nombre" aria-label="Buscar alumno">
             <button v-if="busqueda" class="btn-limpiar" @click="busqueda = ''" title="Limpiar búsqueda" type="button"><i class="bi bi-x-lg"></i></button>
           </div>
           <div class="d-flex gap-2 flex-shrink-0">
@@ -37,7 +37,7 @@
         </div>
 
         <div class="d-flex flex-column gap-2">
-          <div v-if="!visibles.length" class="text-muted small fst-italic">No hay aspirantes con este filtro.</div>
+          <div v-if="!visibles.length" class="text-muted small fst-italic">No hay alumnos con este filtro.</div>
           <div v-for="a in visibles" :key="a.id" class="fila-asistencia d-flex justify-content-between align-items-center gap-2">
             <div class="min-w-0">
               <div class="fw-bold text-dark small text-uppercase text-break">{{ a.apellido }}, {{ a.nombre }}</div>
@@ -84,7 +84,7 @@ const props = defineProps({
   alumnos: { type: Array, default: () => [] },
   cargando: { type: Boolean, default: false },
   guardando: { type: Boolean, default: false },
-  mensajeVacio: { type: String, default: 'No hay aspirantes para tomar asistencia.' },
+  mensajeVacio: { type: String, default: 'No hay alumnos para tomar asistencia.' },
 })
 // guardar: recibe las filas con la asistencia marcada (y asistenciaOriginal para comparar)
 const emit = defineEmits(['close', 'guardar'])

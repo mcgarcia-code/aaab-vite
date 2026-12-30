@@ -20,7 +20,7 @@ import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { textoReglas } from '@/utils/cuestionarios'
 import { fechaArg } from '@/utils/fechas'
 
-// Seguimiento paso a paso de los aspirantes del curso:
+// Seguimiento paso a paso de los alumnos del curso:
 // tipo 'curso' → exámenes online (pestaña de Exámenes del curso, tabla examenes_online_seguimiento)
 // tipo 'practica' → práctica del catálogo (pestaña de Práctica del catálogo, tabla catalogo_practicas_seguimiento)
 // El año y el curso (anual / intensivo) los elige la pantalla de arriba.

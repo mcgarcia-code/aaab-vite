@@ -10,7 +10,7 @@ export const CAMPOS_OBSERVACION_CURSO = [
 
 // Tipos de observación: encuentro de mini (curso anual) o partido amistoso (anual o intensivo)
 export const TIPOS_OBSERVACION_CURSO = {
-  mini: { etiqueta: 'Encuentro de mini', icono: 'bi-people', ayuda: 'Curso anual: se elige un encuentro de mini en el que el aspirante estuvo presente. El observador es el profesor a cargo.' },
+  mini: { etiqueta: 'Encuentro de mini', icono: 'bi-people', ayuda: 'Curso anual: se elige un encuentro de mini en el que el alumno estuvo presente. El observador es el profesor a cargo.' },
   amistoso: { etiqueta: 'Partido amistoso', icono: 'bi-flag', ayuda: 'Curso anual o intensivo: partido amistoso de otra categoría, con el árbitro que observó.' },
 }
 
@@ -40,7 +40,7 @@ export const observacionCursoDesdeFila = (o) => ({
   ...Object.fromEntries(CAMPOS_OBSERVACION_CURSO.map(c => [c.clave, o[c.columna] || ''])),
 })
 
-// Revisión: se carga pendiente; recién aprobada la ve el aspirante. El observador solo edita las pendientes.
+// Revisión: se carga pendiente; recién aprobada la ve el alumno. El observador solo edita las pendientes.
 // Píldoras de estado globales (ver assets/css/estados.css)
 export const ESTADOS_REVISION_OBSERVACION = {
   pendiente: { etiqueta: 'Pendiente', clase: 'estado-pill estado-pendiente', alerta: 'alert-warning' },

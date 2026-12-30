@@ -180,7 +180,7 @@ useHead({ title: 'Tablero del Curso | AAAB' })
 const { pendientesCurso, cargarPendientes } = useModulosAdmin()
 
 const anio = ref(Number(anioActual()))
-const anios = computed(() => conAnioActual().map(Number))
+const anios = computed(() => conAnioActual([Number(anioActual()) + 1]).map(Number))
 const datos = ref(null)
 const cargando = ref(false)
 const error = ref('')

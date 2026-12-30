@@ -241,7 +241,7 @@ const textoCelda = (e, a) => {
 // Cuentan los exámenes originales (sin recuperatorios ni simulacros). Si aprobó el recuperatorio, el original cuenta como aprobado.
 const cuentaParaAprobados = (e) => !e.idExamenOriginal && !e.esRecuperatorioParcialitos && !(e.tipo === 'fisico' && !e.esFinal)
 const examenesQueCuentan = (a) => columnasPlanilla.value.filter(e => cuentaParaAprobados(e) && correspondeExamen(e, a))
-// Recuperatorios de parcialitos que el aspirante rindió online: tienen el detalle de qué parcialitos recupera
+// Recuperatorios de parcialitos que el alumno rindió online: tienen el detalle de qué parcialitos recupera
 const recuperatoriosConDetalle = computed(() =>
   new Set((planilla.value.recuperados || []).map(x => `${x.idExamen}-${x.idAlumno}`))
 )

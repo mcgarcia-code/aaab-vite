@@ -244,14 +244,14 @@
         <div v-if="esFisico" class="alert alert-light border small py-2 mb-0">
           <i class="bi bi-info-circle me-1"></i>
           <template v-if="esRecuperatorioFinal">Lo rinden solo quienes desaprobaron o estuvieron ausentes en el físico final.</template>
-          El nivel de cada aspirante se carga desde <strong>Exámenes → Físicos</strong>. {{ textoFisico('curso', claseExamen?.fecha) }}.
+          El nivel de cada alumno se carga desde <strong>Exámenes → Físicos</strong>. {{ textoFisico('curso', claseExamen?.fecha) }}.
         </div>
         <template v-else>
         <p class="small text-muted">
-          <template v-if="esRecuperatorioFinal">Lo ven solo los aspirantes que desaprobaron o estuvieron ausentes en el teórico final, aunque no hayan venido a esta clase.</template>
+          <template v-if="esRecuperatorioFinal">Lo ven solo los alumnos que desaprobaron o estuvieron ausentes en el teórico final, aunque no hayan venido a esta clase.</template>
           <template v-else-if="esRecuperatorioParcialitos && formExamen.idRecuperatorioAnterior">Lo ven solo quienes desaprobaron o estuvieron ausentes en el recuperatorio elegido.</template>
-          <template v-else-if="esRecuperatorioParcialitos">Lo rinden solo los aspirantes <strong>presentes</strong> en esta clase que tienen parcialitos desaprobados o ausentes.</template>
-          <template v-else>Solo pueden rendirlo los aspirantes marcados como <strong>presentes</strong> en la clase.</template>
+          <template v-else-if="esRecuperatorioParcialitos">Lo rinden solo los alumnos <strong>presentes</strong> en esta clase que tienen parcialitos desaprobados o ausentes.</template>
+          <template v-else>Solo pueden rendirlo los alumnos marcados como <strong>presentes</strong> en la clase.</template>
           La nota y el PDF quedan en <strong>Exámenes</strong>. Se aprueba con el {{ porcentajeTeorico('curso', claseExamen?.fecha) }}%.
         </p>
         <div class="row g-3">
@@ -267,7 +267,7 @@
           </div>
           <div v-if="esRecuperatorioParcialitos" class="col-12">
             <div class="alert alert-warning small py-2 mb-0">
-              <i class="bi bi-magic me-1"></i> Las reglas se toman <strong>automáticamente</strong> de los parcialitos que cada aspirante desaprobó o no rindió.
+              <i class="bi bi-magic me-1"></i> Las reglas se toman <strong>automáticamente</strong> de los parcialitos que cada alumno desaprobó o no rindió.
             </div>
           </div>
           <div v-else class="col-12">
@@ -317,7 +317,7 @@ import { useCronogramaCurso, fechaLargaClase, horarioClase, esClasePasada, hoyIs
 import { useReglasExamen } from '@/composables/useReglasExamen'
 import PlanillaAsistenciaCurso from '@/components/panel-admin/curso-arbitros/PlanillaAsistenciaCurso.vue'
 
-useHead({ title: 'Clases y Asistencia | AAAB' })
+useHead({ title: 'Clases y mini | AAAB' })
 
 const notificar = inject('notificar')
 const toast = inject('toast', (m) => notificar(m))
@@ -740,11 +740,11 @@ const guardarExamen = async () => {
     })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo programar el examen')
     if (esFisico.value) {
-      toast({ titulo: 'Examen físico guardado', mensaje: 'El nivel de cada aspirante se carga desde Exámenes → Físicos.', tipo: 'success' })
+      toast({ titulo: 'Examen físico guardado', mensaje: 'El nivel de cada alumno se carga desde Exámenes → Físicos.', tipo: 'success' })
       mostrarExamen.value = false
       return
     }
-    toast({ titulo: 'Examen programado', mensaje: formExamen.value.habilitado ? (esRecuperatorioFinal.value ? 'Los que desaprobaron el teórico final ya pueden rendirlo desde Mis Exámenes.' : esRecuperatorioParcialitos.value ? (formExamen.value.idRecuperatorioAnterior ? 'Los que desaprobaron o faltaron al recuperatorio anterior ya pueden rendirlo desde Mis Exámenes.' : 'Los presentes que deben parcialitos ya pueden rendirlo desde Mis Exámenes.') : 'Los presentes ya pueden rendirlo desde Mis Exámenes.') : 'El examen quedó guardado sin habilitar.', tipo: 'success' })
+    toast({ titulo: 'Examen programado', mensaje: formExamen.value.habilitado ? (esRecuperatorioFinal.value ? 'Los que desaprobaron el teórico final ya pueden rendirlo desde Exámenes.' : esRecuperatorioParcialitos.value ? (formExamen.value.idRecuperatorioAnterior ? 'Los que desaprobaron o faltaron al recuperatorio anterior ya pueden rendirlo desde Exámenes.' : 'Los presentes que deben parcialitos ya pueden rendirlo desde Exámenes.') : 'Los presentes ya pueden rendirlo desde Exámenes.') : 'El examen quedó guardado sin habilitar.', tipo: 'success' })
     mostrarExamen.value = false
   } catch (e) {
     notificar({ titulo: 'Error', mensaje: e.message, tipo: 'danger' })

@@ -1,5 +1,5 @@
 <template>
-  <!-- Planilla de asistencia del curso: alumnos x clases dictadas (solapa de Clases y Asistencia) -->
+  <!-- Planilla de asistencia del curso: alumnos x clases dictadas (pestaña de Clases y mini) -->
   <div>
     <EstadoCargando v-if="cargandoPlanilla || cargandoClases" texto="Cargando planilla" />
     <template v-else>
@@ -20,7 +20,7 @@
         </span>
       </div>
       <EstadoVacio v-if="!clasesPlanilla.length" icono="bi-calendar-x" :titulo="`Todavía no hay clases dictadas en ${anio}`" />
-      <EstadoVacio v-else-if="!alumnosPlanilla.length" icono="bi-inbox" titulo="No hay alumnos regulares para mostrar" />
+      <EstadoVacio v-else-if="!alumnosPlanilla.length" icono="bi-inbox" titulo="No hay alumnos para mostrar" />
       <template v-else>
         <div class="d-none d-lg-block tabla-scroll">
           <table class="tabla-excel">
@@ -38,7 +38,7 @@
             </thead>
             <tbody>
               <tr v-for="a in alumnosPlanilla" :key="'pa-' + a.id">
-                <td class="col-alumno celda-nombre text-uppercase">{{ a.apellido }}, {{ a.nombre }}</td>
+                <td class="col-alumno celda-nombre text-uppercase">{{ a.apellido }}, {{ a.nombre }}<span v-if="RESULTADO[a.estado]" class="estado-pill ms-1" :class="ESTADOS_CURSO[a.estado].clase">{{ RESULTADO[a.estado] }}</span></td>
                 <td class="celda"><span class="badge" :class="MODALIDADES_CURSO[a.modalidadCurso]?.clase">{{ MODALIDADES_CURSO[a.modalidadCurso]?.corta }}</span></td>
                 <td v-for="c in clasesPlanilla" :key="'pa-' + a.id + '-' + c.id" class="celda" :class="claseCeldaAsistencia(c, a)" :title="tituloCeldaAsistencia(c, a)">{{ textoCeldaAsistencia(c, a) }}</td>
                 <td class="celda celda-total">{{ resumenAlumno(a).presentes }} / {{ resumenAlumno(a).total }}</td>
@@ -52,7 +52,7 @@
           <div v-for="a in alumnosPlanilla" :key="'pam-' + a.id" class="card border-light-subtle shadow-sm rounded-3">
             <div class="card-body p-3 small">
               <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                <div class="fw-bold text-dark text-uppercase min-w-0">{{ a.apellido }}, {{ a.nombre }}</div>
+                <div class="fw-bold text-dark text-uppercase min-w-0">{{ a.apellido }}, {{ a.nombre }}<span v-if="RESULTADO[a.estado]" class="estado-pill ms-1" :class="ESTADOS_CURSO[a.estado].clase">{{ RESULTADO[a.estado] }}</span></div>
                 <span class="chip-nota flex-shrink-0" :class="clasePorcentaje(resumenAlumno(a).porcentaje)">
                   {{ resumenAlumno(a).presentes }} / {{ resumenAlumno(a).total }} · {{ resumenAlumno(a).porcentaje === null ? '—' : resumenAlumno(a).porcentaje + '%' }}
                 </span>
@@ -80,7 +80,7 @@ import { ref, computed, watch, onMounted, inject } from 'vue'
 import { api } from '@/api/api'
 import { fechaArg } from '@/utils/fechas'
 import { normalizarTexto } from '@/utils/texto'
-import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
+import { MODALIDADES_CURSO, ESTADOS_CURSO } from '@/composables/useCursoArbitro'
 import { hoyIso } from '@/composables/useCronogramaCurso'
 import { porcentajeAsistencia, colorAsistencia, ASISTENCIA_MINIMA } from '@/composables/useAsistenciaCurso'
 import { crearPlanillaExcel, pintarCeldaExcel, pintarCabeceraExcel, anchosColumnasExcel, descargarLibro } from '@/composables/useExcelPlanilla'
@@ -99,6 +99,9 @@ const emit = defineEmits(['abrir-asistencia'])
 const notificar = inject('notificar')
 
 const etiquetaCurso = (curso) => (curso === 'ambos' ? 'Ambos cursos' : MODALIDADES_CURSO[curso]?.etiqueta || curso)
+
+// Quienes ya tienen el resultado final siguen en la planilla
+const RESULTADO = { aprobado: 'Aprobó', desaprobado: 'Desaprobó' }
 
 const planilla = ref({ alumnos: [], asistencias: [] })
 const cargandoPlanilla = ref(false)

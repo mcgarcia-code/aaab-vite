@@ -2,7 +2,7 @@
   <div>
     <!-- CURSO AL QUE SE ANOTA -->
     <template v-if="elegirModalidad">
-    <h6 class="titulo-seccion"><i class="bi bi-mortarboard me-1"></i> Curso al que te anotás *</h6>
+    <h6 class="titulo-seccion"><i class="bi bi-mortarboard me-1"></i> {{ admin ? 'Curso' : 'Curso al que te anotás' }} *</h6>
     <div class="row g-2 mb-1">
       <div v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" class="col-12 col-sm-6">
         <input :id="`${prefijo}-modalidad-${clave}`" v-model="form.modalidadCurso" type="radio" class="btn-check" :value="clave" autocomplete="off">
@@ -35,11 +35,11 @@
           <span class="input-group-text fw-bold text-muted">@{{ DOMINIO_USUARIO_CURSO }}</span>
           <div class="invalid-feedback">{{ errores.usuario }}</div>
         </div>
-        <div class="form-text">Con este usuario vas a iniciar sesión en el panel del curso.</div>
+        <div class="form-text">{{ admin ? 'Con este usuario entra al panel del curso.' : 'Con este usuario vas a iniciar sesión en el panel del curso.' }}</div>
       </div>
       <div class="col-12 col-md-6">
         <label :for="`${prefijo}-password`" class="form-label small fw-bold text-dark">Contraseña {{ passwordObligatoria ? '*' : '' }}</label>
-        <InputPassword :id="`${prefijo}-password`" v-model="form.password" maxlength="72" autocomplete="new-password" class="form-control" :class="clase('password')" :error="clase('password') ? errores.password : ''" :placeholder="passwordObligatoria ? 'Mínimo 8 caracteres' : 'Dejar vacío para no cambiarla'" />
+        <InputPassword :id="`${prefijo}-password`" v-model="form.password" maxlength="72" autocomplete="new-password" class="form-control" :class="clase('password')" :error="clase('password') ? errores.password : ''" :placeholder="passwordObligatoria ? 'Mínimo 8 caracteres' : placeholderPassword" />
       </div>
       <div class="col-12 col-md-6">
         <label :for="`${prefijo}-password2`" class="form-label small fw-bold text-dark">Repetir contraseña {{ passwordObligatoria ? '*' : '' }}</label>
@@ -141,7 +141,7 @@
     <h6 class="titulo-seccion"><i class="bi bi-dribbble me-1"></i> Actividad deportiva</h6>
     <div class="mb-3">
       <div class="col-12 col-md-4 mb-3">
-        <label :for="`${prefijo}-es-jugador`" class="form-label small fw-bold text-dark">¿Sos jugador/a de handball? *</label>
+        <label :for="`${prefijo}-es-jugador`" class="form-label small fw-bold text-dark">{{ admin ? '¿Juega al handball?' : '¿Sos jugador/a de handball?' }} *</label>
         <select :id="`${prefijo}-es-jugador`" v-model="form.esJugador" @change="limpiarSiNo('esJugador', 'idClubJugador', 'categoriasJugador')" class="form-select">
           <option value="no">No</option>
           <option value="si">Sí</option>
@@ -162,7 +162,7 @@
     </div>
     <div class="mb-4">
       <div class="col-12 col-md-4 mb-3">
-        <label :for="`${prefijo}-es-dt`" class="form-label small fw-bold text-dark">¿Sos DT (director/a técnico/a)? *</label>
+        <label :for="`${prefijo}-es-dt`" class="form-label small fw-bold text-dark">{{ admin ? '¿Es DT (director/a técnico/a)?' : '¿Sos DT (director/a técnico/a)?' }} *</label>
         <select :id="`${prefijo}-es-dt`" v-model="form.esDt" @change="cambiarEsDt" class="form-select">
           <option value="no">No</option>
           <option value="si">Sí</option>
@@ -196,7 +196,7 @@
     <h6 class="titulo-seccion"><i class="bi bi-chat-left-text me-1"></i> Observaciones</h6>
     <div>
       <label :for="`${prefijo}-observaciones`" class="visually-hidden">Observaciones</label>
-      <textarea :id="`${prefijo}-observaciones`" v-model.trim="form.observaciones" rows="3" maxlength="2000" class="form-control" placeholder="Algo que quieras contarnos (opcional)"></textarea>
+      <textarea :id="`${prefijo}-observaciones`" v-model.trim="form.observaciones" rows="3" maxlength="2000" class="form-control" :placeholder="admin ? 'Opcional' : 'Algo que quieras contarnos (opcional)'"></textarea>
     </div>
   </div>
 </template>
@@ -219,6 +219,8 @@ const props = defineProps({
   localidades: { type: Array, default: () => [] },
   prefijo: { type: String, default: 'curso' },
   passwordObligatoria: { type: Boolean, default: true },
+  placeholderPassword: { type: String, default: 'Dejar vacío para no cambiarla' }, // cuando no es obligatoria
+  admin: { type: Boolean, default: false }, // lo completa la coordinación: los textos no le hablan al alumno
   ayudaPassword: { type: String, default: '' },
   elegirModalidad: { type: Boolean, default: true }, // false en la inscripción pública: el curso lo define el enlace
 })

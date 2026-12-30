@@ -4,7 +4,7 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Partidos de los aspirantes · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
+          <p class="seccion-descripcion">Partidos de los alumnos · Total: {{ observacionesFiltradas.length }} {{ observacionesFiltradas.length === 1 ? 'observación' : 'observaciones' }}</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <BotonHerramienta tipo="limpiar" :disabled="!hayFiltros" @click="limpiarFiltros" />
             <BotonHerramienta tipo="actualizar" :cargando="cargando" @click="cargarObservaciones" />
@@ -17,7 +17,7 @@
           <EstadoCargando v-if="cargando" texto="Cargando observaciones" />
           <template v-else>
             <div class="barra-filtros mb-3">
-              <input v-model="filtros.texto" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por aspirante, encuentro u observador" aria-label="Buscar por aspirante, encuentro u observador">
+              <input v-model="filtros.texto" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por alumno, encuentro u observador" aria-label="Buscar por alumno, encuentro u observador">
               <select v-model="filtros.modalidad" class="form-select campo-filtro shadow-none" aria-label="Filtrar por curso">
                 <option value="">Todos los cursos</option>
                 <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
@@ -89,7 +89,7 @@
         <div class="alert small py-2 mb-3 d-flex flex-wrap align-items-center gap-2" :class="estadoDe(verObservacion).alerta">
           <span :class="estadoDe(verObservacion).clase">{{ estadoDe(verObservacion).etiqueta }}</span>
           <span v-if="verObservacion.revisado_por">por {{ verObservacion.revisado_por }} · {{ fechaHoraDMA(verObservacion.fecha_revision) }}</span>
-          <span v-else-if="(verObservacion.estado_revision || 'pendiente') === 'pendiente'">El aspirante todavía no la ve.</span>
+          <span v-else-if="(verObservacion.estado_revision || 'pendiente') === 'pendiente'">El alumno todavía no la ve.</span>
           <div v-if="verObservacion.motivo_revision" class="w-100"><strong>Motivo:</strong> {{ verObservacion.motivo_revision }}</div>
         </div>
         <div class="d-flex flex-column gap-2">
@@ -170,7 +170,7 @@ const observaciones = ref([])
 const cargando = ref(false)
 const filtros = reactive({ texto: '', modalidad: '', tipo: '' })
 const pestana = ref('todas')
-const COLUMNAS = [{ clave: 'aspirante', titulo: 'Aspirante' }, { clave: 'encuentro', titulo: 'Encuentro' }, { clave: 'observador', titulo: 'Observador/a' }]
+const COLUMNAS = [{ clave: 'aspirante', titulo: 'Alumno' }, { clave: 'encuentro', titulo: 'Encuentro' }, { clave: 'observador', titulo: 'Observador/a' }]
 const paginaActual = ref(1)
 
 // Tipo de observación: encuentro de mini o partido amistoso
@@ -208,7 +208,7 @@ const exportarExcel = async (formato) => {
   try {
     const { libro, hoja } = await crearPlanillaExcel('Observaciones')
     hoja.columns = [
-      ['Aspirante', 30], ['Curso', 14], ['Fecha', 13], ['Tipo', 12], ['Encuentro', 36], ['Categoría', 18], ['Observador', 28], ['Estado', 14], ['Motivo de la revisión', 34],
+      ['Alumno', 30], ['Curso', 14], ['Fecha', 13], ['Tipo', 12], ['Encuentro', 36], ['Categoría', 18], ['Observador', 28], ['Estado', 14], ['Motivo de la revisión', 34],
       ...CAMPOS_OBSERVACION_CURSO.map(c => [c.etiqueta, 40])
     ].map(([header, width]) => ({ header, key: header, width }))
     observacionesFiltradas.value.forEach(o => hoja.addRow([
@@ -270,7 +270,7 @@ const revisar = async (estado) => {
     })
     if (!res?.ok) throw new Error(res?.message || 'No se pudo guardar la revisión')
     const mensajes = {
-      aprobada: 'La observación quedó aprobada y el aspirante ya la ve.',
+      aprobada: 'La observación quedó aprobada y el alumno ya la ve.',
       rechazada: o.tipo === 'amistoso' ? 'La observación quedó rechazada.' : 'La observación quedó rechazada y se avisó a quien la hizo.',
       pendiente: 'La observación volvió a pendiente.',
     }

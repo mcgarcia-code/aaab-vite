@@ -1,5 +1,5 @@
 <template>
-  <!-- Ficha del alumno: todo lo de un aspirante en un solo lugar. Las cuotas, solo con permiso de pagos del curso -->
+  <!-- Ficha del alumno: todo lo de un alumno en un solo lugar. Las cuotas, solo con permiso de pagos del curso -->
   <ModalBase :show="!!idAlumno" @close="emit('close')" icono="badge" colorIcono="bg-danger-subtle text-danger" maxWidth="960px" :z-index="zIndex">
     <template #header>
       <div class="text-center w-100">
@@ -34,7 +34,7 @@
           <div class="etiqueta-caja">Nota final del curso</div>
           <div class="fw-bold fs-6">{{ NOTA_FINAL[notaFinal].etiqueta }}</div>
           <div v-if="legajo.motivo_estado" class="observacion mt-2">
-            <div class="etiqueta-caja mb-1">Observación (la ve el aspirante)</div>
+            <div class="etiqueta-caja mb-1">Observación (la ve el alumno)</div>
             <div class="texto-multilinea">{{ legajo.motivo_estado }}</div>
           </div>
         </div>
@@ -260,7 +260,7 @@
             <dd class="col-7 col-md-8 text-break">{{ d.valor || '—' }}</dd>
           </template>
         </dl>
-        <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Para editar los datos o cambiar el estado: Legajos del curso.</p>
+        <p class="small text-muted mt-2 mb-0"><i class="bi bi-info-circle me-1"></i>Para editar los datos o cambiar el estado: Alumnos → Inscripciones y legajos.</p>
       </div>
     </div>
 
@@ -400,6 +400,7 @@ const EVENTOS_HISTORIAL = {
   reinscripcion: 'Reinscripción por formulario',
   cambio_estado: 'Cambio de estado',
   ajuste_manual: 'Ajuste a mano',
+  cambio_curso: 'Cambio de curso',
 }
 
 const datosLegajo = computed(() => {

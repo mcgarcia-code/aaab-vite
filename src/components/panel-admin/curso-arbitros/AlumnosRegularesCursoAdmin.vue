@@ -198,9 +198,9 @@
             <span class="estado-pill" :class="op.clase">{{ op.etiqueta }}</span>
           </label>
         </div>
-        <label for="nf-motivo" class="form-label small fw-bold text-dark">Observación (opcional, la ve el aspirante)</label>
+        <label for="nf-motivo" class="form-label small fw-bold text-dark">Observación (opcional, la ve el alumno)</label>
         <textarea id="nf-motivo" v-model.trim="notaFinal.motivo" rows="2" maxlength="500" class="form-control"></textarea>
-        <div class="form-text">Se actualiza el estado en Legajos del Curso, queda en el historial y se le avisa al aspirante por notificación y email.</div>
+        <div class="form-text">Cambia el estado del legajo, queda en el historial y se le avisa al alumno por notificación y email.</div>
       </div>
       <template #footer="{ cerrar }">
         <button type="button" @click="cerrar" class="btn btn-light rounded-pill px-4 fw-bold border w-100 mb-2 mb-sm-0">Cancelar</button>
@@ -247,7 +247,7 @@ const notificar = inject('notificar')
 const toast = inject('toast', (m) => notificar(m))
 
 const anio = ref(Number(anioActual()))
-const anios = computed(() => conAnioActual().map(Number))
+const anios = computed(() => conAnioActual([Number(anioActual()) + 1]).map(Number))
 const datos = ref({ alumnos: [], clases: [], asistencias: [], examenes: [], notas: [], mini: [] })
 const cargando = ref(false)
 const filtros = reactive({ texto: '', modalidad: '', notaFinal: '', debe: '' })

@@ -130,7 +130,7 @@ import { fechaLargaClase } from '@/composables/useCronogramaCurso'
 import { formatoNota, claseNota, estaAprobado } from '@/composables/useExamenesCurso'
 import { usePerfilCurso } from '@/composables/usePerfilCurso'
 
-useHead({ title: 'Mis Exámenes | Curso AAAB' })
+useHead({ title: 'Exámenes | Curso AAAB' })
 
 const toast = inject('toast')
 
@@ -170,7 +170,7 @@ const ordenarConRecuperatorios = (lista) => {
 }
 
 const pestana = ref('parcialito')
-// Práctico y físico se cargan por aspirante: se muestran solo los que ya tienen resultado
+// Práctico y físico se cargan por alumno: se muestran solo los que ya tienen resultado
 const porTipo = computed(() => Object.fromEntries(TIPOS.map(tipo => [
   tipo,
   ordenarConRecuperatorios(examenes.value.filter(e =>
@@ -196,7 +196,7 @@ const resumenPestana = computed(() => {
 })
 
 // Perfil compartido del panel: con el curso cerrado (aprobado, desaprobado o baja) ya no se rinden exámenes.
-// El resultado final del curso se muestra en Mi Rendimiento.
+// El resultado final del curso se muestra en Mi progreso.
 const { perfil, asegurar: asegurarPerfil } = usePerfilCurso()
 const cursoCerrado = computed(() => ['aprobado', 'desaprobado', 'baja'].includes(perfil.value?.estado))
 

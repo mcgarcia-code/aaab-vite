@@ -99,10 +99,13 @@ import { reactive, computed, watch, onMounted, defineComponent, h } from 'vue'
 import { MESES_CORTOS } from '@/utils/fechas'
 import { useHead } from '@unhead/vue'
 import { useCronogramaCurso, fechaLargaClase, horarioClase, esClasePasada } from '@/composables/useCronogramaCurso'
+import { usePerfilCurso } from '@/composables/usePerfilCurso'
 
 useHead({ title: 'Cronograma | Curso AAAB' })
 
-const anio = new Date().getFullYear()
+// El año de su curso, no el del calendario: en enero sigue viendo el que terminó
+const { perfil, asegurar } = usePerfilCurso()
+const anio = computed(() => perfil.value?.anio_curso || new Date().getFullYear())
 const { clases, cargando, error, cargar, clasesPorMes, proximaClase } = useCronogramaCurso()
 
 const hoy = new Date().toLocaleDateString('sv-SE')
@@ -156,9 +159,10 @@ const ClaseItem = defineComponent({
           c.docentes?.length
             ? h('div', { class: 'small text-dark' }, [h('i', { class: 'bi bi-person-video3 me-1' }), h('strong', 'Dictada por: '), c.docentes.map(d => d.nombre).join(' · ')])
             : null,
-          c.descripcion && !props.pasada ? h('div', { class: 'small text-dark mt-1 texto-pre-line' }, c.descripcion) : null,
-          c.enlace && !props.pasada
-            ? h('a', { href: c.enlace, target: '_blank', rel: 'noopener noreferrer', class: 'small d-inline-block mt-1' }, [h('i', { class: 'bi bi-link-45deg' }), ' Enlace'])
+          c.descripcion ? h('div', { class: 'small text-dark mt-1 texto-pre-line' }, c.descripcion) : null,
+          // También en las dictadas: ahí está el material para estudiar
+          c.enlace
+            ? h('a', { href: c.enlace, target: '_blank', rel: 'noopener noreferrer', class: 'small d-inline-block mt-1' }, [h('i', { class: 'bi bi-link-45deg' }), props.pasada ? ' Material de la clase' : ' Enlace'])
             : null,
         ]),
       ])
@@ -166,7 +170,10 @@ const ClaseItem = defineComponent({
   },
 })
 
-onMounted(() => cargar(anio))
+onMounted(async () => {
+  await asegurar().catch(() => null)
+  cargar(anio.value)
+})
 </script>
 
 <style scoped src="@/assets/css/acordeon-curso.css"></style>

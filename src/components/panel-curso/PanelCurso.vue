@@ -106,7 +106,7 @@
           :subtitulo="subtituloAlumno"
           ruta-datos="/panel-curso/datos-curso"
           ruta-credencial="/panel-curso/credencial-curso"
-          :texto-credencial="`Credencial de aspirante ${anioActual}`"
+          :texto-credencial="`Credencial de alumno ${anioCurso}`"
           @cerrar="mostrarMenuPerfil = false"
           @cambiar-foto="mostrarMenuPerfil = false; abrirSelectorFoto()"
           @ampliar-foto="mostrarMenuPerfil = false; editorFoto?.ampliar()"
@@ -160,7 +160,7 @@ import '@/assets/css/panel.css'
 
 useHead({
   title: 'Panel del Curso | AAAB',
-  meta: [{ name: 'description', content: 'Panel de los aspirantes del curso de árbitros de la AAAB.' }],
+  meta: [{ name: 'description', content: 'Panel de los alumnos del curso de árbitros de la AAAB.' }],
 })
 
 const route = useRoute()
@@ -187,7 +187,7 @@ const primerNombre = computed(() => nombreFormateado.value.split(' ')[0] || '')
 
 // Modalidad · estado del curso (para el menú lateral y el Menú)
 const subtituloAlumno = computed(() =>
-  [MODALIDADES_CURSO[alumno.value.modalidad_curso]?.etiqueta, ESTADOS_CURSO[estadoAlumno.value]?.etiqueta].filter(Boolean).join(' · ') || 'Aspirante'
+  [MODALIDADES_CURSO[alumno.value.modalidad_curso]?.etiqueta, ESTADOS_CURSO[estadoAlumno.value]?.etiqueta].filter(Boolean).join(' · ') || 'Alumno'
 )
 
 // Fecha de hoy para el saludo del Inicio en celular (ej. "Jueves 20 de noviembre")
@@ -205,7 +205,7 @@ const { gruposModulos } = useModulosCurso(estadoAlumno)
 
 // Menú de perfil (al tocar el usuario en el menú lateral). Se cierra al cambiar de página
 const mostrarMenuPerfil = ref(false)
-const anioActual = new Date().getFullYear()
+const anioCurso = computed(() => perfil.value?.anio_curso || new Date().getFullYear())
 watch(() => route.fullPath, () => { mostrarMenuPerfil.value = false })
 
 const volver = () => router.push('/panel-curso')

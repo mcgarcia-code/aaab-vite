@@ -4,8 +4,8 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">Exámenes y resultados · {{ anio }} · los teóricos se programan desde Clases y Asistencia</p>
-          <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+          <p class="seccion-descripcion">{{ pestana === 'configuracion' ? 'Con qué se aprueban los exámenes teóricos y físicos del curso' : `Exámenes y resultados · ${anio} · los teóricos se programan desde Clases y mini` }}</p>
+          <div v-if="pestana !== 'configuracion'" class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <select v-model="filtroCurso" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
               <option value="">Curso</option>
               <option v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" :value="clave">{{ m.corta }}</option>
@@ -19,11 +19,13 @@
 
         <!-- PESTAÑAS -->
         <div class="px-3 pt-3 bg-white">
-          <PestanasSeccion v-model="pestana" :pestanas="pestanasConCantidad" class="mb-2" />
+          <PestanasSeccion v-model="pestana" :pestanas="pestanasConCantidad" class="mb-2 flex-wrap" />
         </div>
 
         <!-- SEGUIMIENTO: cada examen online paso a paso (tabla examenes_online_seguimiento) -->
         <SeguimientoCurso v-if="pestana === 'seguimiento'" ref="seguimientoRef" tipo="curso" :anio="anio" :modalidad="filtroCurso" class="border-top" />
+
+        <ConfiguracionExamenesCurso v-else-if="pestana === 'configuracion'" class="border-top" />
 
         <div v-else class="card-body bg-white" :class="pestana === 'planilla' && !cargando ? 'p-0 border-top' : 'p-3'">
           <EstadoCargando v-if="cargando" texto="Cargando exámenes" />
@@ -127,7 +129,7 @@
             </select>
           </div>
           <div v-if="form.tipo === 'practico'" class="col-12">
-            <div class="alert alert-light border small py-2 mb-0"><i class="bi bi-info-circle me-1"></i> A cada aspirante se le carga Aprobado o Desaprobado.</div>
+            <div class="alert alert-light border small py-2 mb-0"><i class="bi bi-info-circle me-1"></i> A cada alumno se le carga Aprobado o Desaprobado.</div>
           </div>
           <div v-if="form.tipo === 'teorico'" class="col-12">
             <label for="ex-clase" class="form-label small fw-bold text-dark">Clase del cronograma (opcional)</label>
@@ -172,9 +174,9 @@
         <div v-if="!notas.length" class="text-muted small fst-italic">No hay alumnos regulares de este curso para el año del examen.</div>
         <template v-else>
           <div v-if="esPorAspirante" class="mb-3">
-            <label for="agregar-aspirante" class="form-label small fw-bold text-dark">Agregar aspirante</label>
+            <label for="agregar-aspirante" class="form-label small fw-bold text-dark">Agregar alumno</label>
             <select id="agregar-aspirante" class="form-select" :value="''" @change="agregarAspirante($event)">
-              <option value="" disabled>{{ disponiblesParaAgregar.length ? 'Seleccionar aspirante regular...' : 'Ya están todos agregados' }}</option>
+              <option value="" disabled>{{ disponiblesParaAgregar.length ? 'Seleccionar alumno regular...' : 'Ya están todos agregados' }}</option>
               <option v-for="a in disponiblesParaAgregar" :key="a.id" :value="a.id">{{ a.apellido }}, {{ a.nombre }} · {{ MODALIDADES_CURSO[a.modalidadCurso]?.corta }}</option>
             </select>
           </div>
@@ -186,8 +188,8 @@
             <button v-if="filtroNotas" type="button" class="btn btn-link btn-sm p-0 ms-1 text-decoration-none small" @click="filtroNotas = null">Ver todos</button>
           </div>
           <div class="d-flex flex-column gap-2">
-            <div v-if="esPorAspirante && !filasBase.length" class="text-muted small fst-italic">Todavía no agregaste aspirantes.</div>
-            <div v-else-if="!filasVisibles.length" class="text-muted small fst-italic">No hay aspirantes en este filtro.</div>
+            <div v-if="esPorAspirante && !filasBase.length" class="text-muted small fst-italic">Todavía no agregaste alumnos.</div>
+            <div v-else-if="!filasVisibles.length" class="text-muted small fst-italic">No hay alumnos en este filtro.</div>
             <div v-for="n in filasVisibles" :key="n.id" class="fila-nota">
               <div class="row g-2 align-items-center">
                 <div class="col-12 min-w-0" :class="esPorAspirante ? 'col-md-5' : 'col-md-4'">
@@ -258,7 +260,9 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
 import { ref, computed, watch, onMounted, inject } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import ConfiguracionExamenesCurso from '@/components/panel-admin/curso-arbitros/ConfiguracionExamenesCurso.vue'
 import SeguimientoCurso from '@/components/panel-admin/curso-arbitros/SeguimientoCurso.vue'
+import { useRoute } from 'vue-router'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
@@ -321,20 +325,23 @@ const PESTANAS = [
   { clave: 'fisico', etiqueta: 'Físicos', icono: 'bi-stopwatch' },
   { clave: 'planilla', etiqueta: 'Planilla', icono: 'bi-table' },
   { clave: 'seguimiento', etiqueta: 'Seguimiento de exámenes', icono: 'bi-clock-history' },
+  { clave: 'configuracion', etiqueta: 'Configuración', icono: 'bi-sliders' },
 ]
 const AYUDA_PESTANA = {
-  parcialito: 'Parcialitos de cada clase y recuperatorios de parcialitos. Se programan desde Clases y Asistencia.',
-  final: 'El teórico final y su recuperatorio se programan desde Clases y Asistencia.',
-  practico: 'A cada aspirante se le carga Aprobado o Desaprobado.',
-  fisico: 'Simulacros, físico final y su recuperatorio. Se programan desde Clases y Asistencia; acá se carga el nivel de cada aspirante.',
+  parcialito: 'Parcialitos de cada clase y recuperatorios de parcialitos. Se programan desde Clases y mini.',
+  final: 'El teórico final y su recuperatorio se programan desde Clases y mini.',
+  practico: 'A cada alumno se le carga Aprobado o Desaprobado.',
+  fisico: 'Simulacros, físico final y su recuperatorio. Se programan desde Clases y mini; acá se carga el nivel de cada alumno.',
 }
 const VACIO_PESTANA = {
   parcialito: 'Todavía no hay parcialitos programados.',
   final: 'Todavía no programaste el teórico final.',
   practico: 'Todavía no cargaste exámenes prácticos.',
-  fisico: 'Todavía no hay exámenes físicos. Se programan desde una clase en Clases y Asistencia.',
+  fisico: 'Todavía no hay exámenes físicos. Se programan desde una clase en Clases y mini.',
 }
-const pestana = ref('parcialito')
+// La dirección vieja de Configuración de exámenes abre esa pestaña (?pestana=configuracion)
+const route = useRoute()
+const pestana = ref(PESTANAS.some(p => p.clave === route.query.pestana) ? route.query.pestana : 'parcialito')
 
 const pestanaDe = (e) => (e.tipo === 'teorico' ? (e.esFinal ? 'final' : 'parcialito') : e.tipo)
 
@@ -366,7 +373,7 @@ const mesDe = (fecha) => MESES_CORTOS[Number(String(fecha || '').substring(5, 7)
 const porcentaje = (parte, total) => (total ? Math.round(parte / total * 100) : 0)
 const desaprobadosSinAusentes = (e) => Math.max(0, (e.desaprobados || 0) - (e.ausentes || 0))
 const criterio = (e) => {
-  if (e.esRecuperatorioParcialitos) return 'Cada aspirante rinde las reglas de los parcialitos que debe · aprueba con ' + formatoNota(e.porcentajeAprobacion) + '%'
+  if (e.esRecuperatorioParcialitos) return 'Cada alumno rinde las reglas de los parcialitos que debe · aprueba con ' + formatoNota(e.porcentajeAprobacion) + '%'
   if (e.tipo === 'fisico') return textoFisico('curso', e.fecha)
   if (e.tipo === 'practico') return 'Resultado: aprobado o desaprobado.'
   return `Nota máxima ${formatoNota(e.notaMaxima)} · aprueba con ${formatoNota(e.porcentajeAprobacion)}%`
@@ -486,7 +493,7 @@ const resultado = (n) => {
   return (v / examenNotas.value.notaMaxima) * 100 >= examenNotas.value.porcentajeAprobacion
 }
 
-// En el práctico se agregan los aspirantes que rindieron con un select; en teórico y físico aparecen todos
+// En el práctico se agregan los alumnos que rindieron con un select; en teórico y físico aparecen todos
 const esPorAspirante = computed(() => examenNotas.value?.tipo === 'practico')
 const filasBase = computed(() => (esPorAspirante.value ? notas.value.filter(n => n.agregado) : notas.value))
 
@@ -558,7 +565,7 @@ const confirmarRendirDeNuevo = (n) => {
           titulo: 'Habilitado',
           mensaje: res.payload?.habilitado
             ? `${n.apellido} ya puede rendirlo de nuevo.`
-            : `${n.apellido} queda listo, pero el examen no está "Habilitado para rendir": activalo en Clases y asistencia → Examen para que pueda entrar.`,
+            : `${n.apellido} queda listo, pero el examen no está "Habilitado para rendir": activalo en Clases y mini → Examen para que pueda entrar.`,
           tipo: res.payload?.habilitado ? 'success' : 'warning',
         })
         await abrirNotas(examenNotas.value)
@@ -605,7 +612,7 @@ const aspirantesQuePierdenResultado = computed(() =>
 
 const guardarNotas = () => {
   if (esPorAspirante.value && notas.value.some(n => n.agregado && !n.ausente && notaNumero(n) === null)) {
-    notificar({ titulo: 'Faltan resultados', mensaje: 'Completá el resultado de cada aspirante agregado o marcalo ausente.', tipo: 'danger' })
+    notificar({ titulo: 'Faltan resultados', mensaje: 'Completá el resultado de cada alumno agregado o marcalo ausente.', tipo: 'danger' })
     return
   }
   if (notas.value.some(notaInvalida)) {
@@ -622,7 +629,7 @@ const guardarNotas = () => {
     titulo: '¿Marcar como ausente?',
     mensaje: afectados.length === 1
       ? `${nombres} ya rindió este examen online. Si lo marcás ausente se borra su examen rendido y queda ausente también en la clase. No se puede deshacer.`
-      : `Estos aspirantes ya rindieron este examen online: ${nombres}. Si los marcás ausentes se borran sus exámenes rendidos y quedan ausentes también en la clase. No se puede deshacer.`,
+      : `Estos alumnos ya rindieron este examen online: ${nombres}. Si los marcás ausentes se borran sus exámenes rendidos y quedan ausentes también en la clase. No se puede deshacer.`,
     tipo: 'danger',
     alConfirmar: enviarNotas,
   })
@@ -640,7 +647,7 @@ const enviarNotas = async () => {
       },
     })
     if (!res?.ok) throw new Error(res?.message || 'No se pudieron guardar las notas')
-    toast({ titulo: 'Guardado', mensaje: 'Los resultados se guardaron. Los aspirantes ya pueden verlos.', tipo: 'success' })
+    toast({ titulo: 'Guardado', mensaje: 'Los resultados se guardaron. Los alumnos ya pueden verlos.', tipo: 'success' })
     mostrarNotas.value = false
     await cargarExamenes()
   } catch (err) {
@@ -657,7 +664,7 @@ onMounted(() => {
 })
 
 // Pestañas con la cantidad de exámenes de cada grupo (la planilla y el seguimiento no llevan número)
-const SIN_CANTIDAD = ['planilla', 'seguimiento']
+const SIN_CANTIDAD = ['planilla', 'seguimiento', 'configuracion']
 const pestanasConCantidad = computed(() => PESTANAS.map(p => ({ ...p, cantidad: SIN_CANTIDAD.includes(p.clave) ? null : grupos.value[p.clave].length })))
 
 // El botón Actualizar recarga la pestaña que está abierta

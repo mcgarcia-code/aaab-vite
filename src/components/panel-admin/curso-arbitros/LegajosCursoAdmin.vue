@@ -69,6 +69,14 @@
         <span class="fw-bold fs-5">{{ form.id ? 'Editar inscripto' : 'Nuevo inscripto' }}</span>
       </template>
       <form id="formLegajoCurso" class="text-start" novalidate @submit.prevent="guardar">
+        <!-- Al editar, el curso no se cambia con los demás datos: asistencias, notas y pagos son de cada curso -->
+        <div v-if="legajoEditado" class="curso-legajo d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
+          <div>
+            <div class="fw-bold text-dark"><i class="bi bi-mortarboard me-1"></i>{{ textoCurso(legajoEditado) }}</div>
+            <div class="small text-muted">{{ ESTADOS_CURSO[legajoEditado.estado]?.etiqueta }}<template v-if="puedeCorregirCurso && hayCambiosLegajo"> · Guardá los cambios antes de corregir el curso</template></div>
+          </div>
+          <button v-if="puedeCorregirCurso" type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3 flex-shrink-0" :disabled="hayCambiosLegajo || guardando" @click="confirmarCorregirCurso">Corregir curso</button>
+        </div>
         <FormularioCursoArbitro
           v-model="form"
           :errores="errores"
@@ -76,7 +84,10 @@
           :provincias="provincias"
           :localidades="localidades"
           prefijo="leg-curso"
+          admin
+          :elegir-modalidad="!form.id"
           :password-obligatoria="false"
+          :placeholder-password="form.id ? 'Dejar vacío para no cambiarla' : 'Dejar vacío para usar el DNI'"
           :ayuda-password="form.id ? 'Dejala vacía para mantener la contraseña actual.' : 'Si la dejás vacía, la contraseña inicial es el DNI.'"
           @error="mensaje => notificar({ titulo: 'Error', mensaje, tipo: 'danger' })"
         />
@@ -127,7 +138,7 @@ import { anioActual, conAnioActual } from '@/utils/anios'
 import { camposBuscablesCurso, coincideFiltrosCurso } from '@/utils/legajosCurso'
 import { coincideBusqueda } from '@/utils/legajos'
 
-useHead({ title: 'Legajos del Curso | AAAB' })
+useHead({ title: 'Inscripciones y legajos del curso | AAAB' })
 
 const notificar = inject('notificar')
 const toast = inject('toast', (m) => notificar(m))
@@ -285,17 +296,45 @@ const intentoGuardar = ref(false)
 const guardando = ref(false)
 const { hayCambios: hayCambiosLegajo } = useCambiosSinGuardar(form, mostrarModal)
 
-const validar = () => validarFormularioCurso(form.value, { passwordObligatoria: false })
+const validar = () => validarFormularioCurso(form.value, { passwordObligatoria: false, admin: true })
 watch(form, () => { if (intentoGuardar.value) errores.value = validar() }, { deep: true })
 
-const abrirModalCon = (datos) => {
+const legajoEditado = ref(null) // null si es nuevo
+const abrirModalCon = (datos, legajo = null) => {
+  legajoEditado.value = legajo
   form.value = datos
   errores.value = {}
   intentoGuardar.value = false
   mostrarModal.value = true
 }
 const abrirNuevo = () => abrirModalCon(formularioCursoVacio())
-const abrirEditar = (l) => abrirModalCon(formularioDesdeLegajo(l))
+const abrirEditar = (l) => abrirModalCon(formularioDesdeLegajo(l), l)
+
+// Se anotó en el curso equivocado: solo antes de empezar (el servidor revisa que no tenga nada cargado)
+const textoCurso = (l) => [MODALIDADES_CURSO[l.modalidad_curso]?.etiqueta, l.anio_curso].filter(Boolean).join(' ')
+const puedeCorregirCurso = computed(() => ['inscripto', 'alta'].includes(legajoEditado.value?.estado) && !legajoEditado.value.anterior)
+const confirmarCorregirCurso = () => {
+  const l = legajoEditado.value
+  const modalidad = l.modalidad_curso === 'anual' ? 'intensivo' : 'anual'
+  const nuevo = `${MODALIDADES_CURSO[modalidad].etiqueta.toLowerCase()} ${l.anio_curso}`
+  notificar({
+    titulo: '¿Corregir el curso?',
+    mensaje: `${l.nombre} ${l.apellido} pasa del ${textoCurso(l).toLowerCase()} al ${nuevo}. Queda en su historial y le avisamos por email.`,
+    tipo: 'danger',
+    textoConfirmar: `Pasar al ${modalidad}`,
+    alConfirmar: () => corregirCurso(l, modalidad),
+  })
+}
+const corregirCurso = async (l, modalidad) => {
+  const res = await api.post({ entity: 'legajos_curso_arbitro', action: 'cambiarModalidadCurso', payload: { id: l.id, modalidad } })
+  if (!res?.ok) {
+    notificar({ titulo: 'No se pudo cambiar', mensaje: res?.message || 'No se pudo cambiar el curso', tipo: 'danger' })
+    return
+  }
+  mostrarModal.value = false
+  toast({ titulo: 'Listo', mensaje: `${l.nombre} ${l.apellido} ahora está en el ${MODALIDADES_CURSO[modalidad].etiqueta.toLowerCase()}.`, tipo: 'success' })
+  cargarDatos()
+}
 
 const guardar = async () => {
   intentoGuardar.value = true
@@ -372,6 +411,7 @@ onMounted(() => {
 <style scoped src="@/assets/css/panel-admin-curso.css"></style>
 
 <style scoped>
+.curso-legajo,
 .aviso-comienzo {
   border: 1px solid var(--o-borde, #e2e8f0);
   border-radius: 12px;

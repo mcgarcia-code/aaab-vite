@@ -24,7 +24,7 @@
 
         <template v-else>
           <div class="barra-filtros mb-3">
-            <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por aspirante, categoría o encuentro" aria-label="Buscar por aspirante, categoría o encuentro">
+            <input v-model="busqueda" type="search" class="form-control campo-filtro shadow-none" placeholder="Buscar por alumno, categoría o encuentro" aria-label="Buscar por alumno, categoría o encuentro">
             <select v-model="anio" class="form-select campo-filtro shadow-none" aria-label="Filtrar por año">
               <option v-for="a in anios" :key="a" :value="a">{{ a }}</option>
             </select>
@@ -72,7 +72,7 @@
         </div>
 
         <div class="bg-light p-3 rounded border mb-3 border-secondary-subtle">
-          <p class="m-0 small text-dark"><strong class="text-muted">Aspirante:</strong> {{ detalle.apellido }}, {{ detalle.nombre }} ({{ MODALIDADES_CURSO[detalle.modalidad_curso]?.etiqueta }})</p>
+          <p class="m-0 small text-dark"><strong class="text-muted">Alumno:</strong> {{ detalle.apellido }}, {{ detalle.nombre }} ({{ MODALIDADES_CURSO[detalle.modalidad_curso]?.etiqueta }})</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Observador:</strong> {{ detalle.observador || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Categoría:</strong> {{ detalle.categoria || '-' }}</p>
           <p class="m-0 small text-dark mt-1"><strong class="text-muted">Encuentro:</strong> {{ detalle.encuentro }}</p>
@@ -154,7 +154,7 @@ const estadoDe = (o) => ESTADOS_REVISION_OBSERVACION[o?.estado_revision] || ESTA
 const esPendiente = (o) => (o?.estado_revision || 'pendiente') === 'pendiente'
 
 
-const COLUMNAS = [{ clave: 'aspirante', titulo: 'Aspirante' }, { clave: 'encuentro', titulo: 'Encuentro' }]
+const COLUMNAS = [{ clave: 'aspirante', titulo: 'Alumno' }, { clave: 'encuentro', titulo: 'Encuentro' }]
 const ESTADOS = [{ clave: 'pendiente', etiqueta: 'Pendientes' }, { clave: 'aprobada', etiqueta: 'Aprobadas' }, { clave: 'rechazada', etiqueta: 'Rechazadas' }]
 const estado = ref('')
 const enEstado = (o, clave) => (o.estado_revision || 'pendiente') === clave

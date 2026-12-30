@@ -102,8 +102,8 @@ const calcularEdad = (fechaIso) => {
   return edad
 }
 
-const errorClubesDt = (clubes) => {
-  if (!clubes.length) return 'Cargá al menos un club donde sos DT.'
+const errorClubesDt = (clubes, admin) => {
+  if (!clubes.length) return `Cargá al menos un club donde ${admin ? 'es' : 'sos'} DT.`
   for (const [i, d] of clubes.entries()) {
     if (!d.idClub) return `Club ${i + 1}: seleccioná el club.`
     if (!d.categorias.length) return `Club ${i + 1}: seleccioná al menos una categoría.`
@@ -113,7 +113,8 @@ const errorClubesDt = (clubes) => {
 
 // Devuelve { campo: mensaje } con los errores (vacío si está todo bien).
 // passwordObligatoria: true en la inscripción pública; en el admin es opcional.
-export const validarFormularioCurso = (f, { passwordObligatoria = true } = {}) => {
+// admin: lo completa la coordinación, los mensajes no le hablan al alumno.
+export const validarFormularioCurso = (f, { passwordObligatoria = true, admin = false } = {}) => {
   const e = {}
   const obligatorio = (campo, mensaje) => { if (!String(f[campo] ?? '').trim()) e[campo] = mensaje }
 
@@ -125,7 +126,7 @@ export const validarFormularioCurso = (f, { passwordObligatoria = true } = {}) =
     else if (f.password !== f.passwordConfirmacion) e.passwordConfirmacion = 'Las contraseñas no coinciden.'
   }
 
-  if (!MODALIDADES_CURSO[f.modalidadCurso]) e.modalidadCurso = 'Elegí si te anotás al curso anual o al intensivo.'
+  if (!MODALIDADES_CURSO[f.modalidadCurso]) e.modalidadCurso = admin ? 'Elegí el curso: anual o intensivo.' : 'Elegí si te anotás al curso anual o al intensivo.'
   obligatorio('apellido', 'Ingresá el apellido.')
   obligatorio('nombre', 'Ingresá el nombre.')
   const dni = String(f.dni).replace(/\D/g, '')
@@ -137,7 +138,7 @@ export const validarFormularioCurso = (f, { passwordObligatoria = true } = {}) =
   }
   obligatorio('genero', 'Seleccioná un género.')
   if (!EMAIL_VALIDO.test(f.email)) e.email = 'Ingresá un email personal válido.'
-  else if (f.email.toLowerCase().endsWith(`@${DOMINIO_USUARIO_CURSO}`)) e.email = 'Usá tu email personal, no el del curso.'
+  else if (f.email.toLowerCase().endsWith(`@${DOMINIO_USUARIO_CURSO}`)) e.email = admin ? 'Tiene que ser su email personal, no el del curso.' : 'Usá tu email personal, no el del curso.'
   obligatorio('celular', 'Ingresá el celular.')
   obligatorio('provincia', 'Seleccioná la provincia.')
   obligatorio('localidad', 'Seleccioná la localidad.')
@@ -146,11 +147,11 @@ export const validarFormularioCurso = (f, { passwordObligatoria = true } = {}) =
   obligatorio('parentescoContacto', 'Indicá el parentesco.')
 
   if (f.esJugador === 'si') {
-    if (!f.idClubJugador) e.jugador = 'Seleccioná el club donde jugás.'
-    else if (!f.categoriasJugador.length) e.jugador = 'Seleccioná al menos una categoría en la que jugás.'
+    if (!f.idClubJugador) e.jugador = `Seleccioná el club donde ${admin ? 'juega' : 'jugás'}.`
+    else if (!f.categoriasJugador.length) e.jugador = `Seleccioná al menos una categoría en la que ${admin ? 'juega' : 'jugás'}.`
   }
   if (f.esDt === 'si') {
-    const errorDt = errorClubesDt(f.dtClubes)
+    const errorDt = errorClubesDt(f.dtClubes, admin)
     if (errorDt) e.dt = errorDt
   }
   return e

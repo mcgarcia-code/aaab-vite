@@ -4,8 +4,8 @@
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
 
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p v-if="pestana === 'practicas'" class="seccion-descripcion">Aspirantes que practican con el catálogo de preguntas desde su panel · {{ alumnos.length }} aspirantes</p>
-          <p v-else class="seccion-descripcion">Prácticas del catálogo de los aspirantes paso a paso: qué marcaron en cada momento, desde qué dispositivo y si las retomaron</p>
+          <p v-if="pestana === 'practicas'" class="seccion-descripcion">Alumnos que practican con el catálogo de preguntas desde su panel · {{ alumnos.length }} alumnos</p>
+          <p v-else class="seccion-descripcion">Prácticas del catálogo de los alumnos paso a paso: qué marcaron en cada momento, desde qué dispositivo y si las retomaron</p>
           <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
             <select v-model="filtros.modalidad" class="form-select shadow-sm border-secondary-subtle fw-semibold text-dark control-barra" style="width: 150px;" aria-label="Curso">
               <option value="">Curso</option>
@@ -63,7 +63,7 @@
             <!-- ============ FILTROS ============ -->
             <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center px-3 py-2 border-bottom bg-light small">
               <div class="busqueda-wrap">
-                <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" placeholder="Buscar aspirante" aria-label="Buscar aspirante">
+                <input v-model="filtros.texto" class="form-control campo-filtro shadow-none" placeholder="Buscar alumno" aria-label="Buscar alumno">
                 <button v-if="filtros.texto" class="btn-limpiar-busqueda" @click="filtros.texto = ''" title="Limpiar búsqueda" type="button">
                   <i class="bi bi-x-lg"></i>
                 </button>
@@ -80,17 +80,17 @@
                 <option value="ultima">Orden: última práctica</option>
                 <option value="promedio">Orden: promedio</option>
               </select>
-              <span class="text-muted text-nowrap">{{ filas.length }} aspirantes</span>
+              <span class="text-muted text-nowrap">{{ filas.length }} alumnos</span>
             </div>
 
-            <EstadoVacio v-if="!filas.length" icono="bi-inbox" titulo="No hay aspirantes para mostrar" />
+            <EstadoVacio v-if="!filas.length" icono="bi-inbox" titulo="No hay alumnos para mostrar" />
             <template v-else>
               <!-- ESCRITORIO -->
               <div class="d-none d-lg-block tabla-scroll">
                 <table class="tabla-excel">
                   <thead>
                     <tr>
-                      <th class="col-alumno esquina">ASPIRANTE</th>
+                      <th class="col-alumno esquina">ALUMNO</th>
                       <th class="th-corta">CURSO</th>
                       <th class="th-media" title="Prácticas terminadas desde que se habilitó el catálogo">PRÁCTICAS</th>
                       <th class="th-media">EN {{ mesActual.toUpperCase() }}</th>
@@ -155,7 +155,7 @@
       </div>
     </div>
 
-    <!-- ============ DETALLE DE UN ASPIRANTE ============ -->
+    <!-- ============ DETALLE DE UN ALUMNO ============ -->
     <ModalBase :show="!!seleccionado" @close="cerrarDetalle" icono="quiz" colorIcono="bg-danger-subtle text-danger" maxWidth="760px">
       <template #header>
         <div v-if="seleccionado" class="text-center w-100">
@@ -236,7 +236,7 @@ useHead({ title: 'Práctica del catálogo · Curso | AAAB' })
 
 const notificar = inject('notificar')
 
-// Aspirantes del año del curso con el resumen de sus prácticas (backend: seguimiento_curso_arbitro)
+// Alumnos del año del curso con el resumen de sus prácticas (backend: seguimiento_curso_arbitro)
 const anio = ref(Number(anioActual()))
 const anios = computed(() => conAnioActual().map(Number))
 const alumnos = ref([])
@@ -281,7 +281,7 @@ const resumen = computed(() => {
   const lista = delCurso.value
   const conPracticas = lista.filter(a => a.practicas > 0)
   const practicas = conPracticas.reduce((suma, a) => suma + a.practicas, 0)
-  // Promedio general ponderado por la cantidad de prácticas de cada aspirante
+  // Promedio general ponderado por la cantidad de prácticas de cada alumno
   const promedio = practicas
     ? conPracticas.reduce((suma, a) => suma + a.promedio * a.practicas, 0) / practicas
     : null
@@ -329,7 +329,7 @@ const abrirDetalle = async (alumno) => {
   pestanaDetalle.value = 'practicas'
   cargandoDetalle.value = true
   const res = await api.get({ entity: 'seguimiento_curso_arbitro', action: 'obtenerPracticasAlumnoCurso', payload: { idAlumno: alumno.id } })
-  // Si mientras cargaba se abrió otro aspirante, se descarta esta respuesta
+  // Si mientras cargaba se abrió otro alumno, se descarta esta respuesta
   if (seleccionado.value?.id !== alumno.id) return
   if (res?.ok) detalle.value = { practicas: res.payload?.practicas || [], falladas: res.payload?.falladas || [] }
   else errorDetalle.value = res?.message || 'No se pudieron cargar las prácticas'

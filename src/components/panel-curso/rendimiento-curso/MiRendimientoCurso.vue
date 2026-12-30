@@ -48,6 +48,7 @@
               <i class="bi bi-person-dash-fill"></i>
               <div class="valor">{{ ausentesClases }}</div>
               <div class="etiqueta">Ausentes</div>
+              <div v-if="sinRegistrar" class="detalle">{{ sinRegistrar }} sin registrar</div>
             </div>
           </div>
           <div class="col-6" :class="esAnual ? 'col-md' : 'col-md-3'">
@@ -71,12 +72,12 @@
               <i class="bi bi-journal-check"></i>
               <div class="valor">{{ promedio ?? '-' }}</div>
               <div class="etiqueta">Promedio exámenes</div>
-              <div class="detalle">ver mis exámenes <i class="bi bi-chevron-right"></i></div>
+              <div class="detalle">teóricos · ver mis exámenes <i class="bi bi-chevron-right"></i></div>
             </RouterLink>
           </div>
         </div>
 
-        <!-- ASISTENCIA A CLASES (el detalle de exámenes está en Mis Exámenes y el de mini en Mis Designaciones) -->
+        <!-- ASISTENCIA A CLASES (el detalle de exámenes está en Exámenes y el de mini en Agenda) -->
         <div class="accordion" id="acordeonRendimiento">
           <div class="accordion-item">
             <h2 class="accordion-header">
@@ -85,12 +86,14 @@
                 <span class="me-2">Asistencia a clases</span>
                 <span class="estado-pill estado-verde me-1">{{ asistenciaClases.presentes }} P</span>
                 <span class="estado-pill estado-naranja">{{ ausentesClases }} A</span>
+                <span v-if="sinRegistrar" class="estado-pill estado-gris ms-1">{{ sinRegistrar }} sin registrar</span>
               </button>
             </h2>
             <div v-show="clasesAbiertas" id="seccion-clases" class="accordion-collapse">
               <div class="accordion-body p-2 p-md-3">
                 <div v-if="!datos.clases.length" class="text-muted small fst-italic">Todavía no hubo clases.</div>
                 <div v-else class="d-flex flex-column gap-2">
+                  <p v-if="sinRegistrar && !asistenciaClases.manual" class="small text-muted mb-1"><i class="bi bi-info-circle me-1"></i>En las clases sin registrar todavía no se cargó la asistencia. Mientras tanto, en el porcentaje cuentan como no asistidas.</p>
                   <div v-for="c in datos.clases" :key="c.id" class="fila-item d-flex justify-content-between align-items-center gap-2">
                     <div class="min-w-0">
                       <div class="fw-bold text-dark small text-break">{{ c.titulo }}</div>
@@ -118,10 +121,10 @@ import { ref, computed, onMounted } from 'vue'
 import { useHead } from '@unhead/vue'
 import { api } from '@/api/api'
 import { fechaLargaClase } from '@/composables/useCronogramaCurso'
-import { formatoNota } from '@/composables/useExamenesCurso'
+import { promedioTeoricos } from '@/composables/useExamenesCurso'
 import { porcentajeAsistencia, ASISTENCIA_MINIMA } from '@/composables/useAsistenciaCurso'
 
-useHead({ title: 'Mi Rendimiento | Curso AAAB' })
+useHead({ title: 'Mi progreso | Curso AAAB' })
 
 const datos = ref({ anio: new Date().getFullYear(), modalidad: '', clases: [], mini: [], examenes: [] })
 const cargando = ref(true)
@@ -162,16 +165,16 @@ const conManual = (calc, manual) => (manual === undefined || manual === null ? c
 const asistenciaClases = computed(() => conManual(porcentajeAsistencia(datos.value.clases, 'clases'), datos.value.asistenciaManual?.clases))
 const asistenciaMini = computed(() => conManual(porcentajeAsistencia(datos.value.mini || [], 'mini'), datos.value.asistenciaManual?.mini))
 const ausentesClases = computed(() => datos.value.clases.filter(c => c.asistencia === 'ausente').length)
+const sinRegistrar = computed(() => datos.value.clases.filter(c => !c.asistencia).length)
 const textoPorcentaje = (p) => (p === null ? '-' : `${p}%`)
 
-// Promedio de los teóricos con nota (el detalle está en Mis Exámenes)
+// Promedio de los teóricos (el detalle está en Exámenes)
 const promedio = computed(() => {
-  const conNota = datos.value.examenes.filter(e => e.nota !== null && (e.tipo || 'teorico') === 'teorico')
-  if (!conNota.length) return null
-  return `${formatoNota(Math.round(conNota.reduce((s, e) => s + (e.nota / (e.notaMaxima || 100)) * 100, 0) / conNota.length))}%`
+  const valor = promedioTeoricos(datos.value.examenes)
+  return valor === null ? null : `${valor}%`
 })
 
-const textoAsistencia = (a) => (a === 'presente' ? 'Presente' : a === 'ausente' ? 'Ausente' : 'Sin registro')
+const textoAsistencia = (a) => (a === 'presente' ? 'Presente' : a === 'ausente' ? 'Ausente' : 'Sin registrar')
 const claseAsistencia = (a) => (a === 'presente' ? 'bg-success' : a === 'ausente' ? 'bg-secondary' : 'bg-light text-muted border')
 
 const cargar = async () => {

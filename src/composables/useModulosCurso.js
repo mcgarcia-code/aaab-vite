@@ -26,7 +26,7 @@ const GRUPOS = [
     categoria: 'Exámenes',
     icono: 'bi bi-journal-check',
     items: [
-      { to: '/panel-curso/examenes-curso', title: 'Exámenes', icon: 'bi bi-journal-text', desc: 'Notas de los exámenes del curso' }
+      { to: '/panel-curso/examenes-curso', title: 'Exámenes', icon: 'bi bi-journal-text', desc: 'Rendir los online y ver tus notas' }
     ]
   },
   {
@@ -50,7 +50,8 @@ const ACCESOS_RAPIDOS = [
   { to: '/panel-curso/practica-catalogo', title: 'Catálogo', icon: 'bi bi-ui-checks-grid' },
   { to: '/panel-curso/agenda', title: 'Agenda', icon: 'bi bi-calendar3-week' },
   { to: '/panel-curso/examenes-curso', title: 'Exámenes', icon: 'bi bi-journal-text' },
-  { to: '/panel-curso/mi-progreso', title: 'Mi progreso', icon: 'bi bi-graph-up-arrow' }
+  { to: '/panel-curso/mi-progreso', title: 'Mi progreso', icon: 'bi bi-graph-up-arrow' },
+  { to: '/panel-curso/cuota-curso', title: 'Cuota', icon: 'bi bi-cash-coin' }
 ]
 
 // Título de cada sección para el header (por nombre de ruta)

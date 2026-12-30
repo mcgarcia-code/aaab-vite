@@ -101,7 +101,7 @@
             </div>
             <!-- Las clases del curso se muestran para ver choques, pero se editan desde su sección -->
             <div v-if="ev.soloLectura && editable" class="small text-muted mt-1">
-              <i class="bi bi-info-circle me-1"></i>Se edita en Curso de Árbitros · Clases y asistencia
+              <i class="bi bi-info-circle me-1"></i>Se edita en Curso de Árbitros · Clases y mini
             </div>
           </div>
           <div v-if="editable && !ev.soloLectura" class="d-flex flex-column gap-1 flex-shrink-0">

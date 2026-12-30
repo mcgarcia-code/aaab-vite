@@ -10,7 +10,7 @@
         <div class="row g-0 h-100 position-relative z-1">
           <div class="col-12 col-md-4 d-flex flex-column align-items-center justify-content-center p-4 p-md-5" style="background-color: #1a1a1a;">
             <div class="foto-wrap shadow-lg">
-              <img class="w-100 h-100 object-fit-cover" style="border-radius: 12px;" :src="urlFoto" alt="Foto del aspirante" @error="(e) => e.target.src = FOTO_POR_DEFECTO">
+              <img class="w-100 h-100 object-fit-cover" style="border-radius: 12px;" :src="urlFoto" alt="Foto del alumno" @error="(e) => e.target.src = FOTO_POR_DEFECTO">
             </div>
           </div>
 
@@ -21,7 +21,7 @@
             </div>
 
             <div class="cinta-aspirante mb-4">
-              <i class="bi bi-mortarboard-fill me-1"></i> ASPIRANTE · CURSO DE ÁRBITROS
+              <i class="bi bi-mortarboard-fill me-1"></i> ALUMNO · CURSO DE ÁRBITROS
             </div>
 
             <div class="d-flex flex-column gap-3 flex-grow-1">
@@ -96,7 +96,7 @@ const versionFoto = ref(Date.now())
 const urlFoto = computed(() => urlFotoCurso(perfil.value?.dni, versionFoto.value))
 const anioCredencial = computed(() => perfil.value?.anio_curso || new Date().getFullYear())
 const textoCurso = computed(() => `${MODALIDADES_CURSO[perfil.value?.modalidad_curso]?.corta || ''} ${anioCredencial.value}`.trim())
-const textoQr = computed(() => `AAAB - Aspirante del Curso de Árbitros ${textoCurso.value} - DNI ${perfil.value?.dni}`)
+const textoQr = computed(() => `AAAB - Alumno del Curso de Árbitros ${textoCurso.value} - DNI ${perfil.value?.dni}`)
 
 const refrescarFoto = () => { versionFoto.value = Date.now() }
 
