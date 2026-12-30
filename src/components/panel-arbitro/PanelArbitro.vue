@@ -249,6 +249,7 @@ const TITULOS_SECCION = {
   InformesArbitro: 'Informes',
   ProdeArbitro: 'Prode Mundial 2027',
   DueloArbitro: 'Duelo de reglamento',
+  CarreraArbitro: 'Mi carrera de árbitro',
   PanelMenu: 'Menú'
 }
 

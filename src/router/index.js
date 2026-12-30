@@ -6,7 +6,7 @@ import { usePermisos } from '@/composables/usePermisos'
 import { PERMISOS_APORTES, PERMISOS_INDUMENTARIA } from '@/config/modulosAdmin'
 import { esAppInstalada } from '@/utils/app'
 import { setRutaActual } from '@/composables/useTema'
-import { IDS_AAAB_TV } from '@/composables/useModulosArbitro'
+import { IDS_AAAB_TV, IDS_CARRERA } from '@/composables/useModulosArbitro'
 import { actualizarAlCambiarDeSeccion } from '@/utils/version'
 
 // Panel que le corresponde a cada usuario
@@ -143,6 +143,7 @@ const routes = [
       // --- JUEGOS ---
       { path: 'prode', name: 'ProdeArbitro', component: () => import('@/components/panel-arbitro/prode/ProdeArbitro.vue') },
       { path: 'duelo/:idDuelo(\\d+)?', name: 'DueloArbitro', component: () => import('@/components/panel-arbitro/duelo/DueloArbitro.vue') },
+      { path: 'carrera', name: 'CarreraArbitro', component: () => import('@/components/panel-arbitro/carrera/CarreraArbitro.vue'), meta: { idsPermitidos: IDS_CARRERA } },
 
       // --- DESIGNACIONES ---
       { path: 'designaciones', name: 'DesignacionesArbitro', component: () => import('@/components/panel-arbitro/designaciones/MisDesignaciones.vue') },
@@ -247,6 +248,7 @@ const routes = [
       { path: 'seguimiento-examenes', name: 'SeguimientoExamenesAdmin', component: () => import('@/components/panel-admin/seguimiento-examenes/SeguimientoExamenesAdmin.vue'), meta: { modulo: 'seguimiento_examenes' } },
       { path: 'prode', name: 'ProdeAdmin', component: () => import('@/components/panel-admin/prode/ProdeAdmin.vue'), meta: { modulo: 'prode' } },
       { path: 'duelo', name: 'DueloAdmin', component: () => import('@/components/panel-admin/duelo/DueloAdmin.vue'), meta: { modulo: 'duelos' } },
+      { path: 'carrera', name: 'CarreraAdmin', component: () => import('@/components/panel-admin/carrera/CarreraAdmin.vue'), meta: { modulo: 'carrera' } },
 
       // --- INFORMES ---
       { path: 'informes', name: 'InformesAdmin', component: () => import('@/components/panel-admin/informes/InformesAdmin.vue'), meta: { modulo: 'informes' } },

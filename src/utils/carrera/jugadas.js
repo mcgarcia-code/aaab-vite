@@ -1,0 +1,240 @@
+// Mi carrera de árbitro: las jugadas del partido (qué pasa en cada instante, sin dibujar)
+export const mezcla = (a, b, k) => a + (b - a) * k
+export const limitar = (v, a, b) => Math.max(a, Math.min(b, v))
+export const uno = lista => lista[Math.floor(Math.random() * lista.length)]
+const azar = (a, b) => a + Math.random() * (b - a)
+export const VENTANA = 1.3 // segundos para silbar después de la falta
+
+// ── Jugadas ── medidas en metros: x 0–20 de lado a lado, y 0 = línea de gol.
+// Cada jugada tiene apoyos de pies y tramos de pelota; tf es el instante exacto de la falta
+const base = (ox, oy, ux, uy) => {
+  const j = { ox, oy, ux, uy, pies: [], bola: [], otros: [], tf: null, n: 0, t: 0, f: 0 }
+  j.mundo = (f, l) => [ox + f * ux - l * uy, oy + f * uy + l * ux]
+  j.pie = (t, f, c, s, aire) => j.pies.push({ t, f, c, s, l: c + (s ? 0.21 : -0.21), aire })
+  j.pie(-2, 0, 0, 0)
+  j.pie(-1, 0, 0, 1)
+  j.paso = (t, df, c = 0) => {
+    j.n++
+    j.f += df
+    j.pie(t, j.f, c, j.n % 2)
+  }
+  j.b = (m, t0, t1, x = {}) => j.bola.push({ m, t0, t1, ...x })
+  return j
+}
+export const JUGADAS = {
+  pasos(mal) {
+    const j = base(azar(8, 12), 15, 0, -1),
+      lado = uno([-1, 1]),
+      amigo = [j.ox + lado * 3.2, 12.6],
+      D = 0.32
+    j.otros = [
+      { x: amigo[0], y: amigo[1], r: 1 },
+      { x: j.ox + 0.4, y: 7.3 },
+      { x: j.ox - lado * 2.6, y: 8.4 }
+    ]
+    j.cam = [j.ox + lado * 0.5, 11.4, 8.6]
+    j.b('viene', 0, 0.5, { de: amigo })
+    let t = 0.85
+    if (Math.random() < 0.5) {
+      for (let k = 1; k <= 3; k++) j.paso(t + D * k, 0.82)
+      const p = t + D * 3 + 0.12
+      j.b('mano', 0.5, p)
+      j.b('pica', p, p + 0.5, { per: 0.5 })
+      t = p + 0.55
+      j.b('mano', p + 0.5, 99)
+    } else j.b('mano', 0.5, 99)
+    const n = mal ? 6 : 3
+    for (let k = 1; k <= n; k++) j.paso(t + D * k, 0.82)
+    if (mal) {
+      j.tf = t + D * 4
+      j.punto = 4 + j.pies.length - 1 - 6
+    } else {
+      const p = t + D * 3 + 0.14
+      j.bola.at(-1).t1 = p
+      j.b('va', p, p + 0.45, { a: amigo })
+      j.fin = p + 0.8
+    }
+    j.tit = mal ? 'Pasos' : 'Jugada limpia'
+    j.txt = mal ? 'Apoyó el cuarto paso con la pelota en la mano.' : 'Dio tres pasos y soltó la pelota.'
+    return j
+  },
+  pique(mal) {
+    const j = base(azar(8, 12), 15, 0, -1),
+      lado = uno([-1, 1]),
+      amigo = [j.ox + lado * 3.2, 10.6],
+      n = uno([2, 3, 4]),
+      tc = 0.7 + 0.5 * n
+    j.otros = [
+      { x: amigo[0], y: amigo[1], r: 1 },
+      { x: j.ox - 0.4, y: 7.6 },
+      { x: j.ox - lado * 2.7, y: 9 }
+    ]
+    j.cam = [j.ox + lado * 0.5, 11.4, 8.6]
+    j.b('mano', 0, 0.7)
+    j.b('pica', 0.7, tc, { per: 0.5 })
+    let t = 0.7
+    while (t + 0.36 <= tc - 0.05) {
+      t += 0.36
+      j.paso(t, 0.72)
+    }
+    j.paso(tc + 0.28, 0.6)
+    if (mal) {
+      const p = tc + 0.5
+      j.b('mano', tc, p)
+      j.b('pica', p, 99, { per: 0.5 })
+      j.tf = p
+      j.ver = p + 0.25
+      j.enBola = 1
+      for (let k = 1; k < 4; k++) j.paso(p + 0.36 * k, 0.6)
+    } else {
+      const p = tc + 0.55
+      j.b('mano', tc, p)
+      j.b('va', p, p + 0.45, { a: amigo })
+      j.fin = p + 0.8
+    }
+    j.tit = mal ? 'Doble pique' : 'Jugada limpia'
+    j.txt = mal ? 'Picó, la agarró con las dos manos y volvió a picar.' : 'Picó, la agarró y la pasó. No volvió a picar.'
+    return j
+  },
+  area(mal) {
+    const lado = uno([-1, 0, 1]),
+      a = lado * azar(0.25, 0.75),
+      px = 10 + lado * 1.5,
+      vx = Math.sin(a),
+      vy = Math.cos(a),
+      salta = Math.random() < 0.5
+    const d = salta ? 6.5 : mal ? uno([6, 5.7]) : 6.48,
+      d0 = d + 0.8 * 6,
+      j = base(px + vx * d0, vy * d0, -vx, -vy),
+      D = 0.3
+    j.otros = [
+      { x: 10, y: 1.4, arq: 1 },
+      { x: px + vx * 7.4 - 1.7 * (lado || 1), y: vy * 7.4 },
+      { x: px + vx * 7 + 1.9 * (lado || 1), y: vy * 7 }
+    ]
+    j.cam = [10 + vx * 4.2, 5.6, 11.6]
+    for (let k = 1; k <= 6; k++) j.paso(0.4 + D * k, 0.8)
+    j.b('mano', 0, 0.4)
+    j.b('pica', 0.4, 1.9, { per: 0.5 })
+    const gol = [10 + uno([-1, 1]) * 1.1, 0.1]
+    if (salta) {
+      const t0 = 2.26,
+        t1 = 2.96
+      j.salto = [t0, t1]
+      j.pie(t1, j.f + 1.55, 0, 0, 1)
+      j.pie(t1 + 0.02, j.f + 1.75, 0, 1, 1)
+      const s = mal ? t1 + 0.35 : 2.62
+      j.b('mano', 1.9, s)
+      j.b('va', s, s + 0.35, { a: gol })
+      if (mal) j.tf = t1
+      else j.fin = t1 + 0.55
+      j.txt = mal ? 'Cayó dentro del área con la pelota todavía en la mano.' : 'Saltó desde afuera y soltó la pelota antes de caer.'
+    } else if (mal) {
+      j.tf = 2.2
+      j.paso(2.5, 0.7)
+      j.b('mano', 1.9, 2.75)
+      j.b('va', 2.75, 3.1, { a: gol })
+      j.txt = 'Pisó la línea con la pelota. La línea ya es área.'
+    } else {
+      j.b('mano', 1.9, 2.42)
+      j.b('va', 2.42, 2.85, { a: gol })
+      j.fin = 3.2
+      j.txt = 'Frenó antes de la línea y lanzó desde afuera.'
+    }
+    j.tit = mal ? 'Invasión del área' : 'Jugada limpia'
+    return j
+  },
+  lateral(mal) {
+    const j = base(18.6, 15.4, 0, -1),
+      k0 = uno([5, 7]),
+      x = mal ? 20.42 : uno([20, 19.99, 19.72]),
+      c0 = x - 18.6 - 0.21,
+      D = 0.32
+    j.cam = [17.9, 11.6, 7.6]
+    j.otros = [
+      { x: 17.4, y: 15.2 - 0.8 * k0 },
+      { x: 15.6, y: 9.4, r: 1 },
+      { x: 16.2, y: 12.6 }
+    ]
+    for (let k = 1; k <= k0 + 4; k++) j.paso(0.4 + D * k, 0.8, k <= k0 ? (c0 * k) / k0 : c0 * Math.max(0.35, 1 - (k - k0) * 0.3))
+    const fin = 0.4 + D * (k0 + 3)
+    j.b('mano', 0, 0.4)
+    const n = Math.ceil((fin - 0.4) / 0.5),
+      p = 0.4 + 0.5 * n
+    if (mal) {
+      j.b('pica', 0.4, 99, { per: 0.5 })
+      j.tf = 0.4 + D * k0
+    } else {
+      j.b('pica', 0.4, p, { per: 0.5 })
+      j.b('mano', p, p + 0.2)
+      j.b('va', p + 0.2, p + 0.65, { a: [15.6, 9.4] })
+      j.fin = p + 1
+    }
+    j.tit = mal ? 'Pie afuera de la cancha' : 'Jugada limpia'
+    j.txt = mal
+      ? 'Apoyó el pie completo del otro lado de la línea lateral.'
+      : x > 19.9
+        ? 'Pisó la línea lateral. La línea es parte de la cancha.'
+        : 'Pasó cerca de la línea, siempre adentro.'
+    if (Math.random() < 0.5) {
+      j.espejo = 1
+    }
+    return j
+  }
+}
+export const crearJugada = (tipo, mal) => {
+  const j = JUGADAS[tipo](mal)
+  j.tipo = tipo
+  j.mal = mal
+  j.pies.sort((a, b) => a.t - b.t)
+  if (mal) j.fin = j.tf + VENTANA
+  return j
+}
+// ── Estado en el instante t ──
+export const cuerpo = (j, t) => {
+  const p = j.pies
+  let i = 1
+  while (i < p.length - 1 && p[i + 1].t <= t) i++
+  const en = k => (k < 1 ? [0, 0] : [mezcla(p[k - 1].f, p[k].f, 0.62), mezcla(p[k - 1].c, p[k].c, 0.62)]),
+    a = en(i),
+    b = i < p.length - 1 ? en(i + 1) : a
+  const t0 = Math.max(p[i].t, p[i + 1] ? p[i + 1].t - (p[i + 1].aire ? 0.7 : 0.36) : 0),
+    k = p[i + 1] ? limitar((t - t0) / (p[i + 1].t - t0), 0, 1) : 0
+  return { f: mezcla(a[0], b[0], k), l: mezcla(a[1], b[1], k) }
+}
+export const altura = (j, t) => (j.salto && t > j.salto[0] && t < j.salto[1] ? Math.sin(((t - j.salto[0]) / (j.salto[1] - j.salto[0])) * Math.PI) : 0)
+export const pies = (j, t) =>
+  [0, 1].map(s => {
+    const l = j.pies.filter(p => p.s === s),
+      i = l.findLastIndex(p => p.t <= t),
+      a = l[Math.max(i, 0)],
+      b = l[i + 1]
+    if (!b) return { ...a, alto: 0 }
+    const d = b.aire ? 0.7 : 0.3,
+      k = limitar((t - (b.t - d)) / d, 0, 1)
+    return { f: mezcla(a.f, b.f, k), l: mezcla(a.l, b.l, k), alto: Math.sin(k * Math.PI) }
+  })
+export const pelota = (j, t) => {
+  const s = j.bola.find(b => t >= b.t0 && t < b.t1) || j.bola.at(-1),
+    c = cuerpo(j, t),
+    h = altura(j, t),
+    k = limitar((t - s.t0) / (s.t1 - s.t0), 0, 1)
+  const mano = (q = c) => j.mundo(q.f + 0.34, q.l + 0.05)
+  if (s.m === 'mano') return { p: mano(), h: 0.8 + h }
+  if (s.m === 'pica') {
+    const q = ((t - s.t0) / s.per) % 1,
+      abre = Math.min(1, (t - s.t0) / 0.12)
+    return { p: j.mundo(c.f + 0.42, c.l + 0.05 + 0.5 * abre), h: Math.abs(Math.cos(q * Math.PI)) * 0.9 }
+  }
+  const a = s.m === 'viene' ? s.de : mano(cuerpo(j, s.t0)),
+    b = s.m === 'viene' ? mano() : s.a
+  return { p: [mezcla(a[0], b[0], k), mezcla(a[1], b[1], k)], h: 0.8 + Math.sin(k * Math.PI) * 0.6 }
+}
+export const piques = j =>
+  j.bola
+    .filter(b => b.m === 'pica')
+    .flatMap(b => {
+      const r = []
+      for (let t = b.t0 + b.per / 2; t < Math.min(b.t1, b.t0 + 9); t += b.per) r.push(t)
+      return r
+    })

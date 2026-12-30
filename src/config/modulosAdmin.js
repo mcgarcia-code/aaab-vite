@@ -68,6 +68,7 @@ export const PERMISOS_ADMIN = [
   { clave: 'cuotas_curso', modulo: 'curso', categoria: 'Curso de Árbitros', etiqueta: 'Pagos del curso (valores, cuotas y pagos)' },
   { clave: 'prode', modulo: 'prode', categoria: 'Juegos', etiqueta: 'Prode Mundial 2027 (resultados, cruces y puntos)' },
   { clave: 'duelos', modulo: 'duelos', categoria: 'Juegos', etiqueta: 'Duelo de reglamento (tabla y actividad)' },
+  { clave: 'carrera', modulo: 'carrera', categoria: 'Juegos', etiqueta: 'Mi carrera de árbitro (jugadores y actividad)' },
   { clave: 'facturacion', modulo: 'facturacion', categoria: 'Herramientas', etiqueta: 'Facturación' },
   { clave: 'informes', modulo: 'informes', categoria: 'Herramientas', etiqueta: 'Informes' },
   { clave: 'catalogo_preguntas', modulo: 'catalogo_preguntas', categoria: 'Herramientas', etiqueta: 'Catálogo de preguntas' },
@@ -160,7 +161,8 @@ export const CATEGORIAS_ADMIN = [
     icono: 'bi bi-controller',
     items: [
       { modulo: 'prode', to: '/panel-admin/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Resultados, cruces y puntos', pendiente: 'prode' },
-      { modulo: 'duelos', to: '/panel-admin/duelo', title: 'Duelo de reglamento', icon: 'bi bi-lightning-charge', desc: 'Tabla y preguntas que más se fallan' }
+      { modulo: 'duelos', to: '/panel-admin/duelo', title: 'Duelo de reglamento', icon: 'bi bi-lightning-charge', desc: 'Tabla y preguntas que más se fallan' },
+      { modulo: 'carrera', to: '/panel-admin/carrera', title: 'Mi carrera de árbitro', icon: 'bi bi-person-arms-up', desc: 'Jugadores y actividad (en prueba)' }
     ]
   },
   {

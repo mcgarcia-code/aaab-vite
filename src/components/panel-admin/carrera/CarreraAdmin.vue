@@ -1,0 +1,118 @@
+<template>
+  <div class="full-screen-wrapper px-3 px-md-4">
+    <div class="admin-panel animate__animated animate__fadeIn">
+      <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
+        <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
+          <p class="seccion-descripcion">{{ pestana === 'jugadores' ? 'Quiénes juegan y hasta dónde llegaron' : 'Cuánto se juega y qué jugadas se fallan más' }}</p>
+          <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
+        </div>
+        <div class="card-body p-3 bg-white">
+          <p class="alert alert-warning small py-2">En prueba: solo lo ven los árbitros de esta lista.</p>
+          <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" aria-label="Mi carrera de árbitro" />
+          <EstadoCargando v-if="cargando" texto="Cargando las partidas" />
+          <EstadoError v-else-if="error" @reintentar="cargar" />
+
+          <ul v-else-if="pestana === 'jugadores'" class="list-unstyled mb-0 d-grid gap-2">
+            <li v-for="j in jugadores" :key="j.id" class="border rounded-3 p-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+              <div>
+                <strong class="d-block text-break">{{ j.arbitro }}</strong>
+                <span class="small text-muted">{{ j.grupo || 'Sin grupo' }}</span>
+                <p v-if="!j.empezo" class="mb-0 mt-1">Todavía no empezó.</p>
+                <template v-else>
+                  <p class="mb-0 mt-1 text-break">{{ j.personaje }}: {{ CATEGORIAS[j.categoria] || CATEGORIAS[0] }}, semana {{ j.semana }}</p>
+                  <p class="mb-0 small text-muted">{{ j.partidos }} {{ j.partidos === 1 ? 'partido' : 'partidos' }} · {{ aciertos(j) }} · mejor examen: {{ j.mejor_examen }} seguidas · {{ j.monedas }} monedas</p>
+                  <p class="mb-0 small text-muted">Jugó por última vez el {{ textoFecha(j.actualizado_en) }}</p>
+                </template>
+              </div>
+              <button v-if="j.empezo" type="button" class="btn btn-outline-danger rounded-pill flex-shrink-0" :disabled="!!borrando" @click="confirmarReinicio(j)">Reiniciar partida</button>
+            </li>
+          </ul>
+
+          <template v-else>
+            <dl class="row g-2 mb-4">
+              <div v-for="r in resumen" :key="r.titulo" class="col-6 col-lg-3">
+                <div class="border rounded-3 p-2 p-md-3 h-100"><dt class="small text-muted fw-normal">{{ r.titulo }}</dt><dd class="fw-bold mb-0">{{ r.valor }}</dd></div>
+              </div>
+            </dl>
+            <h2 class="subtitulo-tarjeta mb-1">Jugadas que más se fallan</h2>
+            <p class="small text-muted">Cuenta los partidos y las prácticas. Fallar es silbar cuando no había falta, silbar antes o dejarla pasar.</p>
+            <EstadoVacio v-if="!fallas.length" icono="bi-controller" titulo="Todavía nadie dirigió un partido" />
+            <ul v-else class="list-unstyled mb-0">
+              <li v-for="f in fallas" :key="f.nombre" class="d-flex justify-content-between gap-3 border-bottom py-2"><span>{{ f.nombre }}</span><span class="text-end text-nowrap"><strong class="d-block">{{ f.porcentaje }} % mal</strong><span class="small text-muted">{{ f.mal }} de {{ f.vistas }}</span></span></li>
+            </ul>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, inject, onMounted } from 'vue'
+import { useHead } from '@unhead/vue'
+import { api } from '@/api/api'
+import BotonHerramienta from '@/components/comunes/BotonHerramienta.vue'
+import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
+import EstadoError from '@/components/comunes/EstadoError.vue'
+import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
+import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import { CATEGORIAS } from '@/utils/carrera/datos'
+
+useHead({ title: 'Mi carrera de árbitro | AAAB' })
+const notificar = inject('notificar')
+const toast = inject('toast')
+
+const PESTANAS = [
+  { clave: 'jugadores', etiqueta: 'Jugadores', icono: 'bi-people' },
+  { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity' }
+]
+const JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Pie afuera de la cancha' }
+
+const pestana = ref('jugadores')
+const jugadores = ref([])
+const cargando = ref(true)
+const error = ref(false)
+const cargar = async () => {
+  cargando.value = true
+  const res = await api.get({ entity: 'carrera_admin', action: 'obtenerJugadoresCarrera', payload: {} })
+  error.value = !res.ok
+  if (res.ok) jugadores.value = res.payload
+  cargando.value = false
+}
+onMounted(cargar)
+
+const sumar = (lista, dato) => lista.reduce((n, x) => n + dato(x), 0)
+const porTipo = (lista) => Object.keys(JUGADAS).map(t => ({ nombre: JUGADAS[t], vistas: sumar(lista, j => j.jugadas[t].vistas), mal: sumar(lista, j => j.jugadas[t].mal) }))
+const fallas = computed(() => porTipo(jugadores.value).filter(f => f.vistas)
+  .map(f => ({ ...f, porcentaje: Math.round(f.mal * 100 / f.vistas) }))
+  .sort((a, b) => b.porcentaje - a.porcentaje))
+const aciertos = (j) => {
+  const tipos = porTipo([j])
+  const vistas = sumar(tipos, t => t.vistas)
+  return vistas ? `${vistas - sumar(tipos, t => t.mal)} de ${vistas} jugadas bien` : 'sin jugadas'
+}
+const resumen = computed(() => [
+  { titulo: 'Pueden jugar', valor: jugadores.value.length },
+  { titulo: 'Empezaron', valor: jugadores.value.filter(j => j.empezo).length },
+  { titulo: 'Partidos dirigidos', valor: sumar(jugadores.value, j => j.partidos) },
+  { titulo: 'Categoría más alta', valor: jugadores.value.some(j => j.empezo) ? CATEGORIAS[Math.max(...jugadores.value.map(j => j.categoria))] || '-' : '-' }
+])
+
+// 'aaaa-mm-dd hh:mm:ss' de Argentina
+const textoFecha = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}/${f.slice(0, 4)} a las ${f.slice(11, 16)}`
+
+const borrando = ref(0)
+const confirmarReinicio = (j) => notificar({
+  titulo: 'Reiniciar la partida',
+  mensaje: `Se borra el personaje ${j.personaje} de ${j.arbitro}, con todo lo que ganó. No se puede deshacer.`,
+  tipo: 'danger',
+  textoConfirmar: 'Reiniciar',
+  alConfirmar: async () => {
+    borrando.value = j.id
+    const res = await api.post({ entity: 'carrera_admin', action: 'reiniciarCarrera', payload: { id_arbitro: j.id } })
+    borrando.value = 0
+    toast(res.ok ? { titulo: 'Partida reiniciada', mensaje: 'La próxima vez que entre crea un personaje nuevo.', tipo: 'success' } : { titulo: 'No se reinició', mensaje: res.message || 'Probá de nuevo.', tipo: 'danger' })
+    cargar()
+  }
+})
+</script>
