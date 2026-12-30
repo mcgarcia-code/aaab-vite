@@ -13,7 +13,7 @@ const anual = {
     startDate: 'Abril 2027',
     duration: 'Anual (Abril a Noviembre)',
     modality: 'Presencial',
-    schedule: 'Martes de 19:30 a 21:30 hs',
+    schedule: 'Martes de 19:30 a 22:00 hs',
     place: 'A confirmar',
     price: 'Cuota a confirmar',
     detailsLink: '/programas/programa-curso-anual-2027.pdf',
@@ -105,7 +105,7 @@ const anual = {
     icon: 'bi-mortarboard'
   },
   faqs: [
-    { q: '¿Qué días, en qué horario y dónde se cursa?', a: 'De abril a noviembre de 2027, los días martes de 19:30 a 21:30 horas, de manera presencial. El lugar está a confirmar.', icon: 'bi-clock-history' },
+    { q: '¿Qué días, en qué horario y dónde se cursa?', a: 'De abril a noviembre de 2027, los días martes de 19:30 a 22:00 horas, de manera presencial. El lugar está a confirmar.', icon: 'bi-clock-history' },
     { q: '¿Cuáles son los requisitos de edad para inscribirse?', a: 'Se requiere un mínimo de 18 años cumplidos al año siguiente del curso y un máximo de menos de 50 años al momento de la inscripción.', icon: 'bi-person-badge' },
     { q: '¿Qué sucede si desapruebo un módulo?', a: 'Podés recursar únicamente la materia adeudada el año siguiente abonando el derecho de examen correspondiente.', icon: 'bi-patch-question' },
     { q: '¿Es obligatorio ser jugador?', a: 'No, pero se requiere conocimiento básico (ex-jugadores, estudiantes de Ed. Física, entrenadores, etc.).', icon: 'bi-info-circle' },

@@ -68,7 +68,7 @@
       </div>
       <div class="col-6 col-md-4">
         <label :for="`${prefijo}-nacimiento`" class="form-label small fw-bold text-dark">Fecha de nacimiento *</label>
-        <InputFechaDMA :id="`${prefijo}-nacimiento`" v-model="form.fechaNacimiento" :class="clase('fechaNacimiento')" />
+        <input :id="`${prefijo}-nacimiento`" v-model="form.fechaNacimiento" type="date" :max="hoy" class="form-control" :class="clase('fechaNacimiento')" autocomplete="bday">
         <div class="invalid-feedback">{{ errores.fechaNacimiento }}</div>
       </div>
       <div class="col-6 col-md-4">
@@ -204,7 +204,6 @@
 <script setup>
 import { computed } from 'vue'
 import SelectorClubCategorias from '@/components/SelectorClubCategorias.vue'
-import InputFechaDMA from '@/components/InputFechaDMA.vue'
 import InputPassword from '@/components/comunes/InputPassword.vue'
 import { GENEROS_CURSO, DOMINIO_USUARIO_CURSO, MAX_CLUBES_DT, MODALIDADES_CURSO, filaDtVacia } from '@/composables/useCursoArbitro'
 
@@ -226,6 +225,8 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['error'])
+
+const hoy = new Date().toLocaleDateString('sv-SE')
 
 
 const localidadesFiltradas = computed(() =>

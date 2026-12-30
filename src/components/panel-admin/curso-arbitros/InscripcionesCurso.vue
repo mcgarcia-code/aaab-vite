@@ -49,11 +49,11 @@
           </div>
           <div class="col-6">
             <label for="insc-abre" class="form-label small fw-bold text-dark">Abre</label>
-            <InputFechaDMA id="insc-abre" v-model="form.abre" />
+            <input id="insc-abre" v-model="form.abre" type="date" class="form-control">
           </div>
           <div class="col-6">
             <label for="insc-cierra" class="form-label small fw-bold text-dark">Cierra</label>
-            <InputFechaDMA id="insc-cierra" v-model="form.cierra" />
+            <input id="insc-cierra" v-model="form.cierra" type="date" :min="form.abre || undefined" class="form-control">
           </div>
           <div class="col-12 form-text mt-2">Los dos días cuentan enteros. Si dejás las dos fechas vacías, la web muestra "a confirmar" y nadie se puede anotar.</div>
         </div>
@@ -73,7 +73,6 @@
 import { ref, computed, onMounted, inject } from 'vue'
 import { api } from '@/api/api'
 import ModalBase from '@/components/ModalBase.vue'
-import InputFechaDMA from '@/components/InputFechaDMA.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import { usePermisos } from '@/composables/usePermisos'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'

@@ -48,7 +48,7 @@
               <input :id="`cuota-${clave}-${i + 1}`" v-model="form[clave][i + 1]" type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none" placeholder="No se cobra">
             </div>
             <div class="col-5">
-              <InputFechaDMA v-if="tieneValor(clave, i + 1)" v-model="fechas[clave][i + 1]" class="form-control-sm shadow-none" :aria-label="`Fecha máxima de pago de ${mes.toLowerCase()}, curso ${m.corta}`" />
+              <input v-if="tieneValor(clave, i + 1)" v-model="fechas[clave][i + 1]" type="date" :min="`${anio}-01-01`" :max="`${anio}-12-31`" class="form-control form-control-sm shadow-none" :aria-label="`Fecha máxima de pago de ${mes.toLowerCase()}, curso ${m.corta}`">
             </div>
           </div>
 
@@ -68,7 +68,6 @@
 <script setup>
 import { ref, reactive, watch, inject } from 'vue'
 import { api } from '@/api/api'
-import InputFechaDMA from '@/components/InputFechaDMA.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { venceComun } from '@/utils/cuotasCurso'
 import { dinero } from '@/utils/aportes'
