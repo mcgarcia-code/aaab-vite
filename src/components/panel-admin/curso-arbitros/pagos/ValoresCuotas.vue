@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="small text-muted">Cargá cuánto sale la cuota en cada mes. Los meses vacíos no se cobran. Si cambia el valor, lo que ya está pago no se modifica.</p>
+    <p class="small text-muted">Cargá cuánto sale cada cuota y hasta qué día se puede pagar. Los meses sin valor no se cobran: para una cuota única, cargá uno solo. Si cambia el valor, lo que ya está pago no se modifica.</p>
     <div class="row g-3">
       <div v-for="(m, clave) in MODALIDADES_CURSO" :key="clave" class="col-lg-6">
         <form class="border rounded-3 p-3 h-100" novalidate @submit.prevent="guardar(clave)">
@@ -16,14 +16,23 @@
               <select v-model="rapido[clave].hasta" class="form-select form-select-sm shadow-none campo-rapido" :aria-label="`Hasta qué mes, curso ${m.corta}`">
                 <option v-for="(mes, i) in MESES" :key="mes" :value="i + 1">Hasta {{ mes.toLowerCase() }}</option>
               </select>
+              <select v-model="rapido[clave].dia" class="form-select form-select-sm shadow-none campo-rapido" :aria-label="`Día máximo de pago, curso ${m.corta}`">
+                <option v-for="d in 28" :key="d" :value="d">Hasta el día {{ d }}</option>
+              </select>
               <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" :disabled="!(Number(rapido[clave].monto) > 0) || rapido[clave].desde > rapido[clave].hasta" @click="completar(clave)">Completar</button>
             </div>
           </div>
 
-          <div class="row g-2">
-            <div v-for="(mes, i) in MESES" :key="mes" class="col-6 col-sm-4">
-              <label :for="`cuota-${clave}-${i + 1}`" class="small fw-bold mb-1">{{ mes }}</label>
+          <div class="row g-2 small text-muted mb-1" aria-hidden="true">
+            <span class="col-3">Mes</span><span class="col-4">Valor</span><span class="col-5">Fecha máxima</span>
+          </div>
+          <div v-for="(mes, i) in MESES" :key="mes" class="row g-2 mb-2 align-items-center">
+            <label :for="`cuota-${clave}-${i + 1}`" class="col-3 small fw-bold text-truncate" :title="mes">{{ mes }}</label>
+            <div class="col-4">
               <input :id="`cuota-${clave}-${i + 1}`" v-model="form[clave][i + 1]" type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm shadow-none" placeholder="No se cobra">
+            </div>
+            <div class="col-5">
+              <InputFechaDMA v-if="tieneValor(clave, i + 1)" v-model="fechas[clave][i + 1]" class="form-control-sm shadow-none" :aria-label="`Fecha máxima de pago de ${mes.toLowerCase()}, curso ${m.corta}`" />
             </div>
           </div>
 
@@ -42,12 +51,15 @@
 <script setup>
 import { ref, reactive, watch, inject } from 'vue'
 import { api } from '@/api/api'
+import InputFechaDMA from '@/components/InputFechaDMA.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
+import { venceComun } from '@/utils/cuotasCurso'
 import { MESES } from '@/utils/fechas'
 
-// valores: { anual: { 4: 15000, ... }, intensivo: {...} }
+// valores: { anual: { 4: 15000, ... }, intensivo: {...} } · vencimientos: { anual: { 4: '2027-04-10', ... }, intensivo: {...} }
 const props = defineProps({
   valores: { type: Object, required: true },
+  vencimientos: { type: Object, default: () => ({}) },
   anio: { type: String, required: true }
 })
 const emit = defineEmits(['guardado'])
@@ -56,36 +68,51 @@ const toast = inject('toast')
 const CLAVES = Object.keys(MODALIDADES_CURSO)
 const porModalidad = (crear) => Object.fromEntries(CLAVES.map(c => [c, crear(c)]))
 const form = reactive(porModalidad(() => ({})))
-const rapido = reactive(porModalidad(() => ({ monto: '', desde: 4, hasta: 11 }))) // el curso cobra de abril a noviembre
+const fechas = reactive(porModalidad(() => ({})))
+const rapido = reactive(porModalidad(() => ({ monto: '', desde: 4, hasta: 11, dia: 10 }))) // el anual se cobra de abril a noviembre
+Object.assign(rapido.intensivo, { desde: 2, hasta: 2 }) // el intensivo, una sola vez en febrero
 const errores = reactive(porModalidad(() => ''))
 const guardando = ref('')
 
 // Solo los meses con valor: { mes: monto }
 const conValor = (valores) => Object.fromEntries(Object.entries(valores || {}).filter(([, v]) => v !== '' && v !== null).map(([mes, v]) => [mes, Number(v)]))
-const cambio = (clave) => JSON.stringify(conValor(form[clave])) !== JSON.stringify(conValor(props.valores[clave]))
+const tieneValor = (clave, mes) => ![undefined, null, ''].includes(form[clave][mes])
+// Valor y fecha de cada mes que se cobra, para comparar con lo guardado
+const texto = (valores, vencen) => JSON.stringify(Object.entries(conValor(valores)).map(([mes, v]) => [mes, v, vencen?.[mes] || '']))
+const cambio = (clave) => texto(form[clave], fechas[clave]) !== texto(props.valores[clave], props.vencimientos[clave])
+// Los meses sin fecha guardada proponen el día común
+const fechasDe = (guardadas) => Object.fromEntries(MESES.map((_, i) => [i + 1, guardadas?.[i + 1] || venceComun(props.anio, i + 1)]))
 
 // Al guardar un curso no se pierde lo que se estaba escribiendo en el otro
-watch(() => [props.anio, props.valores], ([anio, nuevos], anterior) => {
+watch(() => [props.anio, props.valores, props.vencimientos], ([anio, nuevos, vencen], anterior) => {
   CLAVES.forEach(c => {
-    const editado = anterior && anterior[0] === anio && JSON.stringify(conValor(form[c])) !== JSON.stringify(conValor(anterior[1][c]))
-    if (!editado) form[c] = { ...nuevos[c] }
+    const editado = anterior && anterior[0] === anio && texto(form[c], fechas[c]) !== texto(anterior[1][c], anterior[2][c])
+    if (!editado) {
+      form[c] = { ...nuevos[c] }
+      fechas[c] = fechasDe(vencen[c])
+    }
     errores[c] = ''
   })
 }, { immediate: true })
 
 const completar = (clave) => {
-  const { monto, desde, hasta } = rapido[clave]
-  for (let mes = desde; mes <= hasta; mes++) form[clave][mes] = Number(monto)
+  const { monto, desde, hasta, dia } = rapido[clave]
+  for (let mes = desde; mes <= hasta; mes++) {
+    form[clave][mes] = Number(monto)
+    fechas[clave][mes] = `${venceComun(props.anio, mes).slice(0, 8)}${String(dia).padStart(2, '0')}`
+  }
 }
 
 const guardar = async (clave) => {
   if (guardando.value) return
   const valores = conValor(form[clave])
   errores[clave] = Object.values(valores).some(v => !(v > 0)) ? 'Cada cuota tiene que ser mayor a cero. Si un mes no se cobra, dejalo vacío.' : ''
+  const vencimientos = Object.fromEntries(Object.keys(valores).map(mes => [mes, fechas[clave][mes]]))
+  if (!errores[clave] && Object.values(vencimientos).some(f => !f?.startsWith(props.anio))) errores[clave] = `Cada cuota necesita una fecha máxima de pago de ${props.anio}.`
   if (errores[clave]) return
   guardando.value = clave
   try {
-    const res = await api.post({ entity: 'pagos_curso_arbitro', action: 'guardarValoresCuotasCurso', payload: { anio: Number(props.anio), modalidad: clave, valores } })
+    const res = await api.post({ entity: 'pagos_curso_arbitro', action: 'guardarValoresCuotasCurso', payload: { anio: Number(props.anio), modalidad: clave, valores, vencimientos } })
     if (!res.ok) {
       errores[clave] = res.message || 'No se pudieron guardar los valores.'
       return

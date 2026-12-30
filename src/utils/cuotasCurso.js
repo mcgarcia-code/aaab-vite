@@ -1,8 +1,9 @@
 // Cuotas del curso de árbitros: cómo se muestra cada una y qué falta para registrar un pago.
 import { MEDIOS_PAGO, dinero, errorDePago } from '@/utils/aportes'
-import { MESES } from '@/utils/fechas'
+import { MESES, fechaArg } from '@/utils/fechas'
 
-export const DIA_VENCE = 10 // se pagan del 1 al 10 (el back usa el mismo día)
+// Fecha máxima de pago de una cuota si no se elige otra: el 10 de su mes (el back usa la misma)
+export const venceComun = (anio, mes) => `${anio}-${String(mes).padStart(2, '0')}-10`
 
 const ESTADOS = {
   pagada: { etiqueta: 'Pagada', icono: 'bi-check-lg', clase: 'cuota-verde', pildora: 'estado-verde' },
@@ -35,11 +36,11 @@ export const totalConBeca = (valores, desde, hasta, beca) => {
 export const debeDe = (cuotas, meses) => sumar(cuotas.filter(c => meses.includes(c.mes)).map(c => c.debe))
 
 // Lo primero que se ve en la cuenta: qué debe hoy o cuándo vence lo próximo. esAlumno: se le habla a esa persona
-export const situacionCuotas = (cuotas, diaVence = DIA_VENCE, esAlumno = true) => {
+export const situacionCuotas = (cuotas, esAlumno = true) => {
   const vencidas = cuotas.filter(c => c.vencida)
   if (vencidas.length) return { titulo: `${esAlumno ? 'Debés' : 'Debe'} ${dinero(sumar(vencidas.map(c => c.debe)))}`, detalle: `Vencido: ${nombresMeses(vencidas.map(c => c.mes)).toLowerCase()}`, clase: 'text-danger' }
-  const proxima = cuotas.find(c => c.debe > 0)
-  if (proxima) return { titulo: esAlumno ? 'Estás al día' : 'Al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${diaVence}/${proxima.mes}`, clase: 'text-success' }
+  const [proxima] = cuotas.filter(c => c.debe > 0).sort((a, b) => a.vence.localeCompare(b.vence))
+  if (proxima) return { titulo: esAlumno ? 'Estás al día' : 'Al día', detalle: `Lo próximo: ${dinero(proxima.debe)} de ${MESES[proxima.mes - 1].toLowerCase()}, vence el ${fechaArg(proxima.vence)}`, clase: 'text-success' }
   return { titulo: esAlumno ? 'No debés nada' : 'No debe nada', detalle: 'No quedan cuotas por pagar', clase: 'text-success' }
 }
 

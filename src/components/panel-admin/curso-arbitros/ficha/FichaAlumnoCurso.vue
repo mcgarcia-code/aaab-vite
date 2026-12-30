@@ -124,9 +124,9 @@
           </div>
         </div>
         <template v-if="examenesOtrosAnios.length">
-          <div class="etiqueta-seccion">Otros años</div>
+          <div class="etiqueta-seccion">Otras cursadas</div>
           <div class="d-flex flex-column gap-2">
-            <div v-for="e in examenesOtrosAnios" :key="'hx-' + e.id" class="fila-detalle d-flex justify-content-between align-items-start gap-2">
+            <div v-for="e in examenesOtrosAnios" :key="`hx-${e.id}-${e.otroLegajo}`" class="fila-detalle d-flex justify-content-between align-items-start gap-2">
               <div class="min-w-0 small">
                 <div class="fw-bold text-dark text-break">{{ e.titulo }}</div>
                 <div class="text-muted">{{ e.anio }} · {{ ETIQUETAS_TIPO_EXAMEN[e.tipo] || e.tipo }} · {{ fechaArg(e.fecha) }}</div>
@@ -179,9 +179,9 @@
           </div>
         </template>
         <template v-if="asistenciaOtrosAnios.length">
-          <div class="etiqueta-seccion">Otros años</div>
+          <div class="etiqueta-seccion">Otras cursadas</div>
           <div class="d-flex flex-wrap gap-2">
-            <span v-for="a in asistenciaOtrosAnios" :key="'ha-' + a.anio" class="badge bg-light text-dark border">{{ a.anio }}: {{ a.presentes }} presentes · {{ a.ausentes }} ausentes</span>
+            <span v-for="a in asistenciaOtrosAnios" :key="`ha-${a.anio}-${a.modalidad}`" class="badge bg-light text-dark border">{{ MODALIDADES_CURSO[a.modalidad]?.etiqueta || 'Curso' }} {{ a.anio }}: {{ a.presentes }} presentes · {{ a.ausentes }} ausentes</span>
           </div>
         </template>
       </div>
@@ -372,8 +372,8 @@ const resultadosFinales = computed(() => (fila.value
     ]
   : []))
 
-const examenesOtrosAnios = computed(() => (datos.value?.historial.examenes || []).filter(e => e.anio !== legajo.value?.anio_curso))
-const asistenciaOtrosAnios = computed(() => (datos.value?.historial.asistencia || []).filter(a => a.anio !== legajo.value?.anio_curso))
+const examenesOtrosAnios = computed(() => (datos.value?.historial.examenes || []).filter(e => e.otroLegajo || e.anio !== legajo.value?.anio_curso))
+const asistenciaOtrosAnios = computed(() => (datos.value?.historial.asistencia || []).filter(a => a.otroLegajo || a.anio !== legajo.value?.anio_curso))
 
 const { tienePermiso } = usePermisos()
 const veCuotas = computed(() => tienePermiso('cuotas_curso') || tienePermiso('pagos_curso'))

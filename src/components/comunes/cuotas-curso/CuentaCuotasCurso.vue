@@ -46,7 +46,7 @@
       </template>
     </ListaRegistros>
 
-    <p v-if="esAlumno" class="small text-muted mt-3 mb-0">Las cuotas se pagan del 1 al {{ diaVence }} de cada mes. Si algo no coincide, avisá a quien coordina el curso.</p>
+    <p v-if="esAlumno" class="small text-muted mt-3 mb-0">Cada cuota se puede pagar hasta el día en que vence, inclusive. Si algo no coincide, avisá a quien coordina el curso.</p>
 
     <VisorArchivo
       :show="!!visto"
@@ -75,7 +75,7 @@ import ModalInformarPago from '@/components/comunes/pagos/ModalInformarPago.vue'
 import PagosEnRevision from '@/components/comunes/pagos/PagosEnRevision.vue'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { dinero, porcentaje } from '@/utils/aportes'
-import { DIA_VENCE, estadoCuota, nombreMedio, nombresMeses, situacionCuotas, sumar } from '@/utils/cuotasCurso'
+import { estadoCuota, nombreMedio, nombresMeses, situacionCuotas, sumar } from '@/utils/cuotasCurso'
 import { MESES, fechaArg } from '@/utils/fechas'
 
 // Cuotas y pagos del curso de una persona. Sin idAlumno: los de quien inició sesión (panel del alumno).
@@ -94,7 +94,6 @@ const COLUMNAS = [
 ]
 
 const cursos = ref([])
-const diaVence = ref(DIA_VENCE)
 const elegido = ref('') // clave del curso que se está viendo
 const cargando = ref(true)
 const errorCarga = ref(false)
@@ -124,7 +123,6 @@ const cargar = async () => {
   if (res.ok) {
     // En un mismo año puede haber hecho el intensivo y el anual
     cursos.value = res.payload.cursos.map(c => ({ ...c, clave: `${c.anio}-${c.modalidad}` }))
-    diaVence.value = res.payload.diaVence
     if (!cursos.value.some(c => c.clave === elegido.value)) elegido.value = cursos.value[0]?.clave || ''
   }
   cargando.value = false
@@ -138,13 +136,13 @@ const informadosDelCurso = computed(() => (curso.value.deOtroLegajo ? [] : infor
 const enRevision = computed(() => new Set(informadosDelCurso.value.filter(i => i.estado === 'pendiente').flatMap(i => i.meses)))
 const aInformar = computed(() => curso.value.cuotas.filter(c => c.debe > 0 && !enRevision.value.has(c.mes)))
 const total = computed(() => sumar(curso.value.cuotas.map(c => c.valor)))
-const situacion = computed(() => situacionCuotas(curso.value.cuotas, diaVence.value, esAlumno.value))
+const situacion = computed(() => situacionCuotas(curso.value.cuotas, esAlumno.value))
 
 const detalleCuota = (c) => {
   if (c.estado === 'becada') return 'Cubierta por la beca'
   if (c.estado === 'parcial') return `Faltan ${dinero(c.debe)} de ${dinero(c.valor)}`
   if (c.estado === 'pagada') return dinero(c.valor)
-  return `${dinero(c.valor)} · ${c.vencida ? 'Venció' : 'Vence'} el ${diaVence.value}/${c.mes}`
+  return `${dinero(c.valor)} · ${c.vencida ? 'Venció' : 'Vence'} el ${fechaArg(c.vence)}`
 }
 </script>
 

@@ -5,7 +5,7 @@ const cuotas = [
   { mes: 4, debe: 0, estado: 'pagada', vencida: false },
   { mes: 5, debe: 5000, estado: 'parcial', vencida: true },
   { mes: 6, debe: 10000, estado: 'pendiente', vencida: true },
-  { mes: 7, debe: 10000, estado: 'pendiente', vencida: false }
+  { mes: 7, debe: 10000, estado: 'pendiente', vencida: false, vence: '2026-07-15' }
 ]
 const pago = { meses: [5, 6], medio: 'efectivo', monto: 15000, fecha: '2026-06-20' }
 const error = (cambios) => errorDePagoCuota({ ...pago, ...cambios }, cuotas, '2026-06-20')
@@ -25,7 +25,7 @@ describe('cuotas del curso', () => {
   })
   it('le dice al alumno qué debe o cuándo vence lo próximo', () => {
     expect(situacionCuotas(cuotas)).toMatchObject({ detalle: 'Vencido: mayo, junio', clase: 'text-danger' })
-    expect(situacionCuotas(cuotas.slice(3))).toMatchObject({ titulo: 'Estás al día', detalle: expect.stringContaining('de julio, vence el 10/7') })
+    expect(situacionCuotas(cuotas.slice(3))).toMatchObject({ titulo: 'Estás al día', detalle: expect.stringContaining('de julio, vence el 15/07/2026') })
     expect(situacionCuotas(cuotas.slice(0, 1)).titulo).toBe('No debés nada')
   })
   it('resume lo cobrado y lo que falta de cada cuota', () => {

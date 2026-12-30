@@ -23,6 +23,7 @@
           Te anotaste al <strong class="text-dark">{{ MODALIDADES_CURSO[form.modalidadCurso]?.etiqueta?.toLowerCase() }}</strong>. Vamos a <strong class="text-dark">verificar tus datos</strong> y, cuando te demos de alta, te avisamos por email a
           <strong class="text-dark">{{ form.email }}</strong>.
         </p>
+        <p v-if="yaEstuvo" class="text-muted small mb-2">Reconocimos tu DNI: esta inscripción se suma a tu recorrido en la escuela.</p>
         <p class="text-muted small mb-4">
           A partir del alta vas a poder iniciar sesión con tu usuario <strong class="text-dark">{{ usuarioCreado }}</strong>
           y la contraseña que elegiste.
@@ -125,6 +126,7 @@ const error = computed(() => errorInscripciones.value || errorDatos.value)
 const enviando = ref(false)
 const inscripto = ref(false)
 const usuarioCreado = ref('')
+const yaEstuvo = ref(false) // ya tenía un curso con el mismo DNI
 const pago = ref(null) // { texto, cuenta }: solo si ya están cargados el valor del curso y la cuenta para transferir
 
 // El curso lo define el enlace
@@ -169,6 +171,7 @@ const enviarInscripcion = async () => {
     if (!res?.ok) throw new Error(res?.message || 'No se pudo completar la inscripción')
     usuarioCreado.value = res.payload?.usuario || ''
     pago.value = res.payload?.pago || null
+    yaEstuvo.value = !!res.payload?.reinscripcion
     form.value.password = ''
     form.value.passwordConfirmacion = ''
     inscripto.value = true

@@ -135,13 +135,13 @@
         </div>
       </div>
 
-      <div v-if="curso.faqs.length" class="row mt-5 pt-4">
+      <div v-if="faqs.length" class="row mt-5 pt-4">
         <div class="col-12 mb-4 text-center">
           <h2 class="fw-bold text-white border-bottom border-danger pb-2 d-inline-block text-uppercase espaciado-1">Preguntas Frecuentes</h2>
         </div>
         <div class="col-lg-10 mx-auto">
           <div class="accordion accordion-flush rounded-4 overflow-hidden shadow-lg" id="faqAccordion" data-bs-theme="dark">
-            <div v-for="(faq, index) in curso.faqs" :key="index" class="accordion-item border-secondary bg-dark">
+            <div v-for="(faq, index) in faqs" :key="index" class="accordion-item border-secondary bg-dark">
               <h2 class="accordion-header">
                 <button
                   class="accordion-button collapsed fw-bold py-3"
@@ -173,6 +173,7 @@ import { useHead } from '@unhead/vue'
 import { CURSOS_ESCUELA } from '@/utils/cursosEscuela'
 import { MODALIDADES_CURSO } from '@/composables/useCursoArbitro'
 import { useInscripcionesCurso } from '@/composables/useInscripcionesCurso'
+import { fechaArg } from '@/utils/fechas'
 import { textoInscripcion, RUTA_INSCRIPCION } from '@/utils/inscripcionesCurso'
 
 // modalidad: 'anual' o 'intensivo' (la define la ruta)
@@ -183,18 +184,22 @@ const props = defineProps({
 const curso = computed(() => CURSOS_ESCUELA[props.modalidad])
 const nombreCurso = computed(() => MODALIDADES_CURSO[props.modalidad].etiqueta)
 const totalModulos = computed(() => curso.value.materias.length + (curso.value.practica ? 1 : 0))
+// El valor sale de lo cargado en Pagos del curso; mientras no esté, el texto de cursosEscuela.js
+const { inscripciones, error: errorInscripciones, cargar } = useInscripcionesCurso()
+const inscripcion = computed(() => inscripciones.value?.[props.modalidad])
+const arancel = computed(() => inscripcion.value?.arancel?.texto || curso.value.info.price)
+const faqs = computed(() => curso.value.faqs.map(f => ({ ...f, a: f.a.replace('{arancel}', arancel.value) })))
+onMounted(cargar)
+
 const datosCurso = computed(() => [
   { icono: 'bi-calendar-check', etiqueta: 'Inicio', valor: curso.value.info.startDate },
   { icono: 'bi-clock', etiqueta: 'Duración', valor: curso.value.info.duration },
   { icono: 'bi-people', etiqueta: 'Modalidad', valor: curso.value.info.modality },
   { icono: 'bi-alarm', etiqueta: 'Horario', valor: curso.value.info.schedule },
   { icono: 'bi-geo-alt', etiqueta: 'Lugar', valor: curso.value.info.place },
-  { icono: 'bi-credit-card', etiqueta: 'Arancel', valor: curso.value.info.price },
+  { icono: 'bi-credit-card', etiqueta: 'Arancel', valor: arancel.value },
+  { icono: 'bi-calendar-x', etiqueta: 'Fecha máxima de pago', valor: fechaArg(inscripcion.value?.arancel?.vence) },
 ].filter(d => d.valor))
-
-const { inscripciones, error: errorInscripciones, cargar } = useInscripcionesCurso()
-const inscripcion = computed(() => inscripciones.value?.[props.modalidad])
-onMounted(cargar)
 
 const titulo = computed(() => `${nombreCurso.value} | Escuela de Formación Arbitral | AAAB`)
 useHead({

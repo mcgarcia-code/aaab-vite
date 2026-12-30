@@ -72,7 +72,7 @@
           <ResumenCuotas v-else-if="pestana === 'resumen'" :cuotas="porCuota" :ingresos="ingresos" />
 
           <!-- VALORES -->
-          <ValoresCuotas v-else :valores="valores" :anio="anio" @guardado="cargar(false)" />
+          <ValoresCuotas v-else :valores="valores" :vencimientos="vencimientos" :anio="anio" @guardado="cargar(false)" />
         </div>
       </div>
     </div>
@@ -107,7 +107,7 @@ import { useModulosAdmin } from '@/composables/useModulosAdmin'
 import { usePaginacion } from '@/composables/usePaginacion'
 import { anioActual, conAnioActual } from '@/utils/anios'
 import { MEDIOS_PAGO, dinero, nombreMes, plural } from '@/utils/aportes'
-import { DIA_VENCE, esBecado, estadoCuota, ingresosPorMes, nombreMedio, nombresMeses, resumenPorCuota, sumar } from '@/utils/cuotasCurso'
+import { esBecado, estadoCuota, ingresosPorMes, nombreMedio, nombresMeses, resumenPorCuota, sumar } from '@/utils/cuotasCurso'
 import { MESES, fechaArg } from '@/utils/fechas'
 import { hayFiltrosPuestos, pestanasPorEstado } from '@/utils/filtros'
 import { normalizarTexto } from '@/utils/texto'
@@ -128,7 +128,7 @@ const route = useRoute()
 const pestana = ref(PESTANAS.some(p => p.clave === route.query.pestana) ? route.query.pestana : 'cuotas')
 const conFiltros = computed(() => !['valores', 'verificar'].includes(pestana.value))
 const pestanas = computed(() => PESTANAS.map(p => (p.clave === 'verificar' ? { ...p, cantidad: informados.value.pendientes.length || null } : p)))
-const anio = ref(anioActual())
+const anio = ref(ANIOS.map(String).includes(route.query.anio) ? route.query.anio : anioActual())
 const filtrosVacios = () => ({ busqueda: '', modalidad: '', situacion: '', mes: '', medio: '' })
 const filtros = reactive(filtrosVacios())
 const hayFiltros = computed(() => hayFiltrosPuestos(filtros))
@@ -139,6 +139,7 @@ watch(pestana, limpiarFiltros)
    CARGA
    ==================================================== */
 const valores = ref({})
+const vencimientos = ref({}) // fecha máxima de pago de cada cuota
 const alumnos = ref([])
 const pagos = ref([])
 const informados = ref({ pendientes: [], rechazados: [] }) // transferencias que informaron los alumnos, de cualquier año
@@ -166,6 +167,7 @@ const cargar = async (conSpinner = true) => {
   errorCarga.value = !resCuotas?.ok || !resPagos?.ok || !resInformados?.ok
   if (!errorCarga.value) {
     valores.value = resCuotas.payload.valores
+    vencimientos.value = resCuotas.payload.vencimientos
     alumnos.value = resCuotas.payload.alumnos
     pagos.value = listaDe(resPagos)
     informados.value = resInformados.payload
@@ -249,7 +251,7 @@ const ingresos = computed(() => {
 const descripcion = computed(() => {
   if (pestana.value === 'resumen') return `Cuánto se cobró y cuánto falta del curso ${anio.value}`
   if (pestana.value === 'verificar') return `${plural(informados.value.pendientes.length, 'pago', 'pagos')} para verificar`
-  if (pestana.value === 'valores') return `Valor de cada cuota · Se pagan del 1 al ${DIA_VENCE} de cada mes`
+  if (pestana.value === 'valores') return 'Valor y fecha máxima de pago de cada cuota'
   if (pestana.value === 'pagos') return `Pagos del curso ${anio.value} · Total: ${plural(pagosFiltrados.value.length, 'pago', 'pagos')}`
   const bajas = alumnosFiltrados.value.filter(a => a.estado === 'baja').length
   return `${plural(alumnosFiltrados.value.length, 'alumno', 'alumnos')}${bajas ? ` (${plural(bajas, 'baja', 'bajas')})` : ''} · Vencido: ${dinero(sumar(alumnosFiltrados.value.map(a => a.vencido)))}`

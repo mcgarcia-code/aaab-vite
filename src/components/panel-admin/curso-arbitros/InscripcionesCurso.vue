@@ -17,6 +17,10 @@
             <template v-if="inscripciones[clave].abre">Abre el {{ fechaArg(inscripciones[clave].abre) }} · cierra el {{ fechaArg(inscripciones[clave].cierra) }}</template>
             <template v-else>Nadie se puede anotar hasta que cargues las fechas.</template>
           </p>
+          <p v-if="inscripciones[clave].anio" class="small text-muted mb-2">
+            <template v-if="inscripciones[clave].arancel">{{ inscripciones[clave].arancel.texto }}<template v-if="inscripciones[clave].arancel.vence"> · se paga hasta el {{ fechaArg(inscripciones[clave].arancel.vence) }}</template></template>
+            <template v-else>Falta cargar el valor del curso.</template>
+          </p>
           <div class="d-flex flex-wrap gap-2">
             <button v-if="puedeEditar" type="button" class="btn btn-danger btn-sm rounded-pill fw-bold px-3" @click="abrir(clave)">
               <i class="bi bi-pencil me-1"></i>{{ inscripciones[clave].abre ? 'Cambiar fechas' : 'Cargar fechas' }}
@@ -24,6 +28,9 @@
             <button type="button" class="btn btn-light btn-sm border rounded-pill fw-bold px-3" @click="copiar(clave)">
               <i class="bi bi-link-45deg me-1"></i>Copiar enlace
             </button>
+            <router-link v-if="tienePermiso('cuotas_curso')" :to="{ path: '/panel-admin/curso-arbitros/pagos-curso', query: { pestana: 'valores', anio: inscripciones[clave].anio || proximoCurso } }" class="btn btn-light btn-sm border rounded-pill fw-bold px-3">
+              <i class="bi bi-currency-dollar me-1"></i>Valor y fecha de pago
+            </router-link>
           </div>
         </div>
       </div>
@@ -81,6 +88,7 @@ const { inscripciones, cargando, error, cargar } = useInscripcionesCurso()
 
 const ANIO = new Date().getFullYear()
 const ANIOS = [ANIO, ANIO + 1]
+const proximoCurso = new Date().getMonth() >= 9 ? ANIO + 1 : ANIO // desde octubre, el del año que viene
 
 const editando = ref('')
 const form = ref({ anio: ANIO, abre: '', cierra: '' })
@@ -91,9 +99,7 @@ const hayCambios = computed(() => JSON.stringify(form.value) !== inicial.value)
 
 const abrir = (clave) => {
   const i = inscripciones.value[clave]
-  // Sin fechas, desde octubre se propone el curso del año que viene
-  const propuesto = new Date().getMonth() >= 9 ? ANIO + 1 : ANIO
-  form.value = { anio: ANIOS.includes(i.anio) ? i.anio : propuesto, abre: i.abre || '', cierra: i.cierra || '' }
+  form.value = { anio: ANIOS.includes(i.anio) ? i.anio : proximoCurso, abre: i.abre || '', cierra: i.cierra || '' }
   inicial.value = JSON.stringify(form.value)
   errorForm.value = ''
   editando.value = clave
