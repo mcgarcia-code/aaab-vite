@@ -2,7 +2,7 @@
   <EstadoCargando v-if="cargando" texto="Buscando preguntas en el catálogo" />
   <EstadoError v-else-if="!preguntas.length" @reintentar="cargar" />
   <div v-else-if="examen && !empezo">
-    <p>Es de supervivencia: responde hasta equivocarse, con {{ SEGUNDOS }} segundos por pregunta. Con {{ paraAprobar }} seguidas bien, aprueba.</p>
+    <p>Es de supervivencia: responde hasta equivocarse, con {{ SEGUNDOS }} segundos por pregunta. Cada una suma a la nota: con 4 saca un {{ notaTeorico(4) }} y con 6, un {{ notaTeorico(6) }}.</p>
     <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="arrancar">Empezar el examen</button>
   </div>
   <div v-else>
@@ -35,12 +35,11 @@ import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import PreguntaCuestionario from '@/components/comunes/cuestionario/PreguntaCuestionario.vue'
-import { estaBien } from '@/utils/carrera/vida'
+import { estaBien, notaTeorico } from '@/utils/carrera/vida'
 
-// La pregunta del día (una sola) o el examen de ascenso (hasta equivocarse)
+// La pregunta del día (una sola) o el teórico de la temporada (hasta equivocarse)
 const props = defineProps({
-  examen: { type: Boolean, default: false },
-  paraAprobar: { type: Number, default: 0 }
+  examen: { type: Boolean, default: false }
 })
 const emit = defineEmits(['fin']) // fin: cuántas respondió bien
 

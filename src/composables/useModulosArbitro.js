@@ -5,7 +5,7 @@ import { auth } from '@/api/auth'
 export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107, 103]
 
 // Mi carrera de árbitro en prueba: solo estos ID de árbitro
-export const IDS_CARRERA = [1, 2, 4]
+export const IDS_CARRERA = [1, 2]
 
 // Módulos del Panel Árbitro, agrupados por categoría.
 // Los usan la lista del Inicio (celular) y el menú lateral (escritorio).
@@ -41,7 +41,7 @@ const MODULOS = [
   { to: '/panel-arbitro/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Pronosticá los partidos y sumá puntos', categoria: 'Juegos' },
   { to: '/panel-arbitro/duelo', title: 'Duelo de reglamento', icon: 'bi bi-lightning-charge', desc: 'Desafiá a un compañero', categoria: 'Juegos' },
   // En prueba: solo los ID de IDS_CARRERA (la ruta y el back, en context/Carrera.php, tienen la misma restricción)
-  { to: '/panel-arbitro/carrera', title: 'Mi carrera de árbitro', icon: 'bi bi-person-arms-up', desc: 'Creá tu personaje y llevalo al Mundial', categoria: 'Juegos', idsPermitidos: IDS_CARRERA },
+  { to: '/panel-arbitro/carrera', title: 'Mi carrera de árbitro', icon: 'bi bi-person-arms-up', desc: 'Creá tu personaje y llevalo a los Juegos Olímpicos', categoria: 'Juegos', idsPermitidos: IDS_CARRERA },
 
   { to: '/panel-arbitro/practica-catalogo', title: 'Practicar catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Exámenes de práctica del reglamento', categoria: 'Herramientas' },
   { to: '/panel-arbitro/facturacion', title: 'Facturación', icon: 'bi bi-receipt', desc: 'Datos fiscales de clubes', categoria: 'Herramientas' },

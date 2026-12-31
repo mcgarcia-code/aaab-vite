@@ -43,7 +43,7 @@ const barras = computed(() => {
   const e = props.partida
   if (pestana.value === 'nec') return NECESIDADES.map(n => ({ nombre: n.nombre, valor: e.nec[n.clave], color: colorNecesidad(e.nec[n.clave]) }))
   if (pestana.value === 'hab') return HABILIDADES.map(h => ({ nombre: h.nombre, valor: e.hab[h.clave], color: '#2f7fd0' }))
-  return Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: p.que, valor: e.rel[clave], color: '#8a4fc0' }))
+  return Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: clave === e.pareja ? 'Tu pareja arbitral' : p.que, valor: e.rel[clave], color: '#8a4fc0' }))
 })
 </script>
 

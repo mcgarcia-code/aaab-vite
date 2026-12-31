@@ -15,41 +15,44 @@
           </div>
 
           <template v-else>
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <div>
-                <h1 class="h5 fw-bold mb-0 text-break">{{ partida.yo.nombre }}</h1>
-                <p class="small text-muted mb-0">{{ CATEGORIAS[partida.cat] }} · {{ partida.monedas }} monedas</p>
-              </div>
-              <div class="reloj d-flex align-items-center justify-content-between gap-2">
-                <p class="mb-0 text-sm-end lh-sm"><strong class="hora">{{ textoHora(partida.min) }}</strong><span class="d-block small text-muted">{{ textoDia(partida.min) }}, semana {{ semanaDe(partida.min) }}</span></p>
-                <div class="btn-group" role="group" aria-label="Velocidad del reloj">
-                  <button v-for="v in VELOCIDADES" :key="v.valor" type="button" class="btn velocidad" :class="velocidad === v.valor ? 'btn-danger' : 'btn-outline-secondary'" :aria-label="v.nombre" :aria-pressed="velocidad === v.valor" @click="velocidad = v.valor"><i class="bi" :class="v.icono" aria-hidden="true"></i></button>
-                </div>
+            <div class="tablero">
+              <button type="button" class="ficha" aria-label="Ver su carrera y sus notas" @click="pantalla = { tipo: 'carrera' }">
+                <svg viewBox="-24 -104 48 50" aria-hidden="true"><PersonaCarrera :persona="partida.yo" :cara="emocion.cara" /></svg>
+                <span class="text-start lh-sm"><strong class="d-block text-break">{{ partida.yo.nombre }}</strong><small>{{ CATEGORIAS[partida.cat] }} · ver notas</small></span>
+              </button>
+              <span class="monedas"><i class="bi bi-coin me-1" aria-hidden="true"></i>{{ Math.floor(partida.monedas) }}<span class="visually-hidden"> monedas</span></span>
+              <p class="mb-0 lh-sm"><strong class="hora">{{ textoHora(partida.min) }}</strong><small class="d-block">{{ textoDia(partida.min) }}, semana {{ semanaDe(partida.min) }}</small></p>
+              <div class="d-flex gap-1" role="group" aria-label="Velocidad del reloj">
+                <button v-for="v in VELOCIDADES" :key="v.valor" type="button" class="velocidad" :aria-label="v.nombre" :aria-pressed="velocidad === v.valor" @click="velocidad = v.valor"><i class="bi" :class="v.icono" aria-hidden="true"></i></button>
               </div>
             </div>
             <p v-if="errorGuardado" class="alert alert-warning small py-2" role="alert">{{ errorGuardado }} Se vuelve a intentar solo.</p>
 
             <div class="juego">
               <div>
-                <MundoCarrera :partida="partida" :lugar="lugar" :objetos="objetos" :pos="pos" :mirando="mirando" :actual="actual" :emocion="emocion" :flotantes="flotantes" :corriendo="corriendo" @hacer="hacer" />
+                <MundoCarrera :partida="partida" :lugar="lugar" :anfitrion="anfitrion" :objetos="objetos" :pos="pos" :mirando="mirando" :actual="actual" :emocion="emocion" :flotantes="flotantes" :globo="globo" :corriendo="corriendo" :moviendo="moviendo" @hacer="hacer" @caminar="caminar" @mover="empezarAMover" @poner="ponerMueble" />
+                <div v-if="moviendo" class="alert alert-warning d-flex justify-content-between align-items-center gap-2 py-2 mt-2 mb-0">Tocá el piso donde va: {{ OBJETOS[moviendo].nombre.toLowerCase() }}.<button type="button" class="btn btn-sm btn-outline-secondary" @click="moviendo = ''">Dejarlo</button></div>
+                <p class="aviso" role="status">{{ aviso }}</p>
                 <!-- Lo que está haciendo y lo que sigue -->
                 <div class="fila-acciones" aria-live="polite">
                   <button v-if="actual" type="button" class="accion activa" :disabled="actual.accion === 'desmayo'" :aria-label="`Dejar de hacer: ${ACCIONES[actual.accion].nombre}`" @click="cancelar">
                     <span class="avance" :style="{ width: `${100 - actual.resta / actual.total * 100}%` }"></span><span class="position-relative">{{ ACCIONES[actual.accion].nombre }} <i class="bi bi-x" aria-hidden="true"></i></span>
                   </button>
                   <button v-for="(c, i) in cola" :key="i" type="button" class="accion" :aria-label="`Quitar: ${ACCIONES[c.accion].nombre}`" @click="quitarDeCola(i)">{{ ACCIONES[c.accion].nombre }} <i class="bi bi-x" aria-hidden="true"></i></button>
-                  <span v-if="!actual && !cola.length" class="small text-muted">Tocá una cosa o una persona para ver qué se puede hacer.</span>
+                  <span v-if="!actual && !cola.length" class="small text-muted">Tocá una cosa o una persona para ver qué se puede hacer, o el piso para caminar.</span>
                 </div>
                 <nav class="lugares" aria-label="Lugares">
-                  <button v-for="(l, clave) in LUGARES" :key="clave" type="button" class="btn" :class="lugar === clave ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="lugar === clave" @click="viajar(clave)"><i class="bi d-block" :class="l.icono" aria-hidden="true"></i>{{ l.nombre }}</button>
+                  <button v-for="(l, clave) in SALIR" :key="clave" type="button" class="btn" :class="lugar === clave ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="lugar === clave" :disabled="trabajando" @click="clave === 'visita' ? abrirCelular('contactos') : viajar(clave)"><i class="bi d-block" :class="l.icono" aria-hidden="true"></i>{{ l.nombre }}</button>
                 </nav>
               </div>
               <div class="d-grid gap-3 align-content-start">
                 <PanelVida :partida="partida" :emocion="emocion" />
-                <p v-if="cita" class="mb-0 border rounded-3 p-2 small"><strong>{{ cita.nombre }}</strong>, {{ cita.hora }} h.<template v-if="cita.tipo === 'examen'"> Para ascender: {{ preguntasParaAprobar(partida.cat) }} preguntas seguidas y dos de cada tres jugadas bien (esta semana lleva {{ partida.semana.bien }} de {{ partida.semana.jugadas }}).</template></p>
+                <div v-if="sinConfirmar" class="alert alert-warning py-2 mb-0">Tiene partidos sin confirmar. <button type="button" class="btn btn-sm btn-danger" @click="abrirCelular('designacion')">Ver la designación</button></div>
+                <p v-if="cita" class="mb-0 border rounded-3 p-2 small">Lo próximo: <strong>{{ cita.nombre }}</strong>, {{ textoDia(cita.min).toLowerCase() }} {{ textoHora(cita.min) }}.</p>
                 <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'celular' }"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular</button>
+                  <button type="button" class="btn btn-outline-secondary" @click="abrirCelular('designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'tienda' }"><i class="bi bi-bag me-1" aria-hidden="true"></i>Tienda</button>
+                  <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'carrera' }"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Carrera</button>
                 </div>
                 <div class="form-check form-switch">
                   <input id="soloCarrera" v-model="partida.solo" class="form-check-input" type="checkbox" role="switch">
@@ -58,8 +61,7 @@
                 <details class="small">
                   <summary>Para probar</summary>
                   <div class="d-flex flex-wrap gap-2 mt-2">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!queda('partido')" @click="adelantar('partido')">Adelantar al partido</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!queda('examen')" @click="adelantar('examen')">Adelantar al examen</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!cita" @click="adelantar">Adelantar a lo próximo</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" @click="partida.monedas += 200">Sumar 200 monedas</button>
                     <button type="button" class="btn btn-sm btn-outline-danger" @click="confirmarReinicio">Empezar de cero</button>
                   </div>
@@ -72,18 +74,19 @@
       </div>
     </div>
 
-    <ModalBase :show="!!pantalla" :titulo="titulo" :icono="ICONOS[pantalla?.tipo] || 'bi-controller'" :max-width="['partido', 'practicar'].includes(pantalla?.tipo) ? '620px' : '500px'" :hay-cambios="enJuego" mensaje-cambios="Si salís ahora, cuenta como que faltó." @close="alCerrar">
+    <ModalBase :show="!!pantalla" :titulo="titulo" :icono="ICONOS[pantalla?.tipo] || 'bi-controller'" :max-width="['partido', 'practicar', 'torneo'].includes(pantalla?.tipo) ? '620px' : '500px'" :hay-cambios="enJuego" mensaje-cambios="Si salís ahora, cuenta como que faltó." @close="alCerrar">
       <template v-if="pantalla">
         <div v-if="pantalla.tipo === 'bienvenida'">
-          <p>{{ partida.yo.nombre }} empieza dirigiendo mini y quiere llegar a un Mundial.</p>
+          <p>{{ partida.yo.nombre }} empieza dirigiendo mini. La meta: los Juegos Olímpicos.</p>
           <ul>
-            <li>Tocá las cosas de la casa para comer, dormir, bañarse, estudiar o distraerse.</li>
-            <li>Lo que vive le cambia el ánimo, y el ánimo cambia cómo dirige.</li>
-            <li>El miércoles y el sábado hay partido con Luz, su pareja arbitral. El domingo rinde para ascender.</li>
+            <li>Tocá las cosas y las personas para vivir el día. De lunes a viernes, además, trabaja.</li>
+            <li>El jueves llega la designación: se confirma en el celular. Son dos partidos por fin de semana.</li>
+            <li>Cada dos semanas se promedian las notas: partidos, observaciones, teórico, físico y reuniones. Así se asciende.</li>
+            <li>Todo lo que hace suma monedas, para la casa, las salidas y los regalos.</li>
           </ul>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Empezar el lunes</button>
         </div>
-        <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" @listo="cambiarLook" />
+        <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" :accesorios="partida.accesorios" @listo="cambiarLook" />
         <div v-else-if="pantalla.tipo === 'evento'">
           <p>{{ pantalla.evento.texto }}</p>
           <div class="d-grid gap-2">
@@ -91,29 +94,34 @@
           </div>
         </div>
         <div v-else-if="pantalla.tipo === 'cita'">
-          <p>{{ pantalla.cita.tipo === 'partido' ? 'Luz ya está esperando en la cancha.' : 'Se rinde en la sede de la AAAB.' }}</p>
+          <p>{{ textoCita(pantalla.cita) }}</p>
           <div class="d-flex flex-wrap gap-2">
             <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="irACita">Ir</button>
             <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="noIrACita">Hoy no va</button>
           </div>
         </div>
-        <PartidoCarrera v-else-if="['partido', 'practicar'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" @jugada="anotarJugada(partida, $event.tipo, $event.bien)" @fin="terminarPartido" />
-        <PreguntasCarrera v-else-if="['pregunta', 'examen'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'examen'" :para-aprobar="preguntasParaAprobar(partida.cat)" @fin="terminarPreguntas" />
+        <div v-else-if="pantalla.tipo === 'torneo' && !pantalla.viajo">
+          <p>{{ TORNEOS[partida.torneo].viaje }} ¿Qué hace en el viaje?</p>
+          <div class="d-grid gap-2">
+            <button v-for="v in VIAJES" :key="v[0]" type="button" class="btn btn-outline-secondary text-start" @click="viajarAlTorneo(v)"><strong class="d-block">{{ v[0] }}</strong><small>{{ textoEfectos(v[1]) }}</small></button>
+          </div>
+        </div>
+        <PartidoCarrera v-else-if="previa && ['partido', 'practicar', 'torneo'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="pantalla.tipo === 'torneo' ? JUGADAS_TORNEO : JUGADAS_POR_PARTIDO" :titulo="pantalla.tipo === 'torneo' ? TORNEOS[partida.torneo].nombre : pantalla.cita?.partido?.equipos" :observado="!!pantalla.cita?.partido?.observador" @jugada="anotarJugada(partida, $event.tipo, $event.bien)" @fin="terminarPartido" />
+        <PruebaFisica v-else-if="pantalla.tipo === 'fisico'" :persona="partida.yo" :fisico="partida.hab.fisico" :energia="partida.nec.energia" @fin="terminarFisico" />
+        <PreguntasCarrera v-else-if="['pregunta', 'teorico'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
+        <NotasTemporada v-else-if="pantalla.tipo === 'carrera'" :partida="partida" />
+        <div v-else-if="pantalla.tipo === 'balance'">
+          <p>{{ pantalla.balance.asciende ? '¡Las notas alcanzaron!' : 'Así cerró la temporada.' }} Promedio: <strong>{{ textoNota(pantalla.balance.nota) }}</strong>.</p>
+          <NotasTemporada :partida="partida" :balance="pantalla.balance" />
+          <p v-if="pantalla.balance.torneo" class="alert alert-warning">Llegó una convocatoria: <strong>{{ TORNEOS[pantalla.balance.torneo].nombre }}</strong>. Sale el viernes a las 10.</p>
+          <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Empezar otra temporada</button>
+        </div>
         <div v-else-if="pantalla.tipo === 'resultado'">
           <p v-for="linea in pantalla.lineas" :key="linea">{{ linea }}</p>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Seguir</button>
         </div>
-        <div v-else-if="pantalla.tipo === 'celular'" class="d-grid gap-2">
-          <p v-if="partida.visita" class="mb-0">Ya tiene una visita en casa.</p>
-          <p v-else-if="!horarioDeVisitas" class="mb-0">A esta hora no se puede invitar a nadie. Probá entre las 9 y las 21.</p>
-          <button v-for="(p, clave) in PERSONAS" :key="clave" type="button" class="btn btn-outline-secondary text-start" :disabled="!!partida.visita || !horarioDeVisitas" @click="invitar(clave)"><strong class="d-block">Invitar a {{ p.nombre }}</strong><small>{{ p.que }}</small></button>
-        </div>
-        <div v-else-if="pantalla.tipo === 'tienda'" class="d-grid gap-2">
-          <p class="mb-0">Tiene {{ partida.monedas }} monedas. Lo que compres aparece en la casa.</p>
-          <button v-for="c in COSAS" :key="c.id" type="button" class="btn btn-outline-secondary text-start d-flex justify-content-between align-items-center gap-3" :disabled="partida.cosas.includes(c.id) || partida.monedas < c.precio" @click="comprar(c)">
-            <span><strong class="d-block">{{ c.nombre }}</strong><small>{{ c.sirve }}</small></span><span class="text-nowrap">{{ partida.cosas.includes(c.id) ? 'Comprada' : `${c.precio} monedas` }}</span>
-          </button>
-        </div>
+        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :inicio="pantalla.pestana" :trabajando="trabajando" @cambio="guardar" @invitar="invitar" @visitar="visitar" />
+        <TiendaCarrera v-else-if="pantalla.tipo === 'tienda'" v-model:partida="partida" :trabajando="trabajando" @cambio="guardar" @salir="salirDePaseo" />
       </template>
     </ModalBase>
   </div>
@@ -125,16 +133,21 @@ import { useHead } from '@unhead/vue'
 import ModalBase from '@/components/ModalBase.vue'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
+import CelularCarrera from './CelularCarrera.vue'
 import CrearPersonaje from './CrearPersonaje.vue'
 import MundoCarrera from './MundoCarrera.vue'
+import NotasTemporada from './NotasTemporada.vue'
 import PanelVida from './PanelVida.vue'
 import PartidoCarrera from './PartidoCarrera.vue'
+import PersonaCarrera from './PersonaCarrera.vue'
 import PreguntasCarrera from './PreguntasCarrera.vue'
+import PruebaFisica from './PruebaFisica.vue'
+import TiendaCarrera from './TiendaCarrera.vue'
 import { useCarrera } from '@/composables/useCarrera'
-import { ACCIONES, CATEGORIAS, CITAS, EMOCIONES, LUGARES, OBJETOS, PERSONAS } from '@/utils/carrera/datos'
+import { ACCIONES, CATEGORIAS, EMOCIONES, LUGARES, OBJETOS, PERSONAS, SALIDAS, TORNEOS, VIAJES } from '@/utils/carrera/datos'
 import {
-  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, cerrarExamen, cerrarPartido, diaDe, faltarACita, horaDe, preguntasParaAprobar, preparacion,
-  semanaDe, sentir, textoDia, textoEfectos, textoHora
+  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, diaDe, faltarACita, parejaDeHoy, preparacion,
+  salir, seConfirma, semanaDe, sentir, textoDia, textoEfectos, textoHora, textoNota
 } from '@/utils/carrera/vida'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
@@ -142,8 +155,8 @@ const notificar = inject('notificar')
 
 const {
   partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
-  lugar, pos, mirando, actual, cola, velocidad, pantalla, flotantes, emocion, objetos, cita, corriendo,
-  hacer, quitarDeCola, cancelar, viajar, invitar, decidirEvento, irACita, noIrACita, adelantar, flotarEfectos
+  lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, emocion, objetos, cita, corriendo,
+  hacer, caminar, quitarDeCola, cancelar, viajar, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
 } = useCarrera()
 
 const VELOCIDADES = [
@@ -152,38 +165,78 @@ const VELOCIDADES = [
   { valor: 2, nombre: 'Rápido', icono: 'bi-fast-forward-fill' },
   { valor: 3, nombre: 'Muy rápido', icono: 'bi-skip-forward-fill' }
 ]
-const ICONOS = { look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', examen: 'bi-journal-check', celular: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event' }
-const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', examen: 'Examen de ascenso', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', tienda: 'Tienda' }
+const ICONOS = { look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
+const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
+const JUGADAS_TORNEO = 8
 const titulo = computed(() => {
   const p = pantalla.value
   if (!p) return ''
   if (p.tipo === 'bienvenida') return `Empieza la carrera de ${partida.value.yo.nombre}`
-  return p.titulo || p.evento?.titulo || (p.tipo === 'cita' ? p.cita.nombre : TITULOS[p.tipo])
+  if (p.tipo === 'balance') return p.balance.asciende ? `¡Ascendió a ${p.balance.categoria}!` : 'Notas de la temporada'
+  return p.titulo || p.evento?.titulo || (p.tipo === 'cita' ? p.cita.nombre : p.cita?.tipo === 'torneo' ? p.cita.nombre : TITULOS[p.tipo])
 })
 
-const queda = (tipo) => CITAS.some(c => c.tipo === tipo && !partida.value.semana.hechas.includes(c.clave))
-const horarioDeVisitas = computed(() => horaDe(partida.value.min) >= 9 && horaDe(partida.value.min) < 21)
+const SALIR = Object.fromEntries(Object.entries(LUGARES).filter(([clave]) => clave !== 'trabajo')) // al trabajo va por su cuenta
+const trabajando = computed(() => lugar.value === 'trabajo')
+const sinConfirmar = computed(() => (partida.value.designacion?.partidos || []).some(p => p.estado === 'pendiente' && seConfirma(partida.value, p)))
+const abrirCelular = (pestana) => { pantalla.value = { tipo: 'celular', pestana } }
+const visitar = (quien) => {
+  pantalla.value = null
+  viajar('visita', quien)
+}
+const textoCita = (c) => ({
+  partido: `${PERSONAS[parejaDeHoy(partida.value)].nombre} ya está esperando en la cancha.`,
+  reunion: 'Es en la sede de la AAAB. Ir suma para la nota de reuniones.',
+  teorico: 'Se rinde en la sede de la AAAB.',
+  fisico: 'Es en la pista del parque.',
+  torneo: 'La delegación sale en un rato, vuelven el domingo.'
+})[c.tipo]
 
 // ── Partido, preguntas y examen ──
 const previa = ref(null) // con qué ánimo llega: queda fijo durante el partido
 watch(pantalla, (p) => {
-  if (['partido', 'practicar'].includes(p?.tipo)) previa.value = preparacion(partida.value)
+  if (['partido', 'practicar', 'torneo'].includes(p?.tipo)) previa.value = preparacion(partida.value)
 })
-const enJuego = computed(() => ['partido', 'examen'].includes(pantalla.value?.tipo))
+const enJuego = computed(() => !!pantalla.value?.cita)
 
 const mostrarResultado = (titulo, lineas) => {
   pantalla.value = { tipo: 'resultado', titulo, lineas: lineas.filter(Boolean) }
   guardar()
 }
-const terminarPartido = ({ bien, puntos }) => {
-  if (pantalla.value.tipo === 'practicar') {
-    aplicar(partida.value, { reglamento: bien, diversion: 8, energia: -4 })
+const viajarAlTorneo = ([, ef, emo]) => {
+  aplicar(partida.value, ef)
+  sentir(partida.value, emo)
+  pantalla.value = { ...pantalla.value, viajo: true }
+}
+const terminarPartido = ({ bien, puntos, actitud }) => {
+  const e = partida.value
+  const { tipo, cita: c } = pantalla.value
+  if (tipo === 'practicar') {
+    const ef = { reglamento: bien, diversion: 8, energia: -4, monedas: 2 + bien }
+    aplicar(e, ef)
     pantalla.value = null
+    flotarEfectos(ef)
     guardar()
     return
   }
-  const ef = cerrarPartido(partida.value, pantalla.value.cita, bien, puntos)
-  mostrarResultado(bien >= 5 ? '¡Partidazo!' : bien >= 4 ? 'Buen partido' : 'Un partido difícil', [`Acertó ${bien} de ${JUGADAS_POR_PARTIDO} jugadas y le pagaron ${ef.monedas} monedas.`, `Esta semana lleva ${partida.value.semana.bien} de ${partida.value.semana.jugadas} jugadas bien.`])
+  if (tipo === 'torneo') {
+    const { torneo, monedas } = cerrarTorneo(e, c, bien, JUGADAS_TORNEO)
+    volverACasa()
+    mostrarResultado(torneo === 'olimpico' ? '¡Dirigió en los Juegos Olímpicos!' : `Volvió del ${TORNEOS[torneo].nombre}`, [
+      torneo === 'olimpico' ? 'Lo máximo para un árbitro. Todo valió la pena.' : 'Trajo amigos nuevos, un pin de cada delegación y sueño atrasado.',
+      `Acertó ${bien} de ${JUGADAS_TORNEO} jugadas y ganó ${monedas} monedas.`
+    ])
+    return
+  }
+  const { monedas, observacion } = cerrarPartido(e, c, bien, puntos, actitud)
+  mostrarResultado(bien >= 5 ? '¡Partidazo!' : bien >= 4 ? 'Buen partido' : 'Un partido difícil', [
+    `Acertó ${bien} de ${JUGADAS_POR_PARTIDO} jugadas y le pagaron ${monedas} monedas.`,
+    observacion && `El observador le puso un ${observacion}. Cuentan las jugadas y cómo se manejó.`
+  ])
+}
+const terminarFisico = (vueltas) => {
+  cerrarFisico(partida.value, pantalla.value.cita, vueltas)
+  mostrarResultado('Prueba física', [`Nota: ${textoNota(partida.value.temporada.fisico)}. Entrenar durante la semana la hace más fácil.`])
 }
 const terminarPreguntas = (seguidas) => {
   const e = partida.value
@@ -197,12 +250,8 @@ const terminarPreguntas = (seguidas) => {
     guardar()
     return
   }
-  const { aprobo, jugadas, asciende } = cerrarExamen(e, pantalla.value.cita, seguidas)
-  mostrarResultado(asciende ? `¡Ascendió a ${CATEGORIAS[e.cat]}!` : aprobo ? 'Aprobó el examen' : 'Esta vez no aprobó', [
-    `Respondió ${seguidas} ${seguidas === 1 ? 'pregunta seguida' : 'preguntas seguidas'} bien.`,
-    asciende ? 'Desde ahora los partidos son más rápidos y se pagan mejor.' : '',
-    aprobo && !jugadas ? 'Para ascender le faltó acertar dos de cada tres jugadas en los partidos de la semana.' : ''
-  ])
+  cerrarTeorico(e, pantalla.value.cita, seguidas)
+  mostrarResultado('Examen teórico', [`Respondió bien ${seguidas} ${seguidas === 1 ? 'pregunta' : 'preguntas'}. Nota: ${textoNota(e.temporada.teorico)}.`])
 }
 
 const alCerrar = () => {
@@ -215,18 +264,18 @@ const alCerrar = () => {
   guardar()
 }
 
-const cambiarLook = (yo) => {
+const cambiarLook = ({ yo }) => {
   partida.value.yo = yo
   pantalla.value = null
   guardar()
 }
 
-// ── Tienda ──
-const COSAS = Object.entries(OBJETOS).filter(([, o]) => o.cosa).map(([id, o]) => ({ id, nombre: o.nombre, precio: o.precio, sirve: o.acciones.map(a => ACCIONES[a].nombre).join(', ') }))
-const comprar = (c) => {
-  partida.value.monedas -= c.precio
-  partida.value.cosas.push(c.id)
-  sentir(partida.value, ['alegria', `Estrenó: ${c.nombre.toLowerCase()}`, 8, 2])
+const salirDePaseo = (clave) => {
+  salir(partida.value, clave)
+  volverACasa()
+  pantalla.value = null
+  avisar(`${SALIDAS[clave].emo[1]}.`)
+  flotarEfectos(SALIDAS[clave].ef)
   guardar()
 }
 
@@ -244,12 +293,19 @@ const confirmarReinicio = () => notificar({
 .juego { display: grid; gap: 1rem; }
 .juego > * { min-width: 0; }
 @media (min-width: 992px) { .juego { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-@media (max-width: 575.98px) { .reloj { width: 100%; } }
+.tablero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; padding: 8px 12px; border-radius: 16px; background: #3b2a55; color: #fff; }
+.tablero small { font-size: 0.82rem; }
+.ficha { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; }
+.ficha svg { width: 48px; height: 48px; border-radius: 50%; background: #bfe6f5; }
+.monedas { padding: 5px 12px; border-radius: 16px; background: #ffc93c; color: #3b2a55; font-weight: 800; font-variant-numeric: tabular-nums; }
 .hora { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
-.velocidad { min-width: 42px; min-height: 42px; padding: 0; }
+.velocidad { width: 44px; height: 44px; border: 0; border-radius: 12px; background: #57407a; color: #fff; font-size: 1.1rem; }
+.velocidad[aria-pressed=true] { background: #ffc93c; color: #3b2a55; }
+.aviso { min-height: 1.5rem; margin: 6px 0 0; font-size: 0.92rem; font-weight: 600; }
 .fila-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px; padding: 6px 0; }
 .accion { position: relative; overflow: hidden; min-height: 40px; padding: 0 12px; border: 1px solid var(--o-borde, #cbd5e1); border-radius: 20px; background: var(--o-chip, #f1f5f9); color: inherit; font-size: 0.9rem; font-weight: 600; }
 .accion .avance { position: absolute; inset: 0 auto 0 0; background: #ffc93c; opacity: 0.55; }
-.lugares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lugares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 576px) { .lugares { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .lugares .btn { padding: 6px 2px; font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
 </style>

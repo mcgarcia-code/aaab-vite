@@ -24,6 +24,18 @@
       <input id="lentesPersonaje" v-model="yo.lentes" class="form-check-input" type="checkbox" role="switch">
       <label class="form-check-label" for="lentesPersonaje">Usa lentes</label>
     </div>
+    <fieldset v-if="inicial && accesorios.length" class="mb-4">
+      <legend class="fs-6 fw-bold mb-1">Accesorio</legend>
+      <div class="d-flex flex-wrap gap-2">
+        <button v-for="a in ['', ...accesorios]" :key="a" type="button" class="btn rounded-pill" :class="yo.accesorio === a ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="yo.accesorio === a" @click="yo.accesorio = a">{{ ACCESORIOS[a]?.nombre || 'Ninguno' }}</button>
+      </div>
+    </fieldset>
+    <fieldset v-if="!inicial" class="mb-4">
+      <legend class="fs-6 fw-bold mb-1">¿De qué trabaja, además de arbitrar?</legend>
+      <div class="d-grid gap-2">
+        <button v-for="(t, clave) in TRABAJOS" :key="clave" type="button" class="btn text-start d-flex justify-content-between gap-3" :class="trabajo === clave ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="trabajo === clave" @click="trabajo = clave"><strong>{{ t.nombre }}</strong><span>{{ t.entra }} a {{ t.sale }} h · {{ t.paga }} monedas</span></button>
+      </div>
+    </fieldset>
     <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4">{{ inicial ? 'Guardar' : 'Empezar la carrera' }}</button>
   </form>
 </template>
@@ -31,9 +43,12 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import PersonaCarrera from './PersonaCarrera.vue'
-import { CAMISAS, PEINADOS, PELOS, PIELES } from '@/utils/carrera/datos'
+import { ACCESORIOS, CAMISAS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
 
-const props = defineProps({ inicial: { type: Object, default: null } })
+const props = defineProps({
+  inicial: { type: Object, default: null }, // con esto solo cambia el look
+  accesorios: { type: Array, default: () => [] } // los que compró
+})
 const emit = defineEmits(['listo'])
 
 const COLORES = [
@@ -41,11 +56,12 @@ const COLORES = [
   { clave: 'pelo', titulo: 'Color de pelo', lista: PELOS },
   { clave: 'camisa', titulo: 'Uniforme', lista: CAMISAS }
 ]
-const yo = reactive({ nombre: '', piel: PIELES[1], pelo: PELOS[1], peinado: 'Corto', camisa: CAMISAS[0], lentes: false, ...props.inicial })
+const yo = reactive({ nombre: '', piel: PIELES[1], pelo: PELOS[1], peinado: 'Corto', camisa: CAMISAS[0], lentes: false, accesorio: '', ...props.inicial })
+const trabajo = ref('docente')
 const falta = ref(false)
 const terminar = () => {
   if (!yo.nombre) falta.value = true
-  else emit('listo', { ...yo })
+  else emit('listo', { yo: { ...yo }, trabajo: trabajo.value })
 }
 </script>
 

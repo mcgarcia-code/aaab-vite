@@ -1,33 +1,54 @@
-// Mi carrera de árbitro: contenido del juego (lugares, objetos, acciones, emociones y eventos).
-// Para agregar algo alcanza con sumarlo acá; un objeto nuevo además necesita su dibujo en LugarCasa, LugarParque, LugarSede o LugarCancha.
+// Mi carrera de árbitro: el contenido del juego (personas, trabajos, lugares, cosas, acciones, tienda y eventos).
+// Para agregar algo alcanza con sumarlo acá; una cosa con dibujo nuevo, además, va en modelos.js
 
 export const PIELES = ['#f6d2b5', '#e5b08a', '#c98a5e', '#95603c', '#5f3b26']
 export const PELOS = ['#1d1512', '#5a3520', '#a9642a', '#e0b352', '#b9b6b2', '#c23b6b']
-export const CAMISAS = ['#f4c430', '#1f1f24', '#d92d3a', '#37a7d6', '#46a35a']
+export const CAMISAS = ['#f4c430', '#2b2b36', '#d92d3a', '#37a7d6', '#46a35a']
 export const PEINADOS = ['Corto', 'Largo', 'Rulos', 'Rodete', 'Pelado']
 
-export const CATEGORIAS = ['Mini', 'Inferiores', 'Liga de Honor Plata', 'Liga de Honor Oro', 'Mundial']
+export const CATEGORIAS = ['Mini', 'Local', 'Federativo', 'Nacional B', 'Nacional A', 'Continental', 'Internacional']
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 
-// baja: cuánto pierde por hora del juego
+// Torneos a los que se puede viajar según la categoría. Los Juegos Olímpicos son la meta
+export const TORNEOS = {
+  nacional: { nombre: 'Torneo Nacional', desde: 2, nota: 7.5, premio: 180, viaje: 'Son ocho horas de micro con toda la delegación arbitral.' },
+  continental: { nombre: 'Torneo Continental', desde: 5, nota: 8, premio: 320, viaje: 'Primer vuelo con el uniforme en la valija de mano.' },
+  mundial: { nombre: 'Mundial', desde: 6, nota: 8, premio: 500, viaje: 'Doce horas de avión y arbitraje de todos los continentes en el hotel.' },
+  olimpico: { nombre: 'Juegos Olímpicos', desde: 6, nota: 8.5, premio: 1000, requiere: 'mundial', viaje: 'La villa olímpica. Todo lo que hizo hasta acá era para esto.' }
+}
+
 export const NECESIDADES = [
-  { clave: 'energia', nombre: 'Energía', baja: 5 },
-  { clave: 'hambre', nombre: 'Comida', baja: 7 },
-  { clave: 'higiene', nombre: 'Higiene', baja: 4 },
-  { clave: 'diversion', nombre: 'Diversión', baja: 5 },
-  { clave: 'social', nombre: 'Compañía', baja: 4 }
+  { clave: 'energia', nombre: 'Energía', baja: 4.5 },
+  { clave: 'hambre', nombre: 'Comida', baja: 6 },
+  { clave: 'higiene', nombre: 'Higiene', baja: 3.5 },
+  { clave: 'diversion', nombre: 'Diversión', baja: 4.5 },
+  { clave: 'social', nombre: 'Compañía', baja: 3.5 }
 ]
 export const HABILIDADES = [
   { clave: 'fisico', nombre: 'Estado físico' },
   { clave: 'reglamento', nombre: 'Reglamento' },
   { clave: 'confianza', nombre: 'Confianza' }
 ]
+
+// Compañeros inventados. gusta y cansa: temas que suben el vínculo el doble o lo bajan. casa: colores de su living y su cosa favorita
 export const PERSONAS = {
-  luz: { nombre: 'Luz', que: 'Tu pareja arbitral', persona: { piel: PIELES[2], pelo: PELOS[0], peinado: 'Rodete', camisa: CAMISAS[0], lentes: true } },
-  tito: { nombre: 'Tito', que: 'Árbitro veterano', persona: { piel: PIELES[0], pelo: PELOS[4], peinado: 'Corto', camisa: CAMISAS[1], lentes: false } }
+  luz: { nombre: 'Luz', que: 'Kinesióloga. No se le escapa un paso.', gusta: 'handball', cansa: 'chiste', casa: { piso: '#d9b98c', pared: '#8fcbbd', cosa: 'bici' }, persona: { piel: PIELES[2], pelo: PELOS[0], peinado: 'Rodete', camisa: CAMISAS[0], lentes: true } },
+  tito: { nombre: 'Tito', que: 'Treinta años dirigiendo y mil historias.', gusta: 'anecdotas', cansa: 'futuro', casa: { piso: '#b98a62', pared: '#d8c08c', cosa: 'parrilla' }, persona: { piel: PIELES[0], pelo: PELOS[4], peinado: 'Corto', camisa: CAMISAS[1], lentes: false } },
+  caro: { nombre: 'Caro', que: 'Maestra. Organiza todos los asados.', gusta: 'vida', cansa: 'quejarse', casa: { piso: '#e4c9a0', pared: '#f0a58f', cosa: 'karaoke' }, persona: { piel: PIELES[1], pelo: PELOS[3], peinado: 'Largo', camisa: CAMISAS[3], lentes: false } },
+  rama: { nombre: 'Rama', que: 'Cocina en un restaurante y vive de buen humor.', gusta: 'chiste', cansa: 'reglas', casa: { piso: '#a7b6c9', pared: '#f2cf6b', cosa: 'metegol' }, persona: { piel: PIELES[3], pelo: PELOS[0], peinado: 'Rulos', camisa: CAMISAS[4], lentes: false } },
+  meli: { nombre: 'Meli', que: 'Estudia Derecho y se sabe el reglamento de memoria.', gusta: 'reglas', cansa: 'anecdotas', casa: { piso: '#cdb6dd', pared: '#a9b8ea', cosa: 'biblioteca' }, persona: { piel: PIELES[4], pelo: PELOS[1], peinado: 'Rodete', camisa: CAMISAS[2], lentes: true } }
 }
+
+export const TRABAJOS = {
+  docente: { nombre: 'Docencia', entra: 8, sale: 13, paga: 55, frases: ['¡Silencio, por favor!', 'Eso entra en la prueba.', '¿Quién borró el pizarrón?'] },
+  oficina: { nombre: 'Oficina', entra: 9, sale: 16, paga: 80, frases: ['Te lo mando por mail.', 'Otra reunión más…', '¿Quién quiere café?'] },
+  salud: { nombre: 'Enfermería', entra: 7, sale: 13, paga: 70, frases: ['Respirá hondo.', 'Que pase el que sigue.', 'Ya casi termina el turno.'] },
+  cocina: { nombre: 'Cocina', entra: 10, sale: 15, paga: 60, frases: ['¡Marchan dos milanesas!', '¿Quién pidió sin sal?', 'Cuidado que quema.'] },
+  comercio: { nombre: 'Comercio', entra: 9, sale: 14, paga: 58, frases: ['¿Te lo envuelvo?', 'Queda uno solo.', 'Hoy hay promo.'] }
+}
+
 export const nombreDe = (clave) =>
-  [...NECESIDADES, ...HABILIDADES].find(x => x.clave === clave)?.nombre || (clave === 'monedas' ? 'monedas' : PERSONAS[clave]?.nombre || clave)
+  [...NECESIDADES, ...HABILIDADES].find(x => x.clave === clave)?.nombre || PERSONAS[clave]?.nombre || clave
 
 export const EMOCIONES = {
   calma: { nombre: 'En calma', color: '#46a35a', cara: 'bien' },
@@ -43,120 +64,259 @@ export const EMOCIONES = {
   aburrimiento: { nombre: 'Con aburrimiento', color: '#8c8a80', cara: 'mal', efecto: 'Estudiar rinde menos.' }
 }
 
+// Colores de la casa que se compran en la tienda
+export const ESTILOS_CASA = {
+  clasica: { nombre: 'Clásica', precio: 0, pared: '#ffd9a0', pared2: '#f7c583', bano: '#bfe6ee', pieza: '#f4b8a8', estudio: '#b4dcc8', living: '#e6b77e', cocina: '#f3dca6' },
+  bosque: { nombre: 'Bosque', precio: 120, pared: '#a9cf9b', pared2: '#8dba80', bano: '#d5ecd8', pieza: '#cfe0a6', estudio: '#9cc7a6', living: '#b88a5c', cocina: '#dcd3a0' },
+  mar: { nombre: 'Mar', precio: 120, pared: '#9fd4ea', pared2: '#7dbfdc', bano: '#e2f5fa', pieza: '#f7e3b4', estudio: '#a8d8e6', living: '#e9cf9c', cocina: '#c9e8ef' },
+  cancha: { nombre: 'Cancha', precio: 200, pared: '#f2bd45', pared2: '#dfa52c', bano: '#dfeaf6', pieza: '#3f7ac2', estudio: '#f2bd45', living: '#2a69b4', cocina: '#e9eef5' }
+}
+
+const CONVERSAR = ['handball', 'finde', 'vida', 'chiste', 'reglas', 'anecdotas', 'futuro', 'quejarse', 'abrazo', 'disculpas']
+
+// Cada lugar: tamaño, piso (zonas [x, y, ancho, largo, color]), paredes, tabiques bajos, cosas colgadas y muebles
+// colgado: [pared, posición, altura, ancho, alto, qué, color]; pared 'y' = la de la derecha, 'x' = la de la izquierda
 export const LUGARES = {
-  casa: { nombre: 'Tu casa', icono: 'bi-house-door', entrada: { x: 220, y: 372 } },
-  parque: { nombre: 'El parque', icono: 'bi-tree', entrada: { x: 230, y: 366 } },
-  sede: { nombre: 'La sede', icono: 'bi-building', entrada: { x: 240, y: 372 } },
-  cancha: { nombre: 'La cancha', icono: 'bi-dribbble', entrada: { x: 240, y: 372 } }
+  casa: {
+    nombre: 'Tu casa', icono: 'bi-house-door', ancho: 11, largo: 9, entrada: [6, 4], techo: true,
+    zonas: (c) => [[0, 0, 3, 3, c.bano], [3, 0, 4, 3, c.pieza], [7, 0, 4, 3, c.estudio], [0, 3, 4, 6, c.cocina], [4, 3, 7, 6, c.living]],
+    tabiques: [['x', 3, 0, 3], ['x', 7, 0, 3], ['y', 3, 0, 2], ['y', 3, 3, 6], ['y', 3, 7, 9], ['x', 4, 6, 9]],
+    colgado: [['y', 1.15, 38, 0.7, 28, 'espejo'], ['y', 6.1, 40, 0.8, 26, 'ventana'], ['y', 9.1, 50, 0.9, 24, 'cuadro', '#d6303d'], ['x', 5.4, 44, 1.2, 28, 'ventana'], ['x', 7.6, 44, 1, 24, 'cuadro', '#2f7fd0']]
+  },
+  parque: {
+    nombre: 'El parque', icono: 'bi-tree', ancho: 11, largo: 9, entrada: [5, 8], pasto: true,
+    zonas: () => [[0, 0, 11, 9, '#7cc860'], [1, 1, 9, 1, '#d2694a'], [1, 6, 9, 1, '#d2694a'], [1, 1, 1, 6, '#d2694a'], [9, 1, 1, 6, '#d2694a'], [3, 3, 4, 2, '#93d977']],
+    ruta: [[1, 1], [9, 1], [9, 6], [1, 6], [1, 1]]
+  },
+  pizzeria: {
+    nombre: 'La pizzería', icono: 'bi-cup-hot', ancho: 9, largo: 8, entrada: [6, 7], techo: true, horas: [11, 24],
+    zonas: () => [[0, 0, 9, 8, '#e9c79a'], [0, 0, 4, 8, '#d99a6a']], pared: ['#c5483f', '#a93a34'],
+    colgado: [['y', 5, 36, 3.6, 26, 'cartel', '#ffd95a', 'Tercer tiempo'], ['x', 3, 40, 1.4, 28, 'ventana'], ['x', 6, 44, 1, 24, 'cuadro', '#46a35a']]
+  },
+  sede: {
+    nombre: 'La sede', icono: 'bi-building', ancho: 9, largo: 8, entrada: [7, 7], techo: true, horas: [9, 23],
+    zonas: () => [[0, 0, 9, 8, '#dccff0']], pared: ['#7a55b0', '#66449a'],
+    colgado: [['y', 1.4, 26, 3, 46, 'pizarron'], ['y', 5.4, 40, 2.4, 24, 'cartel', '#ffffff', 'Sede AAAB'], ['x', 2.5, 40, 1.4, 28, 'ventana'], ['x', 5, 40, 1.4, 28, 'ventana']]
+  },
+  cancha: {
+    nombre: 'La cancha', icono: 'bi-dribbble', ancho: 11, largo: 9, entrada: [9, 8], techo: true,
+    zonas: () => [[0, 0, 11, 9, '#2a69b4']], area: true, pared: ['#8d66c4', '#7650ad'],
+    colgado: [['x', 4, 46, 2.4, 26, 'marcador', '#262338']]
+  },
+  visita: { // la casa de un compañero: los colores y su cosa favorita salen de PERSONAS
+    nombre: 'Visitar', icono: 'bi-people', ancho: 8, largo: 7, entrada: [6, 6], techo: true, horas: [10, 23],
+    zonas: (c, p) => [[0, 0, 8, 7, p.casa.piso]],
+    colgado: [['y', 2.2, 40, 1.2, 28, 'ventana'], ['y', 5.2, 42, 1, 26, 'cuadro', '#ffc93c'], ['x', 4, 40, 1.4, 28, 'ventana']]
+  },
+  trabajo: {
+    nombre: 'El trabajo', ancho: 8, largo: 7, entrada: [4, 5], techo: true,
+    zonas: () => [[0, 0, 8, 7, '#cfd9e2']], pared: ['#8fb4c9', '#789fb6'],
+    colgado: [['y', 2, 40, 1.4, 28, 'ventana'], ['y', 4.6, 40, 1.4, 28, 'ventana'], ['x', 3, 42, 1.4, 26, 'cuadro', '#46a35a']]
+  }
 }
 
-// x, y: dónde se para para usarlo (en la casa, 206 es el piso de arriba y 372 el de abajo). alto: hasta dónde llega el dibujo, para ubicar el menú.
-// cosa: hay que comprarlo en la tienda. quien: es una persona. horas: cuándo está
+// en: [x, y]. cosa: hay que comprarla. quien: es una persona. fijo: no se puede mover
 export const OBJETOS = {
-  ducha: { lugar: 'casa', nombre: 'Ducha', x: 52, y: 206, alto: 90, acciones: ['bano', 'ducha'] },
-  espejo: { lugar: 'casa', nombre: 'Espejo', x: 104, y: 206, alto: 80, acciones: ['dientes', 'animo'] },
-  cama: { lugar: 'casa', nombre: 'Cama', x: 190, y: 206, alto: 60, acciones: ['dormir', 'siesta'] },
-  ropero: { lugar: 'casa', nombre: 'Ropero', x: 262, y: 206, alto: 90, acciones: ['look'] },
-  escritorio: { lugar: 'casa', nombre: 'Escritorio', x: 414, y: 206, alto: 76, acciones: ['pregunta', 'estudiar', 'videos'] },
-  heladera: { lugar: 'casa', nombre: 'Heladera', x: 50, y: 372, alto: 100, acciones: ['picar', 'ensalada'] },
-  cocina: { lugar: 'casa', nombre: 'Cocina', x: 108, y: 372, alto: 70, acciones: ['cocinar', 'torta'] },
-  sofa: { lugar: 'casa', nombre: 'Sillón', x: 336, y: 372, alto: 50, acciones: ['descansar', 'partidoTele', 'serie'] },
-  planta: { lugar: 'casa', cosa: true, precio: 40, nombre: 'Planta', x: 152, y: 206, alto: 50, acciones: ['regar'] },
-  bici: { lugar: 'casa', cosa: true, precio: 120, nombre: 'Bicicleta fija', x: 330, y: 206, alto: 56, acciones: ['pedalear'] },
-  cafetera: { lugar: 'casa', cosa: true, precio: 70, nombre: 'Cafetera', x: 160, y: 372, alto: 76, acciones: ['cafe'] },
-  guitarra: { lugar: 'casa', cosa: true, precio: 90, nombre: 'Guitarra', x: 392, y: 372, alto: 96, acciones: ['guitarra'] },
-  gato: { lugar: 'casa', cosa: true, precio: 150, nombre: 'Gato', x: 268, y: 372, alto: 34, acciones: ['mimar', 'jugarGato'] },
+  ducha: { lugar: 'casa', modelo: 'ducha', en: [0, 0], nombre: 'Ducha', acciones: ['ducha', 'cantarDucha'] },
+  espejo: { lugar: 'casa', modelo: 'lavatorio', en: [1, 0], nombre: 'Espejo', acciones: ['dientes', 'animo', 'seniasEspejo'], fijo: true },
+  inodoro: { lugar: 'casa', modelo: 'inodoro', en: [2, 0], nombre: 'Inodoro', acciones: ['inodoro'] },
+  ropero: { lugar: 'casa', modelo: 'ropero', en: [3, 0], nombre: 'Ropero', acciones: ['look'] },
+  cama: { lugar: 'casa', modelo: 'cama', en: [4, 0], nombre: 'Cama', acciones: ['dormir', 'siesta'] },
+  escritorio: { lugar: 'casa', modelo: 'escritorio', en: [8, 0], nombre: 'Escritorio', acciones: ['pregunta', 'estudiar', 'videos', 'informe'] },
+  heladera: { lugar: 'casa', modelo: 'heladera', en: [0, 3], nombre: 'Heladera', acciones: ['picar', 'ensalada'] },
+  cocina: { lugar: 'casa', modelo: 'cocina', en: [0, 5], nombre: 'Cocina', acciones: ['cocinar', 'torta'] },
+  mesa: { lugar: 'casa', modelo: 'mesa', en: [2, 6], nombre: 'Mesa', acciones: ['desayuno', 'mensajes'] },
+  sofa: { lugar: 'casa', modelo: 'sofa', en: [4, 6], nombre: 'Sillón', acciones: ['partidoTele', 'serie', 'descansar'] },
+  tele: { lugar: 'casa', modelo: 'tele', en: [7, 6], nombre: 'Tele', acciones: ['bailar'] },
+  planta: { lugar: 'casa', cosa: true, precio: 40, modelo: 'planta', en: [10, 3], nombre: 'Planta', acciones: ['regar'] },
+  lampara: { lugar: 'casa', cosa: true, precio: 45, modelo: 'lampara', en: [4, 4], nombre: 'Lámpara', acciones: ['leer'] },
+  alfombra: { lugar: 'casa', cosa: true, precio: 50, modelo: 'alfombra', en: [5, 6], nombre: 'Alfombra', acciones: ['yoga'] },
+  cafetera: { lugar: 'casa', cosa: true, precio: 70, modelo: 'cafetera', en: [0, 7], nombre: 'Cafetera', acciones: ['cafe'] },
+  guitarra: { lugar: 'casa', cosa: true, precio: 90, modelo: 'guitarra', en: [8, 4], nombre: 'Guitarra', acciones: ['guitarra'] },
+  biblioteca: { lugar: 'casa', cosa: true, precio: 110, modelo: 'biblioteca', en: [7, 0], nombre: 'Biblioteca', acciones: ['novela', 'historia'] },
+  vitrina: { lugar: 'casa', cosa: true, precio: 120, modelo: 'vitrina', en: [6, 0], nombre: 'Vitrina', acciones: ['recuerdos'] },
+  bici: { lugar: 'casa', cosa: true, precio: 130, modelo: 'bici', en: [10, 0], nombre: 'Bicicleta fija', acciones: ['pedalear'] },
+  gato: { lugar: 'casa', cosa: true, precio: 150, modelo: 'gato', en: [6, 5], nombre: 'Gato', acciones: ['mimar', 'jugarGato', 'contarleGato'] },
+  consola: { lugar: 'casa', cosa: true, precio: 170, modelo: 'consola', en: [8, 8], nombre: 'Consola', acciones: ['jugarConsola'] },
+  metegol: { lugar: 'casa', cosa: true, precio: 220, modelo: 'metegol', en: [9, 5], nombre: 'Metegol', acciones: ['metegol'] },
+  parrilla: { lugar: 'casa', cosa: true, precio: 240, modelo: 'parrilla', en: [10, 8], nombre: 'Parrilla', acciones: ['asado'] },
 
-  pista: { lugar: 'parque', nombre: 'Pista', x: 90, y: 366, alto: 70, acciones: ['correr', 'elongar'] },
-  conos: { lugar: 'parque', nombre: 'Conos', x: 190, y: 392, alto: 30, acciones: ['velocidad', 'desplazamientos'] },
-  pasto: { lugar: 'parque', nombre: 'Pasto', x: 300, y: 330, alto: 30, acciones: ['picado', 'respirar'] },
-  luzParque: { lugar: 'parque', quien: 'luz', horas: [9, 20], nombre: 'Luz', x: 372, y: 366, alto: 112, acciones: ['charlar', 'chiste', 'mate', 'senias', 'criticaBien', 'discutir'] },
+  arbol1: { lugar: 'parque', modelo: 'arbol', en: [0, 0], nombre: 'Árbol', acciones: ['respirar'] },
+  arbol2: { lugar: 'parque', modelo: 'arbol', en: [10, 0], nombre: 'Árbol', acciones: ['respirar'] },
+  arbol3: { lugar: 'parque', modelo: 'arbol', en: [0, 8], nombre: 'Árbol', acciones: ['respirar'] },
+  pista: { lugar: 'parque', modelo: 'conos', en: [3, 7], nombre: 'Pista y conos', acciones: ['correr', 'velocidad', 'desplazamientos', 'elongar'] },
+  arco: { lugar: 'parque', modelo: 'arco', en: [2, 3], nombre: 'Arco', acciones: ['picado', 'penales'] },
+  banco: { lugar: 'parque', modelo: 'banco', en: [8, 3], nombre: 'Banco', acciones: ['mirarGente'] },
+  carrito: { lugar: 'parque', modelo: 'carrito', en: [10, 7], nombre: 'Heladero', acciones: ['helado'] },
 
-  pizarron: { lugar: 'sede', nombre: 'Pizarrón', x: 118, y: 372, alto: 130, acciones: ['charlaTecnica', 'explicar'] },
-  cafeSede: { lugar: 'sede', nombre: 'Mesa con facturas', x: 244, y: 372, alto: 60, acciones: ['facturas'] },
-  titoSede: { lugar: 'sede', quien: 'tito', horas: [9, 22], nombre: 'Tito', x: 372, y: 372, alto: 112, acciones: ['charlar', 'chiste', 'consejo', 'anecdotas', 'discutir'] },
+  horno: { lugar: 'pizzeria', modelo: 'horno', en: [0, 0], nombre: 'Horno de pizza', acciones: ['pizza', 'invitarPizza'] },
+  karaoke: { lugar: 'pizzeria', modelo: 'karaoke', en: [5, 0], nombre: 'Karaoke', acciones: ['karaoke'] },
+  metegolBar: { lugar: 'pizzeria', modelo: 'metegol', en: [1, 4], nombre: 'Metegol', acciones: ['metegol'] },
+  mesaBar: { lugar: 'pizzeria', modelo: 'mesa', en: [6, 3], nombre: 'Mesa del tercer tiempo', acciones: ['tercerTiempo', 'truco'] },
 
-  tribuna: { lugar: 'cancha', nombre: 'Tribuna', x: 100, y: 372, alto: 150, acciones: ['mirarPartido', 'alentar'] },
-  silbato: { lugar: 'cancha', nombre: 'Práctica de silbato', x: 240, y: 372, alto: 60, acciones: ['practicar'] },
-  bufet: { lugar: 'cancha', nombre: 'Bufet', x: 400, y: 372, alto: 120, acciones: ['pancho'] },
+  pizarron: { lugar: 'sede', modelo: 'sillas', en: [2, 2], nombre: 'Charla técnica', acciones: ['charlaTecnica', 'explicar'] },
+  mesaSede: { lugar: 'sede', modelo: 'mesaLarga', en: [5, 2], nombre: 'Mesa con facturas', acciones: ['facturas', 'ayudarCurso'] },
 
-  // De visita en la casa
-  luzCasa: { lugar: 'casa', quien: 'luz', visita: true, nombre: 'Luz', x: 300, y: 372, alto: 112, acciones: ['charlar', 'chiste', 'mate', 'hablarPartido', 'senias', 'criticaBien', 'discutir', 'despedir'] },
-  titoCasa: { lugar: 'casa', quien: 'tito', visita: true, nombre: 'Tito', x: 300, y: 372, alto: 112, acciones: ['charlar', 'chiste', 'consejo', 'anecdotas', 'mate', 'discutir', 'despedir'] }
+  tribuna: { lugar: 'cancha', modelo: 'tribuna', en: [3, 0], fondo: true, nombre: 'Tribuna', acciones: ['mirarPartido', 'alentar'] },
+  silbato: { lugar: 'cancha', modelo: 'silbato', en: [6, 5], nombre: 'Práctica de silbato', acciones: ['practicar'] },
+  bufet: { lugar: 'cancha', modelo: 'bufet', en: [0, 0], nombre: 'Bufet', acciones: ['pancho'] },
+
+  sofaVisita: { lugar: 'visita', modelo: 'sofa', en: [0, 2], nombre: 'Sillón', acciones: ['pelicula', 'descansar'] },
+  mesaVisita: { lugar: 'visita', modelo: 'mesa', en: [5, 1], nombre: 'Mesa', acciones: ['comerJuntos', 'truco'] },
+  plantaVisita: { lugar: 'visita', modelo: 'planta', en: [0, 0], nombre: 'Planta', acciones: ['regar'] },
+
+  puesto: { lugar: 'trabajo', modelo: 'mostrador', en: [2, 1], nombre: 'Tu puesto', acciones: ['trabajar'] },
+  plantaTrabajo: { lugar: 'trabajo', modelo: 'planta', en: [0, 0], nombre: 'Planta', acciones: ['regar'] }
+}
+// Dónde se para cada compañero fuera de su casa, y en qué horario se lo encuentra
+const ENCUENTROS = {
+  parque: { luz: [7, 4, 9, 13], rama: [5, 4, 16, 20] },
+  pizzeria: { rama: [4, 3, 20, 24], caro: [7, 6, 20, 24], tito: [3, 6, 12, 16] },
+  sede: { tito: [7, 4, 9, 22], meli: [4, 5, 15, 22] },
+  cancha: { caro: [8, 5, 10, 20], meli: [4, 6, 14, 20] }
+}
+for (const [lugar, gente] of Object.entries(ENCUENTROS)) {
+  for (const [quien, [x, y, desde, hasta]] of Object.entries(gente)) {
+    OBJETOS[`${quien}-${lugar}`] = { lugar, quien, en: [x, y], horas: [desde, hasta], nombre: PERSONAS[quien].nombre, acciones: CONVERSAR }
+  }
+}
+// La visita en tu casa y quien te recibe en la suya
+for (const quien of Object.keys(PERSONAS)) {
+  OBJETOS[`${quien}-casa`] = { lugar: 'casa', quien, visita: true, en: [6, 4], nombre: PERSONAS[quien].nombre, acciones: [...CONVERSAR, 'mate', 'despedir'] }
+  OBJETOS[`${quien}-visita`] = { lugar: 'visita', quien, anfitrion: true, en: [3, 3], nombre: PERSONAS[quien].nombre, acciones: [...CONVERSAR, 'mate'] }
 }
 
-// min: cuánto dura en el juego. ef: lo que cambia al completarla ('con' = la relación con la persona).
-// emo: [emoción, motivo, horas, peso]. riesgo: probabilidad de que salga mal, con mal: { ef, emo }.
-// abre: pantalla que abre al llegar. pose: cómo se dibuja mientras la hace
+// min: cuánto dura en el juego. ef: lo que cambia al completarla ('con' = el vínculo con la persona).
+// Todas suman monedas según lo que duran, salvo las que cuestan (ef.monedas negativo).
+// emo: [emoción, motivo, horas, peso]. riesgo: probabilidad de que salga mal, con mal: { ef, emo }. abre: pantalla que abre al llegar.
+// pose: cama | sienta | ducha | bici | ruta | hace. dice: globos que alternan [personaje, la otra persona]
 export const ACCIONES = {
-  bano: { nombre: 'Baño de espuma', min: 50, ef: { higiene: 90, diversion: 12, energia: 6 }, emo: ['calma', 'Se dio un baño largo', 3, 2], pose: 'ducha' },
-  ducha: { nombre: 'Ducha rápida', min: 20, ef: { higiene: 70 }, emo: ['impulso', 'Ducha con agua fría', 2, 2], pose: 'ducha' },
+  ducha: { nombre: 'Ducharse', min: 20, ef: { higiene: 80 }, emo: ['impulso', 'Recién salió de la ducha', 2, 1], pose: 'ducha' },
+  cantarDucha: { nombre: 'Cantar en la ducha', min: 35, ef: { higiene: 90, diversion: 18 }, emo: ['alegria', 'Cantó a los gritos en la ducha', 3, 2], pose: 'ducha', dice: ['♪ Dale campeón… ♪', '♪ La, la, laaa ♪'] },
   dientes: { nombre: 'Lavarse los dientes', min: 6, ef: { higiene: 14 } },
-  animo: { nombre: 'Darse ánimo', min: 15, ef: { confianza: 3 }, emo: ['seguridad', 'Se dio ánimo frente al espejo', 4, 3] },
+  animo: { nombre: 'Darse ánimo', min: 15, ef: { confianza: 3 }, emo: ['seguridad', 'Se dio ánimo frente al espejo', 4, 3], dice: ['Hoy la rompo.', 'Nadie me mueve.'] },
+  seniasEspejo: { nombre: 'Practicar señas', min: 25, ef: { reglamento: 4, confianza: 3 }, emo: ['foco', 'Tiene las señas afiladas', 3, 1], dice: ['Pasos. Saca blanco.', 'Dos minutos, siete.'] },
+  inodoro: { nombre: 'Ir al baño', min: 8, ef: { higiene: 4, diversion: 3 } },
   dormir: { nombre: 'Dormir', min: 480, ef: { energia: 100 }, emo: ['calma', 'Durmió bien', 4, 2], pose: 'cama' },
   siesta: { nombre: 'Siesta', min: 90, ef: { energia: 28 }, pose: 'cama' },
   look: { nombre: 'Cambiar el look', min: 5, ef: {}, abre: 'look' },
   pregunta: { nombre: 'Pregunta del día', min: 10, ef: {}, abre: 'pregunta', unaPorDia: true },
-  estudiar: { nombre: 'Estudiar el reglamento', min: 90, ef: { reglamento: 8, diversion: -12, energia: -4 }, emo: ['foco', 'Estudió a fondo', 3, 2] },
-  videos: { nombre: 'Mirar jugadas', min: 45, ef: { reglamento: 4, diversion: 6 }, emo: ['foco', 'Vio jugadas en cámara lenta', 2, 2] },
+  estudiar: { nombre: 'Estudiar el reglamento', min: 90, ef: { reglamento: 8, diversion: -12, energia: -4 }, emo: ['foco', 'Estudió a fondo', 3, 2], dice: ['Regla 8, punto…', '¿Y si pisa la línea?'] },
+  videos: { nombre: 'Mirar sus partidos', min: 45, ef: { reglamento: 5, diversion: 4 }, emo: ['foco', 'Se vio dirigir en cámara lenta', 2, 2], dice: ['¡Esa la vi mal!', 'Tendría que estar más cerca.'] },
+  informe: { nombre: 'Escribir un informe', min: 40, ef: { reglamento: 3, diversion: -8, monedas: 12 }, dice: ['A los 23 minutos del…', '¿«Protestar» va con…?'] },
   picar: { nombre: 'Comer algo rápido', min: 10, ef: { hambre: 28 } },
   ensalada: { nombre: 'Ensalada', min: 25, ef: { hambre: 45, fisico: 1 } },
   cocinar: { nombre: 'Cocinar milanesas', min: 50, ef: { hambre: 85, diversion: 6 }, emo: ['alegria', 'Comió rico', 4, 2], riesgo: 0.1, mal: { ef: { hambre: 20 }, emo: ['tristeza', 'Se le quemaron las milanesas', 2, 2] } },
   torta: { nombre: 'Hacer una torta', min: 80, ef: { hambre: 55, diversion: 22 }, emo: ['alegria', 'Hizo una torta', 5, 3] },
-  descansar: { nombre: 'Tirarse un rato', min: 40, ef: { energia: 8, diversion: 6 }, pose: 'sienta' },
-  partidoTele: { nombre: 'Ver un partido', min: 70, ef: { diversion: 34, reglamento: 2 }, pose: 'sienta' },
+  desayuno: { nombre: 'Desayunar tranqui', min: 30, ef: { hambre: 40, diversion: 8 }, emo: ['calma', 'Desayunó sin apuro', 3, 1] },
+  mensajes: { nombre: 'Contestar el grupo de árbitros', min: 15, ef: { social: 18, diversion: 6 }, dice: ['Jajaja, mirá esto.', '¿Quién va el sábado?'] },
+  partidoTele: { nombre: 'Ver handball', min: 70, ef: { diversion: 34, reglamento: 2 }, pose: 'sienta', dice: ['¡Eso era pasivo!', 'Qué golazo.'] },
   serie: { nombre: 'Ver una serie', min: 60, ef: { diversion: 48 }, emo: ['calma', 'Desconectó con una serie', 2, 1], pose: 'sienta' },
+  descansar: { nombre: 'Tirarse un rato', min: 40, ef: { energia: 8, diversion: 6 }, pose: 'sienta' },
+  bailar: { nombre: 'Bailar', min: 25, ef: { diversion: 32, energia: -6, fisico: 1 }, emo: ['alegria', 'Bailó como si nadie mirara', 3, 2], dice: ['♪ ♫ ♪', '¡Epa!'] },
   regar: { nombre: 'Regarla', min: 5, ef: { diversion: 6 }, emo: ['calma', 'La planta está hermosa', 3, 1] },
-  pedalear: { nombre: 'Pedalear', min: 45, ef: { fisico: 6, energia: -12, higiene: -14 }, emo: ['impulso', 'Entrenó en casa', 3, 2], pose: 'corre' },
+  leer: { nombre: 'Leer bajo la lámpara', min: 40, ef: { diversion: 24 }, emo: ['calma', 'Leyó un rato', 3, 2] },
+  yoga: { nombre: 'Hacer yoga', min: 35, ef: { fisico: 4, energia: 6, diversion: 8 }, emo: ['calma', 'Hizo yoga', 5, 3] },
   cafe: { nombre: 'Tomar un café', min: 8, ef: { energia: 14 }, emo: ['foco', 'Café recién hecho', 2, 2] },
-  guitarra: { nombre: 'Tocar la guitarra', min: 40, ef: { diversion: 45 }, emo: ['alegria', 'Le salió un tema entero', 3, 2] },
-  mimar: { nombre: 'Hacerle mimos', min: 12, ef: { social: 14, diversion: 8 }, emo: ['alegria', 'El gato ronroneó', 3, 2] },
+  guitarra: { nombre: 'Tocar la guitarra', min: 40, ef: { diversion: 45 }, emo: ['alegria', 'Le salió un tema entero', 3, 2], dice: ['♪ ♫', '♫ ♪ ♫'] },
+  novela: { nombre: 'Leer una novela', min: 60, ef: { diversion: 38 }, emo: ['calma', 'Se perdió en la novela', 4, 2] },
+  historia: { nombre: 'Leer historia del handball', min: 50, ef: { reglamento: 6, diversion: 12 }, emo: ['foco', 'Aprendió algo del deporte', 3, 2] },
+  recuerdos: { nombre: 'Mirar los recuerdos', min: 12, ef: { confianza: 4, diversion: 8 }, emo: ['seguridad', 'Se acordó de todo lo que logró', 5, 3] },
+  pedalear: { nombre: 'Pedalear', min: 45, ef: { fisico: 6, energia: -12, higiene: -14 }, emo: ['impulso', 'Entrenó en casa', 3, 2], pose: 'bici' },
+  mimar: { nombre: 'Hacerle mimos', min: 12, ef: { social: 14, diversion: 8 }, emo: ['alegria', 'El gato ronroneó', 3, 2], dice: ['¿Quién es lo más lindo?', 'Prrr…'] },
   jugarGato: { nombre: 'Jugar con el gato', min: 20, ef: { diversion: 22, social: 8 }, riesgo: 0.15, mal: { ef: { diversion: 5 }, emo: ['bronca', 'El gato le rasguñó la mano', 1, 2] } },
+  contarleGato: { nombre: 'Contarle el partido al gato', min: 20, ef: { social: 14, confianza: 2 }, emo: ['calma', 'El gato supo escuchar', 3, 2], dice: ['¡Y ahí cobré pasos!', 'El gato bosteza.'] },
+  jugarConsola: { nombre: 'Jugar a la consola', min: 60, ef: { diversion: 55, energia: -4 }, emo: ['alegria', 'Pasó de nivel', 2, 2], dice: ['¡Dale, dale!', 'Una más y corto.'] },
+  metegol: { nombre: 'Jugar al metegol', min: 30, ef: { diversion: 34, social: 14 }, emo: ['alegria', 'Ganó al metegol', 2, 2], dice: ['¡Sin molinete!', '¡Gooool!'] },
+  asado: { nombre: 'Hacer un asado', min: 150, ef: { hambre: 95, social: 35, diversion: 25, energia: -8 }, emo: ['alegria', 'Aplauso para el asador', 10, 4], dice: ['Le falta un ratito.', '¡Un aplauso para el asador!'] },
+  mate: { nombre: 'Tomar mate', min: 40, ef: { social: 32, con: 8, energia: 4 }, social: true, emo: ['alegria', 'Buenos mates y buena charla', 3, 2], dice: ['¿Dulce o amargo?', 'Amargo, siempre.', 'Se lavó la yerba.', 'Dale, uno más.'] },
 
-  correr: { nombre: 'Correr', min: 50, ef: { fisico: 9, energia: -18, higiene: -24 }, emo: ['impulso', 'Corrió y se siente genial', 4, 3], pose: 'pista' },
+  correr: { nombre: 'Correr en la pista', min: 50, ef: { fisico: 9, energia: -18, higiene: -24 }, emo: ['impulso', 'Corrió y se siente genial', 4, 3], pose: 'ruta' },
+  velocidad: { nombre: 'Piques cortos', min: 30, ef: { fisico: 7, energia: -14, higiene: -18 }, emo: ['impulso', 'Hizo sus mejores piques', 3, 2], pose: 'ruta' },
+  desplazamientos: { nombre: 'Practicar desplazamientos', min: 40, ef: { fisico: 4, confianza: 4, energia: -9, higiene: -10 }, pose: 'ruta' },
   elongar: { nombre: 'Elongar', min: 20, ef: { fisico: 2, energia: 3 }, emo: ['calma', 'Elongó bien', 2, 1] },
-  velocidad: { nombre: 'Piques cortos', min: 30, ef: { fisico: 7, energia: -14, higiene: -18 }, emo: ['impulso', 'Hizo sus mejores piques', 3, 2], pose: 'pista' },
-  desplazamientos: { nombre: 'Practicar desplazamientos', min: 40, ef: { fisico: 4, confianza: 4, energia: -9, higiene: -10 }, pose: 'pista' },
-  picado: { nombre: 'Jugar un picado', min: 60, ef: { diversion: 42, social: 24, fisico: 3, energia: -14, higiene: -20 }, emo: ['alegria', 'Se divirtió en el picado', 4, 2], pose: 'pista' },
+  picado: { nombre: 'Jugar un picado', min: 60, ef: { diversion: 42, social: 24, fisico: 3, energia: -14, higiene: -20 }, emo: ['alegria', 'Se divirtió en el picado', 4, 2], dice: ['¡Pasala!', '¡Falta! Ah, no dirijo hoy.'] },
+  penales: { nombre: 'Tirar siete metros', min: 25, ef: { diversion: 24, energia: -6, fisico: 2 }, riesgo: 0.25, mal: { ef: { diversion: 8 }, emo: ['verguenza', 'La tiró al río', 1, 1] }, dice: ['Al ángulo…', '¡Adentro!'] },
+  mirarGente: { nombre: 'Mirar pasar a la gente', min: 30, ef: { diversion: 12, social: 10, energia: 4 }, emo: ['calma', 'Se sentó a no hacer nada', 3, 2] },
   respirar: { nombre: 'Respirar hondo', min: 20, ef: { diversion: 6 }, emo: ['calma', 'Respiró y aflojó', 4, 4] },
+  helado: { nombre: 'Comprar un helado', min: 10, ef: { hambre: 15, diversion: 16, monedas: -6 }, emo: ['alegria', 'Helado de dulce de leche', 3, 2] },
 
-  charlar: { nombre: 'Charlar', min: 30, ef: { social: 26, con: 6 }, social: true },
-  chiste: { nombre: 'Contar un chiste', min: 10, ef: { social: 12, diversion: 12, con: 5 }, social: true, riesgo: 0.3, mal: { ef: { con: -3 }, emo: ['verguenza', 'Nadie se rió de su chiste', 2, 3] } },
-  mate: { nombre: 'Tomar mate', min: 40, ef: { social: 32, con: 8, energia: 4 }, social: true, emo: ['alegria', 'Buenos mates y buena charla', 3, 2] },
-  senias: { nombre: 'Practicar señas', min: 35, ef: { con: 7, reglamento: 3, confianza: 2 }, social: true },
-  criticaBien: { nombre: 'Decirle qué puede mejorar', min: 15, ef: { con: 9, confianza: 2 }, social: true, riesgo: 0.4, mal: { ef: { con: -9 }, emo: ['bronca', 'Lo que dijo cayó mal', 3, 2] } },
-  hablarPartido: { nombre: 'Hablar del último partido', min: 35, ef: { con: 9, reglamento: 3 }, social: true, emo: ['foco', 'Repasaron jugada por jugada', 3, 2] },
-  discutir: { nombre: 'Discutir', min: 15, ef: { con: -14, social: 6 }, social: true, emo: ['bronca', 'Tuvo una discusión', 4, 3] },
-  consejo: { nombre: 'Pedirle un consejo', min: 25, ef: { con: 4, confianza: 5, social: 10 }, social: true, emo: ['seguridad', 'Tito le dio un buen consejo', 5, 2] },
-  anecdotas: { nombre: 'Escuchar anécdotas', min: 45, ef: { con: 7, social: 20, reglamento: 3 }, social: true, emo: ['alegria', 'Las historias de Tito', 3, 2] },
-  despedir: { nombre: 'Despedirse', min: 4, ef: {}, abre: 'despedir' },
+  pizza: { nombre: 'Comer una porción', min: 20, ef: { hambre: 45, diversion: 8, monedas: -8 } },
+  invitarPizza: { nombre: 'Invitar pizza a todos', min: 60, ef: { hambre: 70, social: 40, diversion: 20, todos: 5, monedas: -35 }, emo: ['alegria', 'Invitó la pizza del tercer tiempo', 8, 3], dice: ['¡Hoy invito yo!', '¡Grande!'] },
+  karaoke: { nombre: 'Cantar karaoke', min: 25, ef: { diversion: 45, social: 18, confianza: 2 }, emo: ['alegria', 'Hubo ovación en el karaoke', 4, 3], riesgo: 0.3, mal: { ef: { diversion: 20 }, emo: ['verguenza', 'Desafinó todo el tema', 2, 3] }, dice: ['♪ Y volveré, volveréee ♪', '♪ ¡Todos juntos! ♪'] },
+  tercerTiempo: { nombre: 'Contar el partido', min: 45, ef: { social: 34, diversion: 16, reglamento: 2 }, emo: ['calma', 'Se rió de lo que pasó en la cancha', 5, 3], dice: ['Y el técnico me dice…', '¡No te puedo creer!'] },
+  truco: { nombre: 'Jugar al truco', min: 50, ef: { diversion: 40, social: 24 }, emo: ['alegria', 'Ganó al truco', 3, 2], dice: ['¡Quiero retruco!', 'Son buenas…'] },
 
-  charlaTecnica: { nombre: 'Ir a la charla técnica', min: 90, ef: { reglamento: 10, social: 14, energia: -7, diversion: -8 }, emo: ['foco', 'La charla técnica le sirvió', 5, 3] },
+  charlaTecnica: { nombre: 'Escuchar la charla', min: 90, ef: { reglamento: 10, social: 14, energia: -7, diversion: -8 }, emo: ['foco', 'La charla técnica le sirvió', 5, 3] },
   explicar: { nombre: 'Explicar una regla', min: 30, ef: { confianza: 5, reglamento: 3 }, riesgo: 0.3, mal: { ef: { confianza: -4 }, emo: ['verguenza', 'Se trabó delante de todos', 3, 3] }, emo: ['seguridad', 'Explicó y lo entendieron', 4, 2] },
   facturas: { nombre: 'Comer una factura', min: 8, ef: { hambre: 18, diversion: 6 } },
+  ayudarCurso: { nombre: 'Ayudar en el curso de árbitros', min: 100, ef: { reglamento: 5, confianza: 5, social: 20, monedas: 25, energia: -8 }, emo: ['seguridad', 'Le enseñó a la próxima camada', 6, 3], dice: ['El brazo bien arriba.', '¡Muy buena esa!'] },
   mirarPartido: { nombre: 'Mirar un partido', min: 70, ef: { reglamento: 5, diversion: 22, social: 8 }, emo: ['foco', 'Miró cómo dirigen otros', 3, 1] },
-  alentar: { nombre: 'Hacer la ola', min: 15, ef: { diversion: 16, social: 8 }, emo: ['alegria', 'Hizo la ola', 2, 1] },
+  alentar: { nombre: 'Hacer la ola', min: 15, ef: { diversion: 16, social: 8 }, emo: ['alegria', 'Hizo la ola', 2, 1], dice: ['¡Ooooola!', '¡Otra más!'] },
   practicar: { nombre: 'Practicar tres jugadas', min: 20, ef: {}, abre: 'practicar' },
-  pancho: { nombre: 'Comer un pancho', min: 12, ef: { hambre: 38, monedas: -8 } },
+  pancho: { nombre: 'Comer un pancho', min: 12, ef: { hambre: 38, monedas: -7 } },
+  pelicula: { nombre: 'Ver una película', min: 100, ef: { diversion: 50, social: 22, con: 7 }, emo: ['alegria', 'Noche de película', 4, 2], pose: 'sienta', dice: ['No me cuentes el final.', '¿Hay pochoclo?'] },
+  comerJuntos: { nombre: 'Comer juntos', min: 60, ef: { hambre: 80, social: 30, con: 8 }, emo: ['alegria', 'Cenó en buena compañía', 5, 2], dice: ['¡Qué rico!', 'La receta es secreta.'] },
+
+  handball: { nombre: 'Hablar de handball', min: 30, ef: { social: 24, con: 6, reglamento: 2 }, social: true, dice: ['¿Viste la final?', '¡Qué arquera, por favor!', 'Ese pasivo estaba bien.', 'Yo lo levantaba antes.'] },
+  finde: { nombre: 'Contarle el fin de semana', min: 25, ef: { social: 22, con: 6 }, social: true, emo: ['calma', 'Se sacó el partido de encima', 4, 2], dice: ['Me gritaron de todo.', '¿Y qué hiciste?', 'Respiré y seguí.', 'Así se hace.'] },
+  vida: { nombre: 'Preguntarle por su vida', min: 30, ef: { social: 28, con: 7 }, social: true, dice: ['¿Y vos cómo andás?', 'Cansancio, pero bien.', '¿Y el trabajo?', 'Ahí va, ahí va.'] },
+  chiste: { nombre: 'Contar un chiste', min: 10, ef: { social: 12, diversion: 12, con: 5 }, social: true, riesgo: 0.25, mal: { ef: { con: -3 }, emo: ['verguenza', 'Nadie se rió de su chiste', 2, 3] }, dice: ['¿Qué le dice un poste a otro?', '¿Qué?', 'Nada, son postes.', '…'] },
+  reglas: { nombre: 'Discutir una regla', min: 35, ef: { con: 5, social: 12, reglamento: 4 }, social: true, dice: ['¿Y si cae adentro?', 'Depende del cuerpo.', 'No, mirá el punto…', '¡Tenés razón!'] },
+  anecdotas: { nombre: 'Contar anécdotas de viaje', min: 45, ef: { con: 6, social: 24, diversion: 14 }, social: true, emo: ['alegria', 'Se rieron recordando viajes', 4, 2], dice: ['¿Te acordás del micro?', '¡El que se rompió!', 'Dormimos en la ruta.', 'Lo mejor del torneo.'] },
+  futuro: { nombre: 'Soñar con los Juegos', min: 25, ef: { con: 6, social: 14, confianza: 3 }, social: true, emo: ['impulso', 'Sueña en grande', 5, 2], dice: ['Un día llegamos.', '¿A los Juegos?', 'A los Juegos.', 'Vamos, entonces.'] },
+  quejarse: { nombre: 'Quejarse de un técnico', min: 20, ef: { con: 4, social: 14 }, social: true, dice: ['¡Protesta todo!', '¿Todo, todo?', 'Hasta el saque inicial.', 'Lo conozco…'] },
+  abrazo: { nombre: 'Darle un abrazo', min: 5, ef: { con: 5, social: 14 }, social: true, vinculo: 30, emo: ['alegria', 'Un abrazo a tiempo', 4, 3] },
+  disculpas: { nombre: 'Pedirle disculpas', min: 10, ef: { con: 9 }, social: true, vinculoMaximo: 35, dice: ['Estuve mal.', 'Gracias por decirlo.'] },
+  despedir: { nombre: 'Despedirse', min: 4, ef: {}, abre: 'despedir' },
+
+  trabajar: { nombre: 'Trabajar', min: 300, ef: { energia: -16, diversion: -10, social: 16 } },
+  ir: { nombre: 'Caminar', min: 1, ef: {} },
   desmayo: { nombre: 'Dormir en el piso', min: 240, ef: { energia: 45, higiene: -10 }, emo: ['verguenza', 'Se durmió en cualquier lado', 5, 3], pose: 'piso' }
 }
 
-// Partidos y examen de cada semana. dia: 0 = lunes; hora del juego
-export const CITAS = [
-  { clave: 'partido1', tipo: 'partido', dia: 2, hora: 19, nombre: 'Partido del miércoles' },
-  { clave: 'partido2', tipo: 'partido', dia: 5, hora: 16, nombre: 'Partido del sábado' },
-  { clave: 'examen', tipo: 'examen', dia: 6, hora: 18, nombre: 'Examen de ascenso' }
+// ── Tienda ── Lo de la casa sale de OBJETOS y los colores, de ESTILOS_CASA
+export const ACCESORIOS = {
+  vincha: { nombre: 'Vincha', precio: 25 },
+  gorra: { nombre: 'Gorra', precio: 50 },
+  anteojos: { nombre: 'Anteojos de sol', precio: 60 },
+  auriculares: { nombre: 'Auriculares', precio: 90 },
+  silbatoOro: { nombre: 'Silbato dorado', precio: 300 }
+}
+// horas: cuánto tiempo del juego lleva
+export const SALIDAS = {
+  masaje: { nombre: 'Masaje', precio: 45, horas: 1, texto: 'Las piernas lo agradecen', ef: { energia: 25, fisico: 3 }, emo: ['calma', 'Masaje descontracturante', 6, 3] },
+  cine: { nombre: 'Cine con tu pareja arbitral', precio: 40, horas: 3, texto: 'Prohibido hablar de handball', ef: { diversion: 45, social: 30, pareja: 10 }, emo: ['alegria', 'Fueron al cine', 6, 2] },
+  clinica: { nombre: 'Clínica de arbitraje', precio: 150, horas: 5, texto: 'Un día entero con instructores', ef: { reglamento: 15, confianza: 8, energia: -15 }, emo: ['foco', 'Hizo una clínica de arbitraje', 24, 4] },
+  mar: { nombre: 'Escapada al mar', precio: 180, horas: 10, texto: 'Arena, viento y cero silbatos', ef: { diversion: 90, energia: 40, higiene: 20 }, emo: ['calma', 'Fue a ver el mar', 48, 5] }
+}
+// En qué se le va el viaje a un torneo: [texto, ef, emo]
+export const VIAJES = [
+  ['Mates y anécdotas con la delegación', { social: 30, todos: 4, energia: -8 }, ['alegria', 'Se rieron todo el viaje', 12, 3]],
+  ['Repasar jugadas con su pareja', { reglamento: 5, pareja: 6 }, ['foco', 'Llegó con las jugadas repasadas', 12, 3]],
+  ['Dormir hasta llegar', { energia: 30 }, ['calma', 'Durmió todo el viaje', 8, 2]]
+]
+export const REGALO = { precio: 30, vinculo: 14 }
+
+// ── Partidos ── Lo que pasa entre jugada y jugada. Opciones: [texto, ritmo, actitud, qué pasó]; ritmo: por cuánto cambia la velocidad del partido
+export const MOMENTOS = [
+  { texto: 'Desde la tribuna le gritan de todo.', opciones: [['Respirar y seguir', 0.96, 1, 'Los gritos quedan afuera de la cancha.'], ['Buscar la mirada de su pareja', 0.92, 1, 'Un gesto alcanza: están en esto de a dos.'], ['Contestarle a la tribuna', 1.14, -1, 'Ahora gritan el doble.']] },
+  { texto: 'Un técnico protesta parado, con los brazos abiertos.', opciones: [['Acercarse y hablarle tranqui', 0.95, 1, 'Se sienta. Por ahora.'], ['Marcarle el límite con una sanción', 0.98, 1, 'El banco entendió el mensaje.'], ['Hacer como que no escucha', 1.08, 0, 'Sigue protestando toda la jugada.']] },
+  { texto: 'Dos jugadores se empujan lejos de la pelota.', opciones: [['Parar y separarlos', 0.95, 1, 'Se dan la mano y el partido se enfría.'], ['Avisarle a su pareja para que los mire', 0.96, 1, 'Los tienen controlados.'], ['Dejar que se arreglen', 1.12, -1, 'El partido se puso áspero.']] },
+  { texto: 'Se da cuenta de que en la jugada anterior dudó.', opciones: [['Soltarla: la próxima es otra', 0.94, 1, 'La cabeza ya está en la que viene.'], ['Darle vueltas', 1.1, 0, 'Mientras piensa, el juego sigue.']] },
+  { texto: 'Una nena de la platea le copia todas las señas.', opciones: [['Guiñarle un ojo', 0.93, 1, 'Capaz algún día dirige.'], ['Seguir en lo suyo', 0.98, 1, 'Concentración total.']] }
 ]
 
-// Opciones: [texto, ef, emo]
+// Hechos del día. Opciones: [texto, ef, emo]. 'pareja' = el vínculo con su pareja arbitral
 export const EVENTOS = [
-  { titulo: 'Se rompió el silbato', texto: 'Lo probó antes de salir y no suena.', opciones: [['Comprar uno nuevo', { monedas: -20 }, ['seguridad', 'Silbato nuevo', 8, 2]], ['Pedirle uno a Luz', { luz: -4 }]] },
-  { titulo: 'Es el cumpleaños de su mejor amiga', texto: 'Festeja esta noche.', opciones: [['Ir un rato', { social: 40, diversion: 30, energia: -20 }, ['alegria', 'La pasó genial en el cumpleaños', 8, 3]], ['Saludar por teléfono', { social: 8 }, ['tristeza', 'Se perdió el cumpleaños', 4, 1]]] },
-  { titulo: 'Falta alguien para un encuentro de mini', texto: 'Le preguntan si puede cubrirlo hoy.', opciones: [['Voy', { monedas: 30, confianza: 5, energia: -18, higiene: -15 }, ['alegria', 'Los chicos le agradecieron', 6, 2]], ['Hoy no puedo', {}]] },
-  { titulo: 'Va a haber un observador en el partido', texto: 'Se va a sentar en la platea con la planilla.', opciones: [['Repasar el reglamento', { reglamento: 5, diversion: -10 }, ['foco', 'Repasó para el observador', 10, 2]], ['No pensar en eso', {}, ['nervios', 'Lo van a observar', 10, 2]]] },
+  { titulo: 'Se rompió el silbato', texto: 'Lo probó antes de salir y no suena.', opciones: [['Comprar uno nuevo', { monedas: -20 }, ['seguridad', 'Silbato nuevo', 8, 2]], ['Pedirle uno a su pareja', { pareja: -3 }]] },
+  { titulo: 'Cumpleaños el sábado a la noche', texto: 'Justo después del partido, como siempre.', opciones: [['Ir igual, con el bolso', { social: 40, diversion: 30, energia: -20 }, ['alegria', 'Llegó tarde pero llegó', 8, 3]], ['Mandar un audio largo', { social: 8 }, ['tristeza', 'Se perdió otro cumpleaños', 6, 2]]] },
+  { titulo: 'Falta alguien para un encuentro de mini', texto: 'Le preguntan si puede cubrirlo hoy.', opciones: [['Voy', { monedas: 40, confianza: 5, energia: -16, higiene: -15 }, ['alegria', 'Los chicos le agradecieron', 6, 2]], ['Hoy no puedo', {}]] },
+  { titulo: 'Le piden quedarse más horas en el trabajo', texto: 'Hay mucho atrasado.', opciones: [['Quedarse', { monedas: 45, energia: -18, diversion: -10 }], ['Hoy entrena', { fisico: 2 }, ['calma', 'Puso un límite', 5, 2]]] },
   { titulo: 'Un técnico se queja en un grupo', texto: 'Habla de un partido de la semana pasada.', opciones: [['No contestar', { confianza: -2 }, ['calma', 'Lo dejó pasar', 5, 2]], ['Contestarle ahí mismo', { confianza: -4 }, ['bronca', 'Discutió por mensajes', 8, 3]]] },
-  { titulo: 'Luz no está de acuerdo', texto: 'Dice que en el último partido no se miraron nunca.', opciones: [['Escuchar y hablarlo', { luz: 9 }, ['calma', 'Lo hablaron bien', 5, 2]], ['Decirle que exagera', { luz: -12 }, ['bronca', 'Se enojaron', 6, 2]]] },
-  { titulo: 'Le toca un viaje largo', texto: 'La próxima cancha queda a dos horas.', opciones: [['Ir con Luz y charlar', { luz: 7, social: 15 }], ['Dormir en el viaje', { energia: 15, luz: -2 }]] },
+  { titulo: 'Su pareja no está de acuerdo', texto: 'Dice que en el último partido no se miraron nunca.', opciones: [['Escuchar y hablarlo', { pareja: 9 }, ['calma', 'Lo hablaron bien', 5, 2]], ['Decirle que exagera', { pareja: -12 }, ['bronca', 'Se enojaron', 6, 2]]] },
+  { titulo: 'El auto no arranca', texto: 'Y la cancha queda lejos.', opciones: [['Pagar el arreglo', { monedas: -35 }], ['Ir en colectivo con el bolso', { energia: -10, diversion: 5 }, ['alegria', 'Charló con medio colectivo', 4, 1]]] },
   { titulo: 'Un jugador le agradece', texto: 'Se lo cruza en la calle y le dice que dirigió muy bien.', opciones: [['Agradecerle', { confianza: 6, social: 8 }, ['seguridad', 'Le dijeron que dirige bien', 10, 3]]] },
-  { titulo: 'Se cortó el agua caliente', texto: 'Justo hoy.', opciones: [['Bañarse igual', { higiene: 40 }, ['impulso', 'Baño helado', 4, 2]], ['Pagar el arreglo', { monedas: -25 }]] }
+  { titulo: 'Encontró plata en el bolso', texto: 'Estaba con las tarjetas, del año pasado.', opciones: [['¡Gracias, yo del pasado!', { monedas: 25 }, ['alegria', 'Plata olvidada en el bolso', 4, 2]]] },
+  { titulo: 'La familia pregunta cuándo va', texto: 'Hace tres domingos que está en una cancha.', opciones: [['Almorzar con ellos hoy', { social: 45, hambre: 60 }, ['alegria', 'Comió en familia', 10, 3]], ['Prometer que el próximo', {}, ['tristeza', 'Extraña a su familia', 6, 2]]] }
 ]

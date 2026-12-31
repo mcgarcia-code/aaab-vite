@@ -1,19 +1,23 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/api/api'
-import { ACCIONES, CITAS, EVENTOS, LUGARES, OBJETOS, nombreDe } from '@/utils/carrera/datos'
+import { ACCIONES, EVENTOS, LUGARES, OBJETOS, PERSONAS, TRABAJOS, nombreDe } from '@/utils/carrera/datos'
+import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
-  HORA, aplicar, avanzar, citaDeAhora, completar, diaDe, efectosDe, elegirSolo, emocionActual, faltarACita, horaDe,
-  objetosDe, partidaNueva, porQueNo, proximaCita, sentir, terminar
+  HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
+  faltarACita, horaDe, irAReunion, objetosDe, partidaNueva, porQueNo, proximaCita, sentir, terminar, trabajaHoy
 } from '@/utils/carrera/vida'
 
 // Mi carrera de árbitro: el reloj del juego, lo que hace el personaje y el guardado.
 const MINUTOS_POR_SEGUNDO = [0, 2, 6, 15] // según la velocidad elegida (0 = pausa)
-const PASO = [0, 95, 170, 300] // lo que camina por segundo
-const DURMIENDO = 5 // de noche el reloj va más rápido
+const PASO = [0, 2.6, 4.6, 8] // baldosas que camina por segundo
+const DURMIENDO = 5 // durmiendo y trabajando el reloj va más rápido
 const LATIDO = 0.2 // segundos entre un cálculo y otro
-const ESCALERA = { abajo: { x: 205, y: 372 }, arriba: { x: 285, y: 206 } }
 const SEGUNDOS_GUARDADO = 20
+const SEGUNDOS_GLOBO = 2.4
 const MAXIMO_COLA = 5
+const ANCHO_GLOBO = 20 // letras por renglón
+
+const centro = ([x, y]) => ({ x: x + 0.5, y: y + 0.5 })
 
 export function useCarrera() {
   const partida = ref(null)
@@ -23,16 +27,20 @@ export function useCarrera() {
   const cambioAfuera = ref(false) // la abrió en otro dispositivo o la reiniciaron desde el panel
 
   const lugar = ref('casa')
-  const pos = ref({ ...LUGARES.casa.entrada })
+  const anfitrion = ref(null) // de quién es la casa, si está de visita
+  const pos = ref(centro(LUGARES.casa.entrada))
   const mirando = ref(1) // 1 = derecha, -1 = izquierda
-  const actual = ref(null) // { objeto, accion, fase: 'camina' | 'hace', resta, total }
-  const cola = ref([]) // [{ objeto, accion }]
+  const actual = ref(null) // { objeto, accion, fase: 'camina' | 'hace', resta, total, ef }
+  const cola = ref([]) // [{ objeto, accion }] o [{ accion: 'ir', destino }]
   const velocidad = ref(1)
   const pantalla = ref(null) // { tipo, ... } lo que está abierto: con algo abierto, el reloj para
   const flotantes = ref([]) // textos que suben desde la cabeza
+  const globo = ref(null) // { renglones, deOtro } lo que dicen en este momento
+  const aviso = ref('') // mensaje corto debajo de la escena
+  const moviendo = ref('') // id del mueble que está acomodando
 
   const emocion = computed(() => partida.value ? emocionActual(partida.value) : null)
-  const objetos = computed(() => partida.value ? objetosDe(partida.value, lugar.value) : [])
+  const objetos = computed(() => partida.value ? objetosDe(partida.value, lugar.value, anfitrion.value) : [])
   const cita = computed(() => partida.value ? proximaCita(partida.value) : null)
   const durmiendo = computed(() => actual.value?.fase === 'hace' && ['dormir', 'siesta', 'desmayo'].includes(actual.value.accion))
 
@@ -66,6 +74,17 @@ export function useCarrera() {
     }
   }
 
+  const volverACasa = () => {
+    lugar.value = 'casa'
+    anfitrion.value = null
+    pos.value = centro(LUGARES.casa.entrada)
+    actual.value = null
+    cola.value = []
+    camino = []
+    globo.value = null
+    moviendo.value = ''
+  }
+
   const cargar = async () => {
     cargando.value = true
     errorCarga.value = ''
@@ -79,20 +98,15 @@ export function useCarrera() {
     errorGuardado.value = ''
     revision = res.payload?.revision || 0
     guardado = res.payload?.datos || ''
-    partida.value = guardado ? completar(JSON.parse(guardado)) : null
-    lugar.value = 'casa'
-    pos.value = { ...LUGARES.casa.entrada }
-    actual.value = null
-    cola.value = []
-    pantalla.value = null
+    const leida = guardado ? JSON.parse(guardado) : null
+    partida.value = leida ? completar(leida) : null
+    volverACasa()
+    pantalla.value = leida && leida.version !== partida.value.version ? { tipo: 'bienvenida' } : null
   }
 
-  const empezar = (yo) => {
-    partida.value = partidaNueva(yo)
-    lugar.value = 'casa'
-    pos.value = { ...LUGARES.casa.entrada }
-    actual.value = null
-    cola.value = []
+  const empezar = ({ yo, trabajo }) => {
+    partida.value = { ...partidaNueva(yo), trabajo }
+    volverACasa()
     pantalla.value = { tipo: 'bienvenida' }
     guardar()
   }
@@ -103,48 +117,102 @@ export function useCarrera() {
     flotantes.value = textos.slice(0, 4).map(t => ({ id: ++idFlotante, ...t }))
   }
   const flotarEfectos = (ef) => flotar(Object.entries(ef)
-    .filter(([, n]) => Math.abs(n) >= 1)
+    .filter(([clave, n]) => Math.abs(n) >= 1 && !['todos', 'pareja'].includes(clave))
+    .sort(([a], [b]) => (b === 'monedas') - (a === 'monedas'))
     .map(([clave, n]) => ({ texto: `${n > 0 ? '+' : '−'}${Math.round(Math.abs(n))} ${nombreDe(clave)}`, bien: n > 0 })))
+  const avisar = (texto) => {
+    aviso.value = texto
+    relojAviso = 6
+  }
+  let relojAviso = 0
+
+  const enRenglones = (texto) => texto.split(' ').reduce((lista, palabra) => {
+    const ultimo = lista[lista.length - 1]
+    if (ultimo && `${ultimo} ${palabra}`.length <= ANCHO_GLOBO) lista[lista.length - 1] = `${ultimo} ${palabra}`
+    else lista.push(palabra)
+    return lista
+  }, [])
+  // Las frases van alternando entre el personaje y con quien habla
+  let relojGlobo = 0
+  let turno = 0
+  const hablar = (segundos) => {
+    const a = actual.value
+    const frases = a?.accion === 'trabajar' ? TRABAJOS[partida.value.trabajo].frases : ACCIONES[a?.accion]?.dice
+    if (a?.fase !== 'hace' || !frases) {
+      globo.value = null
+      turno = 0
+      relojGlobo = 0
+      return
+    }
+    relojGlobo -= segundos
+    if (relojGlobo > 0) return
+    relojGlobo = SEGUNDOS_GLOBO
+    const quien = OBJETOS[a.objeto]?.quien
+    globo.value = { renglones: enRenglones(frases[turno % frases.length]), de: quien && turno % 2 ? a.objeto : '' }
+    turno++
+  }
 
   // ── Acciones ──
   let camino = []
-  const caminarA = (destino) => {
-    camino = []
-    const { y } = pos.value
-    if (lugar.value === 'casa' && Math.abs(destino.y - y) > 50) camino.push(...(y > 300 ? [ESCALERA.abajo, ESCALERA.arriba] : [ESCALERA.arriba, ESCALERA.abajo]))
-    camino.push(destino)
-  }
+  const escena = () => escenaDe(partida.value, lugar.value, anfitrion.value)
+  const trazar = (llega) => buscarCamino(escena(), [pos.value.x, pos.value.y], llega)?.map(centro) || null
 
   const hacer = (objeto, accion) => {
-    if (cola.value.length >= MAXIMO_COLA) return
-    cola.value.push({ objeto, accion })
+    if (cola.value.length < MAXIMO_COLA) cola.value.push({ objeto, accion })
+  }
+  const caminar = (destino) => {
+    cola.value = cola.value.filter(c => c.accion !== 'ir')
+    if (actual.value?.accion === 'ir') actual.value = null
+    cola.value.push({ accion: 'ir', destino })
   }
   const quitarDeCola = (i) => cola.value.splice(i, 1)
   const cancelar = () => {
+    const estabaTrabajando = actual.value?.accion === 'trabajar'
     actual.value = null
     camino = []
+    globo.value = null
+    if (estabaTrabajando) {
+      avisar('Se fue antes del trabajo: cobra solo lo que hizo.')
+      volverACasa()
+    }
   }
 
   const siguiente = () => {
     const item = cola.value.shift()
     if (!item) return
-    const objeto = objetos.value.find(o => o.id === item.objeto)
-    if (!objeto) return // ya no está (se fue la visita)
-    const motivo = porQueNo(partida.value, item.accion)
-    if (motivo) {
-      flotar([{ texto: motivo, bien: false }])
+    if (item.accion === 'ir') {
+      const pasos = trazar(b => b[0] === item.destino[0] && b[1] === item.destino[1])
+      if (!pasos?.length) return
+      camino = pasos
+      actual.value = { ...item, objeto: null, fase: 'camina', resta: 1, total: 1 }
       return
     }
+    const objeto = objetos.value.find(o => o.id === item.objeto)
+    if (!objeto) return // ya no está (se fue la visita)
+    const motivo = porQueNo(partida.value, item.accion, objeto.quien)
+    if (motivo) return avisar(`${ACCIONES[item.accion].nombre}: ${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}.`)
+    const pasos = trazar(objeto.plano ? encima(objeto) : alLado(objeto, escena().tabiques))
+    if (!pasos) return avisar(`No puede llegar: ${objeto.nombre.toLowerCase()}.`)
+    camino = pasos
     const minutos = ACCIONES[item.accion].min
     actual.value = { ...item, fase: 'camina', resta: minutos, total: minutos }
-    caminarA({ x: objeto.quien ? objeto.x - 44 : objeto.x, y: objeto.y })
   }
 
   const llegar = () => {
     const a = actual.value
     if (!a) return
-    const objeto = OBJETOS[a.objeto]
-    if (objeto?.quien) mirando.value = 1
+    if (a.accion === 'ir') {
+      actual.value = null
+      return
+    }
+    const objeto = objetos.value.find(o => o.id === a.objeto)
+    if (!objeto) {
+      actual.value = null
+      return
+    }
+    // Mira hacia lo que va a usar
+    const dx = (objeto.x + objeto.w / 2 - objeto.y - objeto.d / 2) - (pos.value.x - pos.value.y)
+    if (Math.abs(dx) > 0.1) mirando.value = dx > 0 ? 1 : -1
     const { abre } = ACCIONES[a.accion]
     if (abre === 'despedir') {
       partida.value.visita = null
@@ -154,16 +222,26 @@ export function useCarrera() {
       pantalla.value = { tipo: abre }
     } else {
       a.fase = 'hace'
-      a.ef = efectosDe(partida.value, a.accion, objeto?.quien)
+      a.ef = efectosDe(partida.value, a.accion, objeto.quien)
     }
   }
 
   const completarAccion = () => {
     const { accion, objeto, ef } = actual.value
     actual.value = null
-    const bien = terminar(partida.value, accion, OBJETOS[objeto]?.quien)
+    globo.value = null
+    const quien = objetos.value.find(o => o.id === objeto)?.quien
+    const bien = terminar(partida.value, accion, quien)
     if (bien) flotarEfectos(ef)
-    else flotar([{ texto: ACCIONES[accion].mal.emo[1], bien: false }])
+    else avisar(`${ACCIONES[accion].mal.emo[1]}.`)
+    if (quien && PERSONAS[quien].gusta === accion) avisar(`¡A ${PERSONAS[quien].nombre} le encanta ese tema!`)
+    if (quien && PERSONAS[quien].cansa === accion) avisar(`A ${PERSONAS[quien].nombre} ese tema le cansa.`)
+    if (accion === 'trabajar') {
+      avisar(`Terminó el turno y cobró ${TRABAJOS[partida.value.trabajo].paga} monedas.`)
+      volverACasa()
+      flotarEfectos(ef)
+      guardar()
+    }
   }
 
   const dormirseDePie = () => {
@@ -172,26 +250,67 @@ export function useCarrera() {
     actual.value = { objeto: null, accion: 'desmayo', fase: 'hace', resta: ACCIONES.desmayo.min, total: ACCIONES.desmayo.min, ef: ACCIONES.desmayo.ef }
   }
 
-  const viajar = (destino) => {
-    if (destino === lugar.value || pantalla.value) return
-    cola.value = []
-    cancelar()
+  const irAlTrabajo = () => {
+    const e = partida.value
+    e.diaTrabajo = diaDe(e.min)
+    const trabajo = TRABAJOS[e.trabajo]
+    if (e.nec.energia < 12) {
+      sentir(e, ['verguenza', 'Faltó al trabajo por cansancio', 10, 2])
+      avisar('No le dio el cuerpo para ir a trabajar.')
+      return
+    }
+    volverACasa()
+    lugar.value = 'trabajo'
+    pos.value = { x: 3.5, y: 2.5 }
+    mirando.value = -1
+    const minutos = (trabajo.sale - horaDe(e.min)) * HORA
+    const parte = minutos / ((trabajo.sale - trabajo.entra) * HORA)
+    const ef = Object.fromEntries(Object.entries(efectosDe(e, 'trabajar')).map(([k, n]) => [k, n * parte]))
+    actual.value = { objeto: 'puesto', accion: 'trabajar', fase: 'hace', resta: minutos, total: minutos, ef }
+    avisar(`Se fue a trabajar: ${trabajo.nombre.toLowerCase()} hasta las ${trabajo.sale}.`)
+  }
+
+  const viajar = (destino, quien = null) => {
+    if (destino === lugar.value && quien === anfitrion.value) return
+    if (!estaAbierto(partida.value, destino)) {
+      const [desde, hasta] = LUGARES[destino].horas
+      avisar(`${quien ? `${PERSONAS[quien].nombre} no recibe a esta hora` : `${LUGARES[destino].nombre} está cerrada`}: es de ${desde} a ${hasta} h.`)
+      return
+    }
+    volverACasa()
     avanzar(partida.value, 20)
     flotantes.value = []
+    aviso.value = ''
     lugar.value = destino
-    pos.value = { ...LUGARES[destino].entrada }
+    anfitrion.value = quien
+    pos.value = centro(LUGARES[destino].entrada)
     guardar()
   }
 
   const invitar = (quien) => {
     const e = partida.value
     pantalla.value = null
-    if (e.rel[quien] < 10) {
-      flotar([{ texto: `${nombreDe(quien)} dijo que no puede`, bien: false }])
-      return
-    }
-    e.visita = { objeto: `${quien}Casa`, hasta: e.min + 3 * HORA }
+    if (lugar.value === 'trabajo') return avisar('Ahora está trabajando.')
+    if (e.rel[quien] < 15) return avisar(`${PERSONAS[quien].nombre} dijo que hoy no puede. Primero hace falta conocerse más.`)
     if (lugar.value !== 'casa') viajar('casa')
+    e.visita = { quien, hasta: e.min + 4 * HORA }
+    avisar(`Llegó ${PERSONAS[quien].nombre}.`)
+  }
+
+  // ── Acomodar la casa ──
+  const ponerMueble = (destino) => {
+    const mueble = objetos.value.find(o => o.id === moviendo.value)
+    if (!mueble) return
+    if (!sePuedePoner(escena(), { ...mueble, x: destino[0], y: destino[1] }, LUGARES.casa.entrada)) return avisar('Ahí no entra o tapa el paso.')
+    if (encima({ ...mueble, x: destino[0], y: destino[1] })([Math.floor(pos.value.x), Math.floor(pos.value.y)]) && !mueble.plano) pos.value = centro(LUGARES.casa.entrada)
+    partida.value.puestos[moviendo.value] = destino
+    moviendo.value = ''
+    guardar()
+  }
+  const empezarAMover = (id) => {
+    cancelar()
+    cola.value = []
+    moviendo.value = id
   }
 
   const decidirEvento = (evento, i) => {
@@ -203,11 +322,20 @@ export function useCarrera() {
     guardar()
   }
 
+  // ── Citas ──
   const irACita = () => {
     const { cita: c } = pantalla.value
-    cancelar()
-    lugar.value = c.tipo === 'partido' ? 'cancha' : 'sede'
-    pos.value = { ...LUGARES[lugar.value].entrada }
+    volverACasa()
+    if (c.tipo === 'reunion') {
+      irAReunion(partida.value, c)
+      lugar.value = 'sede'
+      pos.value = centro(LUGARES.sede.entrada)
+      pantalla.value = { tipo: 'resultado', titulo: 'Reunión de árbitros', lineas: ['Se vieron jugadas, hubo discusión por un pasivo y al final aparecieron las facturas.', 'Suma para la nota de reuniones y mejora todos los vínculos.'] }
+      guardar()
+      return
+    }
+    lugar.value = { partido: 'cancha', fisico: 'parque', teorico: 'sede' }[c.tipo] || 'casa'
+    pos.value = centro(LUGARES[lugar.value].entrada)
     pantalla.value = { tipo: c.tipo, cita: c }
   }
   const noIrACita = () => {
@@ -215,26 +343,38 @@ export function useCarrera() {
     pantalla.value = null
     guardar()
   }
+  const atenderCita = (c) => {
+    if (c.tipo === 'designacion') {
+      designar(partida.value, c)
+      pantalla.value = { tipo: 'designacion' }
+    } else if (c.tipo === 'balance') {
+      pantalla.value = { tipo: 'balance', balance: cerrarTemporada(partida.value) }
+    } else {
+      cola.value = []
+      cancelar()
+      pantalla.value = { tipo: 'cita', cita: c }
+    }
+    guardar()
+  }
 
-  // Solo para la prueba: adelanta el reloj hasta el próximo partido o examen
-  const adelantar = (tipo) => {
+  // Solo para la prueba: adelanta el reloj hasta lo próximo de la agenda
+  const adelantar = () => {
     const e = partida.value
-    const lista = CITAS.filter(c => !e.semana.hechas.includes(c.clave))
-    const destino = lista.find(c => c.tipo === tipo)
-    if (!destino) return
-    e.semana.hechas.push(...lista.slice(0, lista.indexOf(destino)).map(c => c.clave))
-    e.min = proximaCita(e).min
-    e.diaEvento = diaDe(e.min)
+    if (!cita.value) return
+    volverACasa()
+    e.min = Math.max(e.min, cita.value.min)
+    e.diaEvento = e.diaTrabajo = diaDe(e.min)
     for (const clave of Object.keys(e.nec)) e.nec[clave] = Math.max(60, e.nec[clave])
   }
 
   // ── Reloj ──
-  const corriendo = computed(() => !!partida.value && !pantalla.value && !cambioAfuera.value && velocidad.value > 0)
+  const corriendo = computed(() => !!partida.value && !pantalla.value && !cambioAfuera.value && !moviendo.value && velocidad.value > 0)
   let quieto = 0 // segundos sin nada que hacer
   const latido = (segundos) => {
     const e = partida.value
     const a = actual.value
-    let minutos = segundos * MINUTOS_POR_SEGUNDO[velocidad.value] * (durmiendo.value ? DURMIENDO : 1)
+    const rapido = durmiendo.value || a?.accion === 'trabajar'
+    let minutos = segundos * MINUTOS_POR_SEGUNDO[velocidad.value] * (rapido ? DURMIENDO : 1)
     if (a?.fase === 'hace') minutos = Math.min(minutos, a.resta)
     avanzar(e, minutos, durmiendo.value)
     if (a?.fase === 'hace') {
@@ -243,16 +383,14 @@ export function useCarrera() {
       if (a.resta <= 0.01 || (a.accion === 'dormir' && e.nec.energia >= 100)) completarAccion()
     }
     const c = citaDeAhora(e)
-    if (c) {
-      cola.value = []
-      cancelar()
-      pantalla.value = { tipo: 'cita', cita: c }
-      return
-    }
+    if (c) return atenderCita(c)
     if (e.nec.energia <= 0 && !durmiendo.value) return dormirseDePie()
-    if (e.diaEvento !== diaDe(e.min) && horaDe(e.min) >= 10 && horaDe(e.min) < 21 && !durmiendo.value) {
+    const h = horaDe(e.min)
+    const trabajo = TRABAJOS[e.trabajo]
+    if (trabajaHoy(e) && e.diaTrabajo !== diaDe(e.min) && h >= trabajo.entra && h < trabajo.sale) return irAlTrabajo()
+    if (e.diaEvento !== diaDe(e.min) && h >= 16 && h < 22 && !durmiendo.value) {
       e.diaEvento = diaDe(e.min)
-      if (Math.random() < 0.75) {
+      if (Math.random() < 0.6) {
         if (e.eventos.length >= EVENTOS.length) e.eventos = []
         const libres = EVENTOS.map((_, i) => i).filter(i => !e.eventos.includes(i))
         const i = libres[Math.floor(Math.random() * libres.length)]
@@ -261,28 +399,35 @@ export function useCarrera() {
         return
       }
     }
+    if (!estaAbierto(e, lugar.value)) {
+      avisar('Se hizo tarde y volvió a su casa.')
+      return volverACasa()
+    }
     if (actual.value) quieto = 0
     else if (cola.value.length) siguiente()
     else {
       quieto += segundos
       if (e.solo && quieto > 4) {
         quieto = 0
-        const idea = elegirSolo(e, lugar.value)
+        const idea = elegirSolo(e, objetos.value)
         if (idea) hacer(idea.objeto, idea.accion)
-        else if (lugar.value !== 'casa' && elegirSolo(e, 'casa')) viajar('casa')
+        else if (lugar.value !== 'casa' && elegirSolo(e, objetosDe(e, 'casa'))) viajar('casa')
       }
     }
   }
 
   const mover = (segundos) => {
-    if (actual.value?.fase !== 'camina') return
-    let resto = segundos * PASO[velocidad.value]
+    const a = actual.value
+    // Mientras corre en la pista da vueltas
+    if (a?.fase === 'hace' && ACCIONES[a.accion].pose === 'ruta' && !camino.length) camino = LUGARES.parque.ruta.map(centro)
+    if (a?.fase !== 'camina' && !(a?.fase === 'hace' && camino.length)) return
+    let resto = segundos * PASO[velocidad.value] * (a.fase === 'hace' ? 1.5 : 1)
     while (resto > 0 && camino.length) {
       const [meta] = camino
       const dx = meta.x - pos.value.x
       const dy = meta.y - pos.value.y
       const falta = Math.hypot(dx, dy)
-      if (Math.abs(dx) > 1) mirando.value = dx > 0 ? 1 : -1
+      if (Math.abs(dx - dy) > 0.05) mirando.value = dx - dy > 0 ? 1 : -1
       if (falta <= resto) {
         pos.value = { ...meta }
         camino.shift()
@@ -292,7 +437,7 @@ export function useCarrera() {
         resto = 0
       }
     }
-    if (!camino.length) llegar()
+    if (!camino.length && a.fase === 'camina') llegar()
   }
 
   let cuadro = 0
@@ -302,8 +447,13 @@ export function useCarrera() {
   const paso = (ahora) => {
     const segundos = Math.max(0, Math.min((ahora - antes) / 1000, 0.25)) // si la pestaña estuvo tapada, no se adelanta
     antes = ahora
+    if (relojAviso > 0) {
+      relojAviso -= segundos
+      if (relojAviso <= 0) aviso.value = ''
+    }
     if (corriendo.value) {
       mover(segundos)
+      hablar(segundos)
       acumulado += segundos
       if (acumulado >= LATIDO && corriendo.value) {
         latido(acumulado)
@@ -333,7 +483,7 @@ export function useCarrera() {
 
   return {
     partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
-    lugar, pos, mirando, actual, cola, velocidad, pantalla, flotantes, emocion, objetos, cita, durmiendo, corriendo,
-    hacer, quitarDeCola, cancelar, viajar, invitar, decidirEvento, irACita, noIrACita, adelantar, flotarEfectos
+    lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, emocion, objetos, cita, corriendo,
+    hacer, caminar, quitarDeCola, cancelar, viajar, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
   }
 }

@@ -1,136 +1,239 @@
 <template>
-  <div class="mundo" :class="luz">
-    <svg viewBox="0 0 480 400" class="escena" @click="menu = null">
-      <CieloCarrera :luz="luz" />
-      <component :is="ESCENAS[lugar]" :en-uso="haciendo ? actual.objeto : ''" :categoria="categoria" />
-      <ObjetoMundo v-for="o in personas" :id="o.id" :key="o.id">
-        <g :transform="`translate(${o.x} ${o.y})`"><PersonaCarrera :persona="PERSONAS[o.quien].persona" :cara="actual?.accion === 'discutir' && haciendo ? 'bronca' : 'feliz'" :pose="haciendo && actual.objeto === o.id ? 'hace' : ''" /></g>
-      </ObjetoMundo>
+  <div class="mundo" :class="[luz, { cerca }]">
+    <svg ref="lienzo" :viewBox="camara" class="escena" :class="{ moviendo }" @click="tocarPiso">
+      <EscenarioIso :escena="escena" :colores="coloresDe(partida)" :anfitrion="anfitrion" :luz="luz" :categoria="CATEGORIAS[partida.cat]" />
+      <polygon v-if="destino" :points="puntos([[destino[0], destino[1]], [destino[0] + 1, destino[1]], [destino[0] + 1, destino[1] + 1], [destino[0], destino[1] + 1]])" fill="#ffffff66" />
 
-      <!-- El personaje -->
-      <g :transform="lugarPersonaje">
-        <PersonaCarrera :class="{ 'va-y-viene': pose === 'pista' }" :persona="yo" :cara="emocion.cara" :ojos-cerrados="['cama', 'piso'].includes(pose)" :pose="poseDibujo" />
-      </g>
-      <path v-if="pose === 'cama'" d="M176 156H232Q240 156 240 166V186H176Z" fill="#4f7fd1" />
-      <path v-if="pose === 'ducha'" d="M27 150h50v44H27z" fill="#eaf8fcd9" />
-      <!-- El silbato sobre la cabeza lleva el color de lo que siente -->
-      <g :transform="`translate(${pos.x} ${pos.y - altoCabeza})`" aria-hidden="true">
-        <g class="silbato">
-          <path d="M-15-9H5V-1H-15ZM5-9A9 9 0 1 1-4 0L-4-3Z" :fill="emocion.color" stroke="#fff" stroke-width="5" stroke-linejoin="round" />
-          <path d="M-15-9H5V-1H-15ZM5-9A9 9 0 1 1-4 0L-4-3Z" :fill="emocion.color" />
-          <circle cx="5" cy="0" r="3.500" fill="#fff" />
+      <!-- De atrás para adelante -->
+      <template v-for="c in capas" :key="c.id">
+        <polygon v-if="c.tabique" :points="c.tabique" :fill="c.color" />
+        <PersonajeIso v-else-if="c.yo" :partida="partida" :pos="lugarPropio" :mirando="mirando" :pose="pose" :camina="camina" :cara="emocion.cara" />
+        <g v-else class="objeto" :class="{ tenue: moviendo && moviendo !== c.id }" role="button" tabindex="0" :aria-label="c.nombre" @click.stop="tocar(c.id)" @keydown.enter.prevent="tocar(c.id)" @keydown.space.prevent="tocar(c.id)">
+          <template v-if="c.quien">
+            <circle :cx="en(c)[0]" :cy="en(c)[1] - 28" r="30" fill="transparent" />
+            <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${en(c)[0] < propio[0] ? 0.6 : -0.6} .6)`">
+              <ellipse rx="19" ry="8" fill="#00000026" />
+              <PersonaCarrera :persona="PERSONAS[c.quien].persona" :cara="hablandoCon === c.id ? 'feliz' : 'bien'" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
+            </g>
+          </template>
+          <template v-else>
+            <polygon :points="puntos([[c.x, c.y, c.alto], [c.x + c.w, c.y, c.alto], [c.x + c.w, c.y, 0], [c.x + c.w, c.y + c.d, 0], [c.x, c.y + c.d, 0], [c.x, c.y + c.d, c.alto]])" fill="transparent" />
+            <MuebleIso :tipo="c.modelo" :x="c.x" :y="c.y" />
+          </template>
         </g>
-        <text v-for="(f, i) in flotantes" :key="f.id" class="flotante" :fill="f.bien ? '#1f7a2c' : '#b3202c'" :x="corrido" :y="-18 - i * 18">{{ f.texto }}</text>
+      </template>
+
+      <polygon v-if="pose === 'cama'" :points="manta" fill="#3f74d1" />
+      <polygon v-if="pose === 'ducha'" :points="espuma" fill="#eaf8fcd9" />
+      <!-- De noche, todo más oscuro salvo donde hay luz -->
+      <g v-if="luz === 'noche'" pointer-events="none">
+        <rect :x="cuadro.x - 100" :y="cuadro.y - 100" :width="cuadro.w + 200" :height="cuadro.h + 200" fill="#15124a" :opacity="escena.techo ? 0.2 : 0.42" />
+        <circle v-for="l in luces" :key="l.id" :cx="l.c[0]" :cy="l.c[1]" r="70" fill="url(#luzLampara)" />
+        <defs><radialGradient id="luzLampara"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".75" /><stop offset="1" stop-color="#ffe9a6" stop-opacity="0" /></radialGradient></defs>
+      </g>
+
+      <!-- El silbato sobre la cabeza lleva el color de lo que siente -->
+      <g :transform="`translate(${cabeza[0]} ${cabeza[1]})`" pointer-events="none">
+        <g v-if="!globo || globo.de" class="silbato">
+          <path v-for="n in 2" :key="n" d="M-12-8H4V-1H-12ZM4-8A7.500 7.500 0 1 1-3.500 0L-3.500-3Z" :fill="emocion.color" :stroke="n === 1 ? '#fff' : 'none'" stroke-width="4" stroke-linejoin="round" /><circle cx="4" cy="0" r="2.800" fill="#fff" />
+        </g>
+        <text v-for="(f, i) in flotantes" :key="f.id" class="flotante" :fill="f.bien ? '#1f7a2c' : '#b3202c'" :y="-14 - i * 15">{{ f.texto }}</text>
+      </g>
+      <g v-if="globo" :transform="`translate(${lugarGlobo[0]} ${lugarGlobo[1]})`" pointer-events="none" class="globo">
+        <path :d="`M${-anchoGlobo / 2 + 8} ${-altoGlobo}H${anchoGlobo / 2 - 8}q8 0 8 8V-14q0 8-8 8H6L0 3L-4-6H${-anchoGlobo / 2 + 8}q-8 0-8-8V${8 - altoGlobo}q0-8 8-8z`" fill="#fff" stroke="#3b2a55" stroke-width="1.500" />
+        <text v-for="(r, i) in globo.renglones" :key="i" :y="-altoGlobo + 14 + i * 13" text-anchor="middle" font-size="11.500" font-weight="700" fill="#3b2a55">{{ r }}</text>
       </g>
     </svg>
 
-    <div v-if="menu && objetoMenu" ref="cajaMenu" class="menu" role="menu" :aria-label="objetoMenu.nombre" :style="lugarMenu" @keydown.esc="menu = null">
-      <div class="d-flex justify-content-between align-items-center ps-2">
-        <strong>{{ objetoMenu.nombre }}</strong>
+    <button type="button" class="lupa" :aria-label="cerca ? 'Ver todo el lugar' : 'Acercar'" :aria-pressed="cerca" @click="cerca = !cerca"><i class="bi" :class="cerca ? 'bi-zoom-out' : 'bi-zoom-in'" aria-hidden="true"></i></button>
+
+    <div v-if="objetoMenu && !moviendo" ref="cajaMenu" class="menu" role="menu" :aria-label="objetoMenu.nombre" :style="lugarMenu" @keydown.esc="menu = null">
+      <div class="d-flex flex-shrink-0 justify-content-between align-items-center ps-2 pb-1">
+        <span class="lh-sm"><strong>{{ objetoMenu.nombre }}</strong><small v-if="objetoMenu.quien" class="d-block">{{ PERSONAS[objetoMenu.quien].que }}</small></span>
         <button type="button" class="btn-close p-2 m-1" aria-label="Cerrar" @click="menu = null"></button>
       </div>
-      <button v-for="a in opcionesMenu" :key="a.id" type="button" role="menuitem" :disabled="!!a.motivo" @click="elegir(a.id)">
-        <span>{{ a.nombre }}</span><small>{{ a.motivo || a.efectos }}</small>
-      </button>
+      <div class="opciones">
+        <button v-for="a in opcionesMenu" :key="a.id" type="button" role="menuitem" :disabled="!!a.motivo" @click="elegir(a.id)"><span>{{ a.nombre }}</span><small>{{ a.motivo || a.efectos }}</small></button>
+        <button v-if="lugar === 'casa' && !objetoMenu.quien && !objetoMenu.fijo" type="button" role="menuitem" class="mudar" @click="mudar"><span><i class="bi bi-arrows-move me-1" aria-hidden="true"></i>Mover de lugar</span></button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, provide, watch, nextTick } from 'vue'
-import CieloCarrera from './CieloCarrera.vue'
-import LugarCancha from './LugarCancha.vue'
-import LugarCasa from './LugarCasa.vue'
-import LugarParque from './LugarParque.vue'
-import LugarSede from './LugarSede.vue'
-import ObjetoMundo from './ObjetoMundo.vue'
+import { ref, computed, watch, nextTick } from 'vue'
+import EscenarioIso from './EscenarioIso.vue'
+import MuebleIso from './MuebleIso.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
-import { ACCIONES, CATEGORIAS, PERSONAS } from '@/utils/carrera/datos'
-import { efectosDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
+import PersonajeIso from './PersonajeIso.vue'
+import { ACCIONES, CATEGORIAS, LUGARES, PERSONAS } from '@/utils/carrera/datos'
+import { ALTO_PARED, MEDIO_ALTO, MEDIO_ANCHO, desproyectar, proyectar, puntos } from '@/utils/carrera/iso'
+import { MODELOS } from '@/utils/carrera/modelos'
+import { coloresDe, efectosDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
 
-// La escena: el lugar, las cosas que se tocan, el personaje y el menú de cada cosa
+// La escena: el lugar, las cosas que se tocan, el personaje, los globos y el menú de cada cosa
 const props = defineProps({
   partida: { type: Object, required: true },
   lugar: { type: String, required: true },
+  anfitrion: { type: String, default: null },
   objetos: { type: Array, required: true }, // los que hay ahora en este lugar
-  pos: { type: Object, required: true },
+  pos: { type: Object, required: true }, // en baldosas
   mirando: { type: Number, default: 1 },
   actual: { type: Object, default: null },
   emocion: { type: Object, required: true },
   flotantes: { type: Array, default: () => [] },
-  corriendo: { type: Boolean, default: true }
+  globo: { type: Object, default: null },
+  corriendo: { type: Boolean, default: true },
+  moviendo: { type: String, default: '' } // mueble que está acomodando
 })
-const emit = defineEmits(['hacer'])
+const emit = defineEmits(['hacer', 'caminar', 'mover', 'poner'])
 
-const ESCENAS = { casa: LugarCasa, parque: LugarParque, sede: LugarSede, cancha: LugarCancha }
-const yo = computed(() => props.partida.yo)
+const ALTO_PERSONA = 66
+const escena = computed(() => LUGARES[props.lugar])
 const luz = computed(() => luzDelDia(props.partida.min))
-const categoria = computed(() => CATEGORIAS[props.partida.cat])
-const personas = computed(() => props.objetos.filter(o => o.quien))
+const luces = computed(() => props.objetos.filter(o => MODELOS[o.modelo]?.luz).map(o => ({ id: o.id, c: proyectar(o.x + 0.5, o.y + 0.5, MODELOS[o.modelo].luz) })))
 
-// ── Cómo se dibuja según lo que hace ──
+// ── Cámara ── Entero, o de cerca siguiendo al personaje
+const cerca = ref(false)
+const cuadro = computed(() => {
+  const { ancho, largo, techo } = escena.value
+  const arriba = techo ? ALTO_PARED + 14 : 74
+  return { x: -largo * MEDIO_ANCHO - 10, y: -arriba, w: (ancho + largo) * MEDIO_ANCHO + 20, h: (ancho + largo) * MEDIO_ALTO + arriba + 14 }
+})
+const camara = computed(() => {
+  const { x, y, w, h } = cuadro.value
+  if (!cerca.value) return `${x} ${y} ${w} ${h}`
+  const [cx, cy] = propio.value
+  const k = 0.56
+  return `${Math.max(x, Math.min(x + w - w * k, cx - w * k / 2))} ${Math.max(y, Math.min(y + h - h * k, cy - 30 - h * k / 2))} ${w * k} ${h * k}`
+})
+
+// ── El personaje ──
 const haciendo = computed(() => props.actual?.fase === 'hace')
+const usado = computed(() => haciendo.value ? props.objetos.find(o => o.id === props.actual.objeto) : null)
 const pose = computed(() => haciendo.value ? ACCIONES[props.actual.accion].pose || 'hace' : '')
-const poseDibujo = computed(() => {
-  if (!props.corriendo) return ''
-  if (props.actual?.fase === 'camina') return 'camina'
-  return { hace: 'hace', corre: 'corre', pista: 'corre' }[pose.value] || ''
+const camina = computed(() => props.corriendo && (props.actual?.fase === 'camina' || pose.value === 'ruta'))
+// Dentro del mueble (cama, sillón, ducha, bici) o parado donde llegó
+const lugarPropio = computed(() => {
+  const u = usado.value
+  if (u?.apoyo && ['cama', 'sienta', 'ducha', 'bici'].includes(pose.value)) return { x: u.x + u.apoyo[0], y: u.y + u.apoyo[1], z: u.apoyo[2], dentro: true }
+  return { ...props.pos, z: 0 }
 })
-const lugarPersonaje = computed(() => {
-  const { x, y } = props.pos
-  if (pose.value === 'cama') return 'translate(256 173) rotate(-90)'
-  if (pose.value === 'piso') return `translate(${x + 45} ${y - 14}) rotate(-90)`
-  if (pose.value === 'sienta') return `translate(${x} ${y - 10})`
-  return `translate(${x} ${y}) scale(${props.mirando} 1)`
+const propio = computed(() => proyectar(lugarPropio.value.x, lugarPropio.value.y, lugarPropio.value.z))
+const cabeza = computed(() => [propio.value[0], propio.value[1] - ({ cama: 26, piso: 34, sienta: 58 }[pose.value] || ALTO_PERSONA + 8)])
+const manta = computed(() => {
+  const u = usado.value
+  return u ? puntos([[u.x + 0.12, u.y + 0.62, 21], [u.x + 1.88, u.y + 0.62, 21], [u.x + 1.88, u.y + 1.93, 19], [u.x + 0.12, u.y + 1.93, 19]]) : ''
 })
-const altoCabeza = computed(() => ({ cama: 70, piso: 50 }[pose.value] || 114))
-const corrido = computed(() => Math.max(0, 85 - props.pos.x) - Math.max(0, props.pos.x - 395)) // que no se corten en los bordes
+const espuma = computed(() => {
+  const u = usado.value
+  return u ? puntos([[u.x, u.y + 1, 5], [u.x + 1, u.y + 1, 5], [u.x + 1, u.y, 5], [u.x + 1, u.y, 34], [u.x + 1, u.y + 1, 34], [u.x, u.y + 1, 34]]) : ''
+})
 
-// ── Menú de cada cosa ──
-const menu = ref(null) // id del objeto
+// ── Orden de dibujo ── Lo que está más cerca de quien mira va último
+const en = (o) => proyectar(o.x + 0.5, o.y + 0.5)
+const capas = computed(() => {
+  const lista = props.objetos.map(o => ({ ...o, orden: o.plano ? -2 : o.fondo ? -1 : o.x + o.w / 2 + o.y + o.d / 2 }))
+  const yo = lugarPropio.value
+  lista.push({ id: 'yo', yo: true, orden: yo.dentro ? usado.value.x + usado.value.w / 2 + usado.value.y + usado.value.d / 2 + 0.01 : yo.x + yo.y })
+  // Las paredes bajas van por tramos de una baldosa, para que el personaje pase por delante o por detrás
+  for (const [eje, l, desde, hasta] of escena.value.tabiques || []) {
+    for (let i = desde; i < hasta; i++) {
+      const [a, b] = eje === 'x' ? [[l, i], [l, i + 1]] : [[i, l], [i + 1, l]]
+      lista.push({ id: `t${eje}${l}${i}`, orden: l + i + 0.5, tabique: puntos([[...a, 0], [...b, 0], [...b, 15], [...a, 15]]), color: eje === 'x' ? '#e9d8c4' : '#fff3e2' })
+    }
+  }
+  return lista.sort((a, b) => a.orden - b.orden)
+})
+
+// ── Globos ──
+const hablandoCon = computed(() => haciendo.value ? props.actual.objeto : '')
+const anchoGlobo = computed(() => Math.max(46, ...(props.globo?.renglones || []).map(r => r.length * 6.4 + 20)))
+const altoGlobo = computed(() => (props.globo?.renglones.length || 1) * 13 + 14)
+const lugarGlobo = computed(() => {
+  const otro = props.objetos.find(o => o.id === props.globo?.de)
+  const [x, y] = otro ? [en(otro)[0], en(otro)[1] - ALTO_PERSONA] : [cabeza.value[0], cabeza.value[1] + 6]
+  const { x: izq, w } = cuadro.value
+  const medio = anchoGlobo.value / 2 + 4
+  return [Math.max(izq + medio, Math.min(izq + w - medio, x)), Math.max(cuadro.value.y + altoGlobo.value + 4, y)]
+})
+
+// ── Tocar ──
+const lienzo = ref(null)
+const menu = ref(null) // id de la cosa
 const cajaMenu = ref(null)
 const objetoMenu = computed(() => props.objetos.find(o => o.id === menu.value))
-watch(() => props.lugar, () => { menu.value = null })
-provide('mundoCarrera', {
-  objetos: computed(() => props.objetos),
-  tocar: async (id) => {
-    menu.value = menu.value === id ? null : id
-    await nextTick()
-    cajaMenu.value?.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
+watch(() => [props.lugar, props.anfitrion], () => { menu.value = null })
+const tocar = async (id) => {
+  if (props.moviendo) return
+  menu.value = menu.value === id ? null : id
+  await nextTick()
+  cajaMenu.value?.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
+}
+const destino = ref(null) // la baldosa que tocó, para que se vea
+let borrarDestino = 0
+const tocarPiso = (ev) => {
+  if (menu.value) {
+    menu.value = null
+    return
   }
-})
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(lienzo.value.getScreenCTM().inverse())
+  const [x, y] = desproyectar(p.x, p.y).map(Math.floor)
+  if (x < 0 || y < 0 || x >= escena.value.ancho || y >= escena.value.largo) return
+  if (props.moviendo) return emit('poner', [x, y])
+  destino.value = [x, y]
+  clearTimeout(borrarDestino)
+  borrarDestino = setTimeout(() => { destino.value = null }, 500)
+  if (props.lugar !== 'trabajo') emit('caminar', [x, y])
+}
 const opcionesMenu = computed(() => objetoMenu.value.acciones.map(id => ({
   id,
   nombre: ACCIONES[id].nombre,
-  motivo: porQueNo(props.partida, id),
+  motivo: porQueNo(props.partida, id, objetoMenu.value.quien),
   efectos: textoEfectos(efectosDe(props.partida, id, objetoMenu.value.quien))
 })))
 const lugarMenu = computed(() => {
-  const { x, y, alto } = objetoMenu.value
-  return { left: `clamp(4px, calc(${x / 4.8}% - 120px), calc(100% - 244px))`, top: `${Math.min(52, (y - alto) / 4)}%` }
+  const o = objetoMenu.value
+  const [vx, , vw] = camara.value.split(' ').map(Number)
+  const [x] = proyectar(o.x + o.w / 2, o.y + o.d / 2)
+  return { left: `clamp(4px, calc(${(x - vx) / vw * 100}% - 124px), calc(100% - 252px))` }
 })
 const elegir = (accion) => {
   emit('hacer', menu.value, accion)
   menu.value = null
 }
+const mudar = () => {
+  emit('mover', menu.value)
+  menu.value = null
+}
 </script>
 
 <style scoped>
-.mundo { position: relative; --cielo: #63bfe6; background: var(--cielo); border-radius: 16px; transition: background 1s; }
-.mundo.tarde { --cielo: #f59a5b; }
-.mundo.noche { --cielo: #3a3377; }
-.escena { display: block; width: 100%; height: auto; border-radius: 16px; user-select: none; }
+.mundo { position: relative; background: linear-gradient(#7fd0f2, #c9eefb); transition: background 1s; }
+.mundo.tarde { background: linear-gradient(#f0855f, #ffcf8f); }
+.mundo.noche { background: linear-gradient(#1f1b52, #4a3f8f); }
+.escena { display: block; width: 100%; height: auto; max-height: 68vh; user-select: none; -webkit-tap-highlight-color: transparent; }
+.escena.moviendo { cursor: crosshair; }
+.escena.moviendo .objeto { pointer-events: none; }
+.tenue { opacity: 0.45; }
+.objeto { cursor: pointer; outline: none; }
+.objeto:focus-visible { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #ffc93c); }
+@media (hover: hover) { .objeto:hover { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px #ffc93c); } }
 .silbato { animation: flota 1.4s infinite alternate ease-in-out; }
-.va-y-viene { animation: corrida 2.4s infinite alternate ease-in-out; }
-.flotante { font-size: 15px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 4px; opacity: 0; animation: sube 2s ease-out; }
+.globo { animation: aparece 0.18s ease-out; }
+.flotante { font-size: 13px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; opacity: 0; animation: sube 2.4s ease-out; }
 @keyframes flota { to { transform: translateY(-4px); } }
-@keyframes corrida { from { transform: translateX(-70px); } to { transform: translateX(80px); } }
-@keyframes sube { 0% { opacity: 0; } 15%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+@keyframes aparece { from { opacity: 0; } }
+@keyframes sube { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.lupa { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #fff8ec; color: #3b2a55; font-size: 1.1rem; }
 
-.menu { position: absolute; z-index: 5; width: 240px; padding: 6px; display: grid; gap: 4px; border-radius: 14px; background: #fffaf0; color: #2a1d3d; box-shadow: 0 8px 24px #1c123666; }
-.menu button[role=menuitem] { display: grid; min-height: 44px; align-content: center; padding: 5px 12px; border: 0; border-radius: 10px; background: #efe3f7; color: inherit; font-weight: 700; line-height: 1.15; text-align: left; }
-.menu button[role=menuitem] small { font-weight: 500; font-size: 0.8rem; }
+.menu { position: absolute; z-index: 5; bottom: 8px; width: 248px; max-height: calc(100% - 16px); display: flex; flex-direction: column; padding: 6px; border-radius: 16px; background: #fff8ec; color: #3b2a55; box-shadow: 0 8px 24px #1c123666; }
+@media (max-width: 575.98px) { .menu { top: 8px; bottom: auto; max-height: 340px; } }
+.opciones { display: grid; grid-auto-rows: max-content; gap: 4px; min-height: 0; overflow-y: auto; }
+.menu button[role=menuitem] { display: grid; min-height: 44px; align-content: center; padding: 5px 12px; border: 0; border-radius: 11px; background: #efe0f7; color: inherit; font-weight: 700; line-height: 1.15; text-align: left; }
+.menu small { font-weight: 500; font-size: 0.8rem; }
+.menu button.mudar { background: #ffe6b8; }
 .menu button[role=menuitem]:disabled { opacity: 0.55; }
-.menu button[role=menuitem]:hover:enabled, .menu button[role=menuitem]:focus-visible { background: #ffe08a; }
-@media (prefers-reduced-motion: reduce) { .silbato, .va-y-viene { animation: none; } }
+.menu button[role=menuitem]:hover:enabled, .menu button[role=menuitem]:focus-visible { background: #ffd978; }
+@media (prefers-reduced-motion: reduce) { .silbato, .globo { animation: none; } }
 </style>
