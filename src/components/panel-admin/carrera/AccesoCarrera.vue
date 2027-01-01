@@ -5,7 +5,7 @@
     <section class="border rounded-3 p-3 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
       <div>
         <h2 class="subtitulo-tarjeta mb-1">{{ todos ? 'Habilitado para todos' : 'En prueba' }}</h2>
-        <p class="mb-0 small text-muted">{{ todos ? 'Cualquier árbitro activo lo ve en la sección Juegos.' : `Lo ven ${habilitados.length} árbitros, los de la lista de abajo.` }}</p>
+        <p class="mb-0 small text-muted">{{ todos ? 'Lo ven todos los árbitros, activos e inactivos, en la sección Juegos.' : `Lo ven ${habilitados.length} árbitros, los de la lista de abajo.` }}</p>
       </div>
       <button type="button" class="btn rounded-pill fw-bold flex-shrink-0" :class="todos ? 'btn-outline-danger' : 'btn-danger'" :disabled="guardando" @click="confirmarTodos">{{ todos ? 'Volver a la lista' : 'Habilitar a todos' }}</button>
     </section>
@@ -13,7 +13,7 @@
     <p v-if="todos" class="small text-muted">La lista queda guardada: vale si volvés a limitar el juego.</p>
     <label for="buscaAcceso" class="form-label fw-bold">Habilitar a otra persona</label>
     <input id="buscaAcceso" v-model.trim="busca" type="search" class="form-control mb-2" placeholder="Apellido, nombre o ID" autocomplete="off">
-    <p v-if="busca && !encontrados.length" class="small text-muted" role="status">No hay árbitros activos sin habilitar con ese nombre o ID.</p>
+    <p v-if="busca && !encontrados.length" class="small text-muted" role="status">No hay nadie sin habilitar con ese nombre o ID. Quien tiene una baja temporal no aparece, porque no puede entrar a la web.</p>
     <ul v-if="encontrados.length" class="list-unstyled d-grid gap-2 mb-3">
       <li v-for="a in encontrados" :key="a.id" class="border rounded-3 px-3 py-2 d-flex justify-content-between align-items-center gap-3">
         <span class="text-break"><strong class="d-block">{{ a.arbitro }}</strong><small class="text-muted">ID {{ a.id }} · {{ a.grupo || 'Sin grupo' }}</small></span>
@@ -38,7 +38,7 @@ import { api } from '@/api/api'
 import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 
-// Quién puede jugar: la lista de prueba o todos los árbitros activos
+// Quién puede jugar: la lista de prueba o todos los árbitros, activos e inactivos
 const emit = defineEmits(['cambio'])
 const notificar = inject('notificar')
 const toast = inject('toast')
@@ -87,7 +87,7 @@ const confirmarTodos = () => {
   const nuevo = !todos.value
   notificar({
     titulo: nuevo ? 'Habilitar a todos' : 'Volver a la lista',
-    mensaje: nuevo ? 'El juego aparece en la sección Juegos de todos los árbitros activos. No se manda ningún aviso.' : 'Lo van a seguir viendo solo los de la lista. Nadie pierde su partida: si lo volvés a habilitar, sigue donde estaba.',
+    mensaje: nuevo ? 'El juego aparece en la sección Juegos de todos los árbitros, activos e inactivos. No se manda ningún aviso.' : 'Lo van a seguir viendo solo los de la lista. Nadie pierde su partida: si lo volvés a habilitar, sigue donde estaba.',
     tipo: nuevo ? 'warning' : 'danger',
     textoConfirmar: nuevo ? 'Habilitar' : 'Limitar',
     alConfirmar: async () => {
