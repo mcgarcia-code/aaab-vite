@@ -2,6 +2,13 @@
   <!-- El piso, las paredes y lo que cuelga. No se toca: los muebles y las personas van arriba -->
   <g>
     <g v-if="luz === 'noche'" fill="#fff"><circle v-for="i in 9" :key="i" :cx="-200 + i * 47" :cy="-70 + (i * 37) % 60" :r="1 + i % 2 * 0.6" /></g>
+    <!-- El barrio que se ve alrededor de cada lugar -->
+    <template v-if="!escena.calle">
+      <rect x="-700" y="-34" width="1400" height="900" fill="#86cd68" />
+      <polygon v-for="(f, i) in AFUERA" :key="`f${i}`" :points="puntos(f.borde)" :fill="f.color" />
+      <MuebleIso tipo="arbolito" :x="-3.4" :y="L - 1.6" :noche="luz === 'noche'" /><MuebleIso tipo="arbolito" :x="A - 1.6" :y="-3.4" :noche="luz === 'noche'" />
+      <MuebleIso :tipo="vecinas[0]" :x="-4.4" :y="L - 5.4" :noche="luz === 'noche'" /><MuebleIso :tipo="vecinas[1]" :x="A - 5.4" :y="-4.4" :noche="luz === 'noche'" />
+    </template>
     <polygon :points="puntos([[0, L, -7], [A, L, -7], [A, L, 0], [0, L, 0]])" :fill="borde[0]" />
     <polygon :points="puntos([[A, 0, -7], [A, L, -7], [A, L, 0], [A, 0, 0]])" :fill="borde[1]" />
     <template v-if="escena.techo">
@@ -13,6 +20,7 @@
     <polygon v-for="([x, y, w, d, color], i) in zonas" :key="i" :points="puntos([[x, y], [x + w, y], [x + w, y + d], [x, y + d]])" :fill="color" />
     <!-- Media cancha: el área y la línea de tiro libre -->
     <g v-if="escena.area" stroke="#fff" stroke-width="2.500"><polygon :points="arco(2.6)" fill="#f2bd45" /><polyline :points="arco(4)" fill="none" stroke-dasharray="7 6" /></g>
+    <path v-else-if="escena.calle" :d="escena.calle.map(c => linea(...c)).join('')" stroke="#ffe9a6" stroke-width="2" stroke-dasharray="9 8" />
     <g v-else :stroke="escena.pasto ? '#ffffff14' : '#00000012'" stroke-width="1">
       <path v-for="x in A - 1" :key="`x${x}`" :d="linea([x, 0], [x, L])" /><path v-for="y in L - 1" :key="`y${y}`" :d="linea([0, y], [A, y])" />
     </g>
@@ -33,6 +41,7 @@
 import { computed } from 'vue'
 import { ALTO_PARED, proyectar, puntos, sombrear } from '@/utils/carrera/iso'
 import { PERSONAS } from '@/utils/carrera/datos'
+import MuebleIso from './MuebleIso.vue'
 
 const props = defineProps({
   escena: { type: Object, required: true }, // de LUGARES
@@ -52,6 +61,13 @@ const paredes = computed(() => {
   return props.escena.pared || [props.colores.pared, props.colores.pared2]
 })
 const borde = computed(() => props.escena.pasto ? ['#4f9a3c', '#3f8431'] : ['#5b4263', '#46324d'])
+
+// La vereda y la calle, por los dos lados de adelante
+const AFUERA = computed(() => [[0.5, 1.2, '#d9d3c7'], [1.7, 2.2, '#6b6f80']].flatMap(([d, ancho, color]) => {
+  const [x, y] = [A.value + d, L.value + d]
+  return [{ color, borde: [[-20, y], [x + ancho, y], [x + ancho, y + ancho], [-20, y + ancho]] }, { color, borde: [[x, -20], [x + ancho, -20], [x + ancho, y + ancho], [x, y + ancho]] }]
+}))
+const vecinas = computed(() => ['casa-luz', 'casa-rama', 'casa-meli'].filter(c => c !== `casa-${props.anfitrion}`))
 
 const linea = (a, b) => `M${proyectar(...a)}L${proyectar(...b)}`
 const arco = (radio) => puntos(Array.from({ length: 13 }, (_, i) => {

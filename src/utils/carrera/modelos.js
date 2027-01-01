@@ -1,12 +1,70 @@
+import { ESTILOS_CASA, PERSONAS } from './datos'
+
 // Mi carrera de árbitro: los muebles y cosas del mundo, hechos con cajas.
 // w, d: baldosas que ocupa. cajas: [x, y, z, ancho, largo, alto, color], de atrás para adelante.
 // lineas: [x, y, z, x2, y2, z2, color, grosor]. circulos: [x, y, z, radio, color]. plano: se camina por arriba.
 // apoyo: [x, y, z] dónde se pone la persona que lo usa por dentro (cama, sillón, ducha)
+// techos: [x, y, z, ancho, largo, alto, color], a cuatro aguas.
+// pintado: puertas, ventanas y toldos sobre una cara: [eje de la cara, dónde está, desde, z, largo, alto, color]; 'v' = ventana, que de noche se enciende
 const MADERA = '#b97a4a'
 const OSCURA = '#7a4b2e'
 const ROJO = '#d6303d'
 
+// Una casa del barrio. puerta: en qué cara está
+const casita = (pared, techo, puerta = 'y') => ({
+  w: 2, d: 2, alto: 54,
+  cajas: [[0.15, 0.15, 0, 1.7, 1.7, 32, pared], [0.4, 0.4, 32, 0.25, 0.25, 22, OSCURA]],
+  techos: [[0, 0, 32, 2, 2, 24, techo]],
+  pintado: [[puerta, 1.85, 0.75, 0, 0.5, 23, OSCURA], ['x', 1.85, 0.3, 11, 0.35, 12, 'v'], ['x', 1.85, 1.35, 11, 0.35, 12, 'v'], ['y', 1.85, 0.3, 11, 0.35, 12, 'v'], ['y', 1.85, 1.35, 11, 0.35, 12, 'v']]
+})
+// Con más muebles la casa crece: primero el jardín con flores y después otro piso
+const conJardin = (casa) => ({
+  ...casa,
+  cajas: [...casa.cajas, [0.1, 1.87, 0, 0.55, 0.13, 5, OSCURA], [1.35, 1.87, 0, 0.55, 0.13, 5, OSCURA]],
+  circulos: [0.2, 0.38, 0.56, 1.45, 1.63, 1.81].map((x, i) => [x, 1.95, 8, 3, ['#ff6b8a', '#ffc93c', '#ffffff'][i % 3]])
+})
+const conPiso = (casa) => ({
+  ...conJardin(casa),
+  alto: 82,
+  cajas: [casa.cajas[0], [0.1, 0.1, 32, 1.8, 1.8, 3, '#ffffff'], [0.25, 0.25, 35, 1.5, 1.5, 24, casa.cajas[0][6]], ...conJardin(casa).cajas.slice(2)],
+  techos: [[0.05, 0.05, 59, 1.9, 1.9, 22, casa.techos[0][6]]],
+  pintado: [...casa.pintado, ...['x', 'y'].flatMap(eje => [0.45, 1.2].map(a => [eje, 1.75, a, 42, 0.35, 11, 'v']))]
+})
+const ventanas = (eje, plano, desdes, zetas, largo, alto) => desdes.flatMap(a => zetas.map(z => [eje, plano, a, z, largo, alto, 'v']))
+const copa = (x, y, k = 1) => [[x, y, 24 * k, 12 * k, '#2f8a43'], [x - 0.18, y, 31 * k, 9 * k, '#3fa552'], [x + 0.18, y, 32 * k, 9 * k, '#37984a'], [x, y, 41 * k, 9 * k, '#4fb861']]
+const auto = (color, largo, alto) => ({ // largo sobre el eje x
+  w: largo, d: 0.8, alto: 20, cajas: [[0, 0, 3, largo, 0.8, alto, color], [largo * 0.2, 0.08, 3 + alto, largo * 0.55, 0.64, 7, '#d5f0f7']],
+  circulos: [[largo * 0.22, 0.82, 3, 4, '#262338'], [largo * 0.78, 0.82, 3, 4, '#262338']]
+})
+const girado = (m) => ({ ...m, w: m.d, d: m.w, cajas: m.cajas.map(([x, y, z, w, d, h, c]) => [y, x, z, d, w, h, c]), circulos: m.circulos.map(([x, y, ...r]) => [y, x, ...r]) })
+const TECHOS = { luz: '#c5483f', tito: '#7a4b2e', caro: '#a93a5a', rama: '#3f6fa8', meli: '#6a4fa8', clasica: '#d2694a', bosque: '#3f7a4a', mar: '#2f7fa8', cancha: '#2a4f94' }
+const PUERTA_X = ['luz', 'caro']
+
 export const MODELOS = {
+  // El barrio
+  ...Object.fromEntries(Object.entries(PERSONAS).map(([k, p]) => [`casa-${k}`, casita(p.casa.pared, TECHOS[k], PUERTA_X.includes(k) ? 'x' : 'y')])),
+  ...Object.fromEntries(Object.entries(ESTILOS_CASA).flatMap(([k, c]) => {
+    const casa = casita(c.pared, TECHOS[k])
+    return [[`casa-${k}`, casa], [`jardin-${k}`, conJardin(casa)], [`casona-${k}`, conPiso(casa)]]
+  })),
+  terreno: { w: 2, d: 2, alto: 26, cajas: [[0.1, 0.1, 0, 1.8, 1.8, 1, '#c9b184']], lineas: [[1, 1.2, 1, 1, 1.2, 14, OSCURA, 2.5], ...[[0.15, 0.15, 1.85, 0.15], [0.15, 0.15, 0.15, 1.85], [1.85, 0.15, 1.85, 1.85], [0.15, 1.85, 1.85, 1.85]].map(([a, b, c, d]) => [a, b, 6, c, d, 6, '#ffffff', 1.5])], pintado: [['y', 1.22, 0.6, 12, 0.8, 11, '#ffc93c']] },
+  obra: { w: 2, d: 2, alto: 44, cajas: [[0.1, 0.1, 0, 1.8, 1.8, 1, '#c9b184'], [0.3, 0.4, 1, 0.7, 0.5, 10, '#b0553d'], [1.2, 1.1, 1, 0.5, 0.5, 6, '#d5dbe6']], lineas: [[0.5, 1.4, 1, 0.5, 1.4, 42, '#ff9f1a', 3], [0.5, 1.4, 40, 1.7, 1.4, 40, '#ff9f1a', 3], [1.5, 1.4, 40, 1.5, 1.4, 22, '#3a3f55', 1.2], [0.1, 1.9, 7, 1.9, 1.9, 7, '#d6303d', 3], [1.9, 0.1, 7, 1.9, 1.9, 7, '#d6303d', 3]] },
+  juegos: { w: 2, d: 2, alto: 40, cajas: [[0.05, 0.05, 0, 1.9, 1.9, 1, '#f2d08a'], [1.3, 0.3, 1, 0.45, 0.45, 20, '#2f7fd0']], lineas: [[0.2, 0.5, 1, 0.5, 0.5, 34, '#d6303d', 3], [0.5, 1.6, 34, 0.2, 1.6, 1, '#d6303d', 3], [0.5, 0.5, 34, 0.5, 1.6, 34, '#d6303d', 3], [0.5, 0.85, 34, 0.5, 0.85, 10, '#59607a', 1.2], [0.5, 1.25, 34, 0.5, 1.25, 10, '#59607a', 1.2], [0.5, 0.78, 10, 0.5, 0.92, 10, '#262338', 3], [0.5, 1.18, 10, 0.5, 1.32, 10, '#262338', 3], [1.52, 0.75, 20, 1.52, 1.75, 2, '#ffc93c', 7]] },
+  feria: { w: 2, d: 2, alto: 36, cajas: [0.1, 1.15].flatMap((x, i) => [[x, 0.3, 0, 0.75, 1.2, 12, MADERA], [x - 0.05, 0.2, 26, 0.85, 1.4, 4, ['#d6303d', '#2f7fd0'][i]]]), lineas: [0.1, 1.15].flatMap(x => [[x, 1.5, 12, x, 1.5, 26, OSCURA, 1.5], [x + 0.75, 1.5, 12, x + 0.75, 1.5, 26, OSCURA, 1.5], [x + 0.75, 0.3, 12, x + 0.75, 0.3, 26, OSCURA, 1.5]]), circulos: [[0.3, 1.3, 15, 3.5, '#ff8a3d'], [0.55, 1.3, 15, 3.5, '#7bbf4a'], [1.35, 1.3, 15, 3.5, '#d6303d'], [1.6, 1.3, 15, 3.5, '#ffc93c']] },
+  estatua: { w: 2, d: 2, alto: 52, cajas: [[0.3, 0.3, 0, 1.4, 1.4, 6, '#d5dbe6'], [0.6, 0.6, 6, 0.8, 0.8, 12, '#eef4f7']], lineas: [[0.35, 1, 40, 1, 1, 40, '#ffc21f', 10]], circulos: [[1.05, 1, 32, 13, '#ffc21f'], [1.05, 1, 32, 5, '#b98400']] },
+  edCancha: { w: 3, d: 3, alto: 62, cajas: [[0.1, 0.1, 0, 2.8, 2.8, 38, '#8d66c4']], techos: [[0, 0, 38, 3, 3, 26, '#d5dbe6']], pintado: [['y', 2.9, 1, 0, 1, 24, '#262338'], ['y', 2.9, 1.48, 0, 0.04, 24, '#ffffff'], ...ventanas('y', 2.9, [0.25, 2.25], [14], 0.5, 14), ...ventanas('x', 2.9, [0.3, 1.2, 2.1], [16], 0.6, 13)] },
+  edSede: { w: 2, d: 2, alto: 52, cajas: [[0.1, 0.1, 0, 1.8, 1.8, 46, '#dccff0'], [0, 0, 46, 2, 2, 5, '#7a55b0']], pintado: [['y', 1.9, 0.75, 0, 0.5, 20, '#66449a'], ...ventanas('y', 1.9, [0.3, 1.35], [6, 28], 0.35, 12), ...ventanas('y', 1.9, [0.82], [28], 0.35, 12), ...ventanas('x', 1.9, [0.3, 0.82, 1.35], [6, 28], 0.35, 12)], lineas: [[1, 1, 51, 1, 1, 78, '#8aa6b1', 2], [1, 1, 74, 1.5, 1, 74, '#2f9fe0', 7]] },
+  edTrabajo: { w: 2, d: 2, alto: 74, cajas: [[0.1, 0.1, 0, 1.8, 1.8, 70, '#8fb4c9'], [0.05, 0.05, 70, 1.9, 1.9, 4, '#4f8fb8']], pintado: [['y', 1.9, 0.7, 0, 0.6, 16, '#262338'], ...ventanas('y', 1.9, [0.3, 0.82, 1.35], [22, 38, 54], 0.35, 10), ...ventanas('x', 1.9, [0.3, 0.82, 1.35], [6, 22, 38, 54], 0.35, 10)] },
+  edPizzeria: { w: 2, d: 2, alto: 50, cajas: [[0.1, 0.1, 0, 1.8, 1.8, 36, '#f7e3b4'], [0, 0, 36, 2, 2, 5, '#c5483f'], [0.3, 0.3, 41, 0.4, 0.4, 16, '#b0553d']], pintado: [['x', 1.9, 0.3, 0, 0.45, 20, '#7a4b2e'], ['x', 1.9, 0.95, 8, 0.75, 13, 'v'], ['y', 1.9, 0.3, 8, 1.4, 13, 'v'], ...[0, 1, 2, 3, 4, 5].flatMap(i => [['x', 1.95, 0.1 + i * 0.3, 23, 0.3, 7, i % 2 ? '#ffffff' : '#d6303d'], ['y', 1.95, 0.1 + i * 0.3, 23, 0.3, 7, i % 2 ? '#ffffff' : '#d6303d']])] },
+  edParque: { w: 5, d: 4, alto: 46, cajas: [[0, 0, 0, 5, 4, 1, '#d2694a'], [0.35, 0.35, 1, 4.3, 3.3, 0.5, '#6dbb52'], [1.7, 1.3, 1.5, 1.6, 1.3, 3, '#d5dbe6'], [1.85, 1.45, 4.5, 1.3, 1, 0.5, '#59b8e0']], lineas: [...[[0.9, 0.8], [4, 0.9], [0.8, 3.1], [4.1, 3]].map(([x, y]) => [x, y, 1, x, y, 24, '#8a5a3a', 4]), [2.5, 1.95, 5, 2.5, 1.95, 20, '#d5f0f7', 3]], circulos: [...copa(0.9, 0.8), ...copa(4, 0.9), [2.5, 1.95, 21, 4, '#eaf8fc'], ...copa(0.8, 3.1), ...copa(4.1, 3)] },
+  arbolito: { w: 1, d: 1, alto: 50, cajas: [[0.42, 0.42, 0, 0.16, 0.16, 20, '#8a5a3a']], circulos: copa(0.5, 0.5) },
+  farol: { w: 1, d: 1, alto: 50, luz: 46, cajas: [[0.42, 0.42, 0, 0.16, 0.16, 3, '#3a3f55']], lineas: [[0.5, 0.5, 3, 0.5, 0.5, 42, '#3a3f55', 2]], circulos: [[0.5, 0.5, 45, 4.5, '#ffe9a6']] },
+  kiosco: { w: 1, d: 1, alto: 38, cajas: [[0.1, 0.1, 0, 0.8, 0.8, 26, '#46a35a'], [0, 0, 26, 1, 1, 4, '#ffc93c']], pintado: [['y', 0.9, 0.2, 11, 0.6, 11, 'v'], ['x', 0.9, 0.2, 11, 0.6, 11, 'v']] },
+  banquito: { w: 1, d: 1, alto: 16, cajas: [[0.25, 0.1, 6, 0.08, 0.8, 9, MADERA], [0.3, 0.15, 0, 0.3, 0.08, 6, OSCURA], [0.3, 0.75, 0, 0.3, 0.08, 6, OSCURA], [0.28, 0.1, 6, 0.4, 0.8, 2, MADERA]] },
+  perro: { w: 1, d: 1, alto: 18, cajas: [], lineas: [[0.35, 0.5, 0, 0.35, 0.5, 6, '#a9642a', 2.5], [0.65, 0.5, 0, 0.65, 0.5, 6, '#a9642a', 2.5], [0.35, 0.5, 8, 0.65, 0.5, 8, '#c98a5e', 8], [0.32, 0.5, 10, 0.18, 0.5, 17, '#a9642a', 2.5]], circulos: [[0.76, 0.5, 13, 4.5, '#c98a5e'], [0.7, 0.5, 16, 2, '#7a4b2e'], [0.84, 0.5, 12, 1.2, '#262338']] },
+  autoRojo: auto('#d6303d', 1.5, 7),
+  autoAzul: girado(auto('#2f7fd0', 1.5, 7)),
+  colectivo: auto('#ffc93c', 2.4, 17),
   cama: { w: 2, d: 2, alto: 34, apoyo: [1, 0.42, 22], cajas: [[0.1, 0, 0, 1.8, 0.14, 34, OSCURA], [0.1, 0.14, 0, 1.8, 1.8, 8, MADERA], [0.14, 0.16, 8, 1.72, 1.74, 7, '#ffffff'], [0.45, 0.2, 15, 1.1, 0.42, 5, '#eef4fb'], [0.12, 0.75, 15, 1.76, 1.18, 3, '#3f74d1']] },
   ropero: { w: 1, d: 1, alto: 74, cajas: [[0.04, 0, 0, 0.92, 0.6, 74, MADERA]], lineas: [[0.5, 0.6, 5, 0.5, 0.6, 70, OSCURA, 1.5]], circulos: [[0.42, 0.6, 36, 1.6, '#ffd95a'], [0.58, 0.6, 36, 1.6, '#ffd95a']] },
   ducha: { w: 1, d: 1, alto: 70, apoyo: [0.55, 0.55, 5], cajas: [[0, 0, 0, 1, 1, 5, '#f4fbfd']], lineas: [[0.05, 0.3, 5, 0.05, 0.3, 68, '#8aa6b1', 3], [0.05, 0.3, 68, 0.45, 0.3, 66, '#8aa6b1', 3], [1, 0, 5, 1, 0, 62, '#a9dcea', 2], [0, 1, 5, 0, 1, 62, '#a9dcea', 2], [0, 1, 62, 0, 0, 62, '#a9dcea', 2], [0, 0, 62, 1, 0, 62, '#a9dcea', 2]] },

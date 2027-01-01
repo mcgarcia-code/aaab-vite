@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { ACCIONES, EMOCIONES, EVENTOS, LUGARES, OBJETOS, PERSONAS, SALIDAS } from '@/utils/carrera/datos'
+import { ACCIONES, DESEOS, DEVOLUCIONES, EMOCIONES, EVENTOS, LUGARES, NOVEDADES, OBJETOS, PERSONAS, RASGOS, SALIDAS, SUENIOS } from '@/utils/carrera/datos'
 import { MODELOS } from '@/utils/carrera/modelos'
 import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, sePuedePoner } from '@/utils/carrera/iso'
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
 import { JUGADAS, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
@@ -269,5 +270,129 @@ describe('las jugadas', () => {
         }
       }
     }
+  })
+})
+
+describe('el barrio y la vida de cada día', () => {
+  it('se llega caminando a la puerta de cada lugar y de cada casa', () => {
+    const escena = escenaDe(nueva(), 'barrio')
+    for (const o of Object.values(OBJETOS).filter(x => x.puerta)) {
+      const [x, y] = puertaDe(o.va, o.de)
+      expect(buscarCamino(escena, LUGARES.barrio.entrada, b => b[0] === x && b[1] === y), o.nombre).toBeTruthy()
+    }
+    for (const lugar of Object.keys(LUGARES)) if (!['barrio', 'vecino'].includes(lugar)) expect(Object.values(OBJETOS).some(o => o.va === lugar), lugar).toBe(true)
+  })
+  it('deseos, devoluciones, rasgos y mensajes usan cosas que existen', () => {
+    for (const d of [...DESEOS, ...Object.values(DEVOLUCIONES)]) for (const a of d.acciones) expect(ACCIONES[a], a).toBeTruthy()
+    for (const d of DESEOS.filter(x => x.con)) for (const a of d.acciones) expect(ACCIONES[a].social).toBe(true)
+    for (const n of NOVEDADES) {
+      for (const [, ef, emo] of n.respuestas) {
+        for (const k of Object.keys(ef)) expect(claves.has(k) || ['quien', 'otro'].includes(k), k).toBe(true)
+        if (emo) expect(EMOCIONES[emo[0]]).toBeTruthy()
+      }
+      expect(n.respuestas[n.respuestas.length - 1][1].monedas || 0).toBe(0) // la que queda sola no cobra
+    }
+    for (const r of Object.values(RASGOS)) for (const k of Object.keys({ ...r.gana, ...r.baja })) expect(claves.has(k), k).toBe(true)
+  })
+  it('el barrio crece con cada árbitro que se muda, y se llega a todo', () => {
+    const e = nueva()
+    const cosas = Object.keys(OBJETOS).filter(k => OBJETOS[k].cosa)
+    const vecinos = Array.from({ length: 130 }, (_, i) => ({ id: i + 10, arbitro: 'X', yo: { nombre: `V${i}` }, estilo: i % 2 ? 'mar' : 'raro', cosas: cosas.slice(0, i), puestos: {} }))
+    for (const [n, calle] of [[0, 0], [1, 0], [6, 0], [7, 0], [23, 0], [24, 0], [24, 1], [100, 2], [100, 4], [130, 5]]) {
+      const barrio = { vecinos: vecinos.slice(0, n), partidos: n, calle }
+      expect(callesDe(barrio)).toBeGreaterThan(calle)
+      const escena = escenaDe(e, 'barrio', null, barrio)
+      const aca = barrio.vecinos.slice(calle * 24, calle * 24 + 24)
+      expect(escena.muebles.filter(m => m.va === 'vecino')).toHaveLength(aca.length)
+      if (calle === callesDe(barrio) - 1) expect(escena.muebles.some(m => m.modelo === 'terreno')).toBe(true) // siempre hay lugar para alguien más
+      for (const v of aca) {
+        expect(calleDe(barrio, v.id)).toBe(calle)
+        expect(puertaDe('vecino', v.id, barrio)).not.toEqual(LUGARES.barrio.entrada)
+      }
+      for (const a of escena.muebles) {
+        expect(MODELOS[a.modelo] || a.quien, a.id).toBeTruthy()
+        for (const b of escena.muebles) if (a.id < b.id) expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.d && b.y < a.y + a.d, `${a.id} pisa ${b.id}`).toBe(false)
+        expect(buscarCamino(escena, LUGARES.barrio.entrada, a.puerta ? b => b[0] === a.x + a.puerta[0] && b[1] === a.y + a.puerta[1] : alLado(a)), a.id).toBeTruthy()
+      }
+      for (const v of aca) {
+        const casa = escenaDe(e, 'vecino', v.id, barrio)
+        for (const m of casa.muebles) {
+          for (const a of m.acciones) expect(ACCIONES[a], a).toBeTruthy()
+          expect(buscarCamino(casa, LUGARES.casa.entrada, m.plano ? encima(m) : alLado(m, casa.tabiques)), m.id).toBeTruthy()
+        }
+      }
+    }
+  })
+  it('las obras avanzan con los partidos de todos', () => {
+    const e = nueva()
+    e.stats.partidos = 2
+    expect(obrasDe(e, { vecinos: [], partidos: 3 })[0].faltan).toBe(1)
+    expect(objetosDe(e, 'barrio', null, { vecinos: [], partidos: 4 }).find(o => o.id === 'juegos').modelo).toBe('juegos')
+  })
+  it('los rasgos cambian lo que gana y lo que gasta', () => {
+    const e = { ...nueva(), rasgos: ['fiesta', 'deporte'] }
+    expect(efectosDe(e, 'correr').fisico).toBeCloseTo(9 * 1.25)
+    avanzar(e, HORA)
+    expect(e.nec.social).toBeCloseTo(55 - 3.5 * 1.4)
+  })
+  it('un deseo se cumple una sola vez y con quien corresponde', () => {
+    const e = nueva()
+    e.deseos = [{ n: 0, quien: 'luz', van: 0, hecho: false }]
+    expect(contar(e, 'handball', 'tito')).toHaveLength(0)
+    expect(contar(e, 'handball', 'luz')).toHaveLength(1)
+    expect(contar(e, 'handball', 'luz')).toHaveLength(0)
+    expect(e.monedas).toBe(75)
+  })
+  it('un año de días seguidos: siempre hay deseos y mensajes legibles, y nada se rompe', () => {
+    const e = nueva()
+    for (let d = 1; d < 365; d++) {
+      e.min = d * DIA + 60
+      empezarDia(e)
+      expect(new Set(e.deseos.map(x => x.n)).size).toBe(3)
+      for (const x of e.deseos) expect(textoDeseo(x)).not.toMatch(/undefined|[{}]/)
+      for (const m of e.mensajes) expect(textoMensaje(m, NOVEDADES[m.n].texto)).not.toMatch(/undefined|[{}]/)
+      expect(sinContestar(e)).toBeLessThan(2)
+      expect(e.mensajes.length).toBeLessThan(13)
+    }
+    expect(Object.values(e.gente).every(g => g.cat <= 6)).toBe(true)
+    expect(JSON.stringify(e).length).toBeLessThan(20000)
+    expect(completar(JSON.parse(JSON.stringify(e)))).toEqual(e)
+  })
+  it('contestar un mensaje cambia el vínculo con quien escribió', () => {
+    const e = nueva()
+    const m = { n: 2, quien: 'tito', otro: 'caro', cat: 1, dia: 1, respuesta: null }
+    contestar(e, m, 0)
+    expect(e.rel).toMatchObject({ tito: 28, caro: 28, luz: 40 })
+    expect(m.respuesta).toBe(0)
+  })
+  it('el observador marca algo y trabajarlo suma un punto', () => {
+    const e = nueva()
+    const cita = { clave: '0-sab', tipo: 'partido', partido: { observador: true } }
+    expect(cerrarPartido(e, cita, 4, 400, 0, { area: 2, pasos: 1 }).observacion).toBe(8)
+    expect(e.devolucion).toEqual({ tema: 'area', van: 0 })
+    contar(e, 'desplazamientos')
+    expect(contar(e, 'velocidad')).toHaveLength(1)
+    expect(cerrarPartido(e, cita, 4, 400, -1, {}).observacion).toBe(9 - 1 + 0)
+    expect(e.devolucion.tema).toBe('manejo')
+  })
+  it('entrenar sin descanso lesiona, y lesionarse no cuenta como faltar', () => {
+    const e = nueva()
+    for (let i = 0; i < 3; i++) expect(entreno(e, 'correr', () => 0)).toBe(false)
+    expect(entreno(e, 'correr', () => 0)).toBe(true)
+    expect(porQueNo(e, 'correr')).not.toBe('')
+    expect(frenaLaLesion(e, { tipo: 'fisico' })).toBe(true)
+    justificar(e, { clave: '1-fisico', tipo: 'fisico' })
+    expect(notasDe(e.temporada).find(n => n.clave === 'fisico').nota).toBe(null)
+    avanzar(e, 3 * DIA)
+    expect(e.lesion).toBe(null)
+  })
+  it('cada sueño se cumple paso a paso', () => {
+    const e = { ...nueva(), suenio: 'amistad' }
+    expect(revisarSuenio(e)).toBe(null)
+    e.rel.luz = 65
+    expect(revisarSuenio(e).premio).toBe(60)
+    expect(revisarSuenio(e)).toBe(null)
+    const todo = { ...nueva(), cat: 6, medallas: [{ torneo: 'olimpico' }], veces: { ayudarCurso: 12, explicar: 10 }, cosas: Object.keys(OBJETOS).filter(k => OBJETOS[k].cosa), rel: { luz: 90, tito: 90, caro: 90, rama: 90, meli: 90 } }
+    for (const s of Object.values(SUENIOS)) for (const h of s.hitos) expect(h.cumple(todo), h.texto).toBe(true)
   })
 })

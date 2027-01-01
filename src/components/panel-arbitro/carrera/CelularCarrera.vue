@@ -14,9 +14,21 @@
             <button type="button" class="btn btn-danger rounded-pill fw-bold px-3" @click="responder(p, 'confirmado')">Confirmar</button>
             <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="responder(p, 'rechazado')">No puede</button>
           </div>
-          <span v-else class="d-block small text-muted mt-1">{{ { confirmado: 'Confirmado', rechazado: 'Avisó que no puede', pendiente: 'No lo confirmó' }[p.estado] }}</span>
+          <span v-else class="d-block small text-muted mt-1">{{ { confirmado: 'Confirmado', rechazado: 'Avisó que no puede', pendiente: 'No lo confirmó', lesion: 'No pudo por la lesión' }[p.estado] }}</span>
         </div>
       </template>
+    </template>
+
+    <template v-else-if="pestana === 'mensajes'">
+      <p v-if="!mensajes.length">Todavía no le escribió nadie.</p>
+      <div v-for="m in mensajes" :key="`${m.dia}${m.quien}`" class="border rounded-3 p-3 mb-2">
+        <strong>{{ PERSONAS[m.quien].nombre }}</strong><small class="text-muted ms-2">{{ textoDia(m.dia * DIA) }}</small>
+        <p class="mb-2">{{ textoMensaje(m, NOVEDADES[m.n].texto) }}</p>
+        <div v-if="m.respuesta === null" class="d-grid gap-2">
+          <button v-for="(r, i) in NOVEDADES[m.n].respuestas" :key="r[0]" type="button" class="btn btn-sm btn-outline-secondary text-start" :disabled="partida.monedas < -(r[1].monedas || 0)" @click="responderMensaje(m, i)">{{ r[0] }}<span v-if="r[1].monedas"> ({{ -r[1].monedas }} monedas)</span></button>
+        </div>
+        <p v-else class="small text-muted mb-0">Respuesta: {{ NOVEDADES[m.n].respuestas[m.respuesta][0].toLowerCase() }}</p>
+      </div>
     </template>
 
     <template v-else-if="pestana === 'contactos'">
@@ -32,6 +44,15 @@
           <button v-else type="button" class="btn btn-sm btn-outline-secondary" :disabled="partida.rel[clave] < VINCULO_PAREJA" @click="elegirPareja(clave)">{{ partida.rel[clave] < VINCULO_PAREJA ? `Pareja: con vínculo ${VINCULO_PAREJA}` : 'Elegir como pareja' }}</button>
         </div>
       </div>
+      <template v-if="vecinos.length">
+        <h3 class="h6 fw-bold mt-3">Otros árbitros del barrio</h3>
+        <input v-if="vecinos.length > 8" v-model.trim="busca" type="search" class="form-control mb-2" placeholder="Buscar por nombre" aria-label="Buscar un árbitro del barrio">
+        <p v-if="!vecinosVistos.length" class="small text-muted">No hay nadie con ese nombre en el barrio.</p>
+        <div v-for="v in vecinosVistos" :key="v.id" class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2">
+          <span><strong class="d-block">{{ v.yo.nombre }}</strong><small>{{ v.arbitro }}</small></span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="trabajando" @click="emit('visitarVecino', v.id)">Visitar</button>
+        </div>
+      </template>
       <p v-if="mensaje" class="mb-0" role="status">{{ mensaje }}</p>
     </template>
 
@@ -47,18 +68,20 @@
 <script setup>
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { ACCIONES, PERSONAS, REGALO, TRABAJOS } from '@/utils/carrera/datos'
-import { VINCULO_PAREJA, diaDe, horaDe, regalar, seConfirma } from '@/utils/carrera/vida'
+import { ACCIONES, NOVEDADES, PERSONAS, REGALO, TRABAJOS } from '@/utils/carrera/datos'
+import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
 
 const props = defineProps({
   inicio: { type: String, default: 'designacion' }, // pestaña con la que abre
-  trabajando: { type: Boolean, default: false }
+  trabajando: { type: Boolean, default: false },
+  vecinos: { type: Array, default: () => [] } // los demás árbitros que juegan
 })
 const partida = defineModel('partida', { type: Object, required: true })
-const emit = defineEmits(['visitar', 'invitar', 'cambio'])
+const emit = defineEmits(['visitar', 'visitarVecino', 'invitar', 'cambio'])
 
 const PESTANAS = [
   { clave: 'designacion', etiqueta: 'Designación' },
+  { clave: 'mensajes', etiqueta: 'Mensajes' },
   { clave: 'contactos', etiqueta: 'Compañeros' },
   { clave: 'trabajo', etiqueta: 'Trabajo' }
 ]
@@ -68,6 +91,15 @@ const mensaje = ref('')
 const designacion = computed(() => partida.value.designacion)
 const responder = (p, estado) => {
   p.estado = estado
+  emit('cambio')
+}
+
+const busca = ref('')
+const sinTildes = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const vecinosVistos = computed(() => props.vecinos.filter(v => sinTildes(`${v.yo.nombre} ${v.arbitro}`).includes(sinTildes(busca.value))))
+const mensajes = computed(() => [...partida.value.mensajes].reverse())
+const responderMensaje = (m, i) => {
+  contestar(partida.value, m, i)
   emit('cambio')
 }
 

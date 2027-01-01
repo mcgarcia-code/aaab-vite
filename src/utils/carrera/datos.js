@@ -76,7 +76,20 @@ const CONVERSAR = ['handball', 'finde', 'vida', 'chiste', 'reglas', 'anecdotas',
 
 // Cada lugar: tamaño, piso (zonas [x, y, ancho, largo, color]), paredes, tabiques bajos, cosas colgadas y muebles
 // colgado: [pared, posición, altura, ancho, alto, qué, color]; pared 'y' = la de la derecha, 'x' = la de la izquierda
+// calle: líneas blancas del medio de la calle. afuera: es al aire libre, sin paredes
 export const LUGARES = {
+  barrio: {
+    nombre: 'El barrio', icono: 'bi-signpost-2', ancho: 18, largo: 16, entrada: [6, 12], pasto: true, sinGrilla: true, escala: 0.34,
+    zonas: () => [
+      [0, 0, 18, 16, '#86cd68'], [0, 6, 18, 4, '#d9d3c7'], [7, 0, 4, 16, '#d9d3c7'], [0, 7, 18, 2, '#6b6f80'], [8, 0, 2, 16, '#6b6f80'],
+      // Caminitos desde cada puerta
+      [1, 3, 1, 3, '#e8dcc0'], [6, 2, 1, 4, '#e8dcc0'], [2, 5, 5, 1, '#e8dcc0'], [11, 2, 7, 1, '#e8dcc0'], [13, 3, 1, 3, '#e8dcc0'],
+      [6, 12, 1, 1, '#e8dcc0'], [0, 12, 3, 1, '#e8dcc0'], [2, 13, 1, 3, '#e8dcc0'], [3, 15, 4, 1, '#e8dcc0'], [11, 12, 2, 1, '#e8dcc0'],
+      // Sendas peatonales
+      ...[0, 1, 2, 3].flatMap(i => [[7.35, 7.1 + i * 0.5, 0.5, 0.28, '#ffffff'], [10.15, 7.1 + i * 0.5, 0.5, 0.28, '#ffffff'], [8.1 + i * 0.5, 6.35, 0.28, 0.5, '#ffffff'], [8.1 + i * 0.5, 9.15, 0.28, 0.5, '#ffffff']])
+    ],
+    calle: [[[0, 8], [7, 8]], [[11, 8], [18, 8]], [[9, 0], [9, 6]], [[9, 10], [9, 16]]]
+  },
   casa: {
     nombre: 'Tu casa', icono: 'bi-house-door', ancho: 11, largo: 9, entrada: [6, 4], techo: true,
     zonas: (c) => [[0, 0, 3, 3, c.bano], [3, 0, 4, 3, c.pieza], [7, 0, 4, 3, c.estudio], [0, 3, 4, 6, c.cocina], [4, 3, 7, 6, c.living]],
@@ -115,8 +128,38 @@ export const LUGARES = {
   }
 }
 
+// La casa de otro árbitro que juega: la misma planta, con sus muebles y colores
+LUGARES.vecino = { ...LUGARES.casa, nombre: 'Casa de otro árbitro', icono: 'bi-house-heart' }
+
 // en: [x, y]. cosa: hay que comprarla. quien: es una persona. fijo: no se puede mover
+// va: el lugar al que se entra; de: de quién es la casa; puerta: la baldosa de adelante, contada desde su esquina; rotulo: cartel en el barrio
+const edificio = (modelo, en, puerta, va, rotulo, nombre, de) => ({ lugar: 'barrio', modelo, en, puerta, va, rotulo, nombre, de, fijo: true, acciones: [va === 'trabajo' ? 'pasarTrabajo' : 'entrar'] })
 export const OBJETOS = {
+  edCancha: edificio('edCancha', [0, 0], [1, 3], 'cancha', 'Cancha', 'La cancha'),
+  edSede: edificio('edSede', [5, 0], [1, 2], 'sede', 'Sede', 'La sede'),
+  edTrabajo: edificio('edTrabajo', [11, 0], [1, 2], 'trabajo', 'Trabajo', 'Tu trabajo'),
+  edPizzeria: edificio('edPizzeria', [11, 4], [2, 0], 'pizzeria', 'Pizzería', 'La pizzería'),
+  edParque: edificio('edParque', [13, 12], [-1, 0], 'parque', 'Parque', 'El parque'),
+  miCasa: edificio('casa-clasica', [5, 10], [1, 2], 'casa', 'Tu casa', 'Tu casa'),
+  casaLuz: edificio('casa-luz', [0, 4], [2, 1], 'visita', 'Luz', 'Casa de Luz', 'luz'),
+  casaMeli: edificio('casa-meli', [16, 0], [0, 2], 'visita', 'Meli', 'Casa de Meli', 'meli'),
+  casaTito: edificio('casa-tito', [0, 10], [1, 2], 'visita', 'Tito', 'Casa de Tito', 'tito'),
+  casaCaro: edificio('casa-caro', [0, 14], [2, 0], 'visita', 'Caro', 'Casa de Caro', 'caro'),
+  casaRama: edificio('casa-rama', [11, 10], [0, 2], 'visita', 'Rama', 'Casa de Rama', 'rama'),
+  arbolB1: { lugar: 'barrio', modelo: 'arbolito', en: [4, 4], nombre: 'Árbol', acciones: ['respirar'] },
+  arbolB2: { lugar: 'barrio', modelo: 'arbolito', en: [16, 4], nombre: 'Árbol', acciones: ['respirar'] },
+  arbolB3: { lugar: 'barrio', modelo: 'arbolito', en: [4, 14], nombre: 'Árbol', acciones: ['respirar'] },
+  arbolB4: { lugar: 'barrio', modelo: 'arbolito', en: [3, 1], nombre: 'Árbol', acciones: ['respirar'] },
+  arbolB5: { lugar: 'barrio', modelo: 'arbolito', en: [14, 0], nombre: 'Árbol', acciones: ['respirar'] },
+  arbolB6: { lugar: 'barrio', modelo: 'arbolito', en: [3, 10], nombre: 'Árbol', acciones: ['respirar'] },
+  farol1: { lugar: 'barrio', modelo: 'farol', en: [7, 6], nombre: 'Farol', acciones: ['mirarBarrio'] },
+  farol2: { lugar: 'barrio', modelo: 'farol', en: [10, 9], nombre: 'Farol', acciones: ['mirarBarrio'] },
+  farol3: { lugar: 'barrio', modelo: 'farol', en: [7, 14], nombre: 'Farol', acciones: ['mirarBarrio'] },
+  farol4: { lugar: 'barrio', modelo: 'farol', en: [16, 6], nombre: 'Farol', acciones: ['mirarBarrio'] },
+  kiosco: { lugar: 'barrio', modelo: 'kiosco', en: [15, 4], nombre: 'Kiosco', acciones: ['alfajor', 'charlaKiosco'] },
+  bancoB: { lugar: 'barrio', modelo: 'banquito', en: [5, 14], nombre: 'Banco de la esquina', acciones: ['mirarGente', 'mirarBarrio'] },
+  perro: { lugar: 'barrio', modelo: 'perro', en: [4, 12], nombre: 'Silbato, el perro del barrio', acciones: ['mimarPerro', 'pasearPerro'] },
+
   ducha: { lugar: 'casa', modelo: 'ducha', en: [0, 0], nombre: 'Ducha', acciones: ['ducha', 'cantarDucha'] },
   espejo: { lugar: 'casa', modelo: 'lavatorio', en: [1, 0], nombre: 'Espejo', acciones: ['dientes', 'animo', 'seniasEspejo'], fijo: true },
   inodoro: { lugar: 'casa', modelo: 'inodoro', en: [2, 0], nombre: 'Inodoro', acciones: ['inodoro'] },
@@ -170,6 +213,7 @@ export const OBJETOS = {
 }
 // Dónde se para cada compañero fuera de su casa, y en qué horario se lo encuentra
 const ENCUENTROS = {
+  barrio: { luz: [3, 6, 7, 9], rama: [12, 9, 9, 15], caro: [3, 9, 16, 19], meli: [14, 6, 8, 12], tito: [6, 9, 17, 22] },
   parque: { luz: [7, 4, 9, 13], rama: [5, 4, 16, 20] },
   pizzeria: { rama: [4, 3, 20, 24], caro: [7, 6, 20, 24], tito: [3, 6, 12, 16] },
   sede: { tito: [7, 4, 9, 22], meli: [4, 5, 15, 22] },
@@ -270,6 +314,19 @@ export const ACCIONES = {
   disculpas: { nombre: 'Pedirle disculpas', min: 10, ef: { con: 9 }, social: true, vinculoMaximo: 35, dice: ['Estuve mal.', 'Gracias por decirlo.'] },
   despedir: { nombre: 'Despedirse', min: 4, ef: {}, abre: 'despedir' },
 
+  entrar: { nombre: 'Entrar', min: 1, ef: {}, abre: 'entrar' },
+  curiosear: { nombre: 'Mirar de cerca', min: 4, ef: { diversion: 4 } },
+  saludarVecino: { nombre: 'Dejarle un saludo', min: 5, ef: {}, abre: 'saludo' },
+  hamaca: { nombre: 'Hamacarse un rato', min: 15, ef: { diversion: 18 }, emo: ['alegria', 'Se hamacó como en la infancia', 3, 2] },
+  feriaComprar: { nombre: 'Comprar algo rico en la feria', min: 20, ef: { hambre: 30, diversion: 12, social: 8, monedas: -10 }, emo: ['alegria', 'Encontró empanadas en la feria', 4, 2] },
+  fotoEstatua: { nombre: 'Sacarse una foto', min: 8, ef: { confianza: 3, diversion: 8 }, emo: ['seguridad', 'Foto con el silbato gigante', 5, 2] },
+  pasarTrabajo: { nombre: 'Saludar a quien esté de turno', min: 10, ef: { social: 12 } },
+  mirarBarrio: { nombre: 'Mirar el barrio', min: 15, ef: { diversion: 8 }, emo: ['calma', 'El barrio estaba lindo', 3, 1] },
+  alfajor: { nombre: 'Comprar un alfajor', min: 5, ef: { hambre: 14, diversion: 8, monedas: -4 }, emo: ['alegria', 'Alfajor triple', 2, 1] },
+  charlaKiosco: { nombre: 'Charlar en el kiosco', min: 15, ef: { social: 16, diversion: 4 }, dice: ['¿Dirigís el sábado?', 'A las 16. ¿Venís?', '¡Obvio!'] },
+  mimarPerro: { nombre: 'Hacerle mimos', min: 8, ef: { social: 10, diversion: 10 }, emo: ['alegria', 'Silbato le movió la cola', 3, 2], dice: ['¡Hola, Silbato!', '¡Guau!'] },
+  pasearPerro: { nombre: 'Sacarlo a pasear', min: 30, ef: { diversion: 18, social: 10, fisico: 2, energia: -5 }, emo: ['alegria', 'Paseó con Silbato', 4, 2], dice: ['¡Despacio, Silbato!', '¡Guau, guau!'] },
+
   trabajar: { nombre: 'Trabajar', min: 300, ef: { energia: -16, diversion: -10, social: 16 } },
   ir: { nombre: 'Caminar', min: 1, ef: {} },
   desmayo: { nombre: 'Dormir en el piso', min: 240, ef: { energia: 45, higiene: -10 }, emo: ['verguenza', 'Se durmió en cualquier lado', 5, 3], pose: 'piso' }
@@ -286,6 +343,7 @@ export const ACCESORIOS = {
 // horas: cuánto tiempo del juego lleva
 export const SALIDAS = {
   masaje: { nombre: 'Masaje', precio: 45, horas: 1, texto: 'Las piernas lo agradecen', ef: { energia: 25, fisico: 3 }, emo: ['calma', 'Masaje descontracturante', 6, 3] },
+  kinesiologia: { nombre: 'Kinesiología', precio: 30, horas: 1, texto: 'Vuelve un día antes de la lesión', ef: { energia: 5 }, emo: ['calma', 'Salió mejor de kinesiología', 6, 2] },
   cine: { nombre: 'Cine con tu pareja arbitral', precio: 40, horas: 3, texto: 'Prohibido hablar de handball', ef: { diversion: 45, social: 30, pareja: 10 }, emo: ['alegria', 'Fueron al cine', 6, 2] },
   clinica: { nombre: 'Clínica de arbitraje', precio: 150, horas: 5, texto: 'Un día entero con instructores', ef: { reglamento: 15, confianza: 8, energia: -15 }, emo: ['foco', 'Hizo una clínica de arbitraje', 24, 4] },
   mar: { nombre: 'Escapada al mar', precio: 180, horas: 10, texto: 'Arena, viento y cero silbatos', ef: { diversion: 90, energia: 40, higiene: 20 }, emo: ['calma', 'Fue a ver el mar', 48, 5] }
@@ -320,3 +378,114 @@ export const EVENTOS = [
   { titulo: 'Encontró plata en el bolso', texto: 'Estaba con las tarjetas, del año pasado.', opciones: [['¡Gracias, yo del pasado!', { monedas: 25 }, ['alegria', 'Plata olvidada en el bolso', 4, 2]]] },
   { titulo: 'La familia pregunta cuándo va', texto: 'Hace tres domingos que está en una cancha.', opciones: [['Almorzar con ellos hoy', { social: 45, hambre: 60 }, ['alegria', 'Comió en familia', 10, 3]], ['Prometer que el próximo', {}, ['tristeza', 'Extraña a su familia', 6, 2]]] }
 ]
+
+// ── Cómo es ── Cada rasgo tiene algo a favor y algo en contra.
+// gana: por cuánto multiplica lo que suma ('con' = vínculos). baja: por cuánto multiplica lo que se gasta. emo: por cuánto pesa cada emoción
+export const MAXIMO_RASGOS = 3
+export const RASGOS = {
+  mecha: { nombre: 'Mecha corta', que: 'Se enoja fácil, pero entrena con todo.', gana: { fisico: 1.3 }, emo: { bronca: 1.6 } },
+  libros: { nombre: 'Ratón de biblioteca', que: 'Aprende rápido. Necesita menos gente y le cuesta entrenar.', gana: { reglamento: 1.3, fisico: 0.85 }, baja: { social: 0.7 } },
+  fiesta: { nombre: 'Alma de la fiesta', que: 'Cae bien enseguida. En soledad se apaga.', gana: { con: 1.35, social: 1.2 }, baja: { social: 1.4 } },
+  detalle: { nombre: 'Perfeccionismo', que: 'Gana confianza con cada logro, y los errores le duelen más.', gana: { confianza: 1.4 }, emo: { tristeza: 1.5, verguenza: 1.5 } },
+  hielo: { nombre: 'Sangre fría', que: 'Ni los nervios ni la bronca le pesan. Tampoco festeja mucho.', emo: { nervios: 0.5, bronca: 0.5, alegria: 0.7 } },
+  siesta: { nombre: 'Amor por la cama', que: 'Descansa mejor que nadie. También se cansa antes.', gana: { energia: 1.3 }, baja: { energia: 1.2 } },
+  deporte: { nombre: 'Siempre en movimiento', que: 'Rinde más entrenando y se aburre rápido.', gana: { fisico: 1.25 }, baja: { diversion: 1.25 } },
+  humor: { nombre: 'Buen humor', que: 'Todo le divierte más. Estudiar, no tanto.', gana: { diversion: 1.25, reglamento: 0.85 }, emo: { alegria: 1.4 } }
+}
+
+// ── Su sueño ── cumple: recibe la partida
+const amistades = (e, n) => Object.values(e.rel).filter(v => v >= n).length
+export const SUENIOS = {
+  juegos: { nombre: 'Llegar a los Juegos Olímpicos', que: 'Lo máximo para un árbitro.', hitos: [
+    { texto: 'Ascender a Local', premio: 60, cumple: (e) => e.cat >= 1 }, { texto: 'Ascender a Nacional B', premio: 120, cumple: (e) => e.cat >= 3 },
+    { texto: 'Ascender a Continental', premio: 200, cumple: (e) => e.cat >= 5 }, { texto: 'Dirigir en los Juegos', premio: 500, cumple: (e) => e.medallas.some(m => m.torneo === 'olimpico') }] },
+  amistad: { nombre: 'Un barrio lleno de amigos', que: 'Lo más lindo son los compañeros.', hitos: [
+    { texto: 'Vínculo de 60 con una persona', premio: 60, cumple: (e) => amistades(e, 60) >= 1 }, { texto: 'Vínculo de 60 con tres', premio: 120, cumple: (e) => amistades(e, 60) >= 3 },
+    { texto: 'Vínculo de 70 con los cinco', premio: 300, cumple: (e) => amistades(e, 70) >= 5 }] },
+  formar: { nombre: 'Formar árbitros nuevos', que: 'Que la próxima camada salga mejor.', hitos: [
+    { texto: 'Ayudar una vez en el curso', premio: 50, cumple: (e) => (e.veces.ayudarCurso || 0) >= 1 }, { texto: 'Ayudar 5 veces en el curso', premio: 120, cumple: (e) => (e.veces.ayudarCurso || 0) >= 5 },
+    { texto: 'Ayudar 12 veces y explicar 10 reglas', premio: 300, cumple: (e) => (e.veces.ayudarCurso || 0) >= 12 && (e.veces.explicar || 0) >= 10 }] },
+  hogar: { nombre: 'La casa soñada', que: 'Un lugar lindo para volver después del partido.', hitos: [
+    { texto: 'Comprar 3 muebles', premio: 50, cumple: (e) => e.cosas.length >= 3 }, { texto: 'Comprar 8 muebles', premio: 120, cumple: (e) => e.cosas.length >= 8 },
+    { texto: 'Comprar todos los muebles', premio: 300, cumple: (e) => e.cosas.length >= Object.values(OBJETOS).filter(o => o.cosa).length }] }
+}
+
+// ── Lo que quiere hoy ── Tres por día. acciones: con cuál se cumple. {quien}: una persona al azar
+export const PREMIO_DESEO = 15
+export const DESEOS = [
+  { texto: 'Hablar de handball con {quien}', acciones: ['handball'], con: true },
+  { texto: 'Preguntarle a {quien} por su vida', acciones: ['vida'], con: true },
+  { texto: 'Tomar mate con {quien}', acciones: ['mate'], con: true },
+  { texto: 'Contar dos chistes', acciones: ['chiste'], n: 2 },
+  { texto: 'Discutir una regla', acciones: ['reglas'] },
+  { texto: 'Dormir una siesta', acciones: ['siesta'] },
+  { texto: 'Cantar en la ducha', acciones: ['cantarDucha'] },
+  { texto: 'Comer algo casero', acciones: ['cocinar', 'torta'] },
+  { texto: 'Correr en el parque', acciones: ['correr', 'velocidad'] },
+  { texto: 'Tirar siete metros', acciones: ['penales'] },
+  { texto: 'Estudiar un rato', acciones: ['estudiar', 'videos'] },
+  { texto: 'Responder la pregunta del día', acciones: ['pregunta'] },
+  { texto: 'Bailar dos veces', acciones: ['bailar'], n: 2 },
+  { texto: 'Mimar a Silbato, el perro', acciones: ['mimarPerro', 'pasearPerro'] },
+  { texto: 'Comprarse un alfajor o un helado', acciones: ['alfajor', 'helado'] },
+  { texto: 'Mirar un partido en la cancha', acciones: ['mirarPartido', 'alentar'] },
+  { texto: 'Practicar con el silbato', acciones: ['practicar'] },
+  { texto: 'Cantar karaoke', acciones: ['karaoke'] },
+  { texto: 'Comer pizza', acciones: ['pizza', 'invitarPizza'] },
+  { texto: 'Ver una serie', acciones: ['serie'] }
+]
+
+// ── Los compañeros tienen su vida ──
+// Cómo anda cada uno hoy. rinde: qué charla le hace mejor ese día
+export const ANIMOS = {
+  bien: { texto: 'Anda bien', cara: 'bien', rinde: {} },
+  contento: { texto: 'Hoy está de gran humor', cara: 'feliz', rinde: { chiste: 1.6, anecdotas: 1.4, futuro: 1.4 } },
+  cansancio: { texto: 'Hoy tiene un cansancio bárbaro', cara: 'mal', rinde: { mate: 1.8, quejarse: 1.5 } },
+  preocupa: { texto: 'Hoy algo le preocupa', cara: 'nervios', rinde: { vida: 2, abrazo: 2, chiste: 0.5 } }
+}
+// Mensajes que llegan al celular. {quien}: quien escribe; {otro}: otro compañero; {cat}: su categoría nueva.
+// pasa: qué le ocurrió. Respuestas: [texto, ef, emo]; en ef, 'quien' y 'otro' son esos vínculos. La última es la que queda si no contesta.
+export const NOVEDADES = [
+  { texto: '¡Ascendí a {cat}! No lo puedo creer.', pasa: 'asciende', respuestas: [['¡Te lo merecés!', { quien: 8 }, ['alegria', '{quien} ascendió', 8, 2]], ['Invitarle un brindis', { quien: 14, monedas: -15, diversion: 15 }, ['alegria', 'Brindaron por {quien}', 8, 3]], ['Responder después', { quien: -2 }]] },
+  { texto: 'Me lesioné entrenando. Unos días sin dirigir.', pasa: 'lesion', respuestas: [['Llevarle algo rico', { quien: 14, monedas: -12 }, ['calma', 'Acompañó a {quien}', 6, 2]], ['Mandarle un audio largo', { quien: 7, social: 6 }], ['Responder después', { quien: -3 }]] },
+  { texto: 'Me peleé con {otro} por una jugada del sábado.', respuestas: [['Juntarlos a tomar unos mates', { quien: 8, otro: 8, energia: -6 }, ['alegria', 'Ayudó a que se amigaran', 8, 3]], ['Escuchar sin opinar', { quien: 6 }], ['Darle la razón a uno', { quien: 4, otro: -6 }]] },
+  { texto: 'Hoy tuve un partido durísimo. ¿Hablamos?', respuestas: [['Llamar ahora', { quien: 11, social: 15, energia: -3 }, ['calma', 'Una buena charla con {quien}', 5, 2]], ['Mandarle ánimo', { quien: 5 }], ['Responder después', { quien: -3 }]] },
+  { texto: '¿Me ayudás a estudiar para el teórico?', respuestas: [['Estudiar juntos', { quien: 9, reglamento: 6, energia: -5 }, ['foco', 'Estudió con {quien}', 5, 2]], ['Pasarle sus apuntes', { quien: 5 }], ['Hoy no puede', { quien: -1 }]] },
+  { texto: 'Sobró torta de mi cumpleaños. ¿Paso a dejarte?', respuestas: [['¡Obvio!', { quien: 6, hambre: 25, diversion: 8 }, ['alegria', 'Torta de regalo', 4, 2]], ['Gracias, está a dieta', { quien: 1 }]] },
+  { texto: 'Estoy juntando ropa deportiva para el curso. ¿Tenés algo?', respuestas: [['Llevar una bolsa', { quien: 7, confianza: 3 }, ['alegria', 'Donó ropa para el curso', 6, 2]], ['Fijarse otro día', { quien: -1 }]] },
+  { texto: 'Mirá esta jugada. ¿Vos qué cobrabas?', respuestas: [['Analizarla en serio', { quien: 6, reglamento: 5 }, ['foco', 'Debatió una jugada', 4, 2]], ['Mandar un meme', { quien: 5, diversion: 8 }], ['Dejarlo en visto', { quien: -4 }]] },
+  { texto: 'Sale mate en la plaza con {otro}. ¿Venís?', respuestas: [['Ir', { quien: 8, otro: 8, social: 25, energia: -4 }, ['alegria', 'Mates en la plaza', 5, 3]], ['La próxima', { quien: -1 }]] },
+  { texto: 'Estoy cambiando los muebles y no puedo con el ropero.', respuestas: [['Dar una mano', { quien: 12, energia: -14, fisico: 2 }, ['alegria', 'Ayudó a {quien}', 6, 2]], ['Desearle suerte', { quien: -2 }]] }
+]
+
+// ── El observador ── Qué le marca según lo que falló, y con qué acciones se trabaja
+export const VECES_DEVOLUCION = 2
+export const DEVOLUCIONES = {
+  pasos: { texto: 'En los pasos llegás justo. Mirá los pies antes que la pelota.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  pique: { texto: 'Se te escapan los dobles. Seguí la mano, no al jugador.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  area: { texto: 'Para ver el área tenés que estar sobre la línea. Movete más.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
+  lateral: { texto: 'En el lateral te quedás lejos. Acompañá la jugada.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
+  manejo: { texto: 'Técnicamente bien, pero te enganchaste con las protestas.', tarea: 'Respirar hondo, hacer yoga o darse ánimo', acciones: ['respirar', 'yoga', 'animo'] },
+  seguir: { texto: 'Muy buen partido. Mantené la ubicación y la comunicación con tu pareja.', tarea: 'Hablar de handball o practicar señas', acciones: ['handball', 'seniasEspejo'] }
+}
+
+// ── Lesiones ── Entrenar sin descanso las provoca
+export const ENTRENAR = ['correr', 'velocidad', 'desplazamientos', 'pedalear', 'picado']
+export const LESIONES = ['Se desgarró', 'Se torció el tobillo', 'Se contracturó']
+
+// ── El barrio compartido ── Cada árbitro que juega ocupa un terreno, y las obras avanzan con los partidos de todos juntos
+export const LARGO_TRAMO = 8 // baldosas que se suman a la calle con cada tramo de seis terrenos
+export const TRAMOS_POR_CALLE = 4 // 24 terrenos; cuando se llenan, se abre otra calle
+export const TERRENOS = [ // [en, puerta], contado desde el comienzo del tramo
+  [[1, 10], [1, 2]], [[1, 0], [1, 2]], [[6, 10], [0, 2]], [[1, 4], [2, 1]], [[6, 0], [0, 2]], [[1, 14], [2, 0]]
+]
+export const OBRAS = [
+  { clave: 'juegos', partidos: 6, en: [22, 3], nombre: 'Juegos para los chicos', rotulo: 'Juegos', acciones: ['hamaca', 'mirarGente'] },
+  { clave: 'feria', partidos: 20, en: [22, 13], nombre: 'La feria', rotulo: 'Feria', acciones: ['feriaComprar', 'charlaKiosco'] },
+  { clave: 'estatua', partidos: 50, en: [14, 10], nombre: 'El silbato gigante', rotulo: '', acciones: ['fotoEstatua', 'mirarBarrio'] }
+]
+// Lo que se puede usar en la casa de otro
+export const DE_VISITA = ['partidoTele', 'serie', 'descansar', 'bailar', 'regar', 'leer', 'guitarra', 'mimar', 'jugarGato', 'contarleGato', 'jugarConsola', 'metegol', 'novela', 'historia']
+// Van por número al back (Carrera::SALUDOS): se pueden sumar al final, no cambiar de orden
+export const SALUDOS = ['¡Qué linda te quedó la casa!', '¡Éxitos el fin de semana!', 'Pasé a tomar unos mates y no estabas.', '¡Gran partido el otro día!', 'Gracias por la ayuda.', '¡Nos vemos en la cancha!']
+export const REGALO_VECINO = 15

@@ -1,24 +1,29 @@
 <template>
   <div class="mundo" :class="[luz, { cerca }]">
-    <svg ref="lienzo" :viewBox="camara" class="escena" :class="{ moviendo }" @click="tocarPiso">
-      <EscenarioIso :escena="escena" :colores="coloresDe(partida)" :anfitrion="anfitrion" :luz="luz" :categoria="CATEGORIAS[partida.cat]" />
+    <div ref="ventana" class="ventana">
+    <svg ref="lienzo" :viewBox="camara" class="escena" :class="{ moviendo, ancha: enBarrio && cerca }" :style="enBarrio && cerca ? { width: `${cuadro.w * anchoPunto}px` } : undefined" @click="tocarPiso">
+      <EscenarioIso :escena="escena" :colores="coloresDe(vecino || partida)" :anfitrion="vecino ? null : anfitrion" :luz="luz" :categoria="CATEGORIAS[partida.cat]" />
       <polygon v-if="destino" :points="puntos([[destino[0], destino[1]], [destino[0] + 1, destino[1]], [destino[0] + 1, destino[1] + 1], [destino[0], destino[1] + 1]])" fill="#ffffff66" />
 
       <!-- De atrás para adelante -->
       <template v-for="c in capas" :key="c.id">
         <polygon v-if="c.tabique" :points="c.tabique" :fill="c.color" />
-        <PersonajeIso v-else-if="c.yo" :partida="partida" :pos="lugarPropio" :mirando="mirando" :pose="pose" :camina="camina" :cara="emocion.cara" />
+        <PersonajeIso v-else-if="c.yo" :partida="partida" :pos="lugarPropio" :mirando="mirando" :escala="escala" :pose="pose" :camina="camina" :cara="emocion.cara" />
+        <g v-else-if="c.pasa" :opacity="c.visible" pointer-events="none">
+          <MuebleIso v-if="c.modelo" :tipo="c.modelo" :x="c.x" :y="c.y" />
+          <g v-else :transform="`translate(${proyectar(c.x, c.y)}) scale(${(c.eje === 'x' ? c.sentido : -c.sentido) * escala} ${escala})`"><ellipse rx="19" ry="8" fill="#00000026" /><PersonaCarrera :persona="c.persona" :pose="c.id === 'corredora' ? 'corre' : 'camina'" /></g>
+        </g>
         <g v-else class="objeto" :class="{ tenue: moviendo && moviendo !== c.id }" role="button" tabindex="0" :aria-label="c.nombre" @click.stop="tocar(c.id)" @keydown.enter.prevent="tocar(c.id)" @keydown.space.prevent="tocar(c.id)">
-          <template v-if="c.quien">
-            <circle :cx="en(c)[0]" :cy="en(c)[1] - 28" r="30" fill="transparent" />
-            <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${en(c)[0] < propio[0] ? 0.6 : -0.6} .6)`">
+          <template v-if="c.quien || c.persona">
+            <circle :cx="en(c)[0]" :cy="en(c)[1] - 46 * escala" :r="50 * escala" fill="transparent" />
+            <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${en(c)[0] < propio[0] ? escala : -escala} ${escala})`">
               <ellipse rx="19" ry="8" fill="#00000026" />
-              <PersonaCarrera :persona="PERSONAS[c.quien].persona" :cara="hablandoCon === c.id ? 'feliz' : 'bien'" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
+              <PersonaCarrera :persona="c.persona || PERSONAS[c.quien].persona" :cara="hablandoCon === c.id || !c.quien ? 'feliz' : animoDe(c.quien).cara" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
             </g>
           </template>
           <template v-else>
             <polygon :points="puntos([[c.x, c.y, c.alto], [c.x + c.w, c.y, c.alto], [c.x + c.w, c.y, 0], [c.x + c.w, c.y + c.d, 0], [c.x, c.y + c.d, 0], [c.x, c.y + c.d, c.alto]])" fill="transparent" />
-            <MuebleIso :tipo="c.modelo" :x="c.x" :y="c.y" />
+            <MuebleIso :tipo="c.modelo" :x="c.x" :y="c.y" :noche="luz === 'noche'" />
           </template>
         </g>
       </template>
@@ -32,6 +37,8 @@
         <defs><radialGradient id="luzLampara"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".75" /><stop offset="1" stop-color="#ffe9a6" stop-opacity="0" /></radialGradient></defs>
       </g>
 
+      <text v-for="r in rotulos" :key="r.id" class="rotulo" :class="{ mio: r.mio }" :x="r.x" :y="r.y" pointer-events="none">{{ r.texto }}</text>
+
       <!-- El silbato sobre la cabeza lleva el color de lo que siente -->
       <g :transform="`translate(${cabeza[0]} ${cabeza[1]})`" pointer-events="none">
         <g v-if="!globo || globo.de" class="silbato">
@@ -44,12 +51,13 @@
         <text v-for="(r, i) in globo.renglones" :key="i" :y="-altoGlobo + 14 + i * 13" text-anchor="middle" font-size="11.500" font-weight="700" fill="#3b2a55">{{ r }}</text>
       </g>
     </svg>
+    </div>
 
     <button type="button" class="lupa" :aria-label="cerca ? 'Ver todo el lugar' : 'Acercar'" :aria-pressed="cerca" @click="cerca = !cerca"><i class="bi" :class="cerca ? 'bi-zoom-out' : 'bi-zoom-in'" aria-hidden="true"></i></button>
 
-    <div v-if="objetoMenu && !moviendo" ref="cajaMenu" class="menu" role="menu" :aria-label="objetoMenu.nombre" :style="lugarMenu" @keydown.esc="menu = null">
+    <div v-if="objetoMenu && !moviendo" ref="cajaMenu" class="menu" role="menu" :aria-label="objetoMenu.nombre" :style="{ left: `${menuX}px` }" @keydown.esc="menu = null">
       <div class="d-flex flex-shrink-0 justify-content-between align-items-center ps-2 pb-1">
-        <span class="lh-sm"><strong>{{ objetoMenu.nombre }}</strong><small v-if="objetoMenu.quien" class="d-block">{{ PERSONAS[objetoMenu.quien].que }}</small></span>
+        <span class="lh-sm"><strong>{{ objetoMenu.nombre }}</strong><small v-if="objetoMenu.quien" class="d-block">{{ PERSONAS[objetoMenu.quien].que }} {{ animoDe(objetoMenu.quien).texto }}.</small><small v-else-if="objetoMenu.que" class="d-block">{{ objetoMenu.que }}</small></span>
         <button type="button" class="btn-close p-2 m-1" aria-label="Cerrar" @click="menu = null"></button>
       </div>
       <div class="opciones">
@@ -61,21 +69,22 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import EscenarioIso from './EscenarioIso.vue'
 import MuebleIso from './MuebleIso.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
 import PersonajeIso from './PersonajeIso.vue'
-import { ACCIONES, CATEGORIAS, LUGARES, PERSONAS } from '@/utils/carrera/datos'
+import { ACCIONES, ANIMOS, CATEGORIAS, PERSONAS } from '@/utils/carrera/datos'
 import { ALTO_PARED, MEDIO_ALTO, MEDIO_ANCHO, desproyectar, proyectar, puntos } from '@/utils/carrera/iso'
 import { MODELOS } from '@/utils/carrera/modelos'
-import { coloresDe, efectosDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
+import { coloresDe, efectosDe, estaLesionado, lugarDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
 
 // La escena: el lugar, las cosas que se tocan, el personaje, los globos y el menú de cada cosa
 const props = defineProps({
   partida: { type: Object, required: true },
   lugar: { type: String, required: true },
-  anfitrion: { type: String, default: null },
+  anfitrion: { type: [String, Number], default: null }, // un compañero o el ID de otro árbitro
+  barrio: { type: Object, required: true }, // { vecinos, partidos }
   objetos: { type: Array, required: true }, // los que hay ahora en este lugar
   pos: { type: Object, required: true }, // en baldosas
   mirando: { type: Number, default: 1 },
@@ -84,17 +93,29 @@ const props = defineProps({
   flotantes: { type: Array, default: () => [] },
   globo: { type: Object, default: null },
   corriendo: { type: Boolean, default: true },
+  transito: { type: Array, default: () => [] }, // autos y vecinos que pasan por el barrio
   moviendo: { type: String, default: '' } // mueble que está acomodando
 })
 const emit = defineEmits(['hacer', 'caminar', 'mover', 'poner'])
 
-const ALTO_PERSONA = 66
-const escena = computed(() => LUGARES[props.lugar])
+const escena = computed(() => lugarDe(props.lugar, props.barrio))
+const vecino = computed(() => props.lugar === 'vecino' ? props.barrio.vecinos.find(v => v.id === props.anfitrion) : null)
+const enBarrio = computed(() => props.lugar === 'barrio')
+const escala = computed(() => escena.value.escala || 0.6) // de las personas
+const altoPersona = computed(() => 110 * escala.value)
+const animoDe = (quien) => {
+  const animo = ANIMOS[props.partida.gente[quien].animo] || ANIMOS.bien
+  return estaLesionado(props.partida, quien) ? { cara: 'mal', texto: 'Se está recuperando de una lesión' } : animo
+}
 const luz = computed(() => luzDelDia(props.partida.min))
 const luces = computed(() => props.objetos.filter(o => MODELOS[o.modelo]?.luz).map(o => ({ id: o.id, c: proyectar(o.x + 0.5, o.y + 0.5, MODELOS[o.modelo].luz) })))
 
 // ── Cámara ── Entero, o de cerca siguiendo al personaje
+// El barrio de cerca es más ancho que la pantalla y se recorre arrastrando; en el celular arranca así
 const cerca = ref(false)
+const ventana = ref(null)
+const anchoPunto = window.matchMedia('(max-width: 575.98px)').matches ? 0.8 : 1.15
+watch(enBarrio, (si) => { cerca.value = si && window.matchMedia('(max-width: 575.98px)').matches }, { immediate: true })
 const cuadro = computed(() => {
   const { ancho, largo, techo } = escena.value
   const arriba = techo ? ALTO_PARED + 14 : 74
@@ -102,7 +123,7 @@ const cuadro = computed(() => {
 })
 const camara = computed(() => {
   const { x, y, w, h } = cuadro.value
-  if (!cerca.value) return `${x} ${y} ${w} ${h}`
+  if (!cerca.value || enBarrio.value) return `${x} ${y} ${w} ${h}`
   const [cx, cy] = propio.value
   const k = 0.56
   return `${Math.max(x, Math.min(x + w - w * k, cx - w * k / 2))} ${Math.max(y, Math.min(y + h - h * k, cy - 30 - h * k / 2))} ${w * k} ${h * k}`
@@ -120,7 +141,18 @@ const lugarPropio = computed(() => {
   return { ...props.pos, z: 0 }
 })
 const propio = computed(() => proyectar(lugarPropio.value.x, lugarPropio.value.y, lugarPropio.value.z))
-const cabeza = computed(() => [propio.value[0], propio.value[1] - ({ cama: 26, piso: 34, sienta: 58 }[pose.value] || ALTO_PERSONA + 8)])
+const cabeza = computed(() => [propio.value[0], propio.value[1] - ({ cama: 26, piso: 34, sienta: 58 }[pose.value] || altoPersona.value + 8)])
+// La ventana sigue al personaje cuando camina
+const centrar = () => {
+  const v = ventana.value
+  if (!v || !enBarrio.value || !cerca.value) return
+  const { x, y, w, h } = cuadro.value
+  v.scrollLeft = (propio.value[0] - x) / w * v.scrollWidth - v.clientWidth / 2
+  v.scrollTop = (propio.value[1] - y) / h * v.scrollHeight - v.clientHeight / 2
+}
+watch(propio, centrar)
+watch([enBarrio, cerca], () => nextTick(centrar))
+onMounted(centrar)
 const manta = computed(() => {
   const u = usado.value
   return u ? puntos([[u.x + 0.12, u.y + 0.62, 21], [u.x + 1.88, u.y + 0.62, 21], [u.x + 1.88, u.y + 1.93, 19], [u.x + 0.12, u.y + 1.93, 19]]) : ''
@@ -135,6 +167,7 @@ const en = (o) => proyectar(o.x + 0.5, o.y + 0.5)
 const capas = computed(() => {
   const lista = props.objetos.map(o => ({ ...o, orden: o.plano ? -2 : o.fondo ? -1 : o.x + o.w / 2 + o.y + o.d / 2 }))
   const yo = lugarPropio.value
+  if (enBarrio.value) for (const t of props.transito) lista.push({ ...t, pasa: true, orden: t.modelo ? t.x + t.y + t.largo / 2 + 0.4 : t.x + t.y })
   lista.push({ id: 'yo', yo: true, orden: yo.dentro ? usado.value.x + usado.value.w / 2 + usado.value.y + usado.value.d / 2 + 0.01 : yo.x + yo.y })
   // Las paredes bajas van por tramos de una baldosa, para que el personaje pase por delante o por detrás
   for (const [eje, l, desde, hasta] of escena.value.tabiques || []) {
@@ -146,13 +179,18 @@ const capas = computed(() => {
   return lista.sort((a, b) => a.orden - b.orden)
 })
 
+const rotulos = computed(() => props.objetos.filter(o => o.rotulo).map(o => {
+  const [x, y] = proyectar(o.x + o.w / 2, o.y + o.d / 2, o.alto + 4)
+  return { id: o.id, x, y, texto: o.rotulo, mio: o.id === 'miCasa' }
+}))
+
 // ── Globos ──
 const hablandoCon = computed(() => haciendo.value ? props.actual.objeto : '')
 const anchoGlobo = computed(() => Math.max(46, ...(props.globo?.renglones || []).map(r => r.length * 6.4 + 20)))
 const altoGlobo = computed(() => (props.globo?.renglones.length || 1) * 13 + 14)
 const lugarGlobo = computed(() => {
   const otro = props.objetos.find(o => o.id === props.globo?.de)
-  const [x, y] = otro ? [en(otro)[0], en(otro)[1] - ALTO_PERSONA] : [cabeza.value[0], cabeza.value[1] + 6]
+  const [x, y] = otro ? [en(otro)[0], en(otro)[1] - altoPersona.value] : [cabeza.value[0], cabeza.value[1] + 6]
   const { x: izq, w } = cuadro.value
   const medio = anchoGlobo.value / 2 + 4
   return [Math.max(izq + medio, Math.min(izq + w - medio, x)), Math.max(cuadro.value.y + altoGlobo.value + 4, y)]
@@ -161,12 +199,18 @@ const lugarGlobo = computed(() => {
 // ── Tocar ──
 const lienzo = ref(null)
 const menu = ref(null) // id de la cosa
+const ANCHO_MENU = 248
+const menuX = ref(4)
 const cajaMenu = ref(null)
 const objetoMenu = computed(() => props.objetos.find(o => o.id === menu.value))
 watch(() => [props.lugar, props.anfitrion], () => { menu.value = null })
 const tocar = async (id) => {
   if (props.moviendo) return
   menu.value = menu.value === id ? null : id
+  const o = props.objetos.find(x => x.id === id)
+  const marco = ventana.value.getBoundingClientRect()
+  const punto = new DOMPoint(...proyectar(o.x + o.w / 2, o.y + o.d / 2)).matrixTransform(lienzo.value.getScreenCTM())
+  menuX.value = Math.max(4, Math.min(marco.width - ANCHO_MENU - 4, punto.x - marco.left - ANCHO_MENU / 2))
   await nextTick()
   cajaMenu.value?.querySelector('[role=menuitem]')?.focus({ preventScroll: true })
 }
@@ -192,12 +236,6 @@ const opcionesMenu = computed(() => objetoMenu.value.acciones.map(id => ({
   motivo: porQueNo(props.partida, id, objetoMenu.value.quien),
   efectos: textoEfectos(efectosDe(props.partida, id, objetoMenu.value.quien))
 })))
-const lugarMenu = computed(() => {
-  const o = objetoMenu.value
-  const [vx, , vw] = camara.value.split(' ').map(Number)
-  const [x] = proyectar(o.x + o.w / 2, o.y + o.d / 2)
-  return { left: `clamp(4px, calc(${(x - vx) / vw * 100}% - 124px), calc(100% - 252px))` }
-})
 const elegir = (accion) => {
   emit('hacer', menu.value, accion)
   menu.value = null
@@ -213,6 +251,10 @@ const mudar = () => {
 .mundo.tarde { background: linear-gradient(#f0855f, #ffcf8f); }
 .mundo.noche { background: linear-gradient(#1f1b52, #4a3f8f); }
 .escena { display: block; width: 100%; height: auto; max-height: 68vh; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ventana { overflow: auto; max-height: 68vh; scrollbar-width: none; }
+.escena.ancha { max-width: none; max-height: none; }
+.rotulo { font-size: 15px; font-weight: 800; text-anchor: middle; fill: #3b2a55; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.rotulo.mio { fill: #b3202c; }
 .escena.moviendo { cursor: crosshair; }
 .escena.moviendo .objeto { pointer-events: none; }
 .tenue { opacity: 0.45; }

@@ -10,6 +10,16 @@
       </ul>
     </section>
 
+    <section v-if="partida.deseos.length" aria-labelledby="deseosHoy">
+      <h2 id="deseosHoy" class="h6 fw-bold mb-1">Hoy quiere</h2>
+      <ul class="list-unstyled small mb-0 d-grid gap-1">
+        <li v-for="d in partida.deseos" :key="d.n" class="d-flex gap-2" :class="{ 'text-muted': d.hecho }"><i class="bi" :class="d.hecho ? 'bi-check-circle-fill text-success' : 'bi-heart'" aria-hidden="true"></i><span>{{ textoDeseo(d) }}<span v-if="d.hecho" class="visually-hidden"> (cumplido)</span></span><span class="ms-auto text-nowrap">{{ d.hecho ? 'Listo' : `+${PREMIO_DESEO} monedas` }}</span></li>
+      </ul>
+    </section>
+    <p v-if="partida.lesion" class="alert alert-warning small py-2 mb-0"><strong>{{ partida.lesion.texto }}.</strong> Vuelve {{ textoDia(partida.lesion.hasta).toLowerCase() }}. Kinesiología, en la tienda, le ahorra un día.</p>
+    <p v-else-if="partida.carga > 2.5" class="alert alert-warning small py-2 mb-0">Viene entrenando mucho: si no descansa, se puede lesionar.</p>
+    <p v-if="devolucion" class="small border rounded-3 p-2 mb-0"><strong>Del observador:</strong> {{ devolucion.texto }} <span class="d-block mt-1">{{ partida.devolucion.van >= VECES_DEVOLUCION ? 'Ya lo trabajó: suma un punto en la próxima observación.' : `${devolucion.tarea}: ${partida.devolucion.van} de ${VECES_DEVOLUCION}.` }}</span></p>
+
     <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" aria-label="Personaje" />
     <dl class="mb-0 d-grid gap-2">
       <div v-for="b in barras" :key="b.nombre" class="barra">
@@ -23,8 +33,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { EMOCIONES, HABILIDADES, NECESIDADES, PERSONAS } from '@/utils/carrera/datos'
-import { sentimientos } from '@/utils/carrera/vida'
+import { ANIMOS, CATEGORIAS, DEVOLUCIONES, EMOCIONES, HABILIDADES, NECESIDADES, PERSONAS, PREMIO_DESEO, VECES_DEVOLUCION } from '@/utils/carrera/datos'
+import { estaLesionado, sentimientos, textoDeseo, textoDia } from '@/utils/carrera/vida'
 
 const props = defineProps({
   partida: { type: Object, required: true },
@@ -38,12 +48,17 @@ const PESTANAS = [
 ]
 const pestana = ref('nec')
 const lista = computed(() => sentimientos(props.partida).sort((a, b) => b.peso - a.peso))
+const devolucion = computed(() => DEVOLUCIONES[props.partida.devolucion?.tema])
+const comoAnda = (e, clave) => {
+  const { cat, animo } = e.gente[clave]
+  return `${clave === e.pareja ? 'Tu pareja. ' : ''}${CATEGORIAS[cat]}. ${estaLesionado(e, clave) ? 'Con una lesión' : (ANIMOS[animo] || ANIMOS.bien).texto}.`
+}
 const colorNecesidad = (n) => n < 25 ? '#d92d3a' : n < 50 ? '#f0a020' : '#46a35a'
 const barras = computed(() => {
   const e = props.partida
   if (pestana.value === 'nec') return NECESIDADES.map(n => ({ nombre: n.nombre, valor: e.nec[n.clave], color: colorNecesidad(e.nec[n.clave]) }))
   if (pestana.value === 'hab') return HABILIDADES.map(h => ({ nombre: h.nombre, valor: e.hab[h.clave], color: '#2f7fd0' }))
-  return Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: clave === e.pareja ? 'Tu pareja arbitral' : p.que, valor: e.rel[clave], color: '#8a4fc0' }))
+  return Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: comoAnda(e, clave), valor: e.rel[clave], color: '#8a4fc0' }))
 })
 </script>
 

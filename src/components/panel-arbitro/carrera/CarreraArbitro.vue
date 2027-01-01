@@ -30,7 +30,7 @@
 
             <div class="juego">
               <div>
-                <MundoCarrera :partida="partida" :lugar="lugar" :anfitrion="anfitrion" :objetos="objetos" :pos="pos" :mirando="mirando" :actual="actual" :emocion="emocion" :flotantes="flotantes" :globo="globo" :corriendo="corriendo" :moviendo="moviendo" @hacer="hacer" @caminar="caminar" @mover="empezarAMover" @poner="ponerMueble" />
+                <MundoCarrera :partida="partida" :lugar="lugar" :anfitrion="anfitrion" :objetos="objetos" :pos="pos" :mirando="mirando" :actual="actual" :emocion="emocion" :flotantes="flotantes" :globo="globo" :corriendo="corriendo" :moviendo="moviendo" :transito="transito" :barrio="barrio" @hacer="hacer" @caminar="caminar" @mover="empezarAMover" @poner="ponerMueble" />
                 <div v-if="moviendo" class="alert alert-warning d-flex justify-content-between align-items-center gap-2 py-2 mt-2 mb-0">Tocá el piso donde va: {{ OBJETOS[moviendo].nombre.toLowerCase() }}.<button type="button" class="btn btn-sm btn-outline-secondary" @click="moviendo = ''">Dejarlo</button></div>
                 <p class="aviso" role="status">{{ aviso }}</p>
                 <!-- Lo que está haciendo y lo que sigue -->
@@ -41,6 +41,9 @@
                   <button v-for="(c, i) in cola" :key="i" type="button" class="accion" :aria-label="`Quitar: ${ACCIONES[c.accion].nombre}`" @click="quitarDeCola(i)">{{ ACCIONES[c.accion].nombre }} <i class="bi bi-x" aria-hidden="true"></i></button>
                   <span v-if="!actual && !cola.length" class="small text-muted">Tocá una cosa o una persona para ver qué se puede hacer, o el piso para caminar.</span>
                 </div>
+                <nav v-if="lugar === 'barrio' && calles > 1" class="d-flex flex-wrap gap-2 mb-2" aria-label="Calles del barrio">
+                  <button v-for="n in calles" :key="n" type="button" class="btn rounded-pill" :class="barrio.calle === n - 1 ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="barrio.calle === n - 1" @click="irACalle(n - 1)">Calle {{ n }}</button>
+                </nav>
                 <nav class="lugares" aria-label="Lugares">
                   <button v-for="(l, clave) in SALIR" :key="clave" type="button" class="btn" :class="lugar === clave ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="lugar === clave" :disabled="trabajando" @click="clave === 'visita' ? abrirCelular('contactos') : viajar(clave)"><i class="bi d-block" :class="l.icono" aria-hidden="true"></i>{{ l.nombre }}</button>
                 </nav>
@@ -50,7 +53,7 @@
                 <div v-if="sinConfirmar" class="alert alert-warning py-2 mb-0">Tiene partidos sin confirmar. <button type="button" class="btn btn-sm btn-danger" @click="abrirCelular('designacion')">Ver la designación</button></div>
                 <p v-if="cita" class="mb-0 border rounded-3 p-2 small">Lo próximo: <strong>{{ cita.nombre }}</strong>, {{ textoDia(cita.min).toLowerCase() }} {{ textoHora(cita.min) }}.</p>
                 <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-outline-secondary" @click="abrirCelular('designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular</button>
+                  <button type="button" class="btn btn-outline-secondary" @click="abrirCelular(mensajesNuevos ? 'mensajes' : 'designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular<span v-if="mensajesNuevos" class="badge text-bg-danger ms-1">{{ mensajesNuevos }}<span class="visually-hidden"> sin contestar</span></span></button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'tienda' }"><i class="bi bi-bag me-1" aria-hidden="true"></i>Tienda</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'carrera' }"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Carrera</button>
                 </div>
@@ -79,13 +82,20 @@
         <div v-if="pantalla.tipo === 'bienvenida'">
           <p>{{ partida.yo.nombre }} empieza dirigiendo mini. La meta: los Juegos Olímpicos.</p>
           <ul>
-            <li>Tocá las cosas y las personas para vivir el día. De lunes a viernes, además, trabaja.</li>
+            <li>Salí a caminar por el barrio: tocá una casa, la sede o la cancha para entrar.</li>
+            <li>Cada día tiene tres deseos, y tus compañeros te escriben al celular.</li>
+            <li>Tocá las cosas y las personas para vivir el día. De lunes a viernes, además, trabaja; este lunes es feriado.</li>
             <li>El jueves llega la designación: se confirma en el celular. Son dos partidos por fin de semana.</li>
             <li>Cada dos semanas se promedian las notas: partidos, observaciones, teórico, físico y reuniones. Así se asciende.</li>
             <li>Todo lo que hace suma monedas, para la casa, las salidas y los regalos.</li>
           </ul>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Empezar el lunes</button>
         </div>
+        <form v-else-if="pantalla.tipo === 'personalidad'" @submit.prevent="guardarPersonalidad">
+          <p>Novedad: {{ partida.yo.nombre }} ahora tiene personalidad y un sueño. Lo que ya ganó sigue igual.</p>
+          <ElegirPersonalidad v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-3" />
+          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="rasgos.length < MAXIMO_RASGOS || !suenio">Seguir</button>
+        </form>
         <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" :accesorios="partida.accesorios" @listo="cambiarLook" />
         <div v-else-if="pantalla.tipo === 'evento'">
           <p>{{ pantalla.evento.texto }}</p>
@@ -106,7 +116,7 @@
             <button v-for="v in VIAJES" :key="v[0]" type="button" class="btn btn-outline-secondary text-start" @click="viajarAlTorneo(v)"><strong class="d-block">{{ v[0] }}</strong><small>{{ textoEfectos(v[1]) }}</small></button>
           </div>
         </div>
-        <PartidoCarrera v-else-if="previa && ['partido', 'practicar', 'torneo'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="pantalla.tipo === 'torneo' ? JUGADAS_TORNEO : JUGADAS_POR_PARTIDO" :titulo="pantalla.tipo === 'torneo' ? TORNEOS[partida.torneo].nombre : pantalla.cita?.partido?.equipos" :observado="!!pantalla.cita?.partido?.observador" @jugada="anotarJugada(partida, $event.tipo, $event.bien)" @fin="terminarPartido" />
+        <PartidoCarrera v-else-if="previa && ['partido', 'practicar', 'torneo'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="pantalla.tipo === 'torneo' ? JUGADAS_TORNEO : JUGADAS_POR_PARTIDO" :titulo="pantalla.tipo === 'torneo' ? TORNEOS[partida.torneo].nombre : pantalla.cita?.partido?.equipos" :observado="!!pantalla.cita?.partido?.observador" @jugada="alJugar" @fin="terminarPartido" />
         <PruebaFisica v-else-if="pantalla.tipo === 'fisico'" :persona="partida.yo" :fisico="partida.hab.fisico" :energia="partida.nec.energia" @fin="terminarFisico" />
         <PreguntasCarrera v-else-if="['pregunta', 'teorico'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
         <NotasTemporada v-else-if="pantalla.tipo === 'carrera'" :partida="partida" />
@@ -120,7 +130,23 @@
           <p v-for="linea in pantalla.lineas" :key="linea">{{ linea }}</p>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Seguir</button>
         </div>
-        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :inicio="pantalla.pestana" :trabajando="trabajando" @cambio="guardar" @invitar="invitar" @visitar="visitar" />
+        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :vecinos="barrio.vecinos" :inicio="pantalla.pestana" :trabajando="trabajando" @cambio="guardar" @invitar="invitar" @visitar="visitar" @visitar-vecino="visitarVecino" />
+        <form v-else-if="pantalla.tipo === 'saludo'" @submit.prevent="saludar">
+          <div class="d-grid gap-2 mb-3" role="group" aria-label="Saludo">
+            <button v-for="(s, i) in SALUDOS" :key="s" type="button" class="btn text-start" :class="saludo === i ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="saludo === i" @click="saludo = i">{{ s }}</button>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input id="regaloVecino" v-model="conRegalo" class="form-check-input" type="checkbox" role="switch" :disabled="partida.monedas < REGALO_VECINO">
+            <label class="form-check-label" for="regaloVecino">Con un regalo de {{ REGALO_VECINO }} monedas</label>
+          </div>
+          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="enviando">{{ enviando ? 'Enviando…' : 'Dejar el saludo' }}</button>
+        </form>
+        <div v-else-if="pantalla.tipo === 'saludos'">
+          <ul class="list-unstyled d-grid gap-2">
+            <li v-for="s in pantalla.saludos" :key="s.id" class="border rounded-3 p-2"><strong class="d-block">{{ s.arbitro }}</strong>{{ SALUDOS[s.mensaje] }}<span v-if="s.regalo" class="d-block small">Te dejó {{ REGALO_VECINO }} monedas de regalo.</span></li>
+          </ul>
+          <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">¡Gracias!</button>
+        </div>
         <TiendaCarrera v-else-if="pantalla.tipo === 'tienda'" v-model:partida="partida" :trabajando="trabajando" @cambio="guardar" @salir="salirDePaseo" />
       </template>
     </ModalBase>
@@ -135,6 +161,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import CelularCarrera from './CelularCarrera.vue'
 import CrearPersonaje from './CrearPersonaje.vue'
+import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import MundoCarrera from './MundoCarrera.vue'
 import NotasTemporada from './NotasTemporada.vue'
 import PanelVida from './PanelVida.vue'
@@ -143,20 +170,22 @@ import PersonaCarrera from './PersonaCarrera.vue'
 import PreguntasCarrera from './PreguntasCarrera.vue'
 import PruebaFisica from './PruebaFisica.vue'
 import TiendaCarrera from './TiendaCarrera.vue'
+import { api } from '@/api/api'
 import { useCarrera } from '@/composables/useCarrera'
-import { ACCIONES, CATEGORIAS, EMOCIONES, LUGARES, OBJETOS, PERSONAS, SALIDAS, TORNEOS, VIAJES } from '@/utils/carrera/datos'
+import { ACCIONES, CATEGORIAS, DEVOLUCIONES, EMOCIONES, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS, VIAJES } from '@/utils/carrera/datos'
 import {
-  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, diaDe, faltarACita, parejaDeHoy, preparacion,
-  salir, seConfirma, semanaDe, sentir, textoDia, textoEfectos, textoHora, textoNota
+  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, parejaDeHoy, preparacion,
+  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota
 } from '@/utils/carrera/vida'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
 const notificar = inject('notificar')
+const toast = inject('toast')
 
 const {
   partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
-  lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, emocion, objetos, cita, corriendo,
-  hacer, caminar, quitarDeCola, cancelar, viajar, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
+  lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, transito, barrio, emocion, objetos, cita, corriendo,
+  hacer, caminar, quitarDeCola, cancelar, viajar, irACalle, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
 } = useCarrera()
 
 const VELOCIDADES = [
@@ -166,7 +195,7 @@ const VELOCIDADES = [
   { valor: 3, nombre: 'Muy rápido', icono: 'bi-skip-forward-fill' }
 ]
 const ICONOS = { look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
-const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
+const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
 const JUGADAS_TORNEO = 8
 const titulo = computed(() => {
   const p = pantalla.value
@@ -176,14 +205,48 @@ const titulo = computed(() => {
   return p.titulo || p.evento?.titulo || (p.tipo === 'cita' ? p.cita.nombre : p.cita?.tipo === 'torneo' ? p.cita.nombre : TITULOS[p.tipo])
 })
 
-const SALIR = Object.fromEntries(Object.entries(LUGARES).filter(([clave]) => clave !== 'trabajo')) // al trabajo va por su cuenta
+const SALIR = Object.fromEntries(Object.entries(LUGARES).filter(([clave]) => !['trabajo', 'vecino'].includes(clave))) // al trabajo va por su cuenta, y a lo de otro árbitro, desde el barrio
+const calles = computed(() => callesDe(barrio.value))
 const trabajando = computed(() => lugar.value === 'trabajo')
 const sinConfirmar = computed(() => (partida.value.designacion?.partidos || []).some(p => p.estado === 'pendiente' && seConfirma(partida.value, p)))
+const mensajesNuevos = computed(() => sinContestar(partida.value))
 const abrirCelular = (pestana) => { pantalla.value = { tipo: 'celular', pestana } }
 const visitar = (quien) => {
   pantalla.value = null
   viajar('visita', quien)
 }
+const visitarVecino = (id) => {
+  pantalla.value = null
+  viajar('vecino', id)
+}
+// ── Saludos entre vecinos ──
+const saludo = ref(0)
+const conRegalo = ref(false)
+const enviando = ref(false)
+const saludar = async () => {
+  enviando.value = true
+  const regalo = conRegalo.value
+  const res = await api.post({ entity: 'carrera', action: 'saludarVecinoCarrera', payload: { id_arbitro: anfitrion.value, mensaje: saludo.value, regalo } })
+  enviando.value = false
+  if (!res.ok) return toast({ tipo: 'danger', titulo: 'No se pudo dejar el saludo', mensaje: res.message || 'Intentá de nuevo.' })
+  aplicar(partida.value, { social: 15, monedas: regalo ? -REGALO_VECINO : 0 })
+  sentir(partida.value, ['alegria', 'Dejó un saludo en el barrio', 4, 2])
+  conRegalo.value = false
+  pantalla.value = null
+  avisar('Le dejaste un saludo. Lo ve cuando entre a jugar.')
+  guardar()
+}
+// Primero quedan como vistos: así un regalo no se cobra dos veces
+const recibirSaludos = async (saludos) => {
+  const res = await api.post({ entity: 'carrera', action: 'verSaludosCarrera', payload: { ids: saludos.map(s => s.id) } })
+  if (!res.ok || !res.payload) return
+  const ef = { social: 20, monedas: saludos.filter(s => s.regalo).length * REGALO_VECINO }
+  aplicar(partida.value, ef)
+  sentir(partida.value, ['alegria', 'Le dejaron saludos', 8, 3])
+  flotarEfectos(ef)
+  guardar()
+}
+
 const textoCita = (c) => ({
   partido: `${PERSONAS[parejaDeHoy(partida.value)].nombre} ya está esperando en la cancha.`,
   reunion: 'Es en la sede de la AAAB. Ir suma para la nota de reuniones.',
@@ -192,10 +255,31 @@ const textoCita = (c) => ({
   torneo: 'La delegación sale en un rato, vuelven el domingo.'
 })[c.tipo]
 
+// Para las partidas que empezaron antes de que existieran los rasgos y los sueños
+const rasgos = ref([])
+const suenio = ref('')
+const guardarPersonalidad = () => {
+  partida.value.rasgos = rasgos.value
+  partida.value.suenio = suenio.value
+  alCerrar()
+}
+
 // ── Partido, preguntas y examen ──
+let fallas = {} // las del partido que está dirigiendo, por tipo de jugada
+const alJugar = ({ tipo, bien }) => {
+  anotarJugada(partida.value, tipo, bien)
+  if (!bien) fallas[tipo] = (fallas[tipo] || 0) + 1
+}
+// Lo que se hace en una pantalla aparte también cuenta para los deseos
+const contarYAvisar = (accion) => {
+  const cumplidos = contar(partida.value, accion)
+  if (cumplidos.length) avisar(`${cumplidos.join('. ')}.`)
+}
 const previa = ref(null) // con qué ánimo llega: queda fijo durante el partido
 watch(pantalla, (p) => {
-  if (['partido', 'practicar', 'torneo'].includes(p?.tipo)) previa.value = preparacion(partida.value)
+  if (!['partido', 'practicar', 'torneo'].includes(p?.tipo)) return
+  previa.value = preparacion(partida.value)
+  fallas = {}
 })
 const enJuego = computed(() => !!pantalla.value?.cita)
 
@@ -216,6 +300,7 @@ const terminarPartido = ({ bien, puntos, actitud }) => {
     aplicar(e, ef)
     pantalla.value = null
     flotarEfectos(ef)
+    contarYAvisar('practicar')
     guardar()
     return
   }
@@ -228,10 +313,11 @@ const terminarPartido = ({ bien, puntos, actitud }) => {
     ])
     return
   }
-  const { monedas, observacion } = cerrarPartido(e, c, bien, puntos, actitud)
+  const { monedas, observacion } = cerrarPartido(e, c, bien, puntos, actitud, fallas)
   mostrarResultado(bien >= 5 ? '¡Partidazo!' : bien >= 4 ? 'Buen partido' : 'Un partido difícil', [
     `Acertó ${bien} de ${JUGADAS_POR_PARTIDO} jugadas y le pagaron ${monedas} monedas.`,
-    observacion && `El observador le puso un ${observacion}. Cuentan las jugadas y cómo se manejó.`
+    observacion && `El observador le puso un ${observacion}. «${DEVOLUCIONES[e.devolucion.tema].texto}»`,
+    observacion && `Para sumar un punto en la próxima observación: ${DEVOLUCIONES[e.devolucion.tema].tarea.toLowerCase()}, dos veces.`
   ])
 }
 const terminarFisico = (vueltas) => {
@@ -247,6 +333,7 @@ const terminarPreguntas = (seguidas) => {
     if (seguidas) sentir(e, ['foco', 'Acertó la pregunta del día', 5, 3])
     pantalla.value = null
     flotarEfectos(ef)
+    contarYAvisar('pregunta')
     guardar()
     return
   }
@@ -260,7 +347,8 @@ const alCerrar = () => {
   if (p?.cita) faltarACita(partida.value, p.cita)
   // Cerrar un hecho del día sin elegir es la última opción
   if (p?.evento) return decidirEvento(p.evento, p.evento.opciones.length - 1)
-  pantalla.value = null
+  if (p?.saludos) recibirSaludos(p.saludos)
+  pantalla.value = p?.tipo === 'bienvenida' && !partida.value.suenio ? { tipo: 'personalidad' } : null
   guardar()
 }
 
@@ -305,7 +393,7 @@ const confirmarReinicio = () => notificar({
 .fila-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px; padding: 6px 0; }
 .accion { position: relative; overflow: hidden; min-height: 40px; padding: 0 12px; border: 1px solid var(--o-borde, #cbd5e1); border-radius: 20px; background: var(--o-chip, #f1f5f9); color: inherit; font-size: 0.9rem; font-weight: 600; }
 .accion .avance { position: absolute; inset: 0 auto 0 0; background: #ffc93c; opacity: 0.55; }
-.lugares { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-@media (min-width: 576px) { .lugares { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.lugares { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+@media (min-width: 576px) { .lugares { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .lugares .btn { padding: 6px 2px; font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
 </style>

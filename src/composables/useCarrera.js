@@ -4,7 +4,8 @@ import { ACCIONES, EVENTOS, LUGARES, OBJETOS, PERSONAS, TRABAJOS, nombreDe } fro
 import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
   HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
-  faltarACita, horaDe, irAReunion, objetosDe, partidaNueva, porQueNo, proximaCita, sentir, terminar, trabajaHoy
+  calleDe, callesDe, contar, empezarDia, entreno, faltarACita, frenaLaLesion, horaDe, irAReunion, justificar, lugarDe, objetosDe, partidaNueva, porQueNo, proximaCita, puertaDe, revisarSuenio, sentir, sinContestar,
+  terminar, trabajaHoy
 } from '@/utils/carrera/vida'
 
 // Mi carrera de árbitro: el reloj del juego, lo que hace el personaje y el guardado.
@@ -16,6 +17,17 @@ const SEGUNDOS_GUARDADO = 20
 const SEGUNDOS_GLOBO = 2.4
 const MAXIMO_COLA = 5
 const ANCHO_GLOBO = 20 // letras por renglón
+const ESPERA_BARRIO = 120000 // milisegundos entre una consulta y otra de quiénes viven en el barrio
+const MINUTOS_PUERTA = 3 // lo que tarda en entrar o salir desde el barrio
+// Lo que pasa por las calles: va y viene siempre por el mismo lugar. eje: por dónde avanza; fijo: el carril
+const TRANSITO = [
+  { id: 'colectivo', modelo: 'colectivo', eje: 'x', fijo: 8.1, sentido: 1, paso: 1.5, largo: 2.4 },
+  { id: 'auto', modelo: 'autoRojo', eje: 'x', fijo: 7.1, sentido: -1, paso: 2, largo: 1.5 },
+  { id: 'auto2', modelo: 'autoAzul', eje: 'y', fijo: 9.1, sentido: -1, paso: 1.8, largo: 1.5 },
+  { id: 'vecina', persona: { piel: '#c98a5e', pelo: '#1d1512', peinado: 'Rodete', camisa: '#ff8a3d' }, eje: 'x', fijo: 6.6, sentido: 1, paso: 0.7, largo: 0.2 },
+  { id: 'vecino', persona: { piel: '#f6d2b5', pelo: '#b9b6b2', peinado: 'Corto', camisa: '#7bbf4a', lentes: true }, eje: 'y', fijo: 7.5, sentido: -1, paso: 0.6, largo: 0.2 },
+  { id: 'corredora', persona: { piel: '#95603c', pelo: '#5a3520', peinado: 'Rulos', camisa: '#c23b6b' }, eje: 'y', fijo: 10.5, sentido: 1, paso: 1.7, largo: 0.2 }
+]
 
 const centro = ([x, y]) => ({ x: x + 0.5, y: y + 0.5 })
 
@@ -39,8 +51,11 @@ export function useCarrera() {
   const aviso = ref('') // mensaje corto debajo de la escena
   const moviendo = ref('') // id del mueble que está acomodando
 
+  const transito = ref(TRANSITO.map((t, i) => ({ ...t, x: t.fijo, y: t.fijo, [t.eje]: 2 + i * 2.7 })))
+
   const emocion = computed(() => partida.value ? emocionActual(partida.value) : null)
-  const objetos = computed(() => partida.value ? objetosDe(partida.value, lugar.value, anfitrion.value) : [])
+  const barrio = ref({ vecinos: [], partidos: 0, calle: 0 }) // los demás árbitros que juegan y lo que dirigieron entre todos
+  const objetos = computed(() => partida.value ? objetosDe(partida.value, lugar.value, anfitrion.value, barrio.value) : [])
   const cita = computed(() => partida.value ? proximaCita(partida.value) : null)
   const durmiendo = computed(() => actual.value?.fase === 'hace' && ['dormir', 'siesta', 'desmayo'].includes(actual.value.accion))
 
@@ -85,6 +100,31 @@ export function useCarrera() {
     moviendo.value = ''
   }
 
+  const aLaPuerta = (destino, de) => {
+    volverACasa()
+    lugar.value = 'barrio'
+    pos.value = centro(puertaDe(destino, de))
+  }
+
+  const irACalle = (calle) => {
+    volverACasa()
+    lugar.value = 'barrio'
+    barrio.value = { ...barrio.value, calle }
+    pos.value = centro([17, 6]) // la esquina donde empieza
+  }
+
+  // Si no llega, se juega igual con el barrio sin vecinos
+  let barrioPedido = 0
+  let saludosNuevos = [] // se muestran cuando no hay otra cosa abierta
+  const cargarBarrio = async () => {
+    barrioPedido = Date.now()
+    const res = await api.get({ entity: 'carrera', action: 'obtenerBarrioCarrera', payload: {} })
+    if (!res.ok) return
+    const { vecinos, partidos, saludos } = res.payload
+    barrio.value = { vecinos, partidos, calle: Math.min(barrio.value.calle, callesDe({ vecinos }) - 1) }
+    saludosNuevos = saludos
+  }
+
   const cargar = async () => {
     cargando.value = true
     errorCarga.value = ''
@@ -100,13 +140,15 @@ export function useCarrera() {
     guardado = res.payload?.datos || ''
     const leida = guardado ? JSON.parse(guardado) : null
     partida.value = leida ? completar(leida) : null
-    volverACasa()
-    pantalla.value = leida && leida.version !== partida.value.version ? { tipo: 'bienvenida' } : null
+    aLaPuerta('casa')
+    if (leida && leida.version !== partida.value.version) partida.value.diaTrabajo = 0 // vuelve a empezar: también tiene libre el primer lunes
+    pantalla.value = !leida ? null : leida.version !== partida.value.version ? { tipo: 'bienvenida' } : partida.value.suenio ? null : { tipo: 'personalidad' }
+    cargarBarrio()
   }
 
-  const empezar = ({ yo, trabajo }) => {
-    partida.value = { ...partidaNueva(yo), trabajo }
-    volverACasa()
+  const empezar = ({ yo, trabajo, rasgos, suenio }) => {
+    partida.value = { ...partidaNueva(yo), trabajo, rasgos, suenio, diaTrabajo: 0 } // el primer lunes lo tiene libre, para conocer el barrio
+    aLaPuerta('casa')
     pantalla.value = { tipo: 'bienvenida' }
     guardar()
   }
@@ -154,7 +196,7 @@ export function useCarrera() {
 
   // ── Acciones ──
   let camino = []
-  const escena = () => escenaDe(partida.value, lugar.value, anfitrion.value)
+  const escena = () => escenaDe(partida.value, lugar.value, anfitrion.value, barrio.value)
   const trazar = (llega) => buscarCamino(escena(), [pos.value.x, pos.value.y], llega)?.map(centro) || null
 
   const hacer = (objeto, accion) => {
@@ -191,7 +233,9 @@ export function useCarrera() {
     if (!objeto) return // ya no está (se fue la visita)
     const motivo = porQueNo(partida.value, item.accion, objeto.quien)
     if (motivo) return avisar(`${ACCIONES[item.accion].nombre}: ${motivo.charAt(0).toLowerCase()}${motivo.slice(1)}.`)
-    const pasos = trazar(objeto.plano ? encima(objeto) : alLado(objeto, escena().tabiques))
+    const pasos = objeto.puerta
+      ? trazar(b => b[0] === objeto.x + objeto.puerta[0] && b[1] === objeto.y + objeto.puerta[1])
+      : trazar(objeto.plano ? encima(objeto) : alLado(objeto, escena().tabiques))
     if (!pasos) return avisar(`No puede llegar: ${objeto.nombre.toLowerCase()}.`)
     camino = pasos
     const minutos = ACCIONES[item.accion].min
@@ -214,7 +258,10 @@ export function useCarrera() {
     const dx = (objeto.x + objeto.w / 2 - objeto.y - objeto.d / 2) - (pos.value.x - pos.value.y)
     if (Math.abs(dx) > 0.1) mirando.value = dx > 0 ? 1 : -1
     const { abre } = ACCIONES[a.accion]
-    if (abre === 'despedir') {
+    if (abre === 'entrar') {
+      actual.value = null
+      viajar(objeto.va, objeto.de)
+    } else if (abre === 'despedir') {
       partida.value.visita = null
       actual.value = null
     } else if (abre) {
@@ -232,10 +279,18 @@ export function useCarrera() {
     globo.value = null
     const quien = objetos.value.find(o => o.id === objeto)?.quien
     const bien = terminar(partida.value, accion, quien)
+    const cumplidos = contar(partida.value, accion, quien)
+    const seLesiono = entreno(partida.value, accion)
     if (bien) flotarEfectos(ef)
     else avisar(`${ACCIONES[accion].mal.emo[1]}.`)
     if (quien && PERSONAS[quien].gusta === accion) avisar(`¡A ${PERSONAS[quien].nombre} le encanta ese tema!`)
     if (quien && PERSONAS[quien].cansa === accion) avisar(`A ${PERSONAS[quien].nombre} ese tema le cansa.`)
+    if (cumplidos.length) avisar(`${cumplidos.join('. ')}.`)
+    if (seLesiono) {
+      cola.value = []
+      avisar(`${partida.value.lesion.texto}: entrenó mucho sin descansar. Son tres días sin correr ni dirigir.`)
+      guardar()
+    }
     if (accion === 'trabajar') {
       avisar(`Terminó el turno y cobró ${TRABAJOS[partida.value.trabajo].paga} monedas.`)
       volverACasa()
@@ -271,19 +326,23 @@ export function useCarrera() {
   }
 
   const viajar = (destino, quien = null) => {
-    if (destino === lugar.value && quien === anfitrion.value) return
+    const de = lugar.value
+    const deQuien = anfitrion.value
+    if (destino === de && quien === deQuien) return
     if (!estaAbierto(partida.value, destino)) {
       const [desde, hasta] = LUGARES[destino].horas
       avisar(`${quien ? `${PERSONAS[quien].nombre} no recibe a esta hora` : `${LUGARES[destino].nombre} está cerrada`}: es de ${desde} a ${hasta} h.`)
       return
     }
     volverACasa()
-    avanzar(partida.value, 20)
+    avanzar(partida.value, [de, destino].includes('barrio') ? MINUTOS_PUERTA : 20)
     flotantes.value = []
     aviso.value = ''
     lugar.value = destino
     anfitrion.value = quien
-    pos.value = centro(LUGARES[destino].entrada)
+    if (destino === 'vecino') barrio.value = { ...barrio.value, calle: calleDe(barrio.value, quien) } // al salir, aparece en su calle
+    if (destino === 'barrio' && Date.now() - barrioPedido > ESPERA_BARRIO) cargarBarrio()
+    pos.value = centro(destino === 'barrio' ? puertaDe(de, deQuien, barrio.value) : LUGARES[destino].entrada)
     guardar()
   }
 
@@ -349,6 +408,9 @@ export function useCarrera() {
       pantalla.value = { tipo: 'designacion' }
     } else if (c.tipo === 'balance') {
       pantalla.value = { tipo: 'balance', balance: cerrarTemporada(partida.value) }
+    } else if (frenaLaLesion(partida.value, c)) {
+      justificar(partida.value, c)
+      pantalla.value = { tipo: 'resultado', titulo: c.nombre, lineas: [`${partida.value.lesion.texto} y todavía se está recuperando: avisó que no puede.`, 'Con lesión no cuenta como falta.'] }
     } else {
       cola.value = []
       cancelar()
@@ -382,6 +444,22 @@ export function useCarrera() {
       a.resta -= minutos
       if (a.resta <= 0.01 || (a.accion === 'dormir' && e.nec.energia >= 100)) completarAccion()
     }
+    if (e.diaVida !== diaDe(e.min)) {
+      empezarDia(e)
+      const ultimo = e.mensajes[e.mensajes.length - 1]
+      if (sinContestar(e)) avisar(`${PERSONAS[ultimo.quien].nombre} te escribió al celular.`)
+    }
+    if (saludosNuevos.length) {
+      pantalla.value = { tipo: 'saludos', saludos: saludosNuevos }
+      saludosNuevos = []
+      return
+    }
+    const hito = revisarSuenio(e)
+    if (hito) {
+      pantalla.value = { tipo: 'resultado', titulo: 'Un paso más hacia su sueño', lineas: [`${hito.texto}: cumplido.`, `Ganó ${hito.premio} monedas.`] }
+      guardar()
+      return
+    }
     const c = citaDeAhora(e)
     if (c) return atenderCita(c)
     if (e.nec.energia <= 0 && !durmiendo.value) return dormirseDePie()
@@ -399,6 +477,13 @@ export function useCarrera() {
         return
       }
     }
+    if (e.sorpresa && lugar.value === 'casa' && !durmiendo.value && !e.visita && h >= e.sorpresa.hora && h < e.sorpresa.hora + 3) {
+      const { quien } = e.sorpresa
+      e.sorpresa = null
+      e.visita = { quien, hasta: e.min + 3 * HORA }
+      sentir(e, ['alegria', `${PERSONAS[quien].nombre} cayó de sorpresa`, 5, 3])
+      avisar(`¡Sorpresa! ${PERSONAS[quien].nombre} pasó a visitarte.`)
+    }
     if (!estaAbierto(e, lugar.value)) {
       avisar('Se hizo tarde y volvió a su casa.')
       return volverACasa()
@@ -411,9 +496,33 @@ export function useCarrera() {
         quieto = 0
         const idea = elegirSolo(e, objetos.value)
         if (idea) hacer(idea.objeto, idea.accion)
-        else if (lugar.value !== 'casa' && elegirSolo(e, objetosDe(e, 'casa'))) viajar('casa')
+        else if (lugar.value !== 'casa' && elegirSolo(e, objetosDe(e, 'casa'))) {
+          if (lugar.value === 'barrio') hacer('miCasa', 'entrar')
+          else viajar('casa')
+        }
       }
     }
+  }
+
+  // Autos y vecinos. Cada auto frena si adelante tiene al personaje o a otro que ya venía
+  const circular = (segundos) => {
+    const medidas = lugarDe('barrio', barrio.value)
+    const obstaculos = [{ x: pos.value.x, y: pos.value.y }]
+    transito.value = transito.value.map(t => {
+      const otro = t.eje === 'x' ? 'y' : 'x'
+      const fin = medidas[t.eje === 'x' ? 'ancho' : 'largo'] - t.largo
+      const adelante = t.sentido > 0 ? t[t.eje] + t.largo : t[t.eje]
+      const frena = t.modelo && obstaculos.some(o => {
+        const falta = (o[t.eje] - adelante) * t.sentido
+        return falta > -0.3 && falta < 1.1 && Math.abs(o[otro] - t.fijo - 0.4) < 0.75
+      })
+      let avance = t[t.eje] + (frena ? 0 : segundos * t.paso * t.sentido * Math.min(2, velocidad.value))
+      if (avance > fin) avance = 0
+      if (avance < 0) avance = fin
+      const nuevo = { ...t, [t.eje]: avance, [otro]: t.fijo, frena, visible: Math.min(1, (fin - avance) * 2, avance * 2) }
+      if (t.modelo) for (let i = 0; i <= t.largo; i += 0.5) obstaculos.push({ [t.eje]: avance + i, [otro]: t.fijo + 0.4 })
+      return nuevo
+    })
   }
 
   const mover = (segundos) => {
@@ -421,7 +530,7 @@ export function useCarrera() {
     // Mientras corre en la pista da vueltas
     if (a?.fase === 'hace' && ACCIONES[a.accion].pose === 'ruta' && !camino.length) camino = LUGARES.parque.ruta.map(centro)
     if (a?.fase !== 'camina' && !(a?.fase === 'hace' && camino.length)) return
-    let resto = segundos * PASO[velocidad.value] * (a.fase === 'hace' ? 1.5 : 1)
+    let resto = segundos * PASO[velocidad.value] * (a.fase === 'hace' || lugar.value === 'barrio' ? 1.5 : 1)
     while (resto > 0 && camino.length) {
       const [meta] = camino
       const dx = meta.x - pos.value.x
@@ -440,6 +549,7 @@ export function useCarrera() {
     if (!camino.length && a.fase === 'camina') llegar()
   }
 
+  const quieta = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   let cuadro = 0
   let antes = 0
   let acumulado = 0
@@ -453,6 +563,7 @@ export function useCarrera() {
     }
     if (corriendo.value) {
       mover(segundos)
+      if (lugar.value === 'barrio' && !quieta) circular(segundos)
       hablar(segundos)
       acumulado += segundos
       if (acumulado >= LATIDO && corriendo.value) {
@@ -483,7 +594,7 @@ export function useCarrera() {
 
   return {
     partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
-    lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, emocion, objetos, cita, corriendo,
-    hacer, caminar, quitarDeCola, cancelar, viajar, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
+    lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, transito, barrio, emocion, objetos, cita, corriendo,
+    hacer, caminar, quitarDeCola, cancelar, viajar, irACalle, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
   }
 }

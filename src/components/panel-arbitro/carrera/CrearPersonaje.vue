@@ -36,14 +36,17 @@
         <button v-for="(t, clave) in TRABAJOS" :key="clave" type="button" class="btn text-start d-flex justify-content-between gap-3" :class="trabajo === clave ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="trabajo === clave" @click="trabajo = clave"><strong>{{ t.nombre }}</strong><span>{{ t.entra }} a {{ t.sale }} h · {{ t.paga }} monedas</span></button>
       </div>
     </fieldset>
+    <ElegirPersonalidad v-if="!inicial" v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-4" />
+    <p v-if="faltaElegir" class="text-danger" role="alert">{{ faltaElegir }}</p>
     <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4">{{ inicial ? 'Guardar' : 'Empezar la carrera' }}</button>
   </form>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
+import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
-import { ACCESORIOS, CAMISAS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
+import { ACCESORIOS, CAMISAS, MAXIMO_RASGOS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
 
 const props = defineProps({
   inicial: { type: Object, default: null }, // con esto solo cambia el look
@@ -59,9 +62,13 @@ const COLORES = [
 const yo = reactive({ nombre: '', piel: PIELES[1], pelo: PELOS[1], peinado: 'Corto', camisa: CAMISAS[0], lentes: false, accesorio: '', ...props.inicial })
 const trabajo = ref('docente')
 const falta = ref(false)
+const rasgos = ref([])
+const suenio = ref('juegos')
+const faltaElegir = ref('')
 const terminar = () => {
-  if (!yo.nombre) falta.value = true
-  else emit('listo', { yo: { ...yo }, trabajo: trabajo.value })
+  falta.value = !yo.nombre
+  faltaElegir.value = falta.value ? 'Falta el nombre, arriba de todo.' : !props.inicial && rasgos.value.length < MAXIMO_RASGOS ? `Elegí ${MAXIMO_RASGOS} rasgos.` : ''
+  if (!faltaElegir.value) emit('listo', { yo: { ...yo }, trabajo: trabajo.value, rasgos: rasgos.value, suenio: suenio.value })
 }
 </script>
 

@@ -15,6 +15,7 @@ const props = defineProps({
   pos: { type: Object, required: true }, // { x, y, z, dentro }
   mirando: { type: Number, default: 1 },
   pose: { type: String, default: '' }, // ver ACCIONES
+  escala: { type: Number, default: 0.6 },
   camina: { type: Boolean, default: false },
   cara: { type: String, default: 'bien' }
 })
@@ -27,6 +28,6 @@ const lugar = computed(() => {
   const [x, y] = proyectar(props.pos.x, props.pos.y, props.pos.z)
   if (props.pose === 'cama') return `translate(${x} ${y + 46}) scale(.6)`
   if (props.pose === 'piso') return `translate(${x + 26} ${y - 6}) rotate(-80) scale(.6)`
-  return `translate(${x} ${y}) scale(${props.mirando * 0.6} .6)`
+  return `translate(${x} ${y}) scale(${props.mirando * props.escala} ${props.escala})`
 })
 </script>
