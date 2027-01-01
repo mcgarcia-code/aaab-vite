@@ -5,7 +5,7 @@ import { auth } from '@/api/auth'
 export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107, 103]
 
 // Mi carrera de árbitro en prueba: solo estos ID de árbitro
-export const IDS_CARRERA = [1, 2, 30, 43, 79]
+export const IDS_CARRERA = [1, 2, 30, 43, 79, 313]
 
 // Módulos del Panel Árbitro, agrupados por categoría.
 // Los usan la lista del Inicio (celular) y el menú lateral (escritorio).
