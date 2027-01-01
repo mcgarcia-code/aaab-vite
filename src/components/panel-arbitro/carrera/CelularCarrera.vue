@@ -11,11 +11,18 @@
           <span class="d-block">{{ p.equipos }}<span v-if="p.historia && p.historia !== 'comun'" class="badge text-bg-warning ms-2">{{ HISTORIAS[p.historia].nombre }}</span></span>
           <span v-if="p.tecnico" class="d-block small">Dirige un equipo {{ TECNICOS[p.tecnico].nombre }}. {{ recuerdoDe(partida, p.tecnico) || TECNICOS[p.tecnico].que }}</span>
           <span v-if="p.observador" class="d-block small"><i class="bi bi-eye-fill me-1" aria-hidden="true"></i>Con observador</span>
-          <div v-if="p.estado === 'pendiente' && seConfirma(partida, p)" class="d-flex flex-wrap gap-2 mt-2">
-            <button type="button" class="btn btn-danger rounded-pill fw-bold px-3" @click="responder(p, 'confirmado')">Confirmar</button>
-            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="responder(p, 'rechazado')">No puede</button>
+          <div v-if="rechazando === p.clave" class="alert alert-danger mt-2 mb-0">
+            <p class="mb-2">Si rechaza la designación, el caso va al Tribunal de Ética y queda {{ partida.temporada.rechazos ? 'dos semanas' : 'una semana' }} sin poder dirigir.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <button type="button" class="btn btn-danger rounded-pill px-3" @click="rechazar(p)">Rechazar igual</button>
+              <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="rechazando = ''">Volver</button>
+            </div>
           </div>
-          <span v-else class="d-block small text-muted mt-1">{{ { confirmado: 'Confirmado', rechazado: 'Avisó que no puede', pendiente: 'No lo confirmó', lesion: 'No pudo por la lesión' }[p.estado] }}</span>
+          <div v-else-if="p.estado === 'pendiente' && seConfirma(partida, p)" class="d-flex flex-wrap gap-2 mt-2">
+            <button type="button" class="btn btn-danger rounded-pill fw-bold px-3" @click="responder(p, 'confirmado')">Confirmar</button>
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="partida.lesion ? rechazar(p) : rechazando = p.clave">{{ partida.lesion ? 'Avisar que está con una lesión' : 'Rechazar' }}</button>
+          </div>
+          <span v-else class="d-block small text-muted mt-1">{{ { confirmado: 'Confirmado', rechazado: 'Rechazó la designación', pendiente: 'No lo confirmó', lesion: 'No pudo por la lesión', suspendido: 'No puede: suspensión del Tribunal de Ética' }[p.estado] }}</span>
         </div>
       </template>
     </template>
@@ -70,7 +77,7 @@
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ACCIONES, HISTORIAS, NOVEDADES, PERSONAS, REGALO, TECNICOS, TRABAJOS } from '@/utils/carrera/datos'
-import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, recuerdoDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
+import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, rechazarPartido, recuerdoDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
 
 const props = defineProps({
   inicio: { type: String, default: 'designacion' }, // pestaña con la que abre
@@ -78,7 +85,7 @@ const props = defineProps({
   vecinos: { type: Array, default: () => [] } // los demás árbitros que juegan
 })
 const partida = defineModel('partida', { type: Object, required: true })
-const emit = defineEmits(['visitar', 'visitarVecino', 'invitar', 'cambio'])
+const emit = defineEmits(['visitar', 'visitarVecino', 'invitar', 'cambio', 'tribunal'])
 
 const PESTANAS = [
   { clave: 'designacion', etiqueta: 'Designación' },
@@ -90,6 +97,13 @@ const pestana = ref(props.inicio)
 const mensaje = ref('')
 
 const designacion = computed(() => partida.value.designacion)
+const rechazando = ref('')
+const rechazar = (p) => {
+  const semanas = rechazarPartido(partida.value, p)
+  rechazando.value = ''
+  if (semanas) emit('tribunal', semanas)
+  else emit('cambio')
+}
 const responder = (p, estado) => {
   p.estado = estado
   emit('cambio')

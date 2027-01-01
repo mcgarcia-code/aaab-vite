@@ -1,6 +1,6 @@
 // Mi carrera de árbitro: dibuja una jugada en un canvas, vista desde arriba.
 // crearPintor(canvas) => { medir, dibujar(jugada, segundos, marcarFalta, conCartel) }
-import { altura, cuerpo, mezcla, pelota, pies, piques } from './jugadas'
+import { altura, cuerpo, enRuta, mezcla, pelota, pies, piques } from './jugadas'
 const TAU = Math.PI * 2
 export const crearPintor = cv => {
   const g = cv.getContext('2d')
@@ -171,9 +171,10 @@ export const crearPintor = cv => {
     }
     for (const o of j.otros) {
       let [bx, by] = j.sinPique ? pelota(j, t).p : j.mundo(cuerpo(j, t).f, cuerpo(j, t).l)
+      const [ox, oy] = enRuta(o, t)
       const v = Math.sin(t * 3 + o.x) * 0.08 + (o.sigue || 0) * (bx - 10)
-      const a = Math.atan2((bx - o.x) * (j.espejo ? -1 : 1), -(by - o.y))
-      jugador(X(o.x + v), Y(o.y), a, {
+      const a = Math.atan2((bx - ox) * (j.espejo ? -1 : 1), -(by - oy))
+      jugador(X(ox + v), Y(oy), a, {
         col: o.arq ? '#1d8a4e' : o.r ? '#d6202b' : '#15171c',
         manos: o.r
           ? [
@@ -242,9 +243,24 @@ export const crearPintor = cv => {
     g.beginPath()
     g.arc(px, py, 0.1 * s, 0.4, 3.4)
     g.stroke()
+    // El contacto
+    if (j.choque && t >= j.choque.t && t < j.choque.t + 0.4) {
+      const k = (t - j.choque.t) / 0.4,
+        [qx, qy] = [X(j.choque.p[0]), Y(j.choque.p[1])]
+      g.strokeStyle = `rgba(255,214,64,${1 - k})`
+      g.lineWidth = 4
+      g.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const a = (i * TAU) / 8
+        g.moveTo(qx + Math.cos(a) * (0.3 + k * 0.5) * E, qy + Math.sin(a) * (0.3 + k * 0.5) * E)
+        g.lineTo(qx + Math.cos(a) * (0.6 + k * 0.7) * E, qy + Math.sin(a) * (0.6 + k * 0.7) * E)
+      }
+      g.stroke()
+    }
     if (marca && j.mal) {
       let q
-      if (j.enBola) q = pelota(j, j.ver).p
+      if (j.donde) q = j.donde
+      else if (j.enBola) q = pelota(j, j.ver).p
       else {
         const a = j.pies.find(p => Math.abs(p.t - j.tf) < 0.001)
         q = j.mundo(a.f, a.l)
@@ -263,5 +279,5 @@ export const crearPintor = cv => {
     if (j.aviso && t >= j.aviso) aviso()
   }
 
-  return { medir, dibujar }
+  return { medir, dibujar, lienzo: cv }
 }

@@ -247,7 +247,7 @@ export const ACCIONES = {
   cantarDucha: { nombre: 'Cantar en la ducha', min: 35, ef: { higiene: 90, diversion: 18 }, emo: ['alegria', 'Cantó a los gritos en la ducha', 3, 2], pose: 'ducha', dice: ['♪ Dale campeón… ♪', '♪ La, la, laaa ♪'] },
   dientes: { nombre: 'Lavarse los dientes', min: 6, ef: { higiene: 14 } },
   animo: { nombre: 'Darse ánimo', min: 15, ef: { confianza: 3 }, emo: ['seguridad', 'Se dio ánimo frente al espejo', 4, 3], dice: ['Hoy la rompo.', 'Nadie me mueve.'] },
-  seniasEspejo: { nombre: 'Practicar señas', min: 25, ef: { reglamento: 4, confianza: 3 }, emo: ['foco', 'Tiene las señas afiladas', 3, 1], dice: ['Pasos. Saca blanco.', 'Dos minutos, siete.'] },
+  seniasEspejo: { nombre: 'Practicar señas', min: 25, ef: {}, emo: ['foco', 'Tiene las señas afiladas', 3, 1], abre: 'senias', dice: ['Pasos. Saca blanco.', 'Dos minutos, siete.'] },
   inodoro: { nombre: 'Ir al baño', min: 8, ef: { higiene: 4, diversion: 3 } },
   dormir: { nombre: 'Dormir', min: 480, ef: { energia: 100 }, emo: ['calma', 'Durmió bien', 4, 2], pose: 'cama' },
   siesta: { nombre: 'Siesta', min: 90, ef: { energia: 28 }, pose: 'cama' },
@@ -390,7 +390,7 @@ export const MOMENTOS = [
 export const EVENTOS = [
   { titulo: 'Se rompió el silbato', texto: 'Lo probó antes de salir y no suena.', opciones: [['Comprar uno nuevo', { monedas: -20 }, ['seguridad', 'Silbato nuevo', 8, 2]], ['Pedirle uno a su pareja', { pareja: -3 }]] },
   { titulo: 'Cumpleaños el sábado a la noche', texto: 'Justo después del partido, como siempre.', opciones: [['Ir igual, con el bolso', { social: 40, diversion: 30, energia: -20 }, ['alegria', 'Llegó tarde pero llegó', 8, 3]], ['Mandar un audio largo', { social: 8 }, ['tristeza', 'Se perdió otro cumpleaños', 6, 2]]] },
-  { titulo: 'Falta alguien para un encuentro de mini', texto: 'Le preguntan si puede cubrirlo hoy.', opciones: [['Voy', { monedas: 40, confianza: 5, energia: -16, higiene: -15 }, ['alegria', 'Los chicos le agradecieron', 6, 2]], ['Hoy no puedo', {}]] },
+  { titulo: 'Falta alguien para un encuentro de mini', arbitra: true, texto: 'Le preguntan si puede cubrirlo hoy.', opciones: [['Voy', { monedas: 40, confianza: 5, energia: -16, higiene: -15 }, ['alegria', 'Los chicos le agradecieron', 6, 2]], ['Hoy no puedo', {}]] },
   { titulo: 'Le piden quedarse más horas en el trabajo', texto: 'Hay mucho atrasado.', opciones: [['Quedarse', { monedas: 45, energia: -18, diversion: -10 }], ['Hoy entrena', { fisico: 2 }, ['calma', 'Puso un límite', 5, 2]]] },
   { titulo: 'Un técnico se queja en un grupo', texto: 'Habla de un partido de la semana pasada.', opciones: [['No contestar', { confianza: -2 }, ['calma', 'Lo dejó pasar', 5, 2]], ['Contestarle ahí mismo', { confianza: -4 }, ['bronca', 'Discutió por mensajes', 8, 3]]] },
   { titulo: 'Su pareja no está de acuerdo', texto: 'Dice que en el último partido no se miraron nunca.', opciones: [['Escuchar y hablarlo', { pareja: 9 }, ['calma', 'Lo hablaron bien', 5, 2]], ['Decirle que exagera', { pareja: -12 }, ['bronca', 'Se enojaron', 6, 2]]] },
@@ -491,6 +491,12 @@ export const DEVOLUCIONES = {
   area: { texto: 'Para ver el área tenés que estar sobre la línea. Movete más.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
   lateral: { texto: 'En el lateral te quedás lejos. Acompañá la jugada: mirá los pies y también la pelota.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
   pasivo: { texto: 'Con el pasivo perdés la cuenta. Desde que levantás el brazo, contá cada pase.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  ataque: { texto: 'En el choque mirás solo a quien tiene la pelota. Fijate si el otro ya estaba parado.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  siete: { texto: 'La ocasión clara se ve antes del contacto: mirá qué hay entre quien lanza y el arco.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  ventaja: { texto: 'Te apurás con el silbato. Si puede seguir, dale un segundo más.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  cambio: { texto: 'En los cambios mirá primero quién sale y después quién entra.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
+  sancion: { texto: 'Cobrás bien, pero dudás en la sanción. Repasá dónde fue el contacto y con qué fuerza.', tarea: 'Estudiar el reglamento o mirar sus partidos', acciones: ['estudiar', 'videos'] },
+  senia: { texto: 'El fallo estuvo bien, la seña no se entendió. Practicalas frente al espejo.', tarea: 'Practicar señas en el espejo', acciones: ['seniasEspejo'] },
   manejo: { texto: 'Técnicamente bien, pero te enganchaste con las protestas.', tarea: 'Respirar hondo, hacer yoga o darse ánimo', acciones: ['respirar', 'yoga', 'animo'] },
   seguir: { texto: 'Muy buen partido. Mantené la ubicación y la comunicación con tu pareja.', tarea: 'Hablar de handball o practicar señas', acciones: ['handball', 'seniasEspejo'] }
 }

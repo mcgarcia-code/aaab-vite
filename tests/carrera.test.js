@@ -1,14 +1,16 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect } from 'vitest'
 import { ACCIONES, DESEOS, DESTINOS, DEVOLUCIONES, EMOCIONES, EVENTOS, FAMILIAS, HISTORIAS, HOGARES, LUGARES, MOMENTOS, NOCHES, NOVEDADES, PAREJAS, OBJETOS, PERSONAS, RASGOS, REGRESOS, SALIDAS, SUENIOS, TECNICOS, VIAJES } from '@/utils/carrera/datos'
 import { MODELOS } from '@/utils/carrera/modelos'
 import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, sePuedePoner } from '@/utils/carrera/iso'
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
-  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, rechazarPartido, frenaElTribunal, anotarPregunta, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
-import { JUGADAS, NOMBRES_JUGADAS, VERSIONES, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
+import { aplicarContenido, cartelDe, contenido, original, preguntaDeSancion, situacionesDe } from '@/utils/carrera/contenido'
+import { CASOS, SANCIONES, SENIAS, esParecida, preguntaDeSenia, seniaDe } from '@/utils/carrera/preguntasPartido'
+import { JUGADAS, NOMBRES_JUGADAS, cuerpo, enRuta, VERSIONES, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
 
 const nueva = () => partidaNueva({ nombre: 'Prueba' })
 const claves = new Set(['familia', 'con', 'pareja', 'todos', 'monedas', ...Object.keys(nueva().nec), ...Object.keys(nueva().hab), ...Object.keys(PERSONAS)])
@@ -259,7 +261,116 @@ describe('las monedas', () => {
   })
 })
 
+describe('contenido que cambia el panel admin', () => {
+  afterEach(() => aplicarContenido([]))
+  it('una situación cambiada ajusta lo que suma, el ritmo y el trato, y lo demás queda igual', () => {
+    const antes = JSON.parse(JSON.stringify(original.sit['tecnico-beto']))
+    const opciones = antes.opciones.map(o => ({ texto: o.texto, paso: o.paso, actitud: o.actitud }))
+    opciones[0] = { ...opciones[0], actitud: -1 }
+    aplicarContenido([{ clave: 'sit:tecnico-beto', datos: { texto: 'Otra cosa', usar: true, opciones } }])
+    const s = contenido.sit['tecnico-beto']
+    expect([s.texto, s.opciones[0].actitud, s.opciones[0].extra.trato, s.opciones[0].ritmo > 1]).toEqual(['Otra cosa', -1, -1, true])
+    expect(s.opciones[1]).toEqual(antes.opciones[1])
+    expect(contenido.cambiadas).toEqual(['sit:tecnico-beto'])
+    aplicarContenido([])
+    expect(contenido.sit['tecnico-beto']).toEqual(antes)
+  })
+  it('lo que no aparece no sale, lo agregado sí, y lo roto se ignora', () => {
+    const nueva = { texto: 'Se corta la luz', usar: true, opciones: [{ texto: 'a', paso: 'b', actitud: 1 }, { texto: 'c', paso: 'd', actitud: 0 }] }
+    aplicarContenido([
+      { clave: 'sit:nueva-1', datos: nueva }, { clave: 'sit:historia-final', datos: { ...nueva, usar: false } },
+      { clave: 'sit:general-0', datos: { texto: 'x', opciones: [] } }, { clave: 'san:siete-golpe', datos: { texto: 'x', correcta: 'azul' } },
+      { clave: 'dev:noexiste', datos: { texto: 'x' } }, { clave: 'zzz', datos: {} }, { clave: 'dev:pasos', datos: null }
+    ])
+    const { generales, propias } = situacionesDe('final', 'beto')
+    expect(generales.map(s => s.texto)).toContain('Se corta la luz')
+    expect(propias.length).toBe(1)
+    expect(contenido.sit['general-0']).toEqual(original.sit['general-0'])
+    expect(contenido.san['siete-golpe'].correcta).toBe('dos')
+    expect(contenido.dev.noexiste).toBeUndefined()
+  })
+  it('las sanciones y los carteles salen de lo que dejó el admin', () => {
+    const filas = Object.keys(original.san).filter(k => k.startsWith('cambio')).map(k => ({ clave: `san:${k}`, datos: { ...original.san[k], correcta: 'amarilla' } }))
+    aplicarContenido([...filas, { clave: 'jug:lateral-mal-pelota', datos: { tit: 'Lateral', txt: 'Salió.' } }])
+    expect(preguntaDeSancion('cambio').correcta).toBe('amarilla')
+    expect(cartelDe(crearJugada('lateral', true, 'pelota'))).toEqual({ tit: 'Lateral', txt: 'Salió.' })
+    expect(cartelDe(crearJugada('lateral', true, 'pie')).tit).toBe('Pie afuera de la cancha')
+  })
+})
+
+describe('el Tribunal de Ética', () => {
+  const conDesignacion = () => {
+    const e = nueva()
+    designar(e, citasDe(e).find(c => c.clave === '0-designacion'))
+    e.min = 3 * DIA + 13 * HORA
+    return e
+  }
+  it('rechazar suspende una semana, también el otro partido, y después vuelve a dirigir', () => {
+    const e = conDesignacion()
+    const [sab, dom] = e.designacion.partidos
+    dom.estado = 'confirmado'
+    expect(rechazarPartido(e, sab)).toBe(1)
+    expect([sab.estado, dom.estado]).toEqual(['rechazado', 'suspendido'])
+    expect(citasDe(e).filter(c => c.tipo === 'partido' && c.semana === 0)).toEqual([])
+    e.min = 10 * DIA + 12 * HORA
+    designar(e, citasDe(e).find(c => c.clave === '1-designacion'))
+    expect(e.designacion.partidos.map(p => p.estado)).toEqual(['pendiente', 'pendiente'])
+    avanzar(e, 2 * HORA)
+    expect(e.suspension).toBe(null)
+  })
+  it('si repite son dos semanas, y con una lesión no hay sanción', () => {
+    const e = conDesignacion()
+    e.temporada.rechazos = 1
+    expect(rechazarPartido(e, e.designacion.partidos[0])).toBe(2)
+    expect(frenaElTribunal(e, { tipo: 'torneo' })).toBe(true)
+    expect(frenaElTribunal(e, { tipo: 'reunion' })).toBe(false)
+    const otra = conDesignacion()
+    otra.lesion = { texto: 'x', hasta: otra.min + DIA }
+    expect([rechazarPartido(otra, otra.designacion.partidos[0]), otra.suspension, otra.designacion.partidos[0].estado]).toEqual([0, null, 'lesion'])
+  })
+})
+
+describe('señas, sanciones y repaso', () => {
+  it('cada jugada que se cobra tiene su seña o su sanción', () => {
+    for (const v of VERSIONES.filter(x => x.mal)) {
+      const s = seniaDe(crearJugada(v.tipo, true, v.variante))
+      expect(s ? SENIAS[s] : preguntaDeSancion(v.tipo), v.nombre).toBeTruthy()
+    }
+    for (const c of Object.values(CASOS)) expect(SANCIONES[c.correcta]).toBeTruthy()
+  })
+  it('las opciones de señas son tres, distintas y sin parecidas a la correcta', () => {
+    for (const s of Object.keys(SENIAS)) for (let i = 0; i < 20; i++) {
+      const { opciones } = preguntaDeSenia(s)
+      expect([new Set(opciones).size, opciones.includes(s), opciones.some(o => esParecida(o, s))]).toEqual([3, true, false])
+    }
+  })
+  it('lo que falló queda para repasar hasta que lo responde bien', () => {
+    const e = nueva()
+    for (const id of [5, 8, 5]) anotarPregunta(e, id, false)
+    expect(e.falladas).toEqual([8, 5])
+    anotarPregunta(e, 8, true)
+    expect(e.falladas).toEqual([5])
+  })
+})
+
 describe('las jugadas', () => {
+  it('en los contactos, lo limpio nunca se toca y en lo que se cobra hay contacto en ese momento', () => {
+    const cerca = (j, t) => Math.min(...j.otros.filter(o => !o.r && !o.arq).map(o => { const c = cuerpo(j, t), [x, y] = j.mundo(c.f, c.l), [a, b] = enRuta(o, t); return Math.hypot(a - x, b - y) }))
+    for (let i = 0; i < 40; i++) {
+      for (const tipo of ['ataque', 'siete']) {
+        const limpia = crearJugada(tipo, false)
+        for (let t = 0; t < limpia.fin; t += 0.05) expect(cerca(limpia, t), `${tipo} ${t}`).toBeGreaterThan(1.05)
+        const mal = crearJugada(tipo, true)
+        expect(cerca(mal, mal.tf), tipo).toBeLessThan(1.05)
+      }
+      const adentro = (j, t) => { const c = cuerpo(j, t); return j.mundo(c.f, c.l)[0] < 20 }
+      const sale = (j, t) => enRuta(j.otros[2], t)[0]
+      const mal = crearJugada('cambio', true)
+      expect(sale(mal, mal.tf)).toBeLessThan(20)
+      const bien = crearJugada('cambio', false)
+      for (let t = 0; t < bien.fin; t += 0.05) if (adentro(bien, t)) expect(sale(bien, t)).toBeGreaterThan(20.2)
+    }
+  })
   const recorrer = (j, hasta, cada) => { for (let t = 0; t < hasta; t += 0.01) cada(pelota(j, t).p, t) }
   it('en la línea lateral, lo limpio nunca tiene la pelota afuera y lo que se cobra está afuera de verdad', () => {
     for (let i = 0; i < 60; i++) {

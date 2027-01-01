@@ -11,6 +11,7 @@
       <div class="progress my-2" aria-hidden="true"><div class="progress-bar bg-danger" :style="{ width: `${restante / SEGUNDOS * 100}%` }"></div></div>
     </template>
     <template v-if="!revision">
+      <p v-if="repaso.length" class="text-muted mb-2">Pregunta {{ indice + 1 }} de {{ preguntas.length }}</p>
       <PreguntaCuestionario :key="actual.id" :texto="actual.texto" :opciones="actual.opciones" :elegidas="elegidas" ayuda="Puede haber más de una respuesta correcta: marcá todas." @alternar="alternar" />
       <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!elegidas.length" @click="responder">Responder</button>
     </template>
@@ -39,12 +40,14 @@ import { estaBien, notaTeorico } from '@/utils/carrera/vida'
 
 // La pregunta del día (una sola) o el teórico de la temporada (hasta equivocarse)
 const props = defineProps({
-  examen: { type: Boolean, default: false }
+  examen: { type: Boolean, default: false },
+  repaso: { type: Array, default: () => [] } // id de las que falló: se repasan de a TANDA
 })
-const emit = defineEmits(['fin']) // fin: cuántas respondió bien
+const emit = defineEmits(['respuesta', 'fin']) // fin: cuántas respondió bien
 
 const SEGUNDOS = 45
 const MAXIMO = 12
+const TANDA = 5
 const preguntas = ref([])
 const cargando = ref(true)
 const indice = ref(0)
@@ -53,11 +56,11 @@ const revision = ref(null) // { bien, tarde } después de responder
 const seguidas = ref(0)
 const empezo = ref(false)
 const actual = computed(() => preguntas.value[indice.value])
-const termina = computed(() => !props.examen || !revision.value?.bien || indice.value + 1 >= preguntas.value.length)
+const termina = computed(() => indice.value + 1 >= preguntas.value.length || (!props.repaso.length && (!props.examen || !revision.value?.bien)))
 
 const cargar = async () => {
   cargando.value = true
-  const res = await api.get({ entity: 'carrera', action: 'obtenerPreguntasCarrera', payload: { cantidad: props.examen ? MAXIMO : 1 } })
+  const res = await api.get({ entity: 'carrera', action: 'obtenerPreguntasCarrera', payload: props.repaso.length ? { ids: props.repaso.slice(0, TANDA) } : { cantidad: props.examen ? MAXIMO : 1 } })
   preguntas.value = res.ok ? res.payload : []
   cargando.value = false
 }
@@ -71,6 +74,7 @@ const corregir = (tarde) => {
   const bien = !tarde && estaBien(actual.value, elegidas.value)
   if (bien) seguidas.value++
   revision.value = { bien, tarde }
+  emit('respuesta', { id: actual.value.id, bien })
 }
 const responder = () => corregir(false)
 
@@ -97,7 +101,7 @@ const seguir = () => {
   indice.value++
   elegidas.value = []
   revision.value = null
-  correrReloj()
+  if (props.examen) correrReloj()
 }
 onBeforeUnmount(() => clearInterval(reloj))
 </script>

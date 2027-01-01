@@ -40,6 +40,7 @@ export const partidaNueva = (yo) => ({
   gente: { luz: { cat: 1 }, tito: { cat: 4 }, caro: { cat: 2 }, rama: { cat: 1 }, meli: { cat: 3 } }, // cada uno: { cat, animo, lesion: hasta qué minuto }
   mensajes: [], // [{ n: cuál de NOVEDADES, quien, otro, cat, dia, respuesta: null | cuál }]
   sorpresa: null, // { quien, hora }: hoy cae de visita sin avisar
+  falladas: [], // id de las preguntas del catálogo que respondió mal, para repasarlas
   devolucion: null, // lo último que le marcó el observador: { tema, van }
   familia: { con: '', pareja: '', vinculo: 50 }, // con: de FAMILIAS, pareja: de PAREJAS ('' = todavía no eligió)
   hogar: 0, // de HOGARES
@@ -47,6 +48,7 @@ export const partidaNueva = (yo) => ({
   recuerdos: [], // lo que trajo de los viajes: [{ ciudad, texto }]
   carga: 0, // entrenamientos sin descansar
   lesion: null, // { texto, hasta }
+  suspension: null, // { hasta, semanas }: la pone el Tribunal de Ética por rechazar una designación
   min: 8 * HORA, // minutos desde el lunes de la semana 1 a las 0
   nec: { energia: 85, hambre: 60, higiene: 70, diversion: 65, social: 55 },
   hab: { fisico: 35, reglamento: 30, confianza: 40 },
@@ -70,7 +72,7 @@ export const partidaNueva = (yo) => ({
   torneo: null, // el próximo al que lo invitaron
   medallas: [], // [{ torneo, bien }]
   solo: true, // se cuida por su cuenta cuando no tiene nada que hacer
-  stats: { partidos: 0, mejorExamen: 0, jugadas: { pasos: [0, 0], pique: [0, 0], area: [0, 0], lateral: [0, 0], pasivo: [0, 0] } } // tipo: [vistas, mal]
+  stats: { partidos: 0, mejorExamen: 0, jugadas: { pasos: [0, 0], pique: [0, 0], area: [0, 0], lateral: [0, 0], pasivo: [0, 0], ataque: [0, 0], siete: [0, 0], ventaja: [0, 0], cambio: [0, 0], sancion: [0, 0], senia: [0, 0] } } // tipo: [vistas, mal]
 })
 
 const mezclar = (a, b) => {
@@ -165,12 +167,38 @@ export const designar = (e, cita, azar = Math.random) => {
       return { clave: p.clave, equipos: `Equipo ${a} vs. Equipo ${b}`, observador: i === observado, estado: 'pendiente', historia: historiaPara(e, azar), tecnico: elegirUno(Object.keys(TECNICOS), azar) }
     })
   }
+  suspenderPartidos(e)
   pasarCita(e, cita)
 }
-// Un partido se confirma hasta la hora en que empieza
-export const seConfirma = (e, partido) => {
+const empiezaPartido = (e, partido) => {
   const { dia, hora } = PARTIDOS.find(p => p.clave === partido.clave)
-  return e.min < e.temporada.inicio + e.designacion.semana * SEMANA + dia * DIA + hora * HORA
+  return e.temporada.inicio + e.designacion.semana * SEMANA + dia * DIA + hora * HORA
+}
+// Un partido se confirma hasta la hora en que empieza
+export const seConfirma = (e, partido) => e.min < empiezaPartido(e, partido)
+
+// ── Tribunal de Ética ── Rechazar una designación es una semana sin dirigir, y dos si repite en la temporada
+const suspenderPartidos = (e) => {
+  if (!e.suspension) return
+  for (const p of e.designacion?.partidos || []) {
+    const empieza = empiezaPartido(e, p)
+    if (['pendiente', 'confirmado'].includes(p.estado) && empieza > e.min && empieza < e.suspension.hasta) p.estado = 'suspendido'
+  }
+}
+// Devuelve las semanas de suspensión. Con una lesión está justificado: 0
+export const rechazarPartido = (e, partido) => {
+  if (e.lesion) {
+    partido.estado = 'lesion'
+    return 0
+  }
+  partido.estado = 'rechazado'
+  e.temporada.rechazos = (e.temporada.rechazos || 0) + 1
+  const semanas = e.temporada.rechazos > 1 ? 2 : 1
+  e.suspension = { hasta: e.min + semanas * SEMANA, semanas }
+  suspenderPartidos(e)
+  aplicar(e, { confianza: -4, [parejaDeHoy(e)]: -8 })
+  sentir(e, ['verguenza', 'Lo suspendió el Tribunal de Ética', 48, 3])
+  return semanas
 }
 export const parejaDeHoy = (e) => e.designacion?.pareja || e.pareja
 
@@ -397,6 +425,7 @@ export const avanzar = (e, minutos, durmiendo = false) => {
   }
   if (e.emos.some(m => m.hasta <= e.min)) e.emos = e.emos.filter(m => m.hasta > e.min)
   if (e.lesion && e.lesion.hasta <= e.min) e.lesion = null
+  if (e.suspension && e.suspension.hasta <= e.min) e.suspension = null
   if (e.visita && e.visita.hasta <= e.min) e.visita = null
   if (diaDe(e.min) !== dia) {
     e.hab.fisico = limitar(e.hab.fisico - 1.5)
@@ -572,6 +601,11 @@ export const preparacion = (e, partido = null) => {
   return { velocidad: Math.max(0.85, velocidad), ayuda, salva, pareja: nombre, motivos }
 }
 
+// Una pregunta fallada queda para repasar hasta que la responda bien
+export const anotarPregunta = (e, id, bien) => {
+  e.falladas = e.falladas.filter(x => x !== id)
+  if (!bien) e.falladas = [...e.falladas, id].slice(-60)
+}
 export const anotarJugada = (e, tipo, bien) => {
   e.stats.jugadas[tipo][0]++
   if (!bien) e.stats.jugadas[tipo][1]++
@@ -609,6 +643,12 @@ export const cerrarPartido = (e, cita, bien, puntos, actitud = 0, fallas = {}, t
 
 // Con una lesión no se dirige ni se rinde la física: no cuenta como falta
 export const frenaLaLesion = (e, cita) => !!e.lesion && ['partido', 'fisico'].includes(cita.tipo)
+// Con una suspensión no se dirige: tampoco se viaja a un torneo
+export const frenaElTribunal = (e, cita) => !!e.suspension && ['partido', 'torneo'].includes(cita.tipo)
+export const perderPorTribunal = (e, cita) => {
+  pasarCita(e, cita)
+  if (cita.tipo === 'torneo') e.torneo = null
+}
 export const justificar = (e, cita) => {
   pasarCita(e, cita)
   if (cita.tipo === 'fisico') e.temporada.exento = true

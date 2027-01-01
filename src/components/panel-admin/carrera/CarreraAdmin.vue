@@ -59,7 +59,7 @@ import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import JugadasCarrera from './JugadasCarrera.vue'
 import { CATEGORIAS } from '@/utils/carrera/datos'
-import { NOMBRES_JUGADAS } from '@/utils/carrera/jugadas'
+import { NOMBRES_JUGADAS, NOMBRES_PREGUNTAS } from '@/utils/carrera/jugadas'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
 const notificar = inject('notificar')
@@ -68,7 +68,7 @@ const toast = inject('toast')
 const PESTANAS = [
   { clave: 'jugadores', etiqueta: 'Jugadores', icono: 'bi-people', que: 'Quiénes juegan y hasta dónde llegaron' },
   { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity', que: 'Cuánto se juega y qué jugadas se fallan más' },
-  { clave: 'jugadas', etiqueta: 'Jugadas', icono: 'bi-play-btn', que: 'Lo que se cobra en los partidos y lo que dice el observador' }
+  { clave: 'jugadas', etiqueta: 'Jugadas', icono: 'bi-play-btn', que: 'Lo que pasa en los partidos: se puede ver y modificar' }
 ]
 
 const pestana = ref('jugadores')
@@ -85,8 +85,8 @@ const cargar = async () => {
 onMounted(cargar)
 
 const sumar = (lista, dato) => lista.reduce((n, x) => n + dato(x), 0)
-const porTipo = (lista) => Object.keys(NOMBRES_JUGADAS).map(t => ({ nombre: NOMBRES_JUGADAS[t], vistas: sumar(lista, j => j.jugadas[t].vistas), mal: sumar(lista, j => j.jugadas[t].mal) }))
-const fallas = computed(() => porTipo(jugadores.value).filter(f => f.vistas)
+const porTipo = (lista, nombres = NOMBRES_JUGADAS) => Object.keys(nombres).map(t => ({ nombre: nombres[t], vistas: sumar(lista, j => j.jugadas[t].vistas), mal: sumar(lista, j => j.jugadas[t].mal) }))
+const fallas = computed(() => porTipo(jugadores.value, { ...NOMBRES_JUGADAS, ...NOMBRES_PREGUNTAS }).filter(f => f.vistas)
   .map(f => ({ ...f, porcentaje: Math.round(f.mal * 100 / f.vistas) }))
   .sort((a, b) => b.porcentaje - a.porcentaje))
 const aciertos = (j) => {

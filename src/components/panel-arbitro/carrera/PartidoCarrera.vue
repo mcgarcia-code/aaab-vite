@@ -25,6 +25,8 @@
       <span>{{ equipos[0] }}</span><strong>{{ goles[0] }}</strong><span class="reloj">{{ minuto }}'</span><strong>{{ goles[1] }}</strong><span>{{ equipos[1] }}</span>
       <small v-if="amarillas || dos" class="w-100">{{ [amarillas && `${amarillas} ${amarillas === 1 ? 'amarilla' : 'amarillas'}`, dos && `${dos} de dos minutos`].filter(Boolean).join(' · ') }}</small>
     </div>
+    <PreguntaArbitral v-if="pregunta" :pregunta="pregunta" @lista="responder" />
+    <template v-else>
     <div class="cancha">
       <canvas ref="lienzo" role="img" aria-label="Jugada animada, vista desde arriba"></canvas>
       <div v-if="veredicto" class="cartel" role="status"><strong>{{ veredicto.puntaje }}</strong><p class="fs-4 fw-bold lh-sm mb-1">{{ veredicto.titulo }}</p><p class="mb-0">{{ veredicto.texto }}</p></div>
@@ -32,7 +34,7 @@
     <div v-if="momento" class="momento">
       <p class="fw-bold mb-2">{{ momento.texto }}</p>
       <div v-if="!momento.paso" class="d-grid gap-2">
-        <button v-for="o in momento.opciones" :key="o[0]" type="button" class="btn btn-outline-secondary text-start" @click="decidir(o)">{{ o[0] }}</button>
+        <button v-for="o in momento.opciones" :key="o.texto" type="button" class="btn btn-outline-secondary text-start" @click="decidir(o)">{{ o.texto }}</button>
       </div>
       <template v-else>
         <p role="status">{{ momento.paso }}</p>
@@ -41,18 +43,22 @@
     </div>
     <div v-else class="mando">
       <button v-if="!veredicto" type="button" class="silbar" @pointerdown.prevent="silbar" @keydown.enter.prevent="silbar" @keydown.space.prevent="silbar">Silbar</button>
-      <button v-else ref="botonSeguir" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="seguir">{{ indice + 1 < jugadas.length ? 'Siguiente jugada' : 'Terminar' }}</button>
+      <button v-else ref="botonSeguir" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="seguir">{{ pendiente ? (pendiente.clase === 'senia' ? 'Hacer la seña' : 'Decidir la sanción') : indice + 1 < jugadas.length ? 'Siguiente jugada' : 'Terminar' }}</button>
       <p v-if="previa.ayuda && !veredicto" class="mb-0">{{ PISTAS[jugadas[indice].tipo] || 'Mirá los pies' }}</p>
     </div>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
+import PreguntaArbitral from './PreguntaArbitral.vue'
+import { cartelDe, preguntaDeSancion, situacionesDe } from '@/utils/carrera/contenido'
+import { preguntaDeSenia, seniaDe } from '@/utils/carrera/preguntasPartido'
 import { JUGADAS, crearJugada, limitar, piques, uno } from '@/utils/carrera/jugadas'
 import { crearPintor } from '@/utils/carrera/pintorCancha'
 import { pitar, prepararSonido, sonarPique } from '@/utils/carrera/sonidos'
-import { HISTORIAS, MOMENTOS, TECNICOS } from '@/utils/carrera/datos'
+import { HISTORIAS, TECNICOS } from '@/utils/carrera/datos'
 
 const props = defineProps({
   previa: { type: Object, required: true }, // de preparacion(): { velocidad, ayuda, salva, pareja, motivos }
@@ -88,7 +94,7 @@ const armar = () => {
   return mezclar(lista).map(([tipo, mal]) => crearJugada(tipo, mal))
 }
 
-const PISTAS = { pique: 'Mirá la pelota', lateral: 'Mirá los pies y la pelota', pasivo: 'Contá los pases desde el aviso' }
+const PISTAS = { pique: 'Mirá la pelota', lateral: 'Mirá los pies y la pelota', pasivo: 'Contá los pases desde el aviso', ataque: 'Mirá quién llegó primero', siete: 'Mirá a quien defiende', ventaja: 'Esperá: ¿puede seguir?', cambio: 'Mirá quién sale y quién entra' }
 
 const fase = ref('previa') // previa | juega | final
 const jugadas = ref([])
@@ -117,14 +123,21 @@ const empezar = async () => {
   prepararSonido()
   jugadas.value = armar()
   // Primero lo del técnico, después lo propio de este partido y al final lo de siempre (se sacan de atrás para adelante)
-  momentos = props.practica ? [] : [...mezclar(MOMENTOS), HISTORIAS[props.historia]?.momento, TECNICOS[props.tecnico]?.momento].filter(Boolean)
+  const { generales, propias } = situacionesDe(props.historia, props.tecnico)
+  momentos = props.practica ? [] : [...mezclar(generales), ...propias]
   fase.value = 'juega'
+  await montarCancha()
+  mostrar()
+}
+// La cancha se vuelve a armar si la tapó una pregunta
+const montarCancha = async () => {
   await nextTick()
+  if (pintor?.lienzo === lienzo.value) return
+  observador?.disconnect()
   pintor = crearPintor(lienzo.value)
   observador = new ResizeObserver(() => pintor.medir())
   observador.observe(lienzo.value)
   pintor.medir()
-  mostrar()
 }
 const mostrar = () => {
   jugada = jugadas.value[indice.value]
@@ -163,9 +176,11 @@ const cerrar = async (silbo) => {
   const antesDeTiempo = silbo && jugada.mal && ms < 0
   let acerto = jugada.mal ? silbo && !antesDeTiempo : !silbo
   let suma = !acerto ? 0 : jugada.mal ? 100 + Math.round(100 * limitar(1 - (ms - 200) / 1000, 0, 1)) : 100
-  let titulo = jugada.tit
-  if (!acerto) titulo = antesDeTiempo ? 'Silbaste antes de tiempo' : silbo ? 'No había nada que cobrar' : `Se te pasó: ${jugada.tit.toLowerCase()}`
+  const { tit, txt } = cartelDe(jugada)
+  let titulo = tit
+  if (!acerto) titulo = antesDeTiempo ? 'Silbaste antes de tiempo' : silbo ? 'No había nada que cobrar' : `Se te pasó: ${tit.charAt(0).toLowerCase()}${tit.slice(1)}`
   emit('jugada', { tipo: jugada.tipo, bien: acerto })
+  if (acerto && jugada.mal) pendiente.value = preguntaPara(jugada)
   let puntaje = acerto ? `+${suma}${jugada.mal ? ` · ${ms} milésimas` : ''}` : '0 puntos'
   if (!acerto && props.previa.salva && !salvada && !props.practica) {
     salvada = true
@@ -177,7 +192,7 @@ const cerrar = async (silbo) => {
   if (acerto) bien.value++
   if (!props.practica) pasarMinutos()
   marca = !antesDeTiempo
-  veredicto.value = { puntaje, titulo, texto: antesDeTiempo ? 'En ese momento todavía era limpia.' : jugada.txt }
+  veredicto.value = { puntaje, titulo, texto: antesDeTiempo ? jugada.antes || 'En ese momento todavía era limpia.' : txt }
   // El botón aparece donde estaba el silbato: se espera un poco para que un doble toque no lo pase de largo
   listo = false
   setTimeout(() => { listo = true }, 450)
@@ -185,8 +200,34 @@ const cerrar = async (silbo) => {
   botonSeguir.value?.focus({ preventScroll: true })
 }
 let listo = false
+// ── Después de silbar bien ── La seña (hasta dos por partido) o la sanción
+const pendiente = ref(null)
+const pregunta = ref(null)
+let senias = 0
+const preguntaPara = (j) => {
+  const senia = seniaDe(j)
+  if (!senia) return preguntaDeSancion(j.tipo)
+  return senias++ < 2 ? preguntaDeSenia(senia) : null
+}
+const PUNTOS_PREGUNTA = 50
+const responder = (acerto) => {
+  emit('jugada', { tipo: pregunta.value.clase, bien: acerto })
+  if (acerto) puntos.value += PUNTOS_PREGUNTA
+  pregunta.value = null
+  avanzar()
+}
 const seguir = () => {
   if (!listo) return
+  if (pendiente.value) {
+    pregunta.value = pendiente.value
+    pendiente.value = null
+    cancelAnimationFrame(cuadro)
+    observador.disconnect()
+    return
+  }
+  avanzar()
+}
+const avanzar = async () => {
   if (indice.value + 1 < jugadas.value.length) {
     // Cada dos jugadas pasa algo alrededor de la cancha
     if (indice.value % 2 && momentos.length) momento.value = { ...momentos.pop(), paso: '' }
@@ -197,7 +238,7 @@ const seguir = () => {
     fase.value = 'final'
   }
 }
-const decidir = ([, cambio, suma, paso, extra = {}]) => {
+const decidir = ({ ritmo: cambio, actitud: suma, paso, extra }) => {
   amarillas.value += extra.amarilla || 0
   dos.value += extra.dos || 0
   trato.value += extra.trato || 0
@@ -205,9 +246,10 @@ const decidir = ([, cambio, suma, paso, extra = {}]) => {
   actitud.value += suma
   momento.value.paso = paso
 }
-const proxima = () => {
+const proxima = async () => {
   momento.value = null
   indice.value++
+  await montarCancha()
   mostrar()
 }
 onBeforeUnmount(() => {

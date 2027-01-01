@@ -1,11 +1,12 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/api/api'
+import { aplicarContenido } from '@/utils/carrera/contenido'
 import { ACCIONES, EVENTOS, LUGARES, PERSONAS, TRABAJOS, nombreDe } from '@/utils/carrera/datos'
 import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
   HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
   calleDe, callesDe, contar, empezarDia, entreno, faltarACita, frenaLaLesion, horaDe, irAReunion, justificar, lugarDe, objetosDe, partidaNueva, porQueNo, proximaCita, puertaDe, revisarSuenio, sentir, sinContestar,
-  terminar, trabajaHoy, faltaFamilia
+  terminar, trabajaHoy, faltaFamilia, frenaElTribunal, perderPorTribunal, semanaDe, textoDia
 } from '@/utils/carrera/vida'
 
 // Mi carrera de árbitro: el reloj del juego, lo que hace el personaje y el guardado.
@@ -128,7 +129,11 @@ export function useCarrera() {
   const cargar = async () => {
     cargando.value = true
     errorCarga.value = ''
-    const res = await api.get({ entity: 'carrera', action: 'obtenerCarrera', payload: {} })
+    const [res, textos] = await Promise.all([
+      api.get({ entity: 'carrera', action: 'obtenerCarrera', payload: {} }),
+      api.get({ entity: 'carrera', action: 'obtenerContenidoCarrera', payload: {} })
+    ])
+    if (textos.ok) aplicarContenido(textos.payload) // si falla, se juega con lo original
     cargando.value = false
     if (!res.ok) {
       errorCarga.value = res.message || 'No se pudo cargar la partida.'
@@ -409,6 +414,9 @@ export function useCarrera() {
       pantalla.value = { tipo: 'designacion' }
     } else if (c.tipo === 'balance') {
       pantalla.value = { tipo: 'balance', balance: cerrarTemporada(partida.value) }
+    } else if (frenaElTribunal(partida.value, c)) {
+      perderPorTribunal(partida.value, c)
+      pantalla.value = { tipo: 'resultado', titulo: c.nombre, lineas: ['Tiene una suspensión del Tribunal de Ética: esta vez no puede dirigir.', `Vuelve el ${textoDia(partida.value.suspension.hasta).toLowerCase()}, semana ${semanaDe(partida.value.suspension.hasta)}.`] }
     } else if (frenaLaLesion(partida.value, c)) {
       justificar(partida.value, c)
       pantalla.value = { tipo: 'resultado', titulo: c.nombre, lineas: [`${partida.value.lesion.texto} y todavía se está recuperando: avisó que no puede.`, 'Con lesión no cuenta como falta.'] }
@@ -470,7 +478,7 @@ export function useCarrera() {
     if (e.diaEvento !== diaDe(e.min) && h >= 16 && h < 22 && !durmiendo.value) {
       e.diaEvento = diaDe(e.min)
       if (Math.random() < 0.6) {
-        const posibles = EVENTOS.map((_, i) => i).filter(i => !EVENTOS[i].para || EVENTOS[i].para.includes(e.familia.con))
+        const posibles = EVENTOS.map((_, i) => i).filter(i => !(EVENTOS[i].arbitra && e.suspension)).filter(i => !EVENTOS[i].para || EVENTOS[i].para.includes(e.familia.con))
         if (posibles.every(i => e.eventos.includes(i))) e.eventos = []
         const libres = posibles.filter(i => !e.eventos.includes(i))
         const i = libres[Math.floor(Math.random() * libres.length)]

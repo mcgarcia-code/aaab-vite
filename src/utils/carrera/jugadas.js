@@ -152,6 +152,7 @@ export const JUGADAS = {
       c0 = x - 18.6 - 0.21,
       D = 0.32,
       sale = variante === 'pelota'
+    j.variante = variante
     j.mano = ['pelota', 'pelotaLinea'].includes(variante) ? 1 : -1 // pica con la mano de afuera o con la de adentro
     j.cam = [17.9, 11.6, 7.6]
     j.otros = [
@@ -234,10 +235,140 @@ export const JUGADAS = {
     j.tit = mal ? 'Juego pasivo' : 'Jugada limpia'
     j.txt = mal ? 'Con el aviso puesto hicieron cinco pases y no lanzaron.' : `Con el aviso puesto, lanzaron después de ${j.pases === 3 ? 'tres' : 'cuatro'} pases.`
     return j
+  },
+  // Quien ataca choca contra alguien que ya estaba parado, o lo esquiva
+  ataque(mal) {
+    const j = base(azar(8, 12), 15, 0, -1),
+      lado = uno([-1, 1]),
+      amigo = [j.ox + lado * 4, 9.6],
+      D = 0.34,
+      fijo = { x: j.ox, y: 8.75 }
+    j.otros = [fijo, { x: amigo[0], y: amigo[1], r: 1 }, { x: j.ox - lado * 2.8, y: 8 }]
+    j.cam = [j.ox + lado * 0.6, 10.8, 9]
+    j.b('mano', 0, 0.4)
+    j.b('pica', 0.4, 1.9, { per: 0.5 })
+    for (let k = 1; k <= 7; k++) j.paso(0.4 + D * k, 0.8, mal || k < 4 ? 0 : lado * [0.5, 1, 1.5, 1.6][k - 4])
+    const t = 0.4 + D * 7
+    if (mal) {
+      j.b('mano', 1.9, 99)
+      j.tf = t
+      j.choque = { t, p: [j.ox, 9.1] }
+      j.donde = [j.ox, 9]
+      fijo.ruta = [[t, j.ox, 8.75], [t + 0.35, j.ox - lado * 0.2, 7.9]]
+    } else {
+      j.b('mano', 1.9, t + 0.2)
+      j.b('va', t + 0.2, t + 0.6, { a: amigo })
+      j.fin = t + 0.95
+    }
+    j.tit = mal ? 'Falta en ataque' : 'Jugada limpia'
+    j.txt = mal ? 'Se llevó por delante a alguien que ya estaba parado en su lugar.' : 'Lo esquivó sin tocarlo y la pasó.'
+    return j
+  },
+  // Queda en carrera al arco, sin nadie adelante más que quien ataja
+  siete(mal) {
+    const j = base(azar(9, 11), 12.1, 0, -1),
+      lado = uno([-1, 1]),
+      gol = [10 + lado * 1.1, 0.1],
+      cerca = mal ? 0.75 : 2
+    j.cam = [j.ox + lado * 0.4, 6.6, 12]
+    for (let k = 1; k <= 7; k++) j.paso(0.4 + 0.3 * k, 0.8)
+    j.b('mano', 0, 0.4)
+    j.b('pica', 0.4, 1.9, { per: 0.5 })
+    const t0 = 2.56, t1 = 3.26, tc = 2.86
+    j.salto = [t0, t1]
+    j.pie(t1, j.f + 1.55, 0, 0, 1)
+    j.pie(t1 + 0.02, j.f + 1.75, 0, 1, 1)
+    j.otros = [
+      { x: 10, y: 1.4, arq: 1 },
+      { x: 0, y: 0, ruta: [[0, j.ox + lado * 3, 10.6], [1, j.ox + lado * 2.6, 9.9], [tc, j.ox + lado * cerca, mal ? 6.1 : 7.4], [tc + 0.6, j.ox + lado * cerca, mal ? 5.6 : 7.2]] },
+      { x: j.ox - lado * 3.4, y: 11, r: 1 }
+    ]
+    if (mal) {
+      j.b('mano', 1.9, tc)
+      j.b('va', tc, tc + 0.9, { a: [j.ox - lado * 2.2, 3.8] })
+      j.tf = tc
+      j.choque = { t: tc, p: [j.ox + lado * 0.4, 6] }
+      j.donde = [j.ox, 5.9]
+    } else {
+      j.b('mano', 1.9, 2.95)
+      j.b('va', 2.95, 3.3, { a: gol })
+      j.fin = 3.8
+    }
+    j.tit = mal ? 'Siete metros' : 'Jugada limpia'
+    j.txt = mal ? 'Le cortaron una ocasión clara de gol cuando estaba lanzando.' : 'Lo persiguieron, pero nadie lo tocó: lanzó con libertad.'
+    return j
+  },
+  // Lo tocan: si puede seguir, se espera. Si pierde la pelota, golpe franco
+  ventaja(mal) {
+    const j = base(azar(8.5, 11.5), 15, 0, -1),
+      lado = uno([-1, 1]),
+      tc = 2
+    j.cam = [j.ox, 9.2, 11.5]
+    for (let k = 1; k <= (mal ? 5 : 8); k++) j.paso(0.4 + 0.32 * k, 0.8, !mal && k > 5 ? -lado * 0.25 * (k - 5) : 0)
+    j.b('mano', 0, 0.4)
+    j.b('pica', 0.4, 2.05, { per: 0.55 })
+    j.otros = [
+      { x: 0, y: 0, ruta: [[0.9, j.ox + lado * 1.8, 8.5], [tc, j.ox + lado * 0.7, 10.5], [tc + 0.5, j.ox + lado * (mal ? 0.6 : 1.2), 10.6]] },
+      { x: j.ox - lado * 3, y: 7.4 },
+      { x: j.ox + lado * 4.2, y: 10, r: 1 },
+      { x: 10, y: 1.4, arq: 1 }
+    ]
+    j.choque = { t: tc, p: [j.ox + lado * 0.4, 10.8] }
+    if (mal) {
+      j.paso(2.4, 0.3)
+      j.b('mano', 2.05, 2.25)
+      j.b('va', 2.25, 3.4, { a: [j.ox - lado * 2.8, 12.6] })
+      j.tf = 2.25
+      j.donde = [j.ox, 10.9]
+      j.antes = 'Lo habían tocado, pero todavía podía seguir. Esperá a ver si hay ventaja.'
+    } else {
+      j.b('mano', 2.05, 3.05)
+      j.b('va', 3.05, 3.45, { a: [10 - lado * 1.1, 0.1] })
+      j.fin = 3.8
+    }
+    j.tit = mal ? 'Golpe franco: no hubo ventaja' : 'Ventaja: se deja seguir'
+    j.txt = mal ? 'Lo tocaron y perdió la pelota: ahí se cobra.' : 'Lo tocaron, pero siguió con la pelota y pudo lanzar.'
+    return j
+  },
+  // En la zona de cambios: primero sale uno, después entra el otro
+  cambio(mal) {
+    const j = base(21.2, 16.8, -1, 0),
+      te = azar(1.9, 2.5),
+      sale = mal ? te + 0.75 : te - 0.5
+    j.cam = [18.4, 15.4, 9.5]
+    j.sinPique = 1
+    j.paso(te - 0.34, 0.55)
+    j.paso(te, 1)
+    for (let k = 1; k <= 3; k++) j.paso(te + 0.34 * k, 0.8)
+    j.b('quieta', 0, 99, { en: [13.6, 12.6] })
+    j.otros = [
+      { x: 13.6, y: 13, r: 1 },
+      { x: 14.4, y: 10.8 },
+      { x: 0, y: 0, r: 1, ruta: [[sale - 1.5, 15.6, 14.8], [sale, 20.6, 18.4], [sale + 0.4, 21.6, 18.8]] }
+    ]
+    if (mal) {
+      j.tf = te
+      j.donde = [19.7, 16.8]
+    } else j.fin = te + 1
+    j.tit = mal ? 'Cambio antirreglamentario' : 'Cambio bien hecho'
+    j.txt = mal ? 'Entró a la cancha cuando su compañero todavía no había salido.' : 'Esperó a que saliera su compañero y recién ahí entró.'
+    if (Math.random() < 0.5) j.espejo = 1
+    return j
   }
 }
+// Dónde está en el instante t alguien que se mueve: ruta [[t, x, y], ...]
+export const enRuta = (o, t) => {
+  if (!o.ruta) return [o.x, o.y]
+  const i = o.ruta.findLastIndex(p => p[0] <= t)
+  if (i < 0) return o.ruta[0].slice(1)
+  const a = o.ruta[i], b = o.ruta[i + 1]
+  if (!b) return a.slice(1)
+  const k = (t - a[0]) / (b[0] - a[0])
+  return [mezcla(a[1], b[1], k), mezcla(a[2], b[2], k)]
+}
 const AFUERA = 20.3 // desde acá la pelota, entera, está del otro lado de la línea
-export const NOMBRES_JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Línea lateral', pasivo: 'Juego pasivo' }
+export const NOMBRES_JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Línea lateral', pasivo: 'Juego pasivo', ataque: 'Falta en ataque', siete: 'Siete metros', ventaja: 'Ventaja', cambio: 'Cambio antirreglamentario' }
+export const NOMBRES_PREGUNTAS = { sancion: 'Elegir la sanción', senia: 'Elegir la seña' }
 // Todo lo que puede salir, para revisarlo en el panel admin
 export const VERSIONES = [
   ['pasos', true, 'Pasos'], ['pasos', false, 'Tres pasos y pase'],
@@ -245,12 +376,17 @@ export const VERSIONES = [
   ['area', true, 'Invasión del área'], ['area', false, 'Lanza desde afuera del área'],
   ['lateral', true, 'Pelota afuera', 'pelota'], ['lateral', true, 'Pie afuera', 'pie'],
   ['lateral', false, 'Pelota sobre la línea', 'pelotaLinea'], ['lateral', false, 'Pie sobre la línea', 'pieLinea'], ['lateral', false, 'Cerca de la línea', 'cerca'],
-  ['pasivo', true, 'Pasivo: quinto pase'], ['pasivo', false, 'Con aviso, lanza a tiempo']
+  ['pasivo', true, 'Pasivo: quinto pase'], ['pasivo', false, 'Con aviso, lanza a tiempo'],
+  ['ataque', true, 'Falta en ataque'], ['ataque', false, 'Esquiva sin tocar'],
+  ['siete', true, 'Siete metros'], ['siete', false, 'Lanza con libertad'],
+  ['ventaja', true, 'Golpe franco, sin ventaja'], ['ventaja', false, 'Ventaja: sigue'],
+  ['cambio', true, 'Cambio antirreglamentario'], ['cambio', false, 'Cambio bien hecho']
 ].map(([tipo, mal, nombre, variante]) => ({ tipo, mal, nombre, variante }))
 export const crearJugada = (tipo, mal, variante) => {
   const j = JUGADAS[tipo](mal, variante)
   j.tipo = tipo
   j.mal = mal
+  j.variante ||= variante
   j.pies.sort((a, b) => a.t - b.t)
   if (mal) j.fin = j.tf + VENTANA
   return j

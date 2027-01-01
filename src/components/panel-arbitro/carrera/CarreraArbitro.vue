@@ -57,6 +57,7 @@
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'tienda' }"><i class="bi bi-bag me-1" aria-hidden="true"></i>Tienda</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'carrera' }"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Carrera</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'estudio' }"><i class="bi bi-coin me-1" aria-hidden="true"></i>Responder y ganar {{ MONEDAS_ESTUDIO }}</button>
+                  <button v-if="partida.falladas.length" type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'repaso', ids: [...partida.falladas] }"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Repasar lo que falló ({{ partida.falladas.length }})</button>
                 </div>
                 <div class="form-check form-switch">
                   <input id="soloCarrera" v-model="partida.solo" class="form-check-input" type="checkbox" role="switch">
@@ -114,7 +115,8 @@
         <ViajeCarrera v-else-if="pantalla.tipo === 'torneo'" v-model:partida="partida" @jugada="alJugar" @fin="terminarTorneo" />
         <PartidoCarrera v-else-if="previa && ['partido', 'practicar'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="JUGADAS_POR_PARTIDO" :titulo="pantalla.cita?.partido?.equipos" :historia="pantalla.cita?.partido?.historia" :tecnico="pantalla.cita?.partido?.tecnico" :observado="!!pantalla.cita?.partido?.observador" @jugada="alJugar" @fin="terminarPartido" />
         <PruebaFisica v-else-if="pantalla.tipo === 'fisico'" :persona="partida.yo" :fisico="partida.hab.fisico" :energia="partida.nec.energia" @fin="terminarFisico" />
-        <PreguntasCarrera v-else-if="['pregunta', 'teorico', 'estudio'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
+        <SeniasCarrera v-else-if="pantalla.tipo === 'senias'" @senia="bien => alJugar({ tipo: 'senia', bien })" @fin="terminarSenias" />
+        <PreguntasCarrera v-else-if="['pregunta', 'teorico', 'estudio', 'repaso'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" :repaso="pantalla.ids" @respuesta="({ id, bien }) => anotarPregunta(partida, id, bien)" @fin="terminarPreguntas" />
         <NotasTemporada v-else-if="pantalla.tipo === 'carrera'" :partida="partida" />
         <div v-else-if="pantalla.tipo === 'balance'">
           <p>{{ pantalla.balance.asciende ? '¡Las notas alcanzaron!' : 'Así cerró la temporada.' }} Promedio: <strong>{{ textoNota(pantalla.balance.nota) }}</strong>.</p>
@@ -126,7 +128,7 @@
           <p v-for="linea in pantalla.lineas" :key="linea">{{ linea }}</p>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Seguir</button>
         </div>
-        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :vecinos="barrio.vecinos" :inicio="pantalla.pestana" :trabajando="trabajando" @cambio="guardar" @invitar="invitar" @visitar="visitar" @visitar-vecino="visitarVecino" />
+        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :vecinos="barrio.vecinos" :inicio="pantalla.pestana" :trabajando="trabajando" @tribunal="irAlTribunal" @cambio="guardar" @invitar="invitar" @visitar="visitar" @visitar-vecino="visitarVecino" />
         <form v-else-if="pantalla.tipo === 'saludo'" @submit.prevent="saludar">
           <div class="d-grid gap-2 mb-3" role="group" aria-label="Saludo">
             <button v-for="(s, i) in SALUDOS" :key="s" type="button" class="btn text-start" :class="saludo === i ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="saludo === i" @click="saludo = i">{{ s }}</button>
@@ -166,14 +168,16 @@ import PartidoCarrera from './PartidoCarrera.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
 import PreguntasCarrera from './PreguntasCarrera.vue'
 import PruebaFisica from './PruebaFisica.vue'
+import SeniasCarrera from './SeniasCarrera.vue'
 import TiendaCarrera from './TiendaCarrera.vue'
 import ViajeCarrera from './ViajeCarrera.vue'
 import { api } from '@/api/api'
 import { useCarrera } from '@/composables/useCarrera'
-import { ACCIONES, CATEGORIAS, DEVOLUCIONES, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
+import { contenido } from '@/utils/carrera/contenido'
+import { ACCIONES, CATEGORIAS, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
 import {
   JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
-  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia, faltaFamilia, tienePareja
+  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia, faltaFamilia, tienePareja, anotarPregunta
 } from '@/utils/carrera/vida'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
@@ -192,8 +196,8 @@ const VELOCIDADES = [
   { valor: 2, nombre: 'Rápido', icono: 'bi-fast-forward-fill' },
   { valor: 3, nombre: 'Muy rápido', icono: 'bi-skip-forward-fill' }
 ]
-const ICONOS = { estudio: 'bi-coin', look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
-const TITULOS = { estudio: 'Una pregunta del catálogo', look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
+const ICONOS = { senias: 'bi-hand-index', repaso: 'bi-arrow-repeat', estudio: 'bi-coin', look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
+const TITULOS = { senias: 'Practicar señas', repaso: 'Repasar lo que falló', estudio: 'Una pregunta del catálogo', look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
 const titulo = computed(() => {
   const p = pantalla.value
   if (!p) return ''
@@ -288,6 +292,14 @@ const mostrarResultado = (titulo, lineas) => {
   pantalla.value = { tipo: 'resultado', titulo, lineas: lineas.filter(Boolean) }
   guardar()
 }
+const irAlTribunal = (semanas) => {
+  const { hasta } = partida.value.suspension
+  mostrarResultado('Tribunal de Ética', [
+    `Lo citaron por rechazar la designación${semanas > 1 ? '. Como no es la primera vez en la temporada, la sanción es mayor' : ''}.`,
+    `Resolución: ${semanas > 1 ? 'dos semanas' : 'una semana'} de suspensión. No puede dirigir hasta el ${textoDia(hasta).toLowerCase()} de la semana ${semanaDe(hasta)}.`,
+    'Mientras tanto puede entrenar, estudiar e ir a las reuniones.'
+  ])
+}
 const terminarTorneo = ({ bien, jugadas, ciudad, recuerdo }) => {
   const { torneo, monedas } = cerrarTorneo(partida.value, pantalla.value.cita, bien, jugadas, { ciudad, recuerdo })
   volverACasa()
@@ -316,16 +328,34 @@ const terminarPartido = ({ bien, puntos, actitud, trato }) => {
     `Acertó ${bien} de ${JUGADAS_POR_PARTIDO} jugadas y le pagaron ${monedas} monedas.`,
     historia?.[bien >= 4 ? 'bien' : 'mal'],
     familiaEnTribuna && `${nombresFamilia(e)}: afuera, con un abrazo.`,
-    observacion && `El observador le puso un ${observacion}. «${DEVOLUCIONES[e.devolucion.tema].texto}»`,
-    observacion && `Para sumar un punto en la próxima observación: ${DEVOLUCIONES[e.devolucion.tema].tarea.toLowerCase()}, dos veces.`
+    observacion && `El observador le puso un ${observacion}. «${contenido.dev[e.devolucion.tema].texto}»`,
+    observacion && `Para sumar un punto en la próxima observación: ${contenido.dev[e.devolucion.tema].tarea.toLowerCase()}, dos veces.`
   ])
 }
 const terminarFisico = (vueltas) => {
   cerrarFisico(partida.value, pantalla.value.cita, vueltas)
   mostrarResultado('Prueba física', [`Nota: ${textoNota(partida.value.temporada.fisico)}. Entrenar durante la semana la hace más fácil.`])
 }
+const terminarSenias = (bien) => {
+  const ef = { reglamento: bien, confianza: 2, monedas: bien * 4 }
+  aplicar(partida.value, ef)
+  sentir(partida.value, ACCIONES.seniasEspejo.emo)
+  pantalla.value = null
+  flotarEfectos(ef)
+  contarYAvisar('seniasEspejo')
+  guardar()
+}
+const MONEDAS_REPASO = 50 // por cada una que recupera
 const terminarPreguntas = (seguidas) => {
   const e = partida.value
+  if (pantalla.value.tipo === 'repaso') {
+    const ef = { reglamento: seguidas * 2 + 1, monedas: seguidas * MONEDAS_REPASO }
+    aplicar(e, ef)
+    pantalla.value = null
+    flotarEfectos(ef)
+    guardar()
+    return
+  }
   if (pantalla.value.tipo === 'estudio') {
     const ef = seguidas ? { monedas: MONEDAS_ESTUDIO, reglamento: 2 } : { reglamento: 1 }
     aplicar(e, ef)
