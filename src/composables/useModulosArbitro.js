@@ -1,11 +1,9 @@
 import { computed } from 'vue'
 import { auth } from '@/api/auth'
+import { useAccesoCarrera } from '@/composables/useAccesoCarrera'
 
 // AAAB TV en prueba: solo estos ID de árbitro (la ruta del router usa la misma lista)
 export const IDS_AAAB_TV = [1, 2, 22, 172, 92, 4, 206, 107, 103]
-
-// Mi carrera de árbitro en prueba: solo estos ID de árbitro
-export const IDS_CARRERA = [1, 2, 30, 43, 79, 313]
 
 // Módulos del Panel Árbitro, agrupados por categoría.
 // Los usan la lista del Inicio (celular) y el menú lateral (escritorio).
@@ -40,8 +38,8 @@ const MODULOS = [
 
   { to: '/panel-arbitro/prode', title: 'Prode Mundial 2027', icon: 'bi bi-trophy', desc: 'Pronosticá los partidos y sumá puntos', categoria: 'Juegos' },
   { to: '/panel-arbitro/duelo', title: 'Duelo de reglamento', icon: 'bi bi-lightning-charge', desc: 'Desafiá a un compañero', categoria: 'Juegos' },
-  // En prueba: solo los ID de IDS_CARRERA (la ruta y el back, en context/Carrera.php, tienen la misma restricción)
-  { to: '/panel-arbitro/carrera', title: 'Mi carrera de árbitro', icon: 'bi bi-person-arms-up', desc: 'Creá tu personaje y llevalo a los Juegos Olímpicos', categoria: 'Juegos', idsPermitidos: IDS_CARRERA },
+  // Lo ve quien esté habilitado en panel admin → Mi carrera de árbitro → Acceso
+  { to: '/panel-arbitro/carrera', title: 'Mi carrera de árbitro', icon: 'bi bi-person-arms-up', desc: 'Creá tu personaje y llevalo a los Juegos Olímpicos', categoria: 'Juegos', soloCarrera: true },
 
   { to: '/panel-arbitro/practica-catalogo', title: 'Practicar catálogo', icon: 'bi bi-ui-checks-grid', desc: 'Exámenes de práctica del reglamento', categoria: 'Herramientas' },
   { to: '/panel-arbitro/facturacion', title: 'Facturación', icon: 'bi bi-receipt', desc: 'Datos fiscales de clubes', categoria: 'Herramientas' },
@@ -61,13 +59,16 @@ const ACCESOS_RAPIDOS = [
 ]
 
 export function useModulosArbitro() {
+  const { puedeJugar, consultarAcceso } = useAccesoCarrera()
+  consultarAcceso()
   // Solo los módulos que el árbitro logueado puede ver (por rol o por id)
   const modulosPermitidos = computed(() => {
     const sesion = auth.getUser()
     if (!sesion) return []
     return MODULOS.filter((item) =>
       (!item.rolesPermitidos || item.rolesPermitidos.includes(sesion.rol)) &&
-      (!item.idsPermitidos || item.idsPermitidos.includes(sesion.id))
+      (!item.idsPermitidos || item.idsPermitidos.includes(sesion.id)) &&
+      (!item.soloCarrera || puedeJugar.value)
     )
   })
 

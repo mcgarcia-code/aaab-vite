@@ -53,7 +53,9 @@ export const partidaNueva = (yo) => ({
   nec: { energia: 85, hambre: 60, higiene: 70, diversion: 65, social: 55 },
   hab: { fisico: 35, reglamento: 30, confianza: 40 },
   rel: { luz: 40, tito: 20, caro: 20, rama: 20, meli: 20 },
-  pareja: 'luz', // su pareja arbitral
+  pareja: 'luz', // su pareja arbitral: de PERSONAS, o 'real' si es otra persona que juega
+  parejaAntes: 'luz', // con quién vuelve si se separa de otra persona que juega
+  real: null, // { id, nombre, yo }: la otra persona que juega
   emos: [], // [{ emo, texto, hasta, peso }]
   monedas: 60,
   cat: 0,
@@ -206,6 +208,24 @@ export const rechazarPartido = (e, partido) => {
   aplicar(e, { confianza: -4, [parejaDeHoy(e)]: -8 })
   sentir(e, ['verguenza', 'Lo suspendió el Tribunal de Ética', 48, 3])
   return semanas
+}
+// Los datos de cualquiera, también de la pareja que es otra persona que juega: { nombre, persona }
+export const personaDe = (e, clave) => clave === 'real' && e.real ? { nombre: e.real.nombre, persona: e.real.yo } : PERSONAS[clave] || PERSONAS.luz
+// Acomoda la partida a lo que dice el back: id de su pareja o null => lo que hay que contarle, o ''
+export const sincronizarPareja = (e, id, vecinos) => {
+  if (!id) {
+    if (e.pareja !== 'real') return ''
+    e.pareja = e.parejaAntes
+    return `${e.real.nombre} ya no es su pareja arbitral. Vuelve a dirigir con ${PERSONAS[e.pareja].nombre}, y puede elegir a otra persona desde el celular.`
+  }
+  const v = vecinos.find(x => x.id === id)
+  if (!v) return ''
+  const nueva = e.pareja !== 'real' || e.real?.id !== id
+  if (e.pareja !== 'real') e.parejaAntes = e.pareja
+  if (e.real?.id !== id || e.rel.real === undefined) e.rel.real = 50
+  e.pareja = 'real'
+  e.real = { id, nombre: v.yo.nombre, yo: v.yo }
+  return nueva ? `${v.yo.nombre} (${v.arbitro}) es su nueva pareja arbitral. Dirigen juntos desde la próxima designación.` : ''
 }
 export const parejaDeHoy = (e) => e.designacion?.pareja || e.pareja
 
@@ -571,7 +591,7 @@ export const nombresFamilia = (e) => FAMILIAS[e.familia.con].gente.map(f => f.no
 export const preparacion = (e, partido = null) => {
   const emo = emocionActual(e)
   const pareja = parejaDeHoy(e)
-  const { nombre } = PERSONAS[pareja]
+  const { nombre } = personaDe(e, pareja)
   const motivos = []
   let velocidad = 1 + e.cat * 0.05
   if (e.nec.energia < 45) {

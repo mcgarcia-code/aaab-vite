@@ -5,7 +5,7 @@ import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, seP
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
-  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, rechazarPartido, frenaElTribunal, estacionDe, llueve, anotarPregunta, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, rechazarPartido, frenaElTribunal, estacionDe, llueve, sincronizarPareja, personaDe, parejaDeHoy, anotarPregunta, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
 import { aplicarContenido, cartelDe, contenido, original, preguntaDeSancion, situacionesDe } from '@/utils/carrera/contenido'
@@ -315,6 +315,26 @@ describe('se dice gestoforma', () => {
   })
   it('en los textos originales no quedó ninguna seña', () => {
     expect(JSON.stringify(original)).not.toMatch(/[^\p{L}]señas?(?!\p{L})/iu)
+  })
+})
+
+describe('la pareja arbitral que es otra persona que juega', () => {
+  const vecinos = [{ id: 43, arbitro: 'Prueba, Uno', yo: { nombre: 'Uno' } }, { id: 30, arbitro: 'Prueba, Dos', yo: { nombre: 'Dos' } }]
+  it('empieza, dirigen juntos y al separarse vuelve con quien estaba', () => {
+    const e = { ...nueva(), pareja: 'caro' }
+    expect(sincronizarPareja(e, 43, vecinos)).toContain('Uno')
+    expect(sincronizarPareja(e, 43, vecinos)).toBe('')
+    designar(e, citasDe(e).find(c => c.clave === '0-designacion'), () => 0.9)
+    expect([e.designacion.pareja, personaDe(e, parejaDeHoy(e)).nombre, e.rel.real]).toEqual(['real', 'Uno', 50])
+    expect(preparacion(e, e.designacion.partidos[0]).pareja).toBe('Uno')
+    expect(sincronizarPareja(e, null, vecinos)).toContain('Caro')
+    expect(e.pareja).toBe('caro')
+    sincronizarPareja(e, 30, vecinos)
+    expect([e.real.id, e.parejaAntes]).toEqual([30, 'caro'])
+  })
+  it('si su personaje no llegó, queda todo como estaba', () => {
+    const e = nueva()
+    expect([sincronizarPareja(e, 99, vecinos), e.pareja, sincronizarPareja(e, null, [])]).toEqual(['', 'luz', ''])
   })
 })
 

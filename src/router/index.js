@@ -6,7 +6,8 @@ import { usePermisos } from '@/composables/usePermisos'
 import { PERMISOS_APORTES, PERMISOS_INDUMENTARIA } from '@/config/modulosAdmin'
 import { esAppInstalada } from '@/utils/app'
 import { setRutaActual } from '@/composables/useTema'
-import { IDS_AAAB_TV, IDS_CARRERA } from '@/composables/useModulosArbitro'
+import { IDS_AAAB_TV } from '@/composables/useModulosArbitro'
+import { useAccesoCarrera } from '@/composables/useAccesoCarrera'
 import { actualizarAlCambiarDeSeccion } from '@/utils/version'
 
 // Panel que le corresponde a cada usuario
@@ -143,7 +144,7 @@ const routes = [
       // --- JUEGOS ---
       { path: 'prode', name: 'ProdeArbitro', component: () => import('@/components/panel-arbitro/prode/ProdeArbitro.vue') },
       { path: 'duelo/:idDuelo(\\d+)?', name: 'DueloArbitro', component: () => import('@/components/panel-arbitro/duelo/DueloArbitro.vue') },
-      { path: 'carrera', name: 'CarreraArbitro', component: () => import('@/components/panel-arbitro/carrera/CarreraArbitro.vue'), meta: { idsPermitidos: IDS_CARRERA } },
+      { path: 'carrera', name: 'CarreraArbitro', component: () => import('@/components/panel-arbitro/carrera/CarreraArbitro.vue'), meta: { soloCarrera: true } },
 
       // --- DESIGNACIONES ---
       { path: 'designaciones', name: 'DesignacionesArbitro', component: () => import('@/components/panel-arbitro/designaciones/MisDesignaciones.vue') },
@@ -343,6 +344,8 @@ router.beforeEach(async (to, from, next) => {
     if (!rolValido || !idValido) {
       return esAutoridad ? next('/panel-admin') : next('/panel-arbitro')
     }
+
+    if (to.meta.soloCarrera && !await useAccesoCarrera().consultarAcceso()) return next('/panel-arbitro')
 
     const registroModulo = [...to.matched].reverse().find(record => record.meta.modulo)
     const moduloRequerido = registroModulo?.meta.modulo

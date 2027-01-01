@@ -53,7 +53,7 @@
                 <div v-if="sinConfirmar" class="alert alert-warning py-2 mb-0">Tiene partidos sin confirmar. <button type="button" class="btn btn-sm btn-danger" @click="abrirCelular('designacion')">Ver la designación</button></div>
                 <p v-if="cita" class="mb-0 border rounded-3 p-2 small">Lo próximo: <strong>{{ cita.nombre }}</strong>, {{ textoDia(cita.min).toLowerCase() }} {{ textoHora(cita.min) }}.</p>
                 <div class="d-flex flex-wrap gap-2">
-                  <button type="button" class="btn btn-outline-secondary" @click="abrirCelular(mensajesNuevos ? 'mensajes' : 'designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular<span v-if="mensajesNuevos" class="badge text-bg-danger ms-1">{{ mensajesNuevos }}<span class="visually-hidden"> sin contestar</span></span></button>
+                  <button type="button" class="btn btn-outline-secondary" @click="abrirCelular(barrio.parejas.recibidas.length ? 'contactos' : mensajesNuevos ? 'mensajes' : 'designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular<span v-if="mensajesNuevos" class="badge text-bg-danger ms-1">{{ mensajesNuevos }}<span class="visually-hidden"> sin contestar</span></span></button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'tienda' }"><i class="bi bi-bag me-1" aria-hidden="true"></i>Tienda</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'carrera' }"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Carrera</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'estudio' }"><i class="bi bi-coin me-1" aria-hidden="true"></i>Responder y ganar {{ MONEDAS_ESTUDIO }}</button>
@@ -128,7 +128,7 @@
           <p v-for="linea in pantalla.lineas" :key="linea">{{ linea }}</p>
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Seguir</button>
         </div>
-        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :vecinos="barrio.vecinos" :inicio="pantalla.pestana" :trabajando="trabajando" @tribunal="irAlTribunal" @cambio="guardar" @invitar="invitar" @visitar="visitar" @visitar-vecino="visitarVecino" />
+        <CelularCarrera v-else-if="['celular', 'designacion'].includes(pantalla.tipo)" v-model:partida="partida" :vecinos="barrio.vecinos" :parejas="barrio.parejas" :inicio="pantalla.pestana" :trabajando="trabajando" @tribunal="irAlTribunal" @parejas="cargarBarrio" @cambio="guardar" @invitar="invitar" @visitar="visitar" @visitar-vecino="visitarVecino" />
         <form v-else-if="pantalla.tipo === 'saludo'" @submit.prevent="saludar">
           <div class="d-grid gap-2 mb-3" role="group" aria-label="Saludo">
             <button v-for="(s, i) in SALUDOS" :key="s" type="button" class="btn text-start" :class="saludo === i ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="saludo === i" @click="saludo = i">{{ s }}</button>
@@ -174,9 +174,9 @@ import ViajeCarrera from './ViajeCarrera.vue'
 import { api } from '@/api/api'
 import { useCarrera } from '@/composables/useCarrera'
 import { contenido } from '@/utils/carrera/contenido'
-import { ACCIONES, CATEGORIAS, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
+import { ACCIONES, CATEGORIAS, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
 import {
-  estacionDe, llueve, luzDelDia, JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
+  personaDe, estacionDe, llueve, luzDelDia, JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
   salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia, faltaFamilia, tienePareja, anotarPregunta
 } from '@/utils/carrera/vida'
 
@@ -185,7 +185,7 @@ const notificar = inject('notificar')
 const toast = inject('toast')
 
 const {
-  partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
+  partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, cargarBarrio, empezar, guardar,
   lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, transito, barrio, emocion, objetos, cita, corriendo,
   hacer, caminar, quitarDeCola, cancelar, viajar, irACalle, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
 } = useCarrera()
@@ -210,7 +210,7 @@ const SALIR = Object.fromEntries(Object.entries(LUGARES).filter(([clave]) => !['
 const calles = computed(() => callesDe(barrio.value))
 const trabajando = computed(() => lugar.value === 'trabajo')
 const sinConfirmar = computed(() => (partida.value.designacion?.partidos || []).some(p => p.estado === 'pendiente' && seConfirma(partida.value, p)))
-const mensajesNuevos = computed(() => sinContestar(partida.value))
+const mensajesNuevos = computed(() => sinContestar(partida.value) + barrio.value.parejas.recibidas.length)
 const abrirCelular = (pestana) => { pantalla.value = { tipo: 'celular', pestana } }
 const visitar = (quien) => {
   pantalla.value = null
@@ -249,7 +249,7 @@ const recibirSaludos = async (saludos) => {
 }
 
 const textoCita = (c) => ({
-  partido: `${PERSONAS[parejaDeHoy(partida.value)].nombre} ya está esperando en la cancha.`,
+  partido: `${personaDe(partida.value, parejaDeHoy(partida.value)).nombre} ya está esperando en la cancha.`,
   reunion: 'Es en la sede de la AAAB. Ir suma para la nota de reuniones.',
   teorico: 'Se rinde en la sede de la AAAB.',
   fisico: 'Es en la pista del parque.',

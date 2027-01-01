@@ -7,9 +7,9 @@
           <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
         </div>
         <div class="card-body p-3 bg-white">
-          <p class="alert alert-warning small py-2">En prueba: solo lo ven los árbitros de esta lista.</p>
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" aria-label="Mi carrera de árbitro" />
           <JugadasCarrera v-if="pestana === 'jugadas'" />
+          <AccesoCarrera v-else-if="pestana === 'acceso'" @cambio="cargar" />
           <EstadoCargando v-else-if="cargando" texto="Cargando las partidas" />
           <EstadoError v-else-if="error" @reintentar="cargar" />
 
@@ -57,6 +57,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import AccesoCarrera from './AccesoCarrera.vue'
 import JugadasCarrera from './JugadasCarrera.vue'
 import { CATEGORIAS } from '@/utils/carrera/datos'
 import { NOMBRES_JUGADAS, NOMBRES_PREGUNTAS } from '@/utils/carrera/jugadas'
@@ -68,7 +69,8 @@ const toast = inject('toast')
 const PESTANAS = [
   { clave: 'jugadores', etiqueta: 'Jugadores', icono: 'bi-people', que: 'Quiénes juegan y hasta dónde llegaron' },
   { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity', que: 'Cuánto se juega y qué jugadas se fallan más' },
-  { clave: 'jugadas', etiqueta: 'Jugadas', icono: 'bi-play-btn', que: 'Lo que pasa en los partidos: se puede ver y modificar' }
+  { clave: 'jugadas', etiqueta: 'Jugadas', icono: 'bi-play-btn', que: 'Lo que pasa en los partidos: se puede ver y modificar' },
+  { clave: 'acceso', etiqueta: 'Acceso', icono: 'bi-person-check', que: 'Quiénes pueden jugar' }
 ]
 
 const pestana = ref('jugadores')
@@ -95,7 +97,7 @@ const aciertos = (j) => {
   return vistas ? `${vistas - sumar(tipos, t => t.mal)} de ${vistas} jugadas bien` : 'sin jugadas'
 }
 const resumen = computed(() => [
-  { titulo: 'Pueden jugar', valor: jugadores.value.length },
+  { titulo: 'Jugadores', valor: jugadores.value.length },
   { titulo: 'Empezaron', valor: jugadores.value.filter(j => j.empezo).length },
   { titulo: 'Partidos dirigidos', valor: sumar(jugadores.value, j => j.partidos) },
   { titulo: 'Categoría más alta', valor: jugadores.value.some(j => j.empezo) ? CATEGORIAS[Math.max(...jugadores.value.map(j => j.categoria))] || '-' : '-' }

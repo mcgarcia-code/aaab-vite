@@ -6,7 +6,7 @@ import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
   HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
   calleDe, callesDe, contar, empezarDia, entreno, faltarACita, frenaLaLesion, horaDe, irAReunion, justificar, lugarDe, objetosDe, partidaNueva, porQueNo, proximaCita, puertaDe, revisarSuenio, sentir, sinContestar,
-  terminar, trabajaHoy, faltaFamilia, frenaElTribunal, perderPorTribunal, semanaDe, textoDia
+  terminar, trabajaHoy, faltaFamilia, frenaElTribunal, perderPorTribunal, sincronizarPareja, semanaDe, textoDia
 } from '@/utils/carrera/vida'
 
 // Mi carrera de árbitro: el reloj del juego, lo que hace el personaje y el guardado.
@@ -19,6 +19,7 @@ const SEGUNDOS_GLOBO = 2.4
 const MAXIMO_COLA = 5
 const ANCHO_GLOBO = 20 // letras por renglón
 const ESPERA_BARRIO = 120000 // milisegundos entre una consulta y otra de quiénes viven en el barrio
+const SIN_PAREJAS = { actual: null, enviada: null, recibidas: [] }
 const MINUTOS_PUERTA = 3 // lo que tarda en entrar o salir desde el barrio
 // Lo que pasa por las calles: va y viene siempre por el mismo lugar. eje: por dónde avanza; fijo: el carril
 const TRANSITO = [
@@ -55,7 +56,7 @@ export function useCarrera() {
   const transito = ref(TRANSITO.map((t, i) => ({ ...t, x: t.fijo, y: t.fijo, [t.eje]: 2 + i * 2.7 })))
 
   const emocion = computed(() => partida.value ? emocionActual(partida.value) : null)
-  const barrio = ref({ vecinos: [], partidos: 0, calle: 0 }) // los demás árbitros que juegan y lo que dirigieron entre todos
+  const barrio = ref({ vecinos: [], partidos: 0, calle: 0, parejas: SIN_PAREJAS }) // los demás árbitros que juegan y lo que dirigieron entre todos
   const objetos = computed(() => partida.value ? objetosDe(partida.value, lugar.value, anfitrion.value, barrio.value) : [])
   const cita = computed(() => partida.value ? proximaCita(partida.value) : null)
   const durmiendo = computed(() => actual.value?.fase === 'hace' && ['dormir', 'siesta', 'desmayo'].includes(actual.value.accion))
@@ -116,14 +117,18 @@ export function useCarrera() {
 
   // Si no llega, se juega igual con el barrio sin vecinos
   let barrioPedido = 0
+  let novedadPareja = ''
   let saludosNuevos = [] // se muestran cuando no hay otra cosa abierta
   const cargarBarrio = async () => {
     barrioPedido = Date.now()
     const res = await api.get({ entity: 'carrera', action: 'obtenerBarrioCarrera', payload: {} })
     if (!res.ok) return
-    const { vecinos, partidos, saludos } = res.payload
-    barrio.value = { vecinos, partidos, calle: Math.min(barrio.value.calle, callesDe({ vecinos }) - 1) }
+    const { vecinos, partidos, saludos, parejas = SIN_PAREJAS } = res.payload
+    barrio.value = { vecinos, partidos, parejas, calle: Math.min(barrio.value.calle, callesDe({ vecinos }) - 1) }
     saludosNuevos = saludos
+    if (!partida.value) return
+    novedadPareja = sincronizarPareja(partida.value, parejas.actual, vecinos) || novedadPareja
+    if (parejas.recibidas.length) avisar('Alguien del barrio te pidió ser su pareja arbitral. Está en el celular.')
   }
 
   const cargar = async () => {
@@ -458,6 +463,12 @@ export function useCarrera() {
       const ultimo = e.mensajes[e.mensajes.length - 1]
       if (sinContestar(e)) avisar(`${PERSONAS[ultimo.quien].nombre} te escribió al celular.`)
     }
+    if (novedadPareja) {
+      pantalla.value = { tipo: 'resultado', titulo: 'Pareja arbitral', lineas: [novedadPareja] }
+      novedadPareja = ''
+      guardar()
+      return
+    }
     if (saludosNuevos.length) {
       pantalla.value = { tipo: 'saludos', saludos: saludosNuevos }
       saludosNuevos = []
@@ -603,7 +614,7 @@ export function useCarrera() {
   })
 
   return {
-    partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, empezar, guardar,
+    partida, cargando, errorCarga, errorGuardado, cambioAfuera, cargar, cargarBarrio, empezar, guardar,
     lugar, anfitrion, pos, mirando, actual, cola, velocidad, pantalla, flotantes, globo, aviso, moviendo, transito, barrio, emocion, objetos, cita, corriendo,
     hacer, caminar, quitarDeCola, cancelar, viajar, irACalle, invitar, empezarAMover, ponerMueble, decidirEvento, irACita, noIrACita, volverACasa, adelantar, avisar, flotarEfectos
   }

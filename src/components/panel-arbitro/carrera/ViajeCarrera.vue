@@ -9,7 +9,7 @@
         <rect x="-150" y="6" width="300" height="40" fill="#86cd68" />
         <MuebleIso v-for="[tipo, x, y] in POSTAL" :key="`${tipo}${x}`" :tipo="tipo" :x="x" :y="y" />
         <g transform="translate(-14 26) scale(.4)"><PersonaCarrera :persona="partida.yo" cara="feliz" /></g>
-        <g transform="translate(14 28) scale(.4)"><PersonaCarrera :persona="PERSONAS[cuarto].persona" cara="feliz" /></g>
+        <g transform="translate(14 28) scale(.4)"><PersonaCarrera :persona="personaDe(partida, cuarto).persona" cara="feliz" /></g>
       </svg>
       <p class="fw-bold mb-1">{{ ciudad }}</p>
       <p>{{ texto }}</p>
@@ -26,7 +26,7 @@ import MuebleIso from './MuebleIso.vue'
 import PartidoCarrera from './PartidoCarrera.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
 import { JUGADAS_TORNEO, NOCHES, PERSONAS, REGRESOS, TORNEOS, VIAJES } from '@/utils/carrera/datos'
-import { aplicar, conFamilia, destinoDe, estaLesionado, preparacion, sentir, textoEfectos } from '@/utils/carrera/vida'
+import { aplicar, conFamilia, destinoDe, estaLesionado, personaDe, preparacion, sentir, textoEfectos } from '@/utils/carrera/vida'
 
 // Un torneo de punta a punta: viaje, hotel, primer partido, paseo, último partido y regreso
 const partida = defineModel('partida', { type: Object, required: true })
@@ -38,7 +38,7 @@ const { torneo } = partida.value
 const destino = destinoDe(torneo)
 const ciudad = destino.ciudad.charAt(0).toUpperCase() + destino.ciudad.slice(1)
 const gente = Object.keys(PERSONAS).filter(p => !estaLesionado(partida.value, p))
-const cuarto = gente.length ? gente[Math.floor(Math.random() * gente.length)] : partida.value.pareja // con quien comparte la pieza
+const cuarto = partida.value.pareja === 'real' ? 'real' : gente.length ? gente[Math.floor(Math.random() * gente.length)] : partida.value.pareja // con quien comparte la pieza
 
 const etapa = ref(0)
 const bien = ref(0)
@@ -47,7 +47,7 @@ const previa = ref(null)
 
 const texto = computed(() => [
   `${TORNEOS[torneo].viaje} ¿Qué hace en el viaje?`,
-  `Comparte la pieza con ${PERSONAS[cuarto].nombre}. Mañana dirigen.`,
+  `Comparte la pieza con ${personaDe(partida, cuarto).nombre}. Mañana dirigen.`,
   '',
   `Acertó ${bien.value} de ${JUGADAS_TORNEO} en el primer partido. Hoy tiene la tarde libre.`,
   '',

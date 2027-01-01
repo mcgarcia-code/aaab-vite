@@ -58,7 +58,7 @@ export const TRABAJOS = {
 }
 
 export const nombreDe = (clave) =>
-  [...NECESIDADES, ...HABILIDADES].find(x => x.clave === clave)?.nombre || PERSONAS[clave]?.nombre || (clave === 'familia' ? 'Tu familia' : clave)
+  [...NECESIDADES, ...HABILIDADES].find(x => x.clave === clave)?.nombre || PERSONAS[clave]?.nombre || ({ familia: 'Tu familia', real: 'Tu pareja arbitral' }[clave] || clave)
 
 export const EMOCIONES = {
   calma: { nombre: 'En calma', color: '#46a35a', cara: 'bien' },

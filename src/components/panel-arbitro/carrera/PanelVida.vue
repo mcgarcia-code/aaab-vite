@@ -61,7 +61,8 @@ const barras = computed(() => {
   if (pestana.value === 'nec') return NECESIDADES.map(n => ({ nombre: n.nombre, valor: e.nec[n.clave], color: colorNecesidad(e.nec[n.clave]) }))
   if (pestana.value === 'hab') return HABILIDADES.map(h => ({ nombre: h.nombre, valor: e.hab[h.clave], color: '#2f7fd0' }))
   const familia = conFamilia(e) ? [{ nombre: 'Tu familia', que: `${nombresFamilia(e)}. Desde 65 van a la tribuna.`, valor: e.familia.vinculo, color: '#d0649a' }] : []
-  return [...familia, ...Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: comoAnda(e, clave), valor: e.rel[clave], color: '#8a4fc0' }))]
+  const real = e.pareja === 'real' ? [{ nombre: e.real.nombre, que: 'Tu pareja arbitral. También juega.', valor: e.rel.real, color: '#8a4fc0' }] : []
+  return [...familia, ...real, ...Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: comoAnda(e, clave), valor: e.rel[clave], color: '#8a4fc0' }))]
 })
 </script>
 

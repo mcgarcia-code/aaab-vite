@@ -5,7 +5,7 @@
     <template v-if="pestana === 'designacion'">
       <p v-if="!designacion">La designación llega el jueves al mediodía.</p>
       <template v-else>
-        <p>Este fin de semana dirige con <strong>{{ PERSONAS[designacion.pareja].nombre }}</strong>{{ designacion.pareja === partida.pareja ? ', su pareja de siempre.' : ': esta vez la designaron con otra pareja.' }}</p>
+        <p>Este fin de semana dirige con <strong>{{ personaDe(partida, designacion.pareja).nombre }}</strong>{{ designacion.pareja === partida.pareja ? ', su pareja de siempre.' : ': esta vez la designaron con otra pareja.' }}</p>
         <div v-for="p in designacion.partidos" :key="p.clave" class="border rounded-3 p-3 mb-2">
           <strong class="d-block">{{ p.clave === 'sab' ? 'Sábado, 16 h' : 'Domingo, 11 h' }}</strong>
           <span class="d-block">{{ p.equipos }}<span v-if="p.historia && p.historia !== 'comun'" class="badge text-bg-warning ms-2">{{ HISTORIAS[p.historia].nombre }}</span></span>
@@ -40,6 +40,28 @@
     </template>
 
     <template v-else-if="pestana === 'contactos'">
+      <!-- Pareja arbitral con otra persona que juega -->
+      <div v-for="v in pedidos" :key="`p${v.id}`" class="alert alert-warning">
+        <p class="mb-2"><strong>{{ v.yo.nombre }}</strong> ({{ v.arbitro }}) quiere ser tu pareja arbitral.</p>
+        <p v-if="parejas.actual" class="small mb-2">Para aceptar, primero tenés que separarte.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" class="btn btn-danger rounded-pill px-3" :disabled="enviando || !!parejas.actual" @click="enviar('responderParejaCarrera', { id_arbitro: v.id, acepta: true })">Aceptar</button>
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-3" :disabled="enviando" @click="enviar('responderParejaCarrera', { id_arbitro: v.id, acepta: false }, 'Listo, no se lo aceptaste.')">Ahora no</button>
+        </div>
+      </div>
+      <div v-if="parejas.actual" class="border border-warning rounded-3 p-3 mb-3">
+        <span class="badge text-bg-warning mb-1">Tu pareja arbitral</span>
+        <strong class="d-block">{{ partida.real?.nombre }}</strong>
+        <template v-if="separando">
+          <p class="my-2">Vuelve a dirigir con {{ PERSONAS[partida.parejaAntes].nombre }} desde la próxima designación, y puede elegir a otra persona.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-danger rounded-pill px-3" :disabled="enviando" @click="enviar('separarParejaCarrera')">Separarse</button>
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" @click="separando = false">Volver</button>
+          </div>
+        </template>
+        <button v-else type="button" class="btn btn-sm btn-outline-secondary mt-2" @click="separando = true">Separarse</button>
+      </div>
+      <p v-if="mensaje" role="status" class="fw-bold">{{ mensaje }}</p>
       <p v-if="motivoCasa" class="small text-muted">{{ motivoCasa }}</p>
       <div v-for="(p, clave) in PERSONAS" :key="clave" class="border rounded-3 p-3 mb-2">
         <div class="d-flex justify-content-between gap-2"><strong>{{ p.nombre }}</strong><span class="small text-nowrap">Vínculo: {{ Math.round(partida.rel[clave]) }}</span></div>
@@ -49,19 +71,24 @@
           <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!!motivoCasa" @click="emit('invitar', clave)">Invitar</button>
           <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="partida.monedas < REGALO.precio" @click="darRegalo(clave)">Regalo ({{ REGALO.precio }} monedas)</button>
           <span v-if="partida.pareja === clave" class="badge text-bg-warning align-self-center">Tu pareja arbitral</span>
-          <button v-else type="button" class="btn btn-sm btn-outline-secondary" :disabled="partida.rel[clave] < VINCULO_PAREJA" @click="elegirPareja(clave)">{{ partida.rel[clave] < VINCULO_PAREJA ? `Pareja: con vínculo ${VINCULO_PAREJA}` : 'Elegir como pareja' }}</button>
+          <button v-else type="button" class="btn btn-sm btn-outline-secondary" :disabled="partida.pareja === 'real' || partida.rel[clave] < VINCULO_PAREJA" @click="elegirPareja(clave)">{{ partida.rel[clave] < VINCULO_PAREJA ? `Pareja: con vínculo ${VINCULO_PAREJA}` : 'Elegir como pareja' }}</button>
         </div>
       </div>
       <template v-if="vecinos.length">
         <h3 class="h6 fw-bold mt-3">Otros árbitros del barrio</h3>
         <input v-if="vecinos.length > 8" v-model.trim="busca" type="search" class="form-control mb-2" placeholder="Buscar por nombre" aria-label="Buscar un árbitro del barrio">
         <p v-if="!vecinosVistos.length" class="small text-muted">No hay nadie con ese nombre en el barrio.</p>
-        <div v-for="v in vecinosVistos" :key="v.id" class="border rounded-3 p-3 mb-2 d-flex justify-content-between align-items-center gap-2">
-          <span><strong class="d-block">{{ v.yo.nombre }}</strong><small>{{ v.arbitro }}</small></span>
-          <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="trabajando" @click="emit('visitarVecino', v.id)">Visitar</button>
+        <div v-for="v in vecinosVistos" :key="v.id" class="border rounded-3 p-3 mb-2">
+          <strong class="d-block">{{ v.yo.nombre }}</strong><small class="d-block mb-2">{{ v.arbitro }}</small>
+          <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="trabajando" @click="emit('visitarVecino', v.id)">Visitar</button>
+            <span v-if="parejas.actual === v.id" class="badge text-bg-warning align-self-center">Tu pareja arbitral</span>
+            <button v-else-if="parejas.enviada === v.id" type="button" class="btn btn-sm btn-outline-secondary" :disabled="enviando" @click="enviar('cancelarPedidoParejaCarrera', {}, 'Pedido cancelado.')">Pedido enviado: cancelar</button>
+            <span v-else-if="v.con_pareja" class="small text-muted align-self-center">Ya tiene pareja arbitral</span>
+            <button v-else-if="!parejas.recibidas.includes(v.id)" type="button" class="btn btn-sm btn-outline-secondary" :disabled="enviando || !!parejas.actual" @click="enviar('pedirParejaCarrera', { id_arbitro: v.id }, `Se lo pediste a ${v.yo.nombre}. Lo ve cuando entre a jugar.`)">Pedirle que sea su pareja</button>
+          </div>
         </div>
       </template>
-      <p v-if="mensaje" class="mb-0" role="status">{{ mensaje }}</p>
     </template>
 
     <template v-else>
@@ -75,17 +102,19 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { api } from '@/api/api'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ACCIONES, HISTORIAS, NOVEDADES, PERSONAS, REGALO, TECNICOS, TRABAJOS } from '@/utils/carrera/datos'
-import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, rechazarPartido, recuerdoDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
+import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, personaDe, rechazarPartido, recuerdoDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
 
 const props = defineProps({
   inicio: { type: String, default: 'designacion' }, // pestaña con la que abre
   trabajando: { type: Boolean, default: false },
-  vecinos: { type: Array, default: () => [] } // los demás árbitros que juegan
+  vecinos: { type: Array, default: () => [] }, // los demás árbitros que juegan
+  parejas: { type: Object, required: true } // { actual, enviada, recibidas }: con quién hace pareja, a quién se lo pidió y quiénes se lo pidieron
 })
 const partida = defineModel('partida', { type: Object, required: true })
-const emit = defineEmits(['visitar', 'visitarVecino', 'invitar', 'cambio', 'tribunal'])
+const emit = defineEmits(['visitar', 'visitarVecino', 'invitar', 'cambio', 'tribunal', 'parejas'])
 
 const PESTANAS = [
   { clave: 'designacion', etiqueta: 'Designación' },
@@ -128,6 +157,17 @@ const darRegalo = (quien) => {
   regalar(partida.value, quien)
   mensaje.value = `A ${PERSONAS[quien].nombre} le encantó el regalo.`
   emit('cambio')
+}
+const pedidos = computed(() => props.parejas.recibidas.map(id => props.vecinos.find(v => v.id === id)).filter(Boolean))
+const separando = ref(false)
+const enviando = ref(false)
+const enviar = async (action, payload = {}, listo = '') => {
+  enviando.value = true
+  const res = await api.post({ entity: 'carrera', action, payload })
+  enviando.value = false
+  separando.value = false
+  mensaje.value = res.ok ? listo : res.message || 'No se pudo. Probá de nuevo.'
+  emit('parejas') // vuelve a pedir cómo quedó
 }
 const elegirPareja = (quien) => {
   partida.value.pareja = quien
