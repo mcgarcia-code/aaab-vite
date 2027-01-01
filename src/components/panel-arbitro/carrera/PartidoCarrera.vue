@@ -160,9 +160,28 @@ const paso = (ahora) => {
       cerrar(false)
     }
   }
-  pintor.dibujar(jugada, t, marca, !!veredicto.value)
+  if (veredicto.value && jugada.mal && !QUIETO) repetir(segundos)
+  else pintor.dibujar(jugada, t, marca, !!veredicto.value, { festejo: !!veredicto.value && !jugada.mal })
   cuadro = requestAnimationFrame(paso)
 }
+// ── La repetición ── Lo que se cobraba, en cámara lenta: el último segundo y un instante quieto sobre la falta
+const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches
+const ESPERA = 0.7 // segundos desde que se cobró hasta que arranca
+let pasado = 0 // segundos desde que se cobró
+const repetir = (segundos) => {
+  pasado += segundos
+  if (pasado < ESPERA) {
+    pintor.dibujar(jugada, t, marca, true)
+    return
+  }
+  const corte = jugada.ver || jugada.tf
+  const desde = Math.max(0, corte - (jugada.aviso ? 2 : 1.1))
+  const dura = (corte - desde) / LENTO
+  const k = (pasado - ESPERA) % (dura + 1.6)
+  const cuando = Math.min(corte, desde + k * LENTO)
+  pintor.dibujar(jugada, cuando, cuando >= corte, true, { repeticion: Math.min(1, (pasado - ESPERA) / 0.4) })
+}
+const LENTO = 0.35
 
 const silbar = () => {
   if (veredicto.value) return
@@ -192,6 +211,7 @@ const cerrar = async (silbo) => {
   if (acerto) bien.value++
   if (!props.practica) pasarMinutos()
   marca = !antesDeTiempo
+  pasado = 0
   veredicto.value = { puntaje, titulo, texto: antesDeTiempo ? jugada.antes || 'En ese momento todavía era limpia.' : txt }
   // El botón aparece donde estaba el silbato: se espera un poco para que un doble toque no lo pase de largo
   listo = false

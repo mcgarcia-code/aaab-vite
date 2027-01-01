@@ -146,7 +146,7 @@ const paso = (ahora) => {
   const j = jugada.value
   const corte = j.mal ? (j.ver || j.tf) : j.fin
   if (t > corte + PAUSA) t = 0
-  pintor.dibujar(j, Math.min(t, corte), t >= corte, false)
+  pintor.dibujar(j, Math.min(t, corte), t >= corte, false, { festejo: t >= corte && !j.mal })
   cuadro = requestAnimationFrame(paso)
 }
 const apagar = () => {

@@ -154,7 +154,7 @@ export const JUGADAS = {
       sale = variante === 'pelota'
     j.variante = variante
     j.mano = ['pelota', 'pelotaLinea'].includes(variante) ? 1 : -1 // pica con la mano de afuera o con la de adentro
-    j.cam = [17.9, 11.6, 7.6]
+    j.cam = [18.7, 11.6, 8.6]
     j.otros = [
       { x: 17.4, y: 15.2 - 0.8 * k0 },
       { x: 15.6, y: 9.4, r: 1 },
@@ -335,7 +335,7 @@ export const JUGADAS = {
     const j = base(21.2, 16.8, -1, 0),
       te = azar(1.9, 2.5),
       sale = mal ? te + 0.75 : te - 0.5
-    j.cam = [18.4, 15.4, 9.5]
+    j.cam = [18.9, 14.8, 10]
     j.sinPique = 1
     j.paso(te - 0.34, 0.55)
     j.paso(te, 1)
