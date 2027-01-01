@@ -1,6 +1,6 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { api } from '@/api/api'
-import { ACCIONES, EVENTOS, LUGARES, OBJETOS, PERSONAS, TRABAJOS, nombreDe } from '@/utils/carrera/datos'
+import { ACCIONES, EVENTOS, LUGARES, PERSONAS, TRABAJOS, nombreDe } from '@/utils/carrera/datos'
 import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
   HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
@@ -142,12 +142,12 @@ export function useCarrera() {
     partida.value = leida ? completar(leida) : null
     aLaPuerta('casa')
     if (leida && leida.version !== partida.value.version) partida.value.diaTrabajo = 0 // vuelve a empezar: también tiene libre el primer lunes
-    pantalla.value = !leida ? null : leida.version !== partida.value.version ? { tipo: 'bienvenida' } : partida.value.suenio ? null : { tipo: 'personalidad' }
+    pantalla.value = !leida ? null : leida.version !== partida.value.version ? { tipo: 'bienvenida' } : partida.value.suenio && partida.value.familia.con ? null : { tipo: 'personalidad' }
     cargarBarrio()
   }
 
-  const empezar = ({ yo, trabajo, rasgos, suenio }) => {
-    partida.value = { ...partidaNueva(yo), trabajo, rasgos, suenio, diaTrabajo: 0 } // el primer lunes lo tiene libre, para conocer el barrio
+  const empezar = ({ yo, trabajo, rasgos, suenio, familia }) => {
+    partida.value = { ...partidaNueva(yo), trabajo, rasgos, suenio, familia: { con: familia, vinculo: 50 }, diaTrabajo: 0 } // el primer lunes lo tiene libre, para conocer el barrio
     aLaPuerta('casa')
     pantalla.value = { tipo: 'bienvenida' }
     guardar()
@@ -189,7 +189,8 @@ export function useCarrera() {
     relojGlobo -= segundos
     if (relojGlobo > 0) return
     relojGlobo = SEGUNDOS_GLOBO
-    const quien = OBJETOS[a.objeto]?.quien
+    const otro = objetos.value.find(o => o.id === a.objeto)
+    const quien = otro?.quien || otro?.persona
     globo.value = { renglones: enRenglones(frases[turno % frases.length]), de: quien && turno % 2 ? a.objeto : '' }
     turno++
   }
@@ -469,8 +470,9 @@ export function useCarrera() {
     if (e.diaEvento !== diaDe(e.min) && h >= 16 && h < 22 && !durmiendo.value) {
       e.diaEvento = diaDe(e.min)
       if (Math.random() < 0.6) {
-        if (e.eventos.length >= EVENTOS.length) e.eventos = []
-        const libres = EVENTOS.map((_, i) => i).filter(i => !e.eventos.includes(i))
+        const posibles = EVENTOS.map((_, i) => i).filter(i => !EVENTOS[i].para || EVENTOS[i].para.includes(e.familia.con))
+        if (posibles.every(i => e.eventos.includes(i))) e.eventos = []
+        const libres = posibles.filter(i => !e.eventos.includes(i))
         const i = libres[Math.floor(Math.random() * libres.length)]
         e.eventos.push(i)
         pantalla.value = { tipo: 'evento', evento: EVENTOS[i] }

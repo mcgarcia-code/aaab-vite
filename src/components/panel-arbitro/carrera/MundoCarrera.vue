@@ -16,7 +16,7 @@
         <g v-else class="objeto" :class="{ tenue: moviendo && moviendo !== c.id }" role="button" tabindex="0" :aria-label="c.nombre" @click.stop="tocar(c.id)" @keydown.enter.prevent="tocar(c.id)" @keydown.space.prevent="tocar(c.id)">
           <template v-if="c.quien || c.persona">
             <circle :cx="en(c)[0]" :cy="en(c)[1] - 46 * escala" :r="50 * escala" fill="transparent" />
-            <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${en(c)[0] < propio[0] ? escala : -escala} ${escala})`">
+            <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${(en(c)[0] < propio[0] ? escala : -escala) * (c.chica ? 0.72 : 1)} ${escala * (c.chica ? 0.72 : 1)})`">
               <ellipse rx="19" ry="8" fill="#00000026" />
               <PersonaCarrera :persona="c.persona || PERSONAS[c.quien].persona" :cara="hablandoCon === c.id || !c.quien ? 'feliz' : animoDe(c.quien).cara" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
             </g>
@@ -98,8 +98,8 @@ const props = defineProps({
 })
 const emit = defineEmits(['hacer', 'caminar', 'mover', 'poner'])
 
-const escena = computed(() => lugarDe(props.lugar, props.barrio))
 const vecino = computed(() => props.lugar === 'vecino' ? props.barrio.vecinos.find(v => v.id === props.anfitrion) : null)
+const escena = computed(() => lugarDe(props.lugar, props.barrio, vecino.value || props.partida))
 const enBarrio = computed(() => props.lugar === 'barrio')
 const escala = computed(() => escena.value.escala || 0.6) // de las personas
 const altoPersona = computed(() => 110 * escala.value)

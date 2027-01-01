@@ -22,7 +22,11 @@
       </ol>
       <template v-if="partida.medallas.length">
         <h3 class="h6 fw-bold">Sus viajes</h3>
-        <ul class="mb-0"><li v-for="(m, i) in partida.medallas" :key="i">{{ TORNEOS[m.torneo].nombre }}: {{ m.bien }} % de jugadas bien</li></ul>
+        <ul class="mb-0"><li v-for="(m, i) in partida.medallas" :key="i">{{ TORNEOS[m.torneo].nombre }}<template v-if="m.ciudad">, {{ m.ciudad }}</template>: {{ m.bien }} % de jugadas bien</li></ul>
+        <template v-if="partida.recuerdos.length">
+          <h3 class="h6 fw-bold mt-3">Recuerdos</h3>
+          <ul class="mb-0"><li v-for="(r, i) in partida.recuerdos" :key="i">{{ r.texto }} ({{ r.ciudad }})</li></ul>
+        </template>
       </template>
     </template>
   </div>

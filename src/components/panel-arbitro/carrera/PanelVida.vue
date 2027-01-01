@@ -34,7 +34,7 @@
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import { ANIMOS, CATEGORIAS, DEVOLUCIONES, EMOCIONES, HABILIDADES, NECESIDADES, PERSONAS, PREMIO_DESEO, VECES_DEVOLUCION } from '@/utils/carrera/datos'
-import { estaLesionado, sentimientos, textoDeseo, textoDia } from '@/utils/carrera/vida'
+import { conFamilia, estaLesionado, nombresFamilia, sentimientos, textoDeseo, textoDia } from '@/utils/carrera/vida'
 
 const props = defineProps({
   partida: { type: Object, required: true },
@@ -51,14 +51,15 @@ const lista = computed(() => sentimientos(props.partida).sort((a, b) => b.peso -
 const devolucion = computed(() => DEVOLUCIONES[props.partida.devolucion?.tema])
 const comoAnda = (e, clave) => {
   const { cat, animo } = e.gente[clave]
-  return `${clave === e.pareja ? 'Tu pareja. ' : ''}${CATEGORIAS[cat]}. ${estaLesionado(e, clave) ? 'Con una lesión' : (ANIMOS[animo] || ANIMOS.bien).texto}.`
+  return `${clave === e.pareja ? 'Tu pareja arbitral. ' : ''}${CATEGORIAS[cat]}. ${estaLesionado(e, clave) ? 'Con una lesión' : (ANIMOS[animo] || ANIMOS.bien).texto}.`
 }
 const colorNecesidad = (n) => n < 25 ? '#d92d3a' : n < 50 ? '#f0a020' : '#46a35a'
 const barras = computed(() => {
   const e = props.partida
   if (pestana.value === 'nec') return NECESIDADES.map(n => ({ nombre: n.nombre, valor: e.nec[n.clave], color: colorNecesidad(e.nec[n.clave]) }))
   if (pestana.value === 'hab') return HABILIDADES.map(h => ({ nombre: h.nombre, valor: e.hab[h.clave], color: '#2f7fd0' }))
-  return Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: comoAnda(e, clave), valor: e.rel[clave], color: '#8a4fc0' }))
+  const familia = conFamilia(e) ? [{ nombre: 'Tu familia', que: `${nombresFamilia(e)}. Desde 65 van a la tribuna.`, valor: e.familia.vinculo, color: '#d0649a' }] : []
+  return [...familia, ...Object.entries(PERSONAS).map(([clave, p]) => ({ nombre: p.nombre, que: comoAnda(e, clave), valor: e.rel[clave], color: '#8a4fc0' }))]
 })
 </script>
 

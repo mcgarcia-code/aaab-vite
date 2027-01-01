@@ -37,6 +37,7 @@
       </div>
     </fieldset>
     <ElegirPersonalidad v-if="!inicial" v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-4" />
+    <ElegirFamilia v-if="!inicial" v-model="familia" class="mb-4" />
     <p v-if="faltaElegir" class="text-danger" role="alert">{{ faltaElegir }}</p>
     <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4">{{ inicial ? 'Guardar' : 'Empezar la carrera' }}</button>
   </form>
@@ -44,6 +45,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue'
+import ElegirFamilia from './ElegirFamilia.vue'
 import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
 import { ACCESORIOS, CAMISAS, MAXIMO_RASGOS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
@@ -64,11 +66,12 @@ const trabajo = ref('docente')
 const falta = ref(false)
 const rasgos = ref([])
 const suenio = ref('juegos')
+const familia = ref('pareja')
 const faltaElegir = ref('')
 const terminar = () => {
   falta.value = !yo.nombre
   faltaElegir.value = falta.value ? 'Falta el nombre, arriba de todo.' : !props.inicial && rasgos.value.length < MAXIMO_RASGOS ? `Elegí ${MAXIMO_RASGOS} rasgos.` : ''
-  if (!faltaElegir.value) emit('listo', { yo: { ...yo }, trabajo: trabajo.value, rasgos: rasgos.value, suenio: suenio.value })
+  if (!faltaElegir.value) emit('listo', { yo: { ...yo }, trabajo: trabajo.value, rasgos: rasgos.value, suenio: suenio.value, familia: familia.value })
 }
 </script>
 

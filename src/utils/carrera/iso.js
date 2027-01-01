@@ -32,9 +32,12 @@ const hayTabique = (tabiques, [x, y], [nx, ny]) => tabiques.some(([eje, linea, d
   ? y === ny && Math.max(x, nx) === linea && y >= desde && y < hasta
   : x === nx && Math.max(y, ny) === linea && x >= desde && x < hasta)
 
+// blando: una persona de la casa, no tapa el paso
+const tapa = (m) => !m.plano && !m.blando
+
 // Camino más corto desde una baldosa hasta la primera que cumpla `llega`. [[x, y], ...] sin la de salida, o null
 export const buscarCamino = ({ ancho, largo, tabiques = [], muebles }, desde, llega) => {
-  const ocupadas = new Set(muebles.filter(m => !m.plano).flatMap(m => baldosasDe(m).map(b => clave(...b))))
+  const ocupadas = new Set(muebles.filter(tapa).flatMap(m => baldosasDe(m).map(b => clave(...b))))
   const inicio = [Math.max(0, Math.min(ancho - 1, Math.floor(desde[0]))), Math.max(0, Math.min(largo - 1, Math.floor(desde[1])))]
   const previo = new Map([[clave(...inicio), null]])
   const cola = [inicio]
@@ -62,8 +65,8 @@ export const encima = (mueble) => (b) => baldosasDe(mueble).some(m => m[0] === b
 export const sePuedePoner = (escena, mueble, entrada) => {
   const propias = baldosasDe(mueble)
   if (propias.some(([x, y]) => x < 0 || y < 0 || x >= escena.ancho || y >= escena.largo)) return false
-  const otros = escena.muebles.filter(m => m.id !== mueble.id)
-  if (!mueble.plano && otros.some(m => !m.plano && baldosasDe(m).some(a => propias.some(b => a[0] === b[0] && a[1] === b[1])))) return false
+  const otros = escena.muebles.filter(m => m.id !== mueble.id && !m.blando)
+  if (!mueble.plano && otros.some(m => tapa(m) && baldosasDe(m).some(a => propias.some(b => a[0] === b[0] && a[1] === b[1])))) return false
   if (propias.some(a => propias.some(b => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1 && hayTabique(escena.tabiques || [], a, b)))) return false
   // Que después se pueda llegar a todo
   const nueva = { ...escena, muebles: [...otros, mueble] }

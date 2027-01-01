@@ -2,6 +2,8 @@
   <!-- Antes de salir a la cancha -->
   <div v-if="fase === 'previa'">
     <p v-if="titulo" class="fw-bold mb-1">{{ titulo }}</p>
+    <p v-if="historia !== 'comun'" class="mb-2"><span class="badge text-bg-warning me-1">{{ HISTORIAS[historia].nombre }}</span>{{ HISTORIAS[historia].texto }}</p>
+    <p v-if="tecnico" class="mb-2">En el banco, {{ TECNICOS[tecnico].nombre }}: {{ TECNICOS[tecnico].que.charAt(0).toLowerCase() }}{{ TECNICOS[tecnico].que.slice(1) }}</p>
     <p v-if="observado"><i class="bi bi-eye-fill me-1" aria-hidden="true"></i>Hoy hay un observador en la tribuna: pone nota.</p>
     <p>{{ practica ? 'Tres jugadas para practicar, sin puntos.' : `${cantidad} jugadas con ${previa.pareja}.` }} Silbá apenas haya falta; si la jugada es limpia, dejala seguir.</p>
     <ul class="list-unstyled d-grid gap-2">
@@ -12,12 +14,17 @@
 
   <div v-else-if="fase === 'final'">
     <p class="fs-5 fw-bold mb-1">{{ bien }} de {{ jugadas.length }} jugadas bien</p>
+    <p v-if="!practica" class="mb-1">Terminó {{ equipos[0] }} {{ goles[0] }}, {{ equipos[1] }} {{ goles[1] }}.</p>
     <p>{{ practica ? 'La práctica no suma ni resta.' : `Sumó ${puntos} puntos en el partido.` }}</p>
-    <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="emit('fin', { bien, puntos, actitud })">Seguir</button>
+    <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="emit('fin', { bien, puntos, actitud, trato })">Seguir</button>
   </div>
 
   <div v-else>
     <div class="d-flex justify-content-between fw-bold mb-2"><span>Jugada {{ indice + 1 }} de {{ jugadas.length }}</span><span>{{ puntos }} puntos</span></div>
+    <div v-if="!practica" class="marcador" aria-label="Tanteador">
+      <span>{{ equipos[0] }}</span><strong>{{ goles[0] }}</strong><span class="reloj">{{ minuto }}'</span><strong>{{ goles[1] }}</strong><span>{{ equipos[1] }}</span>
+      <small v-if="amarillas || dos" class="w-100">{{ [amarillas && `${amarillas} ${amarillas === 1 ? 'amarilla' : 'amarillas'}`, dos && `${dos} de dos minutos`].filter(Boolean).join(' · ') }}</small>
+    </div>
     <div class="cancha">
       <canvas ref="lienzo" role="img" aria-label="Jugada animada, vista desde arriba"></canvas>
       <div v-if="veredicto" class="cartel" role="status"><strong>{{ veredicto.puntaje }}</strong><p class="fs-4 fw-bold lh-sm mb-1">{{ veredicto.titulo }}</p><p class="mb-0">{{ veredicto.texto }}</p></div>
@@ -41,20 +48,36 @@
 </template>
 
 <script setup>
-import { ref, nextTick, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onBeforeUnmount } from 'vue'
 import { JUGADAS, crearJugada, limitar, piques, uno } from '@/utils/carrera/jugadas'
 import { crearPintor } from '@/utils/carrera/pintorCancha'
 import { pitar, prepararSonido, sonarPique } from '@/utils/carrera/sonidos'
-import { MOMENTOS } from '@/utils/carrera/datos'
+import { HISTORIAS, MOMENTOS, TECNICOS } from '@/utils/carrera/datos'
 
 const props = defineProps({
   previa: { type: Object, required: true }, // de preparacion(): { velocidad, ayuda, salva, pareja, motivos }
   practica: { type: Boolean, default: false },
   cantidad: { type: Number, default: 6 }, // jugadas del partido: 6, u 8 en un torneo
   titulo: { type: String, default: '' }, // quiénes juegan
+  historia: { type: String, default: 'comun' }, // de HISTORIAS
+  tecnico: { type: String, default: '' }, // de TECNICOS
   observado: { type: Boolean, default: false }
 })
 const emit = defineEmits(['jugada', 'fin'])
+
+// ── El tanteador ── Cada jugada son unos minutos de partido; los clásicos y las finales llegan parejos
+const equipos = computed(() => props.titulo.includes(' vs. ') ? props.titulo.split(' vs. ').map(e => e.replace('Equipo ', '')) : ['Local', 'Visita'])
+const goles = ref([0, 0])
+const minuto = ref(0)
+const amarillas = ref(0)
+const dos = ref(0)
+const trato = ref(0) // cómo manejó al técnico
+const pasarMinutos = () => {
+  minuto.value = Math.round((indice.value + 1) * 60 / jugadas.value.length)
+  const suma = () => 2 + Math.floor(Math.random() * 3)
+  const [a, b] = [goles.value[0] + suma(), goles.value[1] + suma()]
+  goles.value = ['clasico', 'final'].includes(props.historia) && Math.abs(a - b) > 1 ? (a > b ? [b + 1, b] : [a, a + 1]) : [a, b]
+}
 
 const mezclar = (lista) => lista.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1])
 const armar = () => {
@@ -91,7 +114,8 @@ let cuadro = 0
 const empezar = async () => {
   prepararSonido()
   jugadas.value = armar()
-  momentos = props.practica ? [] : mezclar(MOMENTOS)
+  // Primero lo del técnico, después lo propio de este partido y al final lo de siempre (se sacan de atrás para adelante)
+  momentos = props.practica ? [] : [...mezclar(MOMENTOS), HISTORIAS[props.historia]?.momento, TECNICOS[props.tecnico]?.momento].filter(Boolean)
   fase.value = 'juega'
   await nextTick()
   pintor = crearPintor(lienzo.value)
@@ -149,6 +173,7 @@ const cerrar = async (silbo) => {
   }
   puntos.value += suma
   if (acerto) bien.value++
+  if (!props.practica) pasarMinutos()
   marca = !antesDeTiempo
   veredicto.value = { puntaje, titulo, texto: antesDeTiempo ? 'En ese momento todavía era limpia.' : jugada.txt }
   // El botón aparece donde estaba el silbato: se espera un poco para que un doble toque no lo pase de largo
@@ -170,7 +195,10 @@ const seguir = () => {
     fase.value = 'final'
   }
 }
-const decidir = ([, cambio, suma, paso]) => {
+const decidir = ([, cambio, suma, paso, extra = {}]) => {
+  amarillas.value += extra.amarilla || 0
+  dos.value += extra.dos || 0
+  trato.value += extra.trato || 0
   ritmo *= cambio
   actitud.value += suma
   momento.value.paso = paso
@@ -189,6 +217,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .cancha { position: relative; height: min(88vw, 48vh); min-height: 240px; border-radius: 14px; overflow: hidden; background: #123f7a; }
 canvas { display: block; width: 100%; height: 100%; }
+.marcador { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 10px; margin-bottom: 8px; padding: 5px 10px; border-radius: 12px; background: #262338; color: #fff; text-align: center; font-size: 0.92rem; }
+.marcador strong { color: #ffd95a; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.reloj { font-variant-numeric: tabular-nums; opacity: 0.85; }
 .cartel { position: absolute; inset: auto 0 0; padding: 12px 14px; background: #0c2c57f2; color: #fff; }
 .cartel strong { color: #ffc93c; }
 .momento { min-height: 150px; padding-top: 12px; }

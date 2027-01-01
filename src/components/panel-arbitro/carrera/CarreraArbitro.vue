@@ -92,9 +92,10 @@
           <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="alCerrar">Empezar el lunes</button>
         </div>
         <form v-else-if="pantalla.tipo === 'personalidad'" @submit.prevent="guardarPersonalidad">
-          <p>Novedad: {{ partida.yo.nombre }} ahora tiene personalidad y un sueño. Lo que ya ganó sigue igual.</p>
-          <ElegirPersonalidad v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-3" />
-          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="rasgos.length < MAXIMO_RASGOS || !suenio">Seguir</button>
+          <p>Hay novedades en la vida de {{ partida.yo.nombre }}. Lo que ya ganó sigue igual.</p>
+          <ElegirPersonalidad v-if="!partida.suenio" v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-3" />
+          <ElegirFamilia v-if="!partida.familia.con" v-model="familia" class="mb-3" />
+          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!partida.suenio && (rasgos.length < MAXIMO_RASGOS || !suenio)">Seguir</button>
         </form>
         <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" :accesorios="partida.accesorios" @listo="cambiarLook" />
         <div v-else-if="pantalla.tipo === 'evento'">
@@ -110,13 +111,8 @@
             <button type="button" class="btn btn-outline-secondary rounded-pill px-4" @click="noIrACita">Hoy no va</button>
           </div>
         </div>
-        <div v-else-if="pantalla.tipo === 'torneo' && !pantalla.viajo">
-          <p>{{ TORNEOS[partida.torneo].viaje }} ¿Qué hace en el viaje?</p>
-          <div class="d-grid gap-2">
-            <button v-for="v in VIAJES" :key="v[0]" type="button" class="btn btn-outline-secondary text-start" @click="viajarAlTorneo(v)"><strong class="d-block">{{ v[0] }}</strong><small>{{ textoEfectos(v[1]) }}</small></button>
-          </div>
-        </div>
-        <PartidoCarrera v-else-if="previa && ['partido', 'practicar', 'torneo'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="pantalla.tipo === 'torneo' ? JUGADAS_TORNEO : JUGADAS_POR_PARTIDO" :titulo="pantalla.tipo === 'torneo' ? TORNEOS[partida.torneo].nombre : pantalla.cita?.partido?.equipos" :observado="!!pantalla.cita?.partido?.observador" @jugada="alJugar" @fin="terminarPartido" />
+        <ViajeCarrera v-else-if="pantalla.tipo === 'torneo'" v-model:partida="partida" @jugada="alJugar" @fin="terminarTorneo" />
+        <PartidoCarrera v-else-if="previa && ['partido', 'practicar'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="JUGADAS_POR_PARTIDO" :titulo="pantalla.cita?.partido?.equipos" :historia="pantalla.cita?.partido?.historia" :tecnico="pantalla.cita?.partido?.tecnico" :observado="!!pantalla.cita?.partido?.observador" @jugada="alJugar" @fin="terminarPartido" />
         <PruebaFisica v-else-if="pantalla.tipo === 'fisico'" :persona="partida.yo" :fisico="partida.hab.fisico" :energia="partida.nec.energia" @fin="terminarFisico" />
         <PreguntasCarrera v-else-if="['pregunta', 'teorico'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
         <NotasTemporada v-else-if="pantalla.tipo === 'carrera'" :partida="partida" />
@@ -161,6 +157,7 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import CelularCarrera from './CelularCarrera.vue'
 import CrearPersonaje from './CrearPersonaje.vue'
+import ElegirFamilia from './ElegirFamilia.vue'
 import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import MundoCarrera from './MundoCarrera.vue'
 import NotasTemporada from './NotasTemporada.vue'
@@ -170,12 +167,13 @@ import PersonaCarrera from './PersonaCarrera.vue'
 import PreguntasCarrera from './PreguntasCarrera.vue'
 import PruebaFisica from './PruebaFisica.vue'
 import TiendaCarrera from './TiendaCarrera.vue'
+import ViajeCarrera from './ViajeCarrera.vue'
 import { api } from '@/api/api'
 import { useCarrera } from '@/composables/useCarrera'
-import { ACCIONES, CATEGORIAS, DEVOLUCIONES, EMOCIONES, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS, VIAJES } from '@/utils/carrera/datos'
+import { ACCIONES, CATEGORIAS, DEVOLUCIONES, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
 import {
-  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, parejaDeHoy, preparacion,
-  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota
+  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
+  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia
 } from '@/utils/carrera/vida'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
@@ -196,7 +194,6 @@ const VELOCIDADES = [
 ]
 const ICONOS = { look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
 const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
-const JUGADAS_TORNEO = 8
 const titulo = computed(() => {
   const p = pantalla.value
   if (!p) return ''
@@ -258,9 +255,10 @@ const textoCita = (c) => ({
 // Para las partidas que empezaron antes de que existieran los rasgos y los sueños
 const rasgos = ref([])
 const suenio = ref('')
+const familia = ref('pareja')
 const guardarPersonalidad = () => {
-  partida.value.rasgos = rasgos.value
-  partida.value.suenio = suenio.value
+  if (!partida.value.suenio) Object.assign(partida.value, { rasgos: rasgos.value, suenio: suenio.value })
+  if (!partida.value.familia.con) partida.value.familia = { con: familia.value, vinculo: 50 }
   alCerrar()
 }
 
@@ -277,8 +275,8 @@ const contarYAvisar = (accion) => {
 }
 const previa = ref(null) // con qué ánimo llega: queda fijo durante el partido
 watch(pantalla, (p) => {
-  if (!['partido', 'practicar', 'torneo'].includes(p?.tipo)) return
-  previa.value = preparacion(partida.value)
+  if (!['partido', 'practicar'].includes(p?.tipo)) return
+  previa.value = preparacion(partida.value, p.cita?.partido)
   fallas = {}
 })
 const enJuego = computed(() => !!pantalla.value?.cita)
@@ -287,12 +285,16 @@ const mostrarResultado = (titulo, lineas) => {
   pantalla.value = { tipo: 'resultado', titulo, lineas: lineas.filter(Boolean) }
   guardar()
 }
-const viajarAlTorneo = ([, ef, emo]) => {
-  aplicar(partida.value, ef)
-  sentir(partida.value, emo)
-  pantalla.value = { ...pantalla.value, viajo: true }
+const terminarTorneo = ({ bien, jugadas, ciudad, recuerdo }) => {
+  const { torneo, monedas } = cerrarTorneo(partida.value, pantalla.value.cita, bien, jugadas, { ciudad, recuerdo })
+  volverACasa()
+  mostrarResultado(torneo === 'olimpico' ? '¡Dirigió en los Juegos Olímpicos!' : `Volvió de ${ciudad}`, [
+    torneo === 'olimpico' ? 'Lo máximo para un árbitro. Todo valió la pena.' : 'Trajo amigos nuevos y sueño atrasado.',
+    `Acertó ${bien} de ${jugadas} jugadas y ganó ${monedas} monedas.`,
+    recuerdo && `Guardó un recuerdo: ${recuerdo.toLowerCase()}. Está en su carrera.`
+  ])
 }
-const terminarPartido = ({ bien, puntos, actitud }) => {
+const terminarPartido = ({ bien, puntos, actitud, trato }) => {
   const e = partida.value
   const { tipo, cita: c } = pantalla.value
   if (tipo === 'practicar') {
@@ -304,18 +306,13 @@ const terminarPartido = ({ bien, puntos, actitud }) => {
     guardar()
     return
   }
-  if (tipo === 'torneo') {
-    const { torneo, monedas } = cerrarTorneo(e, c, bien, JUGADAS_TORNEO)
-    volverACasa()
-    mostrarResultado(torneo === 'olimpico' ? '¡Dirigió en los Juegos Olímpicos!' : `Volvió del ${TORNEOS[torneo].nombre}`, [
-      torneo === 'olimpico' ? 'Lo máximo para un árbitro. Todo valió la pena.' : 'Trajo amigos nuevos, un pin de cada delegación y sueño atrasado.',
-      `Acertó ${bien} de ${JUGADAS_TORNEO} jugadas y ganó ${monedas} monedas.`
-    ])
-    return
-  }
-  const { monedas, observacion } = cerrarPartido(e, c, bien, puntos, actitud, fallas)
+  const historia = HISTORIAS[c.partido?.historia]
+  const familiaEnTribuna = vaLaFamilia(e, c.partido)
+  const { monedas, observacion } = cerrarPartido(e, c, bien, puntos, actitud, fallas, trato)
   mostrarResultado(bien >= 5 ? '¡Partidazo!' : bien >= 4 ? 'Buen partido' : 'Un partido difícil', [
     `Acertó ${bien} de ${JUGADAS_POR_PARTIDO} jugadas y le pagaron ${monedas} monedas.`,
+    historia?.[bien >= 4 ? 'bien' : 'mal'],
+    familiaEnTribuna && `${nombresFamilia(e)}: afuera, con un abrazo.`,
     observacion && `El observador le puso un ${observacion}. «${DEVOLUCIONES[e.devolucion.tema].texto}»`,
     observacion && `Para sumar un punto en la próxima observación: ${DEVOLUCIONES[e.devolucion.tema].tarea.toLowerCase()}, dos veces.`
   ])
@@ -348,7 +345,7 @@ const alCerrar = () => {
   // Cerrar un hecho del día sin elegir es la última opción
   if (p?.evento) return decidirEvento(p.evento, p.evento.opciones.length - 1)
   if (p?.saludos) recibirSaludos(p.saludos)
-  pantalla.value = p?.tipo === 'bienvenida' && !partida.value.suenio ? { tipo: 'personalidad' } : null
+  pantalla.value = p?.tipo === 'bienvenida' && !(partida.value.suenio && partida.value.familia.con) ? { tipo: 'personalidad' } : null
   guardar()
 }
 

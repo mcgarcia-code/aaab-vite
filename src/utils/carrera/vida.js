@@ -1,7 +1,7 @@
 // Mi carrera de árbitro: las reglas del juego, sin pantalla. Las funciones cambian la partida (e) que reciben.
 import {
   ACCIONES, ANIMOS, CATEGORIAS, DESEOS, DEVOLUCIONES, DIAS, EMOCIONES, ENTRENAR, ESTILOS_CASA, LESIONES, LUGARES, NECESIDADES, NOVEDADES, OBJETOS, PERSONAS, PREMIO_DESEO,
-  DE_VISITA, LARGO_TRAMO, OBRAS, RASGOS, REGALO, TERRENOS, TRAMOS_POR_CALLE, SALIDAS, SUENIOS, TORNEOS, TRABAJOS, VECES_DEVOLUCION, nombreDe
+  DE_VISITA, LARGO_TRAMO, DESTINOS, FAMILIAS, HISTORIAS, HOGARES, OBRAS, RASGOS, TECNICOS, REGALO, TERRENOS, TRAMOS_POR_CALLE, SALIDAS, SUENIOS, TORNEOS, TRABAJOS, VECES_DEVOLUCION, nombreDe
 } from './datos'
 import { baldosasDe } from './iso'
 import { MODELOS } from './modelos'
@@ -41,6 +41,10 @@ export const partidaNueva = (yo) => ({
   mensajes: [], // [{ n: cuál de NOVEDADES, quien, otro, cat, dia, respuesta: null | cuál }]
   sorpresa: null, // { quien, hora }: hoy cae de visita sin avisar
   devolucion: null, // lo último que le marcó el observador: { tema, van }
+  familia: { con: '', vinculo: 50 }, // con: de FAMILIAS ('' = todavía no eligió)
+  hogar: 0, // de HOGARES
+  tecnicos: {}, // cómo quedó con cada uno: de -3 a 3
+  recuerdos: [], // lo que trajo de los viajes: [{ ciudad, texto }]
   carga: 0, // entrenamientos sin descansar
   lesion: null, // { texto, hasta }
   min: 8 * HORA, // minutos desde el lunes de la semana 1 a las 0
@@ -132,6 +136,18 @@ export const citaDeAhora = (e) => {
 }
 export const pasarCita = (e, cita) => { e.temporada.hechas.push(cita.clave) }
 
+// Más de la mitad de los partidos tiene algo especial
+const historiaPara = (e, azar) => azar() < 0.4
+  ? 'comun'
+  : elegirUno(Object.keys(HISTORIAS).filter(h => h !== 'comun' && e.cat >= (HISTORIAS[h].desde ?? 0) && e.cat <= (HISTORIAS[h].hasta ?? 9)), azar)
+// Lo que recuerda el técnico de la última vez: '' si no pasó nada
+export const recuerdoDe = (e, tecnico) => {
+  const trato = e.tecnicos[tecnico] || 0
+  return !trato ? '' : TECNICOS[tecnico].recuerda[trato > 0 ? 0 : 1]
+}
+// Si en casa está todo bien, van a verlo. A una final van igual, aunque lo vean poco
+export const vaLaFamilia = (e, partido) => conFamilia(e) && e.familia.vinculo >= (partido?.historia === 'final' ? 40 : 65)
+
 const COLORES = ['Rojo', 'Azul', 'Verde', 'Amarillo', 'Blanco', 'Negro']
 export const designar = (e, cita, azar = Math.random) => {
   // Casi siempre dirige con su pareja; a veces la designan con otra persona
@@ -146,7 +162,7 @@ export const designar = (e, cita, azar = Math.random) => {
     partidos: PARTIDOS.map((p, i) => {
       const a = elegirUno(COLORES, azar)
       const b = elegirUno(COLORES.filter(c => c !== a), azar)
-      return { clave: p.clave, equipos: `Equipo ${a} vs. Equipo ${b}`, observador: i === observado, estado: 'pendiente' }
+      return { clave: p.clave, equipos: `Equipo ${a} vs. Equipo ${b}`, observador: i === observado, estado: 'pendiente', historia: historiaPara(e, azar), tecnico: elegirUno(Object.keys(TECNICOS), azar) }
     })
   }
   pasarCita(e, cita)
@@ -168,6 +184,7 @@ export const sentir = (e, emo) => {
   e.emos = [...e.emos.filter(m => m.texto !== texto), { emo: clave, texto, peso, hasta: e.min + horas * HORA }].slice(-12)
 }
 
+export const conFamilia = (e) => !!FAMILIAS[e.familia.con]?.gente.length
 // Todo lo que siente ahora: lo que le pasó y lo que le falta. [{ emo, texto, peso, horas|null }]
 export const sentimientos = (e) => {
   const falta = (clave, emo, texto, fuerte) => e.nec[clave] < 25 ? [{ emo, texto: e.nec[clave] < 10 ? fuerte : texto, peso: e.nec[clave] < 10 ? 5 : 2, horas: null }] : []
@@ -180,6 +197,7 @@ export const sentimientos = (e) => {
     ...falta('higiene', 'verguenza', 'Necesita una ducha', 'Huele muy mal'),
     ...falta('diversion', 'aburrimiento', 'Le falta diversión', 'Se aburre muchísimo'),
     ...falta('social', 'tristeza', 'Le falta compañía', 'Extraña a su gente'),
+    ...(conFamilia(e) && e.familia.vinculo < 20 ? [{ emo: 'tristeza', texto: 'Pasa poco tiempo en casa', peso: 2, horas: null }] : []),
     ...(NECESIDADES.every(n => e.nec[n.clave] > 60) ? [{ emo: 'alegria', texto: 'Tiene todo en orden', peso: 2, horas: null }] : []),
     ...(horasCita > 0 && horasCita <= 4
       ? [e.hab.confianza < 50 ? { emo: 'nervios', texto: `Se acerca: ${cita.nombre.toLowerCase()}`, peso: 3, horas: null } : { emo: 'foco', texto: `Se prepara: ${cita.nombre.toLowerCase()}`, peso: 2, horas: null }]
@@ -207,6 +225,7 @@ export const rinde = (emo, clave, social = false) => {
 // ── Cambios ──
 const sumarUno = (e, clave, n) => {
   if (clave === 'monedas') e.monedas = Math.max(0, e.monedas + n)
+  else if (clave === 'familia') e.familia.vinculo = limitar(e.familia.vinculo + n)
   else if (clave === 'pareja') sumarUno(e, e.pareja, n)
   else if (clave === 'todos') for (const p of Object.keys(e.rel)) sumarUno(e, p, n)
   else {
@@ -245,7 +264,7 @@ export const textoEfectos = (ef) => Object.entries(ef)
   .map(([clave, n]) => {
     const signo = n > 0 ? '+' : '−'
     if (clave === 'monedas') return `${signo}${Math.round(Math.abs(n))} ${Math.round(Math.abs(n)) === 1 ? 'moneda' : 'monedas'}`
-    return `${signo}${{ pareja: 'Tu pareja', todos: 'Todos los vínculos' }[clave] || nombreDe(clave)}`
+    return `${signo}${{ pareja: 'Tu pareja arbitral', todos: 'Todos los vínculos' }[clave] || nombreDe(clave)}`
   })
   .join(', ')
 
@@ -379,6 +398,7 @@ export const avanzar = (e, minutos, durmiendo = false) => {
   if (diaDe(e.min) !== dia) {
     e.hab.fisico = limitar(e.hab.fisico - 1.5)
     e.hab.confianza = limitar(e.hab.confianza - 0.5)
+    e.familia.vinculo = limitar(e.familia.vinculo - 3)
     for (const quien of Object.keys(e.rel)) e.rel[quien] = limitar(e.rel[quien] - 0.8)
   }
 }
@@ -389,14 +409,24 @@ export const estaAbierto = (e, lugar) => enHorario(LUGARES[lugar].horas, e.min)
 
 // barrio: lo que llega del back, { vecinos: [{ id, arbitro, yo, estilo, cosas, puestos }], partidos: los que dirigieron los demás },
 // y calle: cuál se está viendo (desde 0). Siempre queda por lo menos un terreno libre
+const A_MEDIDA = { // lo que se suma con cada ampliación
+  zonas: [[[11, 0, 4, 9, '#86cd68'], [11, 3, 4, 1, '#e8dcc0'], [11, 4, 1, 2, '#e8dcc0']], [[11, 9, 4, 3, '#86cd68'], [0, 9, 11, 3, '#9fb8d9']]],
+  tabiques: [[['x', 11, 0, 4], ['x', 11, 6, 9]], [['y', 9, 0, 4], ['y', 9, 8, 11], ['x', 11, 9, 12]]]
+}
+const casaDeHogar = (base, hogar) => {
+  const { ancho = base.ancho, largo = base.largo } = HOGARES[hogar] || {}
+  const suma = (lista) => lista.slice(0, hogar).flat()
+  return { ...base, ancho, largo, zonas: (c, p) => [...base.zonas(c, p), ...suma(A_MEDIDA.zonas)], tabiques: [...base.tabiques, ...suma(A_MEDIDA.tabiques)] }
+}
 const SIN_BARRIO = { vecinos: [], partidos: 0, calle: 0 }
 export const CASAS_POR_CALLE = TRAMOS_POR_CALLE * TERRENOS.length
 export const callesDe = ({ vecinos }) => Math.floor(vecinos.length / CASAS_POR_CALLE) + 1
 export const calleDe = ({ vecinos }, id) => Math.max(0, Math.floor(vecinos.findIndex(v => v.id === id) / CASAS_POR_CALLE))
 const tramosDe = ({ vecinos, calle = 0 }) => Math.min(TRAMOS_POR_CALLE, Math.floor(vecinos.length / TERRENOS.length) + 1 - calle * TRAMOS_POR_CALLE)
-// El lugar con sus medidas de hoy: el barrio se alarga cuando se muda más gente
-export const lugarDe = (clave, barrio = SIN_BARRIO) => {
+// El lugar con sus medidas de hoy: el barrio se alarga cuando se muda más gente, y la casa (de quien la habita: { hogar }) se amplía
+export const lugarDe = (clave, barrio = SIN_BARRIO, habita = null) => {
   const lugar = LUGARES[clave]
+  if (['casa', 'vecino'].includes(clave) && habita?.hogar) return casaDeHogar(lugar, habita.hogar)
   if (clave !== 'barrio') return lugar
   const ancho = lugar.ancho + tramosDe(barrio) * LARGO_TRAMO
   const nuevo = ancho - lugar.ancho
@@ -412,7 +442,7 @@ export const lugarDe = (clave, barrio = SIN_BARRIO) => {
   }
 }
 // La casa por afuera crece con los muebles
-const casaDe = ({ estilo, cosas }) => `${cosas.length >= 10 ? 'casona' : cosas.length >= 4 ? 'jardin' : 'casa'}-${ESTILOS_CASA[estilo] ? estilo : 'clasica'}`
+const casaDe = ({ estilo, cosas, hogar }) => `${cosas.length >= 10 || hogar > 1 ? 'casona' : cosas.length >= 4 || hogar ? 'jardin' : 'casa'}-${ESTILOS_CASA[estilo] ? estilo : 'clasica'}`
 const terrenosDe = (barrio) => Array.from({ length: tramosDe(barrio) * TERRENOS.length }, (_, i) => {
   const [[x, y], puerta] = TERRENOS[i % TERRENOS.length]
   const en = [x + LUGARES.barrio.ancho + Math.floor(i / TERRENOS.length) * LARGO_TRAMO, y]
@@ -427,7 +457,7 @@ export const obrasDe = (e, barrio = SIN_BARRIO) => OBRAS.map(o => ({ ...o, falta
 export const objetosDe = (e, lugar, anfitrion = null, barrio = SIN_BARRIO) => {
   if (lugar === 'vecino') return enCasaDe(barrio.vecinos.find(v => v.id === anfitrion))
   const lista = Object.entries(OBJETOS)
-    .filter(([id, o]) => o.lugar === lugar && (!o.cosa || e.cosas.includes(id)) && (!o.visita || e.visita?.quien === o.quien) &&
+    .filter(([id, o]) => o.lugar === lugar && (!o.cosa || e.cosas.includes(id)) && (o.hogar || 0) <= e.hogar && (!o.visita || e.visita?.quien === o.quien) &&
       (!o.anfitrion || o.quien === anfitrion) && enHorario(o.horas, e.min))
   if (lugar === 'visita' && anfitrion) {
     const { cosa } = PERSONAS[anfitrion].casa
@@ -438,7 +468,22 @@ export const objetosDe = (e, lugar, anfitrion = null, barrio = SIN_BARRIO) => {
       ? { en: o.en, modelo: 'obra', nombre: `En obra: ${o.nombre.toLowerCase()}`, que: o.faltan === 1 ? 'Falta un partido, de cualquiera del barrio.' : `Faltan ${o.faltan} partidos, sumando los de todo el barrio.`, fijo: true, acciones: ['mirarBarrio'] }
       : { ...o, modelo: o.clave, que: 'Se hizo con los partidos de todo el barrio.', fijo: true }]))
   }
-  return ubicar(lista, lugar === 'casa' ? e.puestos : {}, e)
+  const cosas = ubicar(lista, lugar === 'casa' ? e.puestos : {}, e)
+  return lugar === 'casa' ? [...cosas, ...familiaresDe(e, cosas)] : cosas
+}
+const LIBRES = [[8, 7], [7, 5], [6, 5], [5, 5], [6, 7], [6, 8], [7, 4], [5, 4], [9, 7], [10, 7]]
+const baldosaLibre = (muebles, lugares = LIBRES) => {
+  const ocupadas = muebles.filter(m => !m.plano).flatMap(baldosasDe).map(String)
+  return lugares.find(b => !ocupadas.includes(String(b)))
+}
+// Quienes viven con el personaje y a esta hora están en casa
+const familiaresDe = (e, muebles) => {
+  const lista = []
+  for (const f of FAMILIAS[e.familia.con]?.gente || []) {
+    const lugar = f.horas.some(h => enHorario(h, e.min)) && baldosaLibre([...muebles, ...lista], [[5, 5], [8, 4], [7, 5], [9, 4], [5, 4], [9, 7], [6, 8], [8, 7]])
+    if (lugar) lista.push({ ...f, id: `fam-${f.nombre}`, x: lugar[0], y: lugar[1], w: 1, d: 1, alto: 62, blando: true, fijo: true })
+  }
+  return lista
 }
 const ubicar = (lista, puestos, e) => lista.map(([id, o]) => {
   const [x, y] = puestos[id] || o.en
@@ -449,15 +494,14 @@ const ubicar = (lista, puestos, e) => lista.map(([id, o]) => {
 const enCasaDe = (v) => {
   if (!v) return []
   const muebles = ubicar(Object.entries(OBJETOS)
-    .filter(([id, o]) => o.lugar === 'casa' && !o.quien && (!o.cosa || v.cosas.includes(id)))
+    .filter(([id, o]) => o.lugar === 'casa' && !o.quien && (!o.cosa || v.cosas.includes(id)) && (o.hogar || 0) <= (v.hogar || 0))
     .map(([id, o]) => [id, { ...o, fijo: true, acciones: ['curiosear', ...o.acciones.filter(a => DE_VISITA.includes(a))] }]), v.puestos)
-  const ocupadas = muebles.filter(m => !m.plano).flatMap(baldosasDe).map(String)
   const [ex, ey] = LUGARES.casa.entrada
-  const libre = [[8, 7], [7, 5], [6, 5], [5, 5], [6, 7], [6, 8], [7, 4], [5, 4], [9, 7], [10, 7]].find(b => !ocupadas.includes(String(b))) || [ex + 1, ey]
+  const libre = baldosaLibre(muebles) || [ex + 1, ey]
   return [...muebles, { id: 'vecino', persona: v.yo, nombre: v.yo.nombre, que: v.arbitro, x: libre[0], y: libre[1], w: 1, d: 1, alto: 62, fijo: true, acciones: ['saludarVecino'] }]
 }
 export const escenaDe = (e, lugar, anfitrion = null, barrio = SIN_BARRIO) => {
-  const { ancho, largo, tabiques = [] } = lugarDe(lugar, barrio)
+  const { ancho, largo, tabiques = [] } = lugarDe(lugar, barrio, lugar === 'vecino' ? barrio.vecinos.find(v => v.id === anfitrion) : e)
   return { ancho, largo, tabiques, muebles: objetosDe(e, lugar, anfitrion, barrio) }
 }
 export const coloresDe = (e) => ESTILOS_CASA[e.estilo] || ESTILOS_CASA.clasica
@@ -483,8 +527,9 @@ export const elegirSolo = (e, objetos) => {
 }
 
 // ── Partidos ──
+export const nombresFamilia = (e) => FAMILIAS[e.familia.con].gente.map(f => f.nombre).join(' y ')
 // Cómo llega: { velocidad, ayuda, salva, pareja, motivos: [[bien, texto]] }
-export const preparacion = (e) => {
+export const preparacion = (e, partido = null) => {
   const emo = emocionActual(e)
   const pareja = parejaDeHoy(e)
   const { nombre } = PERSONAS[pareja]
@@ -506,6 +551,20 @@ export const preparacion = (e) => {
   motivos.push(ayuda ? [true, 'Sabe qué mirar: va a tener una pista en cada jugada.'] : [false, 'Le falta reglamento: va sin pistas.'])
   const salva = e.rel[pareja] >= 50
   motivos.push(salva ? [true, `Se entiende con ${nombre}: le puede salvar un error.`] : [false, `Con ${nombre} todavía no se entienden: no le va a salvar errores.`])
+  const historia = HISTORIAS[partido?.historia]
+  if (historia?.velocidad) {
+    velocidad += historia.velocidad
+    motivos.push([historia.velocidad < 0, historia.velocidad < 0 ? 'Partido tranquilo: las jugadas van más lentas.' : 'No es un partido más: todo pasa más rápido.'])
+  }
+  const trato = e.tecnicos[partido?.tecnico] || 0
+  if (trato) {
+    velocidad -= trato * 0.02
+    motivos.push([trato > 0, recuerdoDe(e, partido.tecnico)])
+  }
+  if (partido && vaLaFamilia(e, partido)) {
+    velocidad -= 0.05
+    motivos.push([true, `${nombresFamilia(e)} en la tribuna: dirige con más calma.`])
+  }
   if (e.devolucion?.van >= VECES_DEVOLUCION) motivos.push([true, 'Trabajó lo que le marcó el observador: suma un punto si hoy hay observación.'])
   return { velocidad: Math.max(0.85, velocidad), ayuda, salva, pareja: nombre, motivos }
 }
@@ -517,8 +576,10 @@ export const anotarJugada = (e, tipo, bien) => {
 
 const animoDespues = (e, parte) => sentir(e, parte >= 0.8 ? ['alegria', 'Dirigió un partidazo', 14, 4] : parte >= 0.6 ? ['seguridad', 'Dirigió bien', 10, 2] : ['tristeza', 'No le salió el partido', 10, 3])
 
-// actitud: lo que hizo entre jugada y jugada (negativa = se enganchó). fallas: { tipo de jugada: cuántas }. Devuelve { monedas, observacion|null }
-export const cerrarPartido = (e, cita, bien, puntos, actitud = 0, fallas = {}) => {
+// actitud: lo que hizo entre jugada y jugada (negativa = se enganchó). fallas: { tipo de jugada: cuántas }. trato: cómo manejó al técnico. Devuelve { monedas, observacion|null }
+export const cerrarPartido = (e, cita, bien, puntos, actitud = 0, fallas = {}, trato = 0) => {
+  const { historia, tecnico } = cita.partido || {}
+  const fueLaFamilia = vaLaFamilia(e, cita.partido)
   const pareja = parejaDeHoy(e)
   pasarCita(e, cita)
   e.temporada.partidos[0] += bien
@@ -531,7 +592,12 @@ export const cerrarPartido = (e, cita, bien, puntos, actitud = 0, fallas = {}) =
     e.devolucion = { tema: actitud < 0 ? 'manejo' : peor?.[0] || 'seguir', van: 0 }
   }
   const parte = bien / JUGADAS_POR_PARTIDO
-  const monedas = Math.round(puntos / 12) + 30 + 12 * e.cat
+  const monedas = Math.round((puntos / 12 + 30 + 12 * e.cat) * (HISTORIAS[historia]?.paga || 1))
+  if (tecnico) e.tecnicos[tecnico] = limitar((e.tecnicos[tecnico] || 0) + trato + (parte >= 0.8 ? 1 : parte < 0.5 ? -1 : 0), -3, 3)
+  if (fueLaFamilia) {
+    aplicar(e, { familia: 8 })
+    sentir(e, ['alegria', 'Su familia estuvo en la tribuna', 12, 3])
+  }
   aplicar(e, { monedas, confianza: parte >= 0.8 ? 7 : parte >= 0.6 ? 3 : -5, energia: -20, higiene: -35, social: 15, fisico: 2, [pareja]: parte >= 0.6 ? 5 : -1 })
   e.min += 2 * HORA
   animoDespues(e, parte)
@@ -628,12 +694,15 @@ export const cerrarTemporada = (e) => {
 }
 
 // ── Torneos ──
-export const cerrarTorneo = (e, cita, bien, jugadas) => {
+export const destinoDe = (torneo, azar = Math.random) => elegirUno(DESTINOS[torneo], azar)
+// viaje: { ciudad, recuerdo }
+export const cerrarTorneo = (e, cita, bien, jugadas, viaje = null) => {
   const torneo = e.torneo
   const parte = bien / jugadas
   pasarCita(e, cita)
   e.torneo = null
-  e.medallas.push({ torneo, bien: Math.round(parte * 100) })
+  e.medallas.push({ torneo, bien: Math.round(parte * 100), ciudad: viaje?.ciudad })
+  if (viaje?.recuerdo) e.recuerdos.push({ ciudad: viaje.ciudad, texto: viaje.recuerdo })
   e.stats.partidos += 2
   e.min += 2 * DIA + 8 * HORA
   const monedas = Math.round(TORNEOS[torneo].premio * (0.5 + parte / 2))

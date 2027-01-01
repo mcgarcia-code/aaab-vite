@@ -16,7 +16,7 @@
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
 import MuebleIso from './MuebleIso.vue'
-import { ACCESORIOS, ACCIONES, ESTILOS_CASA, OBJETOS, SALIDAS } from '@/utils/carrera/datos'
+import { ACCESORIOS, ACCIONES, ESTILOS_CASA, HOGARES, OBJETOS, SALIDAS } from '@/utils/carrera/datos'
 import { MEDIO_ALTO, MEDIO_ANCHO } from '@/utils/carrera/iso'
 import { MODELOS } from '@/utils/carrera/modelos'
 import { porQueNoSalir, sentir } from '@/utils/carrera/vida'
@@ -66,9 +66,9 @@ const productos = computed(() => {
       id,
       nombre: o.nombre,
       modelo: o.modelo,
-      texto: o.acciones.map(a => ACCIONES[a].nombre).join(', '),
+      texto: (o.hogar || 0) > e.hogar ? `Necesita: ${HOGARES[o.hogar].nombre.toLowerCase()}` : o.acciones.map(a => ACCIONES[a].nombre).join(', '),
       estado: e.cosas.includes(id) ? 'Comprado' : precio(o.precio),
-      bloqueado: e.cosas.includes(id) || e.monedas < o.precio,
+      bloqueado: e.cosas.includes(id) || (o.hogar || 0) > e.hogar || e.monedas < o.precio,
       elegir: () => {
         comprar('cosas', id, o)
         emit('cambio')
@@ -76,7 +76,21 @@ const productos = computed(() => {
     }))
   }
   if (pestana.value === 'colores') {
-    return Object.entries(ESTILOS_CASA).map(([id, c]) => ({ ...propio('estilos', id, c, e.estilo === id, () => { partida.value.estilo = id }), color: [c.pared, c.living], texto: 'Paredes y pisos' }))
+    const ampliaciones = HOGARES.map((h, i) => ({
+      id: `hogar${i}`,
+      nombre: h.nombre,
+      modelo: ['casa-clasica', 'jardin-clasica', 'casona-clasica'][i],
+      texto: i > e.hogar + 1 ? `Primero: ${HOGARES[i - 1].nombre.toLowerCase()}` : h.que,
+      estado: i <= e.hogar ? 'Ya la tiene' : precio(h.precio),
+      bloqueado: i !== e.hogar + 1 || e.monedas < h.precio,
+      elegir: () => {
+        partida.value.monedas -= h.precio
+        partida.value.hogar = i
+        sentir(partida.value, ['alegria', 'Amplió la casa', 48, 5])
+        emit('cambio')
+      }
+    })).slice(1)
+    return [...ampliaciones, ...Object.entries(ESTILOS_CASA).map(([id, c]) => ({ ...propio('estilos', id, c, e.estilo === id, () => { partida.value.estilo = id }), color: [c.pared, c.living], texto: 'Paredes y pisos' }))]
   }
   if (pestana.value === 'accesorios') {
     const usa = (id) => e.yo.accesorio === id

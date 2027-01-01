@@ -1,17 +1,17 @@
 import { describe, it, expect } from 'vitest'
-import { ACCIONES, DESEOS, DEVOLUCIONES, EMOCIONES, EVENTOS, LUGARES, NOVEDADES, OBJETOS, PERSONAS, RASGOS, SALIDAS, SUENIOS } from '@/utils/carrera/datos'
+import { ACCIONES, DESEOS, DESTINOS, DEVOLUCIONES, EMOCIONES, EVENTOS, FAMILIAS, HISTORIAS, HOGARES, LUGARES, MOMENTOS, NOCHES, NOVEDADES, OBJETOS, PERSONAS, RASGOS, REGRESOS, SALIDAS, SUENIOS, TECNICOS, VIAJES } from '@/utils/carrera/datos'
 import { MODELOS } from '@/utils/carrera/modelos'
 import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, sePuedePoner } from '@/utils/carrera/iso'
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
-  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
 import { JUGADAS, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
 
 const nueva = () => partidaNueva({ nombre: 'Prueba' })
-const claves = new Set(['con', 'pareja', 'todos', 'monedas', ...Object.keys(nueva().nec), ...Object.keys(nueva().hab), ...Object.keys(PERSONAS)])
+const claves = new Set(['familia', 'con', 'pareja', 'todos', 'monedas', ...Object.keys(nueva().nec), ...Object.keys(nueva().hab), ...Object.keys(PERSONAS)])
 
 describe('contenido del juego', () => {
   it('cada cosa usa lugares, modelos y acciones que existen', () => {
@@ -46,6 +46,8 @@ describe('el mundo', () => {
   it('se llega a todo desde la entrada, a cualquier hora y con todo comprado', () => {
     const e = nueva()
     e.cosas = Object.keys(OBJETOS).filter(id => OBJETOS[id].cosa)
+    e.hogar = 2
+    e.familia.con = 'hija'
     for (const h of [9, 11, 12, 15, 18, 21]) {
       e.min = h * HORA
       for (const [clave, l] of Object.entries(LUGARES)) {
@@ -394,5 +396,76 @@ describe('el barrio y la vida de cada día', () => {
     expect(revisarSuenio(e)).toBe(null)
     const todo = { ...nueva(), cat: 6, medallas: [{ torneo: 'olimpico' }], veces: { ayudarCurso: 12, explicar: 10 }, cosas: Object.keys(OBJETOS).filter(k => OBJETOS[k].cosa), rel: { luz: 90, tito: 90, caro: 90, rama: 90, meli: 90 } }
     for (const s of Object.values(SUENIOS)) for (const h of s.hitos) expect(h.cumple(todo), h.texto).toBe(true)
+  })
+})
+
+describe('partidos con historia, familia, casa y viajes', () => {
+  it('los momentos, los viajes y la familia usan cosas que existen', () => {
+    const momentos = [...MOMENTOS, ...Object.values(TECNICOS).map(t => t.momento), ...Object.values(HISTORIAS).map(h => h.momento).filter(Boolean)]
+    for (const m of momentos) for (const [texto, ritmo, actitud, paso, extra] of m.opciones) {
+      expect([typeof texto, typeof paso, Math.abs(actitud) <= 1, ritmo > 0.8 && ritmo < 1.2], texto).toEqual(['string', 'string', true, true])
+      for (const k of Object.keys(extra || {})) expect(['amarilla', 'dos', 'trato']).toContain(k)
+    }
+    const opciones = [...VIAJES, ...NOCHES, ...REGRESOS, ...Object.values(DESTINOS).flat().flatMap(d => d.paseos.map(([t, ef, , emo]) => [t, ef, emo]))]
+    for (const [texto, ef, emo] of opciones) {
+      for (const k of Object.keys(ef)) expect(claves.has(k) || k === 'cuarto', `${texto}: ${k}`).toBe(true)
+      if (emo) expect(EMOCIONES[emo[0]]).toBeTruthy()
+    }
+    for (const f of Object.values(FAMILIAS)) for (const g of f.gente) for (const a of g.acciones) expect(ACCIONES[a], a).toBeTruthy()
+  })
+  it('cada categoría recibe solo los partidos que le tocan', () => {
+    for (const cat of [0, 3, 6]) {
+      const e = { ...nueva(), cat }
+      const vistas = new Set()
+      for (let i = 0; i < 300; i++) {
+        designar(e, { clave: 'x', semana: 0 })
+        for (const p of e.designacion.partidos) {
+          vistas.add(p.historia)
+          expect(TECNICOS[p.tecnico]).toBeTruthy()
+        }
+      }
+      expect(vistas.has('tele')).toBe(cat >= 3)
+      expect(vistas.has('chicos')).toBe(cat <= 2)
+    }
+  })
+  it('el técnico se acuerda y un partido especial paga más', () => {
+    const jugar = (historia, trato) => {
+      const e = nueva()
+      const { monedas } = cerrarPartido(e, { clave: 'x', tipo: 'partido', partido: { historia, tecnico: 'beto' } }, 4, 400, 0, {}, trato)
+      return [e, monedas]
+    }
+    const [bien, paga] = jugar('final', 1)
+    const [mal, comun] = jugar('comun', -1)
+    expect(paga).toBeGreaterThan(comun)
+    expect(recuerdoDe(bien, 'beto')).toContain('abrazo')
+    expect(recuerdoDe(mal, 'beto')).not.toBe(recuerdoDe(bien, 'beto'))
+    expect(preparacion(bien, { tecnico: 'beto' }).velocidad).toBeLessThan(preparacion(mal, { tecnico: 'beto' }).velocidad)
+  })
+  it('la familia va a verlo si hay vínculo, y a las finales va antes', () => {
+    const e = nueva()
+    expect(vaLaFamilia(e, { historia: 'final' })).toBe(false) // todavía no eligió
+    e.familia = { con: 'mama', vinculo: 50 }
+    expect([vaLaFamilia(e, { historia: 'comun' }), vaLaFamilia(e, { historia: 'final' })]).toEqual([false, true])
+    e.familia = { con: 'sola', vinculo: 100 }
+    expect(vaLaFamilia(e, { historia: 'final' })).toBe(false)
+  })
+  it('cada ampliación agranda la casa y habilita sus muebles', () => {
+    const e = nueva()
+    e.cosas = ['pileta', 'cinta']
+    const hay = () => objetosDe(e, 'casa').map(o => o.id).filter(id => e.cosas.includes(id))
+    expect(hay()).toEqual([])
+    e.hogar = 1
+    expect(hay()).toEqual(['pileta'])
+    expect(escenaDe(e, 'casa').ancho).toBe(HOGARES[1].ancho)
+    e.hogar = 2
+    expect(hay()).toEqual(['pileta', 'cinta'])
+    expect(escenaDe(e, 'casa').largo).toBe(HOGARES[2].largo)
+  })
+  it('del viaje queda el recuerdo', () => {
+    const e = nueva()
+    e.torneo = 'nacional'
+    cerrarTorneo(e, { clave: 'torneo' }, 9, 12, { ciudad: 'Mendoza', recuerdo: 'Una piedra' })
+    expect(e.recuerdos).toEqual([{ ciudad: 'Mendoza', texto: 'Una piedra' }])
+    expect(e.medallas[0]).toMatchObject({ bien: 75, ciudad: 'Mendoza' })
   })
 })

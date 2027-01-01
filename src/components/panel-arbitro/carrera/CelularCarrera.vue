@@ -8,7 +8,8 @@
         <p>Este fin de semana dirige con <strong>{{ PERSONAS[designacion.pareja].nombre }}</strong>{{ designacion.pareja === partida.pareja ? ', su pareja de siempre.' : ': esta vez la designaron con otra pareja.' }}</p>
         <div v-for="p in designacion.partidos" :key="p.clave" class="border rounded-3 p-3 mb-2">
           <strong class="d-block">{{ p.clave === 'sab' ? 'Sábado, 16 h' : 'Domingo, 11 h' }}</strong>
-          <span class="d-block">{{ p.equipos }}</span>
+          <span class="d-block">{{ p.equipos }}<span v-if="p.historia && p.historia !== 'comun'" class="badge text-bg-warning ms-2">{{ HISTORIAS[p.historia].nombre }}</span></span>
+          <span v-if="p.tecnico" class="d-block small">Dirige un equipo {{ TECNICOS[p.tecnico].nombre }}. {{ recuerdoDe(partida, p.tecnico) || TECNICOS[p.tecnico].que }}</span>
           <span v-if="p.observador" class="d-block small"><i class="bi bi-eye-fill me-1" aria-hidden="true"></i>Con observador</span>
           <div v-if="p.estado === 'pendiente' && seConfirma(partida, p)" class="d-flex flex-wrap gap-2 mt-2">
             <button type="button" class="btn btn-danger rounded-pill fw-bold px-3" @click="responder(p, 'confirmado')">Confirmar</button>
@@ -68,8 +69,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
-import { ACCIONES, NOVEDADES, PERSONAS, REGALO, TRABAJOS } from '@/utils/carrera/datos'
-import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
+import { ACCIONES, HISTORIAS, NOVEDADES, PERSONAS, REGALO, TECNICOS, TRABAJOS } from '@/utils/carrera/datos'
+import { DIA, VINCULO_PAREJA, contestar, diaDe, horaDe, recuerdoDe, regalar, seConfirma, textoDia, textoMensaje } from '@/utils/carrera/vida'
 
 const props = defineProps({
   inicio: { type: String, default: 'designacion' }, // pestaña con la que abre
