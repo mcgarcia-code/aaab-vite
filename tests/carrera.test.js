@@ -5,7 +5,7 @@ import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, seP
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
-  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, rechazarPartido, frenaElTribunal, anotarPregunta, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, rechazarPartido, frenaElTribunal, estacionDe, llueve, anotarPregunta, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
 import { aplicarContenido, cartelDe, contenido, original, preguntaDeSancion, situacionesDe } from '@/utils/carrera/contenido'
@@ -295,6 +295,34 @@ describe('contenido que cambia el panel admin', () => {
     expect(preguntaDeSancion('cambio').correcta).toBe('amarilla')
     expect(cartelDe(crearJugada('lateral', true, 'pelota'))).toEqual({ tit: 'Lateral', txt: 'Salió.' })
     expect(cartelDe(crearJugada('lateral', true, 'pie')).tit).toBe('Pie afuera de la cancha')
+  })
+})
+
+describe('una situación que se sacó del juego', () => {
+  it('no vuelve, aunque el panel admin la haya modificado antes', () => {
+    aplicarContenido([{ clave: 'sit:historia-tele', datos: { texto: 'La cámara', opciones: [{ texto: 'a', actitud: 1 }, { texto: 'b', actitud: 0 }] } }])
+    expect([original.sit['historia-tele'], contenido.sit['historia-tele']]).toEqual([undefined, undefined])
+    expect(situacionesDe('tele', 'nadie').propias).toEqual([])
+    aplicarContenido([])
+  })
+})
+
+describe('el clima y la ropa', () => {
+  it('cada temporada es una estación y vuelve a empezar', () => {
+    expect([0, 2, 4, 6, 8].map(s => estacionDe(s * 7 * DIA).nombre)).toEqual(['otoño', 'invierno', 'primavera', 'verano', 'otoño'])
+  })
+  it('llueve algunos días y unas horas, y siempre igual para la misma fecha', () => {
+    const horas = Array.from({ length: 56 * 24 }, (_, h) => llueve(h * HORA))
+    const dias = new Set(horas.flatMap((si, h) => si ? [Math.floor(h / 24)] : []))
+    expect(dias.size).toBeGreaterThan(5)
+    expect(dias.size).toBeLessThan(25)
+    expect(horas.filter(Boolean).length).toBe(dias.size * 5)
+  })
+  it('una partida de antes recibe ropa de calle y conserva la que eligió', () => {
+    const { prenda, calle, ...viejo } = nueva().yo
+    expect([prenda, calle].every(Boolean)).toBe(true)
+    expect(completar({ ...nueva(), yo: viejo }).yo.prenda).toBe('Remera')
+    expect(completar({ ...nueva(), yo: { ...viejo, prenda: 'Buzo' } }).yo.prenda).toBe('Buzo')
   })
 })
 

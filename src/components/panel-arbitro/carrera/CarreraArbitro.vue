@@ -21,7 +21,7 @@
                 <span class="text-start lh-sm"><strong class="d-block text-break">{{ partida.yo.nombre }}</strong><small>{{ CATEGORIAS[partida.cat] }} · ver notas</small></span>
               </button>
               <span class="monedas"><i class="bi bi-coin me-1" aria-hidden="true"></i>{{ Math.floor(partida.monedas) }}<span class="visually-hidden"> monedas</span></span>
-              <p class="mb-0 lh-sm"><strong class="hora">{{ textoHora(partida.min) }}</strong><small class="d-block">{{ textoDia(partida.min) }}, semana {{ semanaDe(partida.min) }}</small></p>
+              <p class="mb-0 lh-sm"><strong class="hora">{{ textoHora(partida.min) }}</strong><small class="d-block">{{ textoDia(partida.min) }}, semana {{ semanaDe(partida.min) }}</small><small class="d-block"><i class="bi me-1" :class="llueve(partida.min) ? 'bi-cloud-rain' : luzDelDia(partida.min) === 'noche' ? 'bi-moon-stars' : 'bi-sun'" aria-hidden="true"></i>{{ llueve(partida.min) ? 'Llueve' : 'Despejado' }}, {{ estacionDe(partida.min).nombre }}</small></p>
               <div class="d-flex gap-1" role="group" aria-label="Velocidad del reloj">
                 <button v-for="v in VELOCIDADES" :key="v.valor" type="button" class="velocidad" :aria-label="v.nombre" :aria-pressed="velocidad === v.valor" @click="velocidad = v.valor"><i class="bi" :class="v.icono" aria-hidden="true"></i></button>
               </div>
@@ -176,7 +176,7 @@ import { useCarrera } from '@/composables/useCarrera'
 import { contenido } from '@/utils/carrera/contenido'
 import { ACCIONES, CATEGORIAS, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
 import {
-  JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
+  estacionDe, llueve, luzDelDia, JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
   salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia, faltaFamilia, tienePareja, anotarPregunta
 } from '@/utils/carrera/vida'
 

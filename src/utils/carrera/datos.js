@@ -3,8 +3,18 @@
 
 export const PIELES = ['#f6d2b5', '#e5b08a', '#c98a5e', '#95603c', '#5f3b26']
 export const PELOS = ['#1d1512', '#5a3520', '#a9642a', '#e0b352', '#b9b6b2', '#c23b6b']
+// Cada temporada es una estación. lluvia: cuántos de cada diez días llueve. hojas: los cuatro verdes de las copas cambian por estos
+export const ESTACIONES = [
+  { nombre: 'otoño', pasto: '#a9c063', lluvia: 3, hojas: ['#c9642b', '#e08a2e', '#d4762a', '#f0ad3c'], suelo: ['#d9772b', '#e9a33a', '#b8532a'] },
+  { nombre: 'invierno', frio: true, pasto: '#93b57c', lluvia: 3, hojas: ['#7c9a72', '#8fab82', '#86a27a', '#a3bc95'] },
+  { nombre: 'primavera', pasto: '#86d465', lluvia: 2, hojas: ['#5cb85a', '#f49ac1', '#7ccb6a', '#f7b9d4'], suelo: ['#ff8ab5', '#ffffff', '#ffd95a'] },
+  { nombre: 'verano', pasto: '#86cd68', lluvia: 1, hojas: null }
+]
 export const CAMISAS = ['#f4c430', '#2b2b36', '#d92d3a', '#37a7d6', '#46a35a']
-export const PEINADOS = ['Corto', 'Largo', 'Rulos', 'Rodete', 'Pelado']
+export const PEINADOS = ['Corto', 'Largo', 'Rulos', 'Rodete', 'Colita', 'Trenzas', 'Flequillo', 'Afro', 'Rapado', 'Pelado']
+// La ropa de calle: la usa siempre, salvo en la cancha y cuando entrena
+export const PRENDAS = ['Remera', 'Camisa', 'Buzo', 'Campera', 'Vestido']
+export const CALLES = ['#4a8fc7', '#e0577a', '#46a35a', '#f08a24', '#8a4fc0', '#3a3f55', '#f4f1ea']
 
 export const CATEGORIAS = ['Mini', 'Local', 'Federativo', 'Nacional B', 'Nacional A', 'Continental', 'Internacional']
 export const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -32,11 +42,11 @@ export const HABILIDADES = [
 
 // Compañeros inventados. gusta y cansa: temas que suben el vínculo el doble o lo bajan. casa: colores de su living y su cosa favorita
 export const PERSONAS = {
-  luz: { nombre: 'Luz', que: 'Kinesióloga. No se le escapa un paso.', gusta: 'handball', cansa: 'chiste', casa: { piso: '#d9b98c', pared: '#8fcbbd', cosa: 'bici' }, persona: { piel: PIELES[2], pelo: PELOS[0], peinado: 'Rodete', camisa: CAMISAS[0], lentes: true } },
-  tito: { nombre: 'Tito', que: 'Treinta años dirigiendo y mil historias.', gusta: 'anecdotas', cansa: 'futuro', casa: { piso: '#b98a62', pared: '#d8c08c', cosa: 'parrilla' }, persona: { piel: PIELES[0], pelo: PELOS[4], peinado: 'Corto', camisa: CAMISAS[1], lentes: false } },
-  caro: { nombre: 'Caro', que: 'Maestra. Organiza todos los asados.', gusta: 'vida', cansa: 'quejarse', casa: { piso: '#e4c9a0', pared: '#f0a58f', cosa: 'karaoke' }, persona: { piel: PIELES[1], pelo: PELOS[3], peinado: 'Largo', camisa: CAMISAS[3], lentes: false } },
-  rama: { nombre: 'Rama', que: 'Cocina en un restaurante y vive de buen humor.', gusta: 'chiste', cansa: 'reglas', casa: { piso: '#a7b6c9', pared: '#f2cf6b', cosa: 'metegol' }, persona: { piel: PIELES[3], pelo: PELOS[0], peinado: 'Rulos', camisa: CAMISAS[4], lentes: false } },
-  meli: { nombre: 'Meli', que: 'Estudia Derecho y se sabe el reglamento de memoria.', gusta: 'reglas', cansa: 'anecdotas', casa: { piso: '#cdb6dd', pared: '#a9b8ea', cosa: 'biblioteca' }, persona: { piel: PIELES[4], pelo: PELOS[1], peinado: 'Rodete', camisa: CAMISAS[2], lentes: true } }
+  luz: { nombre: 'Luz', que: 'Kinesióloga. No se le escapa un paso.', gusta: 'handball', cansa: 'chiste', casa: { piso: '#d9b98c', pared: '#8fcbbd', cosa: 'bici' }, persona: { piel: PIELES[2], pelo: PELOS[0], peinado: 'Rodete', camisa: CAMISAS[0], lentes: true, prenda: 'Camisa', calle: '#2f8f83' } },
+  tito: { nombre: 'Tito', que: 'Treinta años dirigiendo y mil historias.', gusta: 'anecdotas', cansa: 'futuro', casa: { piso: '#b98a62', pared: '#d8c08c', cosa: 'parrilla' }, persona: { piel: PIELES[0], pelo: PELOS[4], peinado: 'Corto', camisa: CAMISAS[1], lentes: false, prenda: 'Campera', calle: '#7a5a3a' } },
+  caro: { nombre: 'Caro', que: 'Maestra. Organiza todos los asados.', gusta: 'vida', cansa: 'quejarse', casa: { piso: '#e4c9a0', pared: '#f0a58f', cosa: 'karaoke' }, persona: { piel: PIELES[1], pelo: PELOS[3], peinado: 'Largo', camisa: CAMISAS[3], lentes: false, prenda: 'Vestido', calle: '#e0577a' } },
+  rama: { nombre: 'Rama', que: 'Cocina en un restaurante y vive de buen humor.', gusta: 'chiste', cansa: 'reglas', casa: { piso: '#a7b6c9', pared: '#f2cf6b', cosa: 'metegol' }, persona: { piel: PIELES[3], pelo: PELOS[0], peinado: 'Rulos', camisa: CAMISAS[4], lentes: false, prenda: 'Remera', calle: '#f08a24' } },
+  meli: { nombre: 'Meli', que: 'Estudia Derecho y se sabe el reglamento de memoria.', gusta: 'reglas', cansa: 'anecdotas', casa: { piso: '#cdb6dd', pared: '#a9b8ea', cosa: 'biblioteca' }, persona: { piel: PIELES[4], pelo: PELOS[1], peinado: 'Rodete', camisa: CAMISAS[2], lentes: true, prenda: 'Buzo', calle: '#8a4fc0' } }
 }
 
 export const TRABAJOS = {
@@ -52,16 +62,16 @@ export const nombreDe = (clave) =>
 
 export const EMOCIONES = {
   calma: { nombre: 'En calma', color: '#46a35a', cara: 'bien' },
-  alegria: { nombre: 'Con alegría', color: '#3fbf4c', cara: 'feliz', efecto: 'Las charlas salen mejor.' },
-  foco: { nombre: 'En foco', color: '#2f7fd0', cara: 'bien', efecto: 'Estudiar rinde más y en el partido sabe qué mirar.' },
-  impulso: { nombre: 'Con impulso', color: '#f08a24', cara: 'feliz', efecto: 'Entrenar rinde más.' },
-  seguridad: { nombre: 'Con seguridad', color: '#8a4fc0', cara: 'feliz', efecto: 'En el partido ve las jugadas más despacio.' },
-  nervios: { nombre: 'Con nervios', color: '#d9a400', cara: 'nervios', efecto: 'En el partido todo pasa más rápido.' },
-  bronca: { nombre: 'Con bronca', color: '#d92d3a', cara: 'bronca', efecto: 'Las charlas salen peor y el partido se acelera.' },
-  tristeza: { nombre: 'Con tristeza', color: '#4a62b8', cara: 'mal', efecto: 'Todo rinde un poco menos.' },
-  verguenza: { nombre: 'Con vergüenza', color: '#d0649a', cara: 'nervios', efecto: 'Le cuesta hablar con los demás.' },
-  cansancio: { nombre: 'Con cansancio', color: '#77717f', cara: 'mal', efecto: 'Entrenar y estudiar rinden menos.' },
-  aburrimiento: { nombre: 'Con aburrimiento', color: '#8c8a80', cara: 'mal', efecto: 'Estudiar rinde menos.' }
+  alegria: { nombre: 'Con alegría', color: '#3fbf4c', cara: 'feliz', gesto: 'saluda', efecto: 'Las charlas salen mejor.' },
+  foco: { nombre: 'En foco', color: '#2f7fd0', cara: 'bien', gesto: 'piensa', efecto: 'Estudiar rinde más y en el partido sabe qué mirar.' },
+  impulso: { nombre: 'Con impulso', color: '#f08a24', cara: 'feliz', gesto: 'saluda', efecto: 'Entrenar rinde más.' },
+  seguridad: { nombre: 'Con seguridad', color: '#8a4fc0', cara: 'feliz', gesto: 'jarra', efecto: 'En el partido ve las jugadas más despacio.' },
+  nervios: { nombre: 'Con nervios', color: '#d9a400', cara: 'nervios', gesto: 'inquieto', efecto: 'En el partido todo pasa más rápido.' },
+  bronca: { nombre: 'Con bronca', color: '#d92d3a', cara: 'bronca', gesto: 'cruzados', efecto: 'Las charlas salen peor y el partido se acelera.' },
+  tristeza: { nombre: 'Con tristeza', color: '#4a62b8', cara: 'mal', gesto: 'cabizbajo', efecto: 'Todo rinde un poco menos.' },
+  verguenza: { nombre: 'Con vergüenza', color: '#d0649a', cara: 'nervios', gesto: 'tapa', efecto: 'Le cuesta hablar con los demás.' },
+  cansancio: { nombre: 'Con cansancio', color: '#77717f', cara: 'mal', gesto: 'encorvado', efecto: 'Entrenar y estudiar rinden menos.' },
+  aburrimiento: { nombre: 'Con aburrimiento', color: '#8c8a80', cara: 'mal', gesto: 'piensa', efecto: 'Estudiar rinde menos.' }
 }
 
 // Colores de la casa que se compran en la tienda
@@ -525,11 +535,11 @@ export const REGALO_VECINO = 15
 // ── Con quién vive ── horas: cuándo está cada uno en casa, [[desde, hasta]]. chica: se dibuja más baja
 export const PAREJAS = {
   mujer: { nombre: 'Mujer', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Largo', camisa: '#7bbf4a', lentes: true } },
-  hombre: { nombre: 'Hombre', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Corto', camisa: '#7bbf4a', lentes: true } }
+  hombre: { nombre: 'Hombre', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Corto', camisa: '#7bbf4a', lentes: true, barba: true } }
 }
 const ALE = { pareja: true, nombre: 'Ale', que: 'Tu pareja. No se pierde un partido por streaming.', horas: [[0, 8], [18, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: PAREJAS.mujer.persona }
-const NINA = { nombre: 'Nina', que: 'Tu hija. Ya sabe todas las señas.', horas: [[0, 8], [13, 24]], chica: true, acciones: ['jugarFamilia', 'charlarFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[2], peinado: 'Rodete', camisa: '#ff8a3d' } }
-const MABEL = { nombre: 'Mabel', que: 'Tu mamá. Le grita a la tele en todos los partidos.', horas: [[0, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[4], peinado: 'Largo', camisa: '#c23b6b' } }
+const NINA = { nombre: 'Nina', que: 'Tu hija. Ya sabe todas las señas.', horas: [[0, 8], [13, 24]], chica: true, acciones: ['jugarFamilia', 'charlarFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[2], peinado: 'Rodete', camisa: '#ff8a3d', prenda: 'Vestido' } }
+const MABEL = { nombre: 'Mabel', que: 'Tu mamá. Le grita a la tele en todos los partidos.', horas: [[0, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[4], peinado: 'Largo', camisa: '#c23b6b', prenda: 'Camisa' } }
 export const FAMILIAS = {
   pareja: { nombre: 'Con su pareja', que: 'Ale: mates, series y paciencia con los fines de semana.', gente: [ALE] },
   hija: { nombre: 'Con su pareja y su hija', que: 'Ale y Nina. Más lío y más abrazos.', gente: [ALE, NINA] },
@@ -552,8 +562,7 @@ export const HISTORIAS = {
     momento: { texto: 'Un gol discutido y los dos bancos entran a la cancha.', opciones: [['Parar el reloj y ordenar con su pareja', 0.94, 1, 'Cada uno a su banco. El partido sigue.'], ['Dos minutos al que entró primero', 0.97, 1, 'Nadie más se levanta.', { dos: 1 }], ['Seguir como si nada', 1.12, -1, 'Ahora todos creen que pueden entrar.']] } },
   final: { nombre: 'Final', texto: 'Se juegan el campeonato. La copa está en la mesa.', velocidad: 0.08, paga: 1.5, bien: 'El campeón festeja y nadie habla del arbitraje: el mejor elogio.', mal: 'Hubo copa, festejo y varias caras largas mirando a los árbitros.',
     momento: { texto: 'Van empatados y un banco pide pasivo a los gritos.', opciones: [['Mirar a su pareja y levantar el brazo', 0.95, 1, 'Los dos lo vieron igual.'], ['Esperar un pase más', 0.99, 1, 'Atacan de verdad: no había pasivo.'], ['Cobrarlo porque lo piden', 1.1, -1, 'El banco de enfrente no lo puede creer.']] } },
-  tele: { nombre: 'Partido televisado', desde: 3, texto: 'Hay cámaras, luces y un micrófono en el silbato.', velocidad: 0.05, paga: 1.4, bien: 'En la repetición se ve clarito: tenía razón.', mal: 'Pasaron la jugada en cámara lenta. Cuatro veces.',
-    momento: { texto: 'La cámara se le pone al lado justo cuando tiene que explicar una sanción.', opciones: [['Explicarla corto y con la seña', 0.95, 1, 'El relator lo entiende y lo cuenta bien.'], ['Hablarle a la cámara', 1.04, 0, 'Quedó lindo, pero el juego esperaba.'], ['No decir nada', 1.03, 0, 'El relator inventa una explicación.']] } },
+  tele: { nombre: 'Partido televisado', desde: 3, texto: 'Hay cámaras, luces y un micrófono en el silbato.', velocidad: 0.05, paga: 1.4, bien: 'En la repetición se ve clarito: tenía razón.', mal: 'Pasaron la jugada en cámara lenta. Cuatro veces.' },
   gotera: { nombre: 'Gotera en la cancha', texto: 'Llueve desde temprano y el techo no ayuda.', velocidad: 0.02, paga: 1.1, bien: 'Nadie se resbaló. Hoy ese fue el mejor fallo.', mal: 'Entre el agua y los gritos, un partido para olvidar.',
     momento: { texto: 'Hay un charco en los seis metros y quieren seguir jugando.', opciones: [['Parar y pedir que sequen', 0.94, 1, 'Dos minutos de trapo y todos tranquilos.'], ['Correr el cono y avisar', 1.02, 0, 'Lo esquivan, más o menos.'], ['Que sigan', 1.12, -1, 'Resbalón, susto y reclamo.']] } },
   chicos: { nombre: 'Debut de los más chicos', hasta: 2, texto: 'Es el primer partido de varios. Hay más abuelos que jugadores.', velocidad: -0.08, paga: 0.9, bien: 'Una nena le pidió una foto. Con el silbato.', mal: 'A los chicos no les importó: ya están comiendo panchos.',

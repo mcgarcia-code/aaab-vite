@@ -4,7 +4,7 @@
     <g v-if="luz === 'noche'" fill="#fff"><circle v-for="i in 9" :key="i" :cx="-200 + i * 47" :cy="-70 + (i * 37) % 60" :r="1 + i % 2 * 0.6" /></g>
     <!-- El barrio que se ve alrededor de cada lugar -->
     <template v-if="!escena.calle">
-      <rect x="-700" y="-34" width="1400" height="900" fill="#86cd68" />
+      <rect x="-700" y="-34" width="1400" height="900" :fill="estacion.pasto" />
       <polygon v-for="(f, i) in AFUERA" :key="`f${i}`" :points="puntos(f.borde)" :fill="f.color" />
       <MuebleIso tipo="arbolito" :x="-3.4" :y="L - 1.6" :noche="luz === 'noche'" /><MuebleIso tipo="arbolito" :x="A - 1.6" :y="-3.4" :noche="luz === 'noche'" />
       <MuebleIso :tipo="vecinas[0]" :x="-4.4" :y="L - 5.4" :noche="luz === 'noche'" /><MuebleIso :tipo="vecinas[1]" :x="A - 5.4" :y="-4.4" :noche="luz === 'noche'" />
@@ -18,6 +18,9 @@
       <polygon :points="puntos([[0, 0, 0], [0, L, 0], [0, L, 5], [0, 0, 5]])" fill="#ffffff70" /><polygon :points="puntos([[0, 0, 0], [A, 0, 0], [A, 0, 5], [0, 0, 5]])" fill="#ffffff90" />
     </template>
     <polygon v-for="([x, y, w, d, color], i) in zonas" :key="i" :points="puntos([[x, y], [x + w, y], [x + w, y + d], [x, y + d]])" :fill="color" />
+    <!-- Hojas en otoño, flores en primavera y charcos cuando llueve -->
+    <ellipse v-for="(h, i) in sueltas" :key="`h${i}`" :cx="h.c[0]" :cy="h.c[1]" rx="3" ry="1.800" :fill="h.color" />
+    <ellipse v-for="(h, i) in charcos" :key="`p${i}`" :cx="h[0]" :cy="h[1]" rx="15" ry="5" fill="#bfe0f2" opacity=".55" />
     <!-- Media cancha: el área y la línea de tiro libre -->
     <g v-if="escena.area" stroke="#fff" stroke-width="2.500"><polygon :points="arco(2.6)" fill="#f2bd45" /><polyline :points="arco(4)" fill="none" stroke-dasharray="7 6" /></g>
     <path v-else-if="escena.calle" :d="escena.calle.map(c => linea(...c)).join('')" stroke="#ffe9a6" stroke-width="2" stroke-dasharray="9 8" />
@@ -27,7 +30,7 @@
 
     <g v-for="([pared, p, z, ancho, alto, que, color, texto], i) in escena.colgado || []" :key="`c${i}`" :transform="enPared(pared, p, z + alto)">
       <template v-if="que === 'ventana'">
-        <rect :width="ancho * 24" :height="alto" fill="#fff" /><rect x="2.500" y="2.500" :width="ancho * 24 - 5" :height="alto - 5" :fill="CIELOS[luz]" /><path :d="`M${ancho * 12} 2V${alto - 2}`" stroke="#fff" stroke-width="2" />
+        <rect :width="ancho * 24" :height="alto" fill="#fff" /><rect x="2.500" y="2.500" :width="ancho * 24 - 5" :height="alto - 5" :fill="lluvia && luz !== 'noche' ? '#9fb0bf' : CIELOS[luz]" /><path :d="`M${ancho * 12} 2V${alto - 2}`" stroke="#fff" stroke-width="2" />
       </template>
       <template v-else-if="que === 'espejo'"><rect :width="ancho * 24" :height="alto" rx="5" fill="#fff" /><rect x="2" y="2" :width="ancho * 24 - 4" :height="alto - 4" rx="4" fill="#d5f0f7" /><path d="M4 16L12 6" stroke="#fff" stroke-width="2" /></template>
       <template v-else-if="que === 'cuadro'"><rect :width="ancho * 24" :height="alto" fill="#fff8ec" /><rect x="2" y="2" :width="ancho * 24 - 4" :height="alto - 4" :fill="color" /><circle :cx="ancho * 12" :cy="alto / 2" r="5" fill="#ff8a3d" /></template>
@@ -48,6 +51,8 @@ const props = defineProps({
   colores: { type: Object, required: true }, // de ESTILOS_CASA
   anfitrion: { type: String, default: null },
   luz: { type: String, default: 'dia' },
+  lluvia: { type: Boolean, default: false },
+  estacion: { type: Object, required: true }, // de ESTACIONES
   categoria: { type: String, default: '' }
 })
 const CIELOS = { dia: '#8fd3f0', tarde: '#ffb27a', noche: '#2f2b66' }
@@ -55,7 +60,17 @@ const CIELOS = { dia: '#8fd3f0', tarde: '#ffb27a', noche: '#2f2b66' }
 const A = computed(() => props.escena.ancho)
 const L = computed(() => props.escena.largo)
 const persona = computed(() => PERSONAS[props.anfitrion])
-const zonas = computed(() => props.escena.zonas(props.colores, persona.value))
+const PASTOS = ['#86cd68', '#7cc860', '#93d977']
+const zonas = computed(() => props.escena.zonas(props.colores, persona.value).map(z => PASTOS.includes(z[4]) ? [...z.slice(0, 4), z[4] === '#93d977' ? sombrear(props.estacion.pasto, 0.94) : props.estacion.pasto] : z))
+// Caen siempre en el mismo lugar, y solo sobre el pasto
+const enPasto = (x, y) => PASTOS.includes(props.escena.zonas(props.colores, persona.value).findLast(([a, b, w, d]) => x >= a && x < a + w && y >= b && y < b + d)?.[4])
+const regar = (cuantas, semilla) => Array.from({ length: cuantas }, (_, i) => [(i * 0.618 + semilla) % 1 * A.value, (i * 0.414 + semilla * 2) % 1 * L.value])
+const sueltas = computed(() => {
+  const { suelo } = props.estacion
+  if (!suelo || !props.escena.pasto) return []
+  return regar(150, 0.17).filter(([x, y]) => enPasto(x, y)).map(([x, y], i) => ({ c: proyectar(x, y), color: suelo[i % suelo.length] }))
+})
+const charcos = computed(() => props.lluvia && props.escena.pasto ? regar(props.escena.calle ? 22 : 8, 0.43).map(([x, y]) => proyectar(x, y)) : [])
 const paredes = computed(() => {
   if (persona.value) return [persona.value.casa.pared, sombrear(persona.value.casa.pared, 0.88)]
   return props.escena.pared || [props.colores.pared, props.colores.pared2]

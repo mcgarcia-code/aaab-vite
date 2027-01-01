@@ -1,6 +1,6 @@
 // Mi carrera de árbitro: las reglas del juego, sin pantalla. Las funciones cambian la partida (e) que reciben.
 import {
-  ACCIONES, ANIMOS, CATEGORIAS, DESEOS, DEVOLUCIONES, DIAS, EMOCIONES, ENTRENAR, ESTILOS_CASA, LESIONES, LUGARES, NECESIDADES, NOVEDADES, OBJETOS, PERSONAS, PREMIO_DESEO,
+  CALLES, ESTACIONES, PRENDAS, ACCIONES, ANIMOS, CATEGORIAS, DESEOS, DEVOLUCIONES, DIAS, EMOCIONES, ENTRENAR, ESTILOS_CASA, LESIONES, LUGARES, NECESIDADES, NOVEDADES, OBJETOS, PERSONAS, PREMIO_DESEO,
   DE_VISITA, LARGO_TRAMO, DESTINOS, FAMILIAS, HISTORIAS, HOGARES, OBRAS, PAREJAS, RASGOS, TECNICOS, REGALO, TERRENOS, TRAMOS_POR_CALLE, SALIDAS, SUENIOS, TORNEOS, TRABAJOS, VECES_DEVOLUCION, nombreDe
 } from './datos'
 import { baldosasDe } from './iso'
@@ -29,7 +29,7 @@ const temporadaNueva = (inicio) => ({
 
 export const partidaNueva = (yo) => ({
   version: VERSION,
-  yo, // { nombre, piel, pelo, peinado, camisa, lentes, accesorio }
+  yo: yo && { prenda: PRENDAS[0], calle: CALLES[0], ...yo }, // { nombre, piel, pelo, peinado, camisa, lentes, barba, accesorio, prenda, calle }
   trabajo: 'docente',
   rasgos: [], // hasta tres, de RASGOS
   suenio: '', // de SUENIOS
@@ -103,6 +103,13 @@ export const textoDia = (min) => DIAS[diaDe(min) % 7]
 export const luzDelDia = (min) => {
   const h = horaDe(min)
   return h >= 7 && h < 18 ? 'dia' : h >= 18 && h < 20 ? 'tarde' : 'noche'
+}
+export const estacionDe = (min) => ESTACIONES[Math.floor(min / (2 * SEMANA)) % 4]
+// Sale de la fecha: no hace falta guardarlo. Llueve unas horas del día
+export const llueve = (min) => {
+  const suerte = (n) => Math.abs(Math.floor(Math.sin((diaDe(min) + 1) * n) * 43758.5)) % 10
+  const empieza = 8 + suerte(78.2)
+  return suerte(12.9) < estacionDe(min).lluvia && horaDe(min) >= empieza && horaDe(min) < empieza + 5
 }
 export const trabajaHoy = (e) => diaDe(e.min) % 7 < 5
 

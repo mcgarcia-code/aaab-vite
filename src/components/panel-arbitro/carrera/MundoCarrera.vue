@@ -1,24 +1,24 @@
 <template>
-  <div class="mundo" :class="[luz, { cerca }]">
+  <div class="mundo" :class="[luz, { cerca, nublado: lluvia }]">
     <div ref="ventana" class="ventana">
     <svg ref="lienzo" :viewBox="camara" class="escena" :class="{ moviendo, ancha: enBarrio && cerca }" :style="enBarrio && cerca ? { width: `${cuadro.w * anchoPunto}px` } : undefined" @click="tocarPiso">
-      <EscenarioIso :escena="escena" :colores="coloresDe(vecino || partida)" :anfitrion="vecino ? null : anfitrion" :luz="luz" :categoria="CATEGORIAS[partida.cat]" />
+      <EscenarioIso :escena="escena" :colores="coloresDe(vecino || partida)" :anfitrion="vecino ? null : anfitrion" :luz="luz" :lluvia="lluvia" :estacion="estacion" :categoria="CATEGORIAS[partida.cat]" />
       <polygon v-if="destino" :points="puntos([[destino[0], destino[1]], [destino[0] + 1, destino[1]], [destino[0] + 1, destino[1] + 1], [destino[0], destino[1] + 1]])" fill="#ffffff66" />
 
       <!-- De atrás para adelante -->
       <template v-for="c in capas" :key="c.id">
         <polygon v-if="c.tabique" :points="c.tabique" :fill="c.color" />
-        <PersonajeIso v-else-if="c.yo" :partida="partida" :pos="lugarPropio" :mirando="mirando" :escala="escala" :pose="pose" :camina="camina" :cara="emocion.cara" />
+        <PersonajeIso v-else-if="c.yo" :partida="partida" :pos="lugarPropio" :mirando="mirando" :escala="escala" :pose="pose" :camina="camina" :cara="emocion.cara" :gesto="emocion.gesto" :ropa="ropaPropia" :paraguas="mojado && !pose" :bufanda="abrigo" />
         <g v-else-if="c.pasa" :opacity="c.visible" pointer-events="none">
           <MuebleIso v-if="c.modelo" :tipo="c.modelo" :x="c.x" :y="c.y" />
-          <g v-else :transform="`translate(${proyectar(c.x, c.y)}) scale(${(c.eje === 'x' ? c.sentido : -c.sentido) * escala} ${escala})`"><ellipse rx="19" ry="8" fill="#00000026" /><PersonaCarrera :persona="c.persona" :pose="c.id === 'corredora' ? 'corre' : 'camina'" /></g>
+          <g v-else :transform="`translate(${proyectar(c.x, c.y)}) scale(${(c.eje === 'x' ? c.sentido : -c.sentido) * escala} ${escala})`"><ellipse rx="19" ry="8" fill="#00000026" /><PersonaCarrera :persona="c.persona" :ropa="c.id === 'corredora' ? 'deporte' : 'calle'" :paraguas="lluvia && c.id !== 'corredora'" :bufanda="abrigo" :pose="c.id === 'corredora' ? 'corre' : 'camina'" /></g>
         </g>
         <g v-else class="objeto" :class="{ tenue: moviendo && moviendo !== c.id }" role="button" tabindex="0" :aria-label="c.nombre" @click.stop="tocar(c.id)" @keydown.enter.prevent="tocar(c.id)" @keydown.space.prevent="tocar(c.id)">
           <template v-if="c.quien || c.persona">
             <circle :cx="en(c)[0]" :cy="en(c)[1] - 46 * escala" :r="50 * escala" fill="transparent" />
             <g :transform="`translate(${en(c)[0]} ${en(c)[1]}) scale(${(en(c)[0] < propio[0] ? escala : -escala) * (c.chica ? 0.72 : 1)} ${escala * (c.chica ? 0.72 : 1)})`">
               <ellipse rx="19" ry="8" fill="#00000026" />
-              <PersonaCarrera :persona="c.persona || PERSONAS[c.quien].persona" :cara="hablandoCon === c.id || !c.quien ? 'feliz' : animoDe(c.quien).cara" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
+              <PersonaCarrera :persona="c.persona || PERSONAS[c.quien].persona" :ropa="lugar === 'cancha' ? 'arbitro' : 'calle'" :paraguas="mojado" :bufanda="abrigo" :cara="hablandoCon === c.id || !c.quien ? 'feliz' : animoDe(c.quien).cara" :pose="hablandoCon === c.id && corriendo ? 'hace' : 'respira'" />
             </g>
           </template>
           <template v-else>
@@ -33,6 +33,7 @@
       <!-- De noche, todo más oscuro salvo donde hay luz -->
       <g v-if="luz === 'noche'" pointer-events="none">
         <rect :x="cuadro.x - 100" :y="cuadro.y - 100" :width="cuadro.w + 200" :height="cuadro.h + 200" fill="#15124a" :opacity="escena.techo ? 0.2 : 0.42" />
+        <template v-if="enBarrio"><MuebleIso v-for="o in casas" :key="o.id" :tipo="o.modelo" :x="o.x" :y="o.y" noche solo-luces /></template>
         <circle v-for="l in luces" :key="l.id" :cx="l.c[0]" :cy="l.c[1]" r="70" fill="url(#luzLampara)" />
         <defs><radialGradient id="luzLampara"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".75" /><stop offset="1" stop-color="#ffe9a6" stop-opacity="0" /></radialGradient></defs>
       </g>
@@ -52,6 +53,7 @@
       </g>
     </svg>
     </div>
+    <div v-if="mojado" class="lluvia" aria-hidden="true"></div>
 
     <button type="button" class="lupa" :aria-label="cerca ? 'Ver todo el lugar' : 'Acercar'" :aria-pressed="cerca" @click="cerca = !cerca"><i class="bi" :class="cerca ? 'bi-zoom-out' : 'bi-zoom-in'" aria-hidden="true"></i></button>
 
@@ -69,7 +71,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import { ref, computed, watch, nextTick, onMounted, provide } from 'vue'
 import EscenarioIso from './EscenarioIso.vue'
 import MuebleIso from './MuebleIso.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
@@ -77,7 +79,7 @@ import PersonajeIso from './PersonajeIso.vue'
 import { ACCIONES, ANIMOS, CATEGORIAS, PERSONAS } from '@/utils/carrera/datos'
 import { ALTO_PARED, MEDIO_ALTO, MEDIO_ANCHO, desproyectar, proyectar, puntos } from '@/utils/carrera/iso'
 import { MODELOS } from '@/utils/carrera/modelos'
-import { coloresDe, efectosDe, estaLesionado, lugarDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
+import { coloresDe, efectosDe, estaLesionado, estacionDe, llueve, lugarDe, luzDelDia, porQueNo, textoEfectos } from '@/utils/carrera/vida'
 
 // La escena: el lugar, las cosas que se tocan, el personaje, los globos y el menú de cada cosa
 const props = defineProps({
@@ -108,6 +110,12 @@ const animoDe = (quien) => {
   return estaLesionado(props.partida, quien) ? { cara: 'mal', texto: 'Se está recuperando de una lesión' } : animo
 }
 const luz = computed(() => luzDelDia(props.partida.min))
+const estacion = computed(() => estacionDe(props.partida.min))
+provide('estacion', estacion)
+const lluvia = computed(() => llueve(props.partida.min))
+const mojado = computed(() => lluvia.value && !escena.value.techo)
+const abrigo = computed(() => !!estacion.value.frio && !escena.value.techo)
+const casas = computed(() => props.objetos.filter(o => MODELOS[o.modelo]?.pintado))
 const luces = computed(() => props.objetos.filter(o => MODELOS[o.modelo]?.luz).map(o => ({ id: o.id, c: proyectar(o.x + 0.5, o.y + 0.5, MODELOS[o.modelo].luz) })))
 
 // ── Cámara ── Entero, o de cerca siguiendo al personaje
@@ -133,6 +141,7 @@ const camara = computed(() => {
 const haciendo = computed(() => props.actual?.fase === 'hace')
 const usado = computed(() => haciendo.value ? props.objetos.find(o => o.id === props.actual.objeto) : null)
 const pose = computed(() => haciendo.value ? ACCIONES[props.actual.accion].pose || 'hace' : '')
+const ropaPropia = computed(() => props.lugar === 'cancha' ? 'arbitro' : props.lugar === 'parque' || pose.value === 'bici' ? 'deporte' : 'calle')
 const camina = computed(() => props.corriendo && (props.actual?.fase === 'camina' || pose.value === 'ruta'))
 // Dentro del mueble (cama, sillón, ducha, bici) o parado donde llegó
 const lugarPropio = computed(() => {
@@ -250,6 +259,12 @@ const mudar = () => {
 .mundo { position: relative; background: linear-gradient(#7fd0f2, #c9eefb); transition: background 1s; }
 .mundo.tarde { background: linear-gradient(#f0855f, #ffcf8f); }
 .mundo.noche { background: linear-gradient(#1f1b52, #4a3f8f); }
+.mundo.dia.nublado { background: linear-gradient(#8ea3b5, #c6d2da); }
+.mundo.tarde.nublado { background: linear-gradient(#8b7480, #c9a58f); }
+/* La lluvia baja un dibujo entero y vuelve a empezar */
+.lluvia { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: #2c3e6026; }
+.lluvia::before { content: ''; position: absolute; inset: -160px 0 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cpath d='M12 8l-4 20M48 60l-4 20M90 20l-4 20M70 110l-4 20M26 120l-4 20M108 84l-4 20M60 4l-3 14M100 132l-3 14M34 40l-3 14' stroke='%23eaf6ff' stroke-opacity='.75' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); animation: llueve 0.55s linear infinite; }
+@keyframes llueve { to { transform: translateY(160px); } }
 .escena { display: block; width: 100%; height: auto; max-height: 68vh; user-select: none; -webkit-tap-highlight-color: transparent; }
 .ventana { overflow: auto; max-height: 68vh; scrollbar-width: none; }
 .escena.ancha { max-width: none; max-height: none; }
@@ -277,5 +292,5 @@ const mudar = () => {
 .menu button.mudar { background: #ffe6b8; }
 .menu button[role=menuitem]:disabled { opacity: 0.55; }
 .menu button[role=menuitem]:hover:enabled, .menu button[role=menuitem]:focus-visible { background: #ffd978; }
-@media (prefers-reduced-motion: reduce) { .silbato, .globo { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .silbato, .globo, .lluvia::before { animation: none; } }
 </style>

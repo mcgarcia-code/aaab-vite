@@ -1,7 +1,7 @@
 <template>
   <form @submit.prevent="terminar">
     <div class="d-flex gap-3 align-items-center mb-3">
-      <svg viewBox="-36 -112 72 118" class="retrato flex-shrink-0" aria-hidden="true"><PersonaCarrera :persona="yo" cara="feliz" /></svg>
+      <svg viewBox="-34 -116 110 122" class="retrato flex-shrink-0" aria-hidden="true"><PersonaCarrera :persona="yo" cara="feliz" gesto="jarra" /><g transform="translate(46 0)"><PersonaCarrera :persona="yo" ropa="arbitro" cara="feliz" /></g></svg>
       <div class="flex-grow-1">
         <label for="nombrePersonaje" class="form-label fw-bold">Nombre</label>
         <input id="nombrePersonaje" v-model.trim="yo.nombre" class="form-control" maxlength="18" autocomplete="off" :class="{ 'is-invalid': falta }" @input="falta = false">
@@ -20,6 +20,16 @@
         <button v-for="p in PEINADOS" :key="p" type="button" class="btn rounded-pill" :class="yo.peinado === p ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="yo.peinado === p" @click="yo.peinado = p">{{ p }}</button>
       </div>
     </fieldset>
+    <fieldset class="mb-3">
+      <legend class="fs-6 fw-bold mb-1">Ropa de calle</legend>
+      <div class="d-flex flex-wrap gap-2">
+        <button v-for="p in PRENDAS" :key="p" type="button" class="btn rounded-pill" :class="yo.prenda === p ? 'btn-danger' : 'btn-outline-secondary'" :aria-pressed="yo.prenda === p" @click="yo.prenda = p">{{ p }}</button>
+      </div>
+    </fieldset>
+    <div class="form-check form-switch mb-2">
+      <input id="barbaPersonaje" v-model="yo.barba" class="form-check-input" type="checkbox" role="switch">
+      <label class="form-check-label" for="barbaPersonaje">Tiene barba</label>
+    </div>
     <div class="form-check form-switch mb-4">
       <input id="lentesPersonaje" v-model="yo.lentes" class="form-check-input" type="checkbox" role="switch">
       <label class="form-check-label" for="lentesPersonaje">Usa lentes</label>
@@ -48,7 +58,7 @@ import { reactive, ref } from 'vue'
 import ElegirFamilia from './ElegirFamilia.vue'
 import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
-import { ACCESORIOS, CAMISAS, MAXIMO_RASGOS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
+import { ACCESORIOS, CALLES, CAMISAS, MAXIMO_RASGOS, PEINADOS, PELOS, PIELES, PRENDAS, TRABAJOS } from '@/utils/carrera/datos'
 import { tienePareja } from '@/utils/carrera/vida'
 
 const props = defineProps({
@@ -61,9 +71,10 @@ const emit = defineEmits(['listo'])
 const COLORES = [
   { clave: 'piel', titulo: 'Piel', lista: PIELES },
   { clave: 'pelo', titulo: 'Color de pelo', lista: PELOS },
-  { clave: 'camisa', titulo: 'Uniforme', lista: CAMISAS }
+  { clave: 'camisa', titulo: 'Uniforme', lista: CAMISAS },
+  { clave: 'calle', titulo: 'Color de la ropa de calle', lista: CALLES }
 ]
-const yo = reactive({ nombre: '', piel: PIELES[1], pelo: PELOS[1], peinado: 'Corto', camisa: CAMISAS[0], lentes: false, accesorio: '', ...props.inicial })
+const yo = reactive({ nombre: '', piel: PIELES[1], pelo: PELOS[1], peinado: 'Corto', camisa: CAMISAS[0], lentes: false, barba: false, accesorio: '', prenda: PRENDAS[0], calle: CALLES[0], ...props.inicial })
 const trabajo = ref('docente')
 const falta = ref(false)
 const rasgos = ref([])
@@ -79,7 +90,7 @@ const terminar = () => {
 </script>
 
 <style scoped>
-.retrato { width: 116px; border-radius: 16px; background: #bfe6f5; }
+.retrato { width: 140px; border-radius: 16px; background: #bfe6f5; }
 .color { width: 44px; height: 44px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px #0003; }
 .color[aria-pressed=true] { box-shadow: 0 0 0 3px #dc2626; }
 </style>

@@ -33,6 +33,7 @@ const opcionFinal = (o, antes, conTecnico) => {
 const armar = {
   dev: (d, antes) => antes && { texto: texto(d.texto, antes.texto), tarea: texto(d.tarea, antes.tarea) },
   sit: (d, antes, id) => {
+    if (!antes && !id.startsWith('nueva-')) return null // era una del juego que ya no está
     const opciones = (Array.isArray(d.opciones) ? d.opciones : []).map((o, i) => opcionFinal(o, antes?.opciones[i], id.startsWith('tecnico-'))).filter(o => o.texto)
     return texto(d.texto) && opciones.length > 1 ? { texto: texto(d.texto), de: antes?.de || '', usar: d.usar !== false, opciones } : antes
   },

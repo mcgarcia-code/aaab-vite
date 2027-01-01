@@ -14,7 +14,7 @@
       <rect width="320" height="70" fill="#8fd3f0" /><rect y="60" width="320" height="90" fill="#7cc860" /><rect y="84" width="320" height="50" fill="#d2694a" />
       <rect :x="sentido > 0 ? 290 - zona * LARGO : 30" y="84" :width="zona * LARGO" height="50" fill="#ffc93c" />
       <rect x="28" y="80" width="4" height="58" fill="#fff" /><rect x="288" y="80" width="4" height="58" fill="#fff" />
-      <g :transform="`translate(${x} 122) scale(${sentido * 0.72} .72)`"><ellipse rx="19" ry="6" fill="#00000030" /><PersonaCarrera :persona="persona" cara="bien" pose="corre" /></g>
+      <g :transform="`translate(${x} 122) scale(${sentido * 0.72} .72)`"><ellipse rx="19" ry="6" fill="#00000030" /><PersonaCarrera :persona="persona" ropa="deporte" cara="bien" pose="corre" /></g>
     </svg>
     <p class="text-center fw-bold my-2" role="status">{{ mensaje }}</p>
     <div class="text-center"><button type="button" class="girar" @pointerdown.prevent="girar" @keydown.enter.prevent="!$event.repeat && girar()" @keydown.space.prevent="!$event.repeat && girar()">Girar</button></div>
