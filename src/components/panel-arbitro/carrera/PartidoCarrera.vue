@@ -5,7 +5,7 @@
     <p v-if="historia !== 'comun'" class="mb-2"><span class="badge text-bg-warning me-1">{{ HISTORIAS[historia].nombre }}</span>{{ HISTORIAS[historia].texto }}</p>
     <p v-if="tecnico" class="mb-2">En el banco, {{ TECNICOS[tecnico].nombre }}: {{ TECNICOS[tecnico].que.charAt(0).toLowerCase() }}{{ TECNICOS[tecnico].que.slice(1) }}</p>
     <p v-if="observado"><i class="bi bi-eye-fill me-1" aria-hidden="true"></i>Hoy hay un observador en la tribuna: pone nota.</p>
-    <p>{{ practica ? 'Tres jugadas para practicar, sin puntos.' : `${cantidad} jugadas con ${previa.pareja}.` }} Silbá apenas haya falta; si la jugada es limpia, dejala seguir.</p>
+    <p>{{ practica ? 'Tres jugadas para practicar, sin puntos.' : `${cantidad} jugadas con ${previa.pareja}.` }} Silbá apenas haya algo para cobrar; si la jugada es limpia, dejala seguir.</p>
     <ul class="list-unstyled d-grid gap-2">
       <li v-for="[bien, texto] in previa.motivos" :key="texto" class="d-flex gap-2"><i class="bi" :class="bien ? 'bi-check-circle-fill text-success' : 'bi-exclamation-circle-fill text-warning'" aria-hidden="true"></i>{{ texto }}</li>
     </ul>
@@ -42,7 +42,7 @@
     <div v-else class="mando">
       <button v-if="!veredicto" type="button" class="silbar" @pointerdown.prevent="silbar" @keydown.enter.prevent="silbar" @keydown.space.prevent="silbar">Silbar</button>
       <button v-else ref="botonSeguir" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="seguir">{{ indice + 1 < jugadas.length ? 'Siguiente jugada' : 'Terminar' }}</button>
-      <p v-if="previa.ayuda && !veredicto" class="mb-0">{{ jugadas[indice].tipo === 'pique' ? 'Mirá la pelota' : 'Mirá los pies' }}</p>
+      <p v-if="previa.ayuda && !veredicto" class="mb-0">{{ PISTAS[jugadas[indice].tipo] || 'Mirá los pies' }}</p>
     </div>
   </div>
 </template>
@@ -87,6 +87,8 @@ const armar = () => {
     : [[a, true], [b, true], [c, true], [d, Math.random() < 0.5], [a, false], [uno([b, c, d]), false], ...(props.cantidad > 6 ? [[d, true], [uno([a, b, c]), false]] : [])]
   return mezclar(lista).map(([tipo, mal]) => crearJugada(tipo, mal))
 }
+
+const PISTAS = { pique: 'Mirá la pelota', lateral: 'Mirá los pies y la pelota', pasivo: 'Contá los pases desde el aviso' }
 
 const fase = ref('previa') // previa | juega | final
 const jugadas = ref([])
@@ -162,7 +164,7 @@ const cerrar = async (silbo) => {
   let acerto = jugada.mal ? silbo && !antesDeTiempo : !silbo
   let suma = !acerto ? 0 : jugada.mal ? 100 + Math.round(100 * limitar(1 - (ms - 200) / 1000, 0, 1)) : 100
   let titulo = jugada.tit
-  if (!acerto) titulo = antesDeTiempo ? 'Silbaste antes de la falta' : silbo ? 'No había falta' : `Se te pasó: ${jugada.tit.toLowerCase()}`
+  if (!acerto) titulo = antesDeTiempo ? 'Silbaste antes de tiempo' : silbo ? 'No había nada que cobrar' : `Se te pasó: ${jugada.tit.toLowerCase()}`
   emit('jugada', { tipo: jugada.tipo, bien: acerto })
   let puntaje = acerto ? `+${suma}${jugada.mal ? ` · ${ms} milésimas` : ''}` : '0 puntos'
   if (!acerto && props.previa.salva && !salvada && !props.practica) {

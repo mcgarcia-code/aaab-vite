@@ -1,7 +1,7 @@
 // Mi carrera de árbitro: las reglas del juego, sin pantalla. Las funciones cambian la partida (e) que reciben.
 import {
   ACCIONES, ANIMOS, CATEGORIAS, DESEOS, DEVOLUCIONES, DIAS, EMOCIONES, ENTRENAR, ESTILOS_CASA, LESIONES, LUGARES, NECESIDADES, NOVEDADES, OBJETOS, PERSONAS, PREMIO_DESEO,
-  DE_VISITA, LARGO_TRAMO, DESTINOS, FAMILIAS, HISTORIAS, HOGARES, OBRAS, RASGOS, TECNICOS, REGALO, TERRENOS, TRAMOS_POR_CALLE, SALIDAS, SUENIOS, TORNEOS, TRABAJOS, VECES_DEVOLUCION, nombreDe
+  DE_VISITA, LARGO_TRAMO, DESTINOS, FAMILIAS, HISTORIAS, HOGARES, OBRAS, PAREJAS, RASGOS, TECNICOS, REGALO, TERRENOS, TRAMOS_POR_CALLE, SALIDAS, SUENIOS, TORNEOS, TRABAJOS, VECES_DEVOLUCION, nombreDe
 } from './datos'
 import { baldosasDe } from './iso'
 import { MODELOS } from './modelos'
@@ -41,7 +41,7 @@ export const partidaNueva = (yo) => ({
   mensajes: [], // [{ n: cuál de NOVEDADES, quien, otro, cat, dia, respuesta: null | cuál }]
   sorpresa: null, // { quien, hora }: hoy cae de visita sin avisar
   devolucion: null, // lo último que le marcó el observador: { tema, van }
-  familia: { con: '', vinculo: 50 }, // con: de FAMILIAS ('' = todavía no eligió)
+  familia: { con: '', pareja: '', vinculo: 50 }, // con: de FAMILIAS, pareja: de PAREJAS ('' = todavía no eligió)
   hogar: 0, // de HOGARES
   tecnicos: {}, // cómo quedó con cada uno: de -3 a 3
   recuerdos: [], // lo que trajo de los viajes: [{ ciudad, texto }]
@@ -70,7 +70,7 @@ export const partidaNueva = (yo) => ({
   torneo: null, // el próximo al que lo invitaron
   medallas: [], // [{ torneo, bien }]
   solo: true, // se cuida por su cuenta cuando no tiene nada que hacer
-  stats: { partidos: 0, mejorExamen: 0, jugadas: { pasos: [0, 0], pique: [0, 0], area: [0, 0], lateral: [0, 0] } } // tipo: [vistas, mal]
+  stats: { partidos: 0, mejorExamen: 0, jugadas: { pasos: [0, 0], pique: [0, 0], area: [0, 0], lateral: [0, 0], pasivo: [0, 0] } } // tipo: [vistas, mal]
 })
 
 const mezclar = (a, b) => {
@@ -184,6 +184,9 @@ export const sentir = (e, emo) => {
   e.emos = [...e.emos.filter(m => m.texto !== texto), { emo: clave, texto, peso, hasta: e.min + horas * HORA }].slice(-12)
 }
 
+export const tienePareja = (con) => !!FAMILIAS[con]?.gente.some(f => f.pareja)
+// Falta elegir con quién vive o, si vive en pareja, cómo es
+export const faltaFamilia = (e) => !FAMILIAS[e.familia.con] || (tienePareja(e.familia.con) && !PAREJAS[e.familia.pareja])
 export const conFamilia = (e) => !!FAMILIAS[e.familia.con]?.gente.length
 // Todo lo que siente ahora: lo que le pasó y lo que le falta. [{ emo, texto, peso, horas|null }]
 export const sentimientos = (e) => {
@@ -481,7 +484,7 @@ const familiaresDe = (e, muebles) => {
   const lista = []
   for (const f of FAMILIAS[e.familia.con]?.gente || []) {
     const lugar = f.horas.some(h => enHorario(h, e.min)) && baldosaLibre([...muebles, ...lista], [[5, 5], [8, 4], [7, 5], [9, 4], [5, 4], [9, 7], [6, 8], [8, 7]])
-    if (lugar) lista.push({ ...f, id: `fam-${f.nombre}`, x: lugar[0], y: lugar[1], w: 1, d: 1, alto: 62, blando: true, fijo: true })
+    if (lugar) lista.push({ ...f, persona: (f.pareja && PAREJAS[e.familia.pareja]?.persona) || f.persona, id: `fam-${f.nombre}`, x: lugar[0], y: lugar[1], w: 1, d: 1, alto: 62, blando: true, fijo: true })
   }
   return lista
 }

@@ -15,7 +15,7 @@
       <button type="button" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!elegidas.length" @click="responder">Responder</button>
     </template>
     <template v-else>
-      <p class="fs-5 fw-bold mb-2" role="status">{{ revision.bien ? '¡Bien!' : revision.tarde ? 'Se acabó el tiempo' : 'No era esa' }}</p>
+      <p class="fs-5 fw-bold mb-2" role="status">{{ revision.bien ? '¡Bien!' : revision.tarde ? 'Se acabó el tiempo' : actual.opciones.some(o => o.es_correcta && elegidas.includes(o.id)) ? 'Casi: van todas las correctas y ninguna de más' : 'No era esa' }}</p>
       <p class="fw-bold">{{ actual.texto }}</p>
       <ul class="list-unstyled d-grid gap-2">
         <li v-for="o in actual.opciones" :key="o.id" class="border rounded-3 p-2 d-flex gap-2" :class="{ 'border-success': o.es_correcta, 'border-danger': !o.es_correcta && elegidas.includes(o.id) }">

@@ -489,7 +489,8 @@ export const DEVOLUCIONES = {
   pasos: { texto: 'En los pasos llegás justo. Mirá los pies antes que la pelota.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
   pique: { texto: 'Se te escapan los dobles. Seguí la mano, no al jugador.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
   area: { texto: 'Para ver el área tenés que estar sobre la línea. Movete más.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
-  lateral: { texto: 'En el lateral te quedás lejos. Acompañá la jugada.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
+  lateral: { texto: 'En el lateral te quedás lejos. Acompañá la jugada: mirá los pies y también la pelota.', tarea: 'Practicar desplazamientos en el parque', acciones: ['desplazamientos', 'velocidad'] },
+  pasivo: { texto: 'Con el pasivo perdés la cuenta. Desde que levantás el brazo, contá cada pase.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
   manejo: { texto: 'Técnicamente bien, pero te enganchaste con las protestas.', tarea: 'Respirar hondo, hacer yoga o darse ánimo', acciones: ['respirar', 'yoga', 'animo'] },
   seguir: { texto: 'Muy buen partido. Mantené la ubicación y la comunicación con tu pareja.', tarea: 'Hablar de handball o practicar señas', acciones: ['handball', 'seniasEspejo'] }
 }
@@ -516,7 +517,11 @@ export const SALUDOS = ['¡Qué linda te quedó la casa!', '¡Éxitos el fin de 
 export const REGALO_VECINO = 15
 
 // ── Con quién vive ── horas: cuándo está cada uno en casa, [[desde, hasta]]. chica: se dibuja más baja
-const ALE = { nombre: 'Ale', que: 'Tu pareja. No se pierde un partido por streaming.', horas: [[0, 8], [18, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Rulos', camisa: '#7bbf4a', lentes: true } }
+export const PAREJAS = {
+  mujer: { nombre: 'Mujer', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Largo', camisa: '#7bbf4a', lentes: true } },
+  hombre: { nombre: 'Hombre', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Corto', camisa: '#7bbf4a', lentes: true } }
+}
+const ALE = { pareja: true, nombre: 'Ale', que: 'Tu pareja. No se pierde un partido por streaming.', horas: [[0, 8], [18, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: PAREJAS.mujer.persona }
 const NINA = { nombre: 'Nina', que: 'Tu hija. Ya sabe todas las señas.', horas: [[0, 8], [13, 24]], chica: true, acciones: ['jugarFamilia', 'charlarFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[2], peinado: 'Rodete', camisa: '#ff8a3d' } }
 const MABEL = { nombre: 'Mabel', que: 'Tu mamá. Le grita a la tele en todos los partidos.', horas: [[0, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[4], peinado: 'Largo', camisa: '#c23b6b' } }
 export const FAMILIAS = {

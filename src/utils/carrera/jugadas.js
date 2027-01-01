@@ -144,24 +144,34 @@ export const JUGADAS = {
     j.tit = mal ? 'Invasión del área' : 'Jugada limpia'
     return j
   },
-  lateral(mal) {
+  // Sale el pie (botando adentro) o sale la pelota entera (con los pies adentro). Las limpias: pie o pelota sobre la línea, o todo adentro
+  lateral(mal, variante = uno(mal ? ['pie', 'pelota'] : ['pieLinea', 'pelotaLinea', 'cerca'])) {
     const j = base(18.6, 15.4, 0, -1),
       k0 = uno([5, 7]),
-      x = mal ? 20.42 : uno([20, 19.99, 19.72]),
+      x = { pie: 20.42, pelota: 19.66, pieLinea: uno([20, 19.99]), pelotaLinea: 19.66, cerca: 19.3 }[variante],
       c0 = x - 18.6 - 0.21,
-      D = 0.32
+      D = 0.32,
+      sale = variante === 'pelota'
+    j.mano = ['pelota', 'pelotaLinea'].includes(variante) ? 1 : -1 // pica con la mano de afuera o con la de adentro
     j.cam = [17.9, 11.6, 7.6]
     j.otros = [
       { x: 17.4, y: 15.2 - 0.8 * k0 },
       { x: 15.6, y: 9.4, r: 1 },
       { x: 16.2, y: 12.6 }
     ]
-    for (let k = 1; k <= k0 + 4; k++) j.paso(0.4 + D * k, 0.8, k <= k0 ? (c0 * k) / k0 : c0 * Math.max(0.35, 1 - (k - k0) * 0.3))
-    const fin = 0.4 + D * (k0 + 3)
-    j.b('mano', 0, 0.4)
-    const n = Math.ceil((fin - 0.4) / 0.5),
+    for (let k = 1; k <= k0 + 4; k++) j.paso(0.4 + D * k, 0.8, k <= k0 ? (c0 * k) / k0 : c0 * (sale ? 1 : Math.max(0.35, 1 - (k - k0) * 0.3)))
+    const fin = 0.4 + D * (k0 + 3),
+      n = Math.ceil((fin - 0.4) / 0.5),
       p = 0.4 + 0.5 * n
-    if (mal) {
+    j.b('mano', 0, 0.4)
+    if (sale) {
+      j.b('pica', 0.4, 99, { per: 0.5 })
+      j.desvio = [0.4 + D * k0, 0.75] // se le va hacia afuera
+      j.tf = j.desvio[0]
+      while (pelota(j, j.tf).p[0] < AFUERA) j.tf += 0.01
+      j.ver = j.tf + 0.1
+      j.enBola = 1
+    } else if (mal) {
       j.b('pica', 0.4, 99, { per: 0.5 })
       j.tf = 0.4 + D * k0
     } else {
@@ -170,20 +180,75 @@ export const JUGADAS = {
       j.b('va', p + 0.2, p + 0.65, { a: [15.6, 9.4] })
       j.fin = p + 1
     }
-    j.tit = mal ? 'Pie afuera de la cancha' : 'Jugada limpia'
-    j.txt = mal
-      ? 'Apoyó el pie completo del otro lado de la línea lateral.'
-      : x > 19.9
-        ? 'Pisó la línea lateral. La línea es parte de la cancha.'
-        : 'Pasó cerca de la línea, siempre adentro.'
+    j.tit = { pie: 'Pie afuera de la cancha', pelota: 'Pelota afuera: lateral' }[variante] || 'Jugada limpia'
+    j.txt = {
+      pie: 'Apoyó el pie completo del otro lado de la línea mientras picaba.',
+      pelota: 'La pelota pasó entera la línea. Es lateral aunque quien la lleva tenga los pies adentro.',
+      pieLinea: 'Pisó la línea y la pelota siguió adentro. La línea es parte de la cancha.',
+      pelotaLinea: 'La pelota tocó la línea, pero no la pasó entera.',
+      cerca: 'Pasó cerca de la línea, siempre adentro.'
+    }[variante]
     if (Math.random() < 0.5) {
       j.espejo = 1
     }
     return j
+  },
+  // Con el aviso de pasivo puesto hay cuatro pases para lanzar. Se cobra cuando alguien recibe el quinto
+  pasivo(mal) {
+    const PUESTOS = [[2.4, 4.6], [5.2, 10.2], [10, 11], [14.8, 10.2], [17.6, 4.6]],
+      j = base(10, 11, 0, -1),
+      antes = uno([1, 2]),
+      pases = antes + (mal ? 5 : uno([3, 4]))
+    // El último en recibir nunca es un extremo, para que se vea bien
+    let ruta
+    do {
+      ruta = [uno([1, 2, 3])]
+      for (let k = 0; k < pases; k++) ruta.push(uno([ruta[k] - 1, ruta[k] + 1].filter(q => PUESTOS[q])))
+    } while (ruta[pases] % 4 === 0)
+    const manos = q => [PUESTOS[q][0], PUESTOS[q][1] - 0.45]
+    j.cam = [10, 6.6, 18]
+    j.sinPique = 1
+    j.otros = [
+      { x: 10, y: 1.2, arq: 1 },
+      ...[4.4, 7.4, 10, 12.6, 15.6].map((x, i) => ({ x, y: i % 4 ? 7.2 : 5.9, sigue: 0.16 })),
+      ...PUESTOS.filter((_, q) => q !== 2).map(([x, y]) => ({ x, y, r: 1 }))
+    ]
+    let t = 0
+    for (let k = 0; k <= pases; k++) {
+      const tiene = k ? azar(0.5, 0.75) : 0.7
+      if (k === antes) j.aviso = t + 0.15
+      j.b('quieta', t, k === pases && mal ? 99 : t + tiene, { en: manos(ruta[k]) })
+      if (k === pases) {
+        if (mal) {
+          j.tf = t
+          j.ver = t + 0.1
+          j.enBola = 1
+        } else {
+          j.b('pase', t + tiene, t + tiene + 0.45, { de: manos(ruta[k]), a: [10 + uno([-1, 1]) * 1.1, 0.1] })
+          j.fin = t + tiene + 0.7
+        }
+      } else j.b('pase', t + tiene, t + tiene + 0.42, { de: manos(ruta[k]), a: manos(ruta[k + 1]) })
+      t += tiene + 0.42
+    }
+    j.pases = pases - antes
+    j.tit = mal ? 'Juego pasivo' : 'Jugada limpia'
+    j.txt = mal ? 'Con el aviso puesto hicieron cinco pases y no lanzaron.' : `Con el aviso puesto, lanzaron después de ${j.pases === 3 ? 'tres' : 'cuatro'} pases.`
+    return j
   }
 }
-export const crearJugada = (tipo, mal) => {
-  const j = JUGADAS[tipo](mal)
+const AFUERA = 20.3 // desde acá la pelota, entera, está del otro lado de la línea
+export const NOMBRES_JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Línea lateral', pasivo: 'Juego pasivo' }
+// Todo lo que puede salir, para revisarlo en el panel admin
+export const VERSIONES = [
+  ['pasos', true, 'Pasos'], ['pasos', false, 'Tres pasos y pase'],
+  ['pique', true, 'Doble pique'], ['pique', false, 'Pica, la agarra y pasa'],
+  ['area', true, 'Invasión del área'], ['area', false, 'Lanza desde afuera del área'],
+  ['lateral', true, 'Pelota afuera', 'pelota'], ['lateral', true, 'Pie afuera', 'pie'],
+  ['lateral', false, 'Pelota sobre la línea', 'pelotaLinea'], ['lateral', false, 'Pie sobre la línea', 'pieLinea'], ['lateral', false, 'Cerca de la línea', 'cerca'],
+  ['pasivo', true, 'Pasivo: quinto pase'], ['pasivo', false, 'Con aviso, lanza a tiempo']
+].map(([tipo, mal, nombre, variante]) => ({ tipo, mal, nombre, variante }))
+export const crearJugada = (tipo, mal, variante) => {
+  const j = JUGADAS[tipo](mal, variante)
   j.tipo = tipo
   j.mal = mal
   j.pies.sort((a, b) => a.t - b.t)
@@ -220,13 +285,15 @@ export const pelota = (j, t) => {
     h = altura(j, t),
     k = limitar((t - s.t0) / (s.t1 - s.t0), 0, 1)
   const mano = (q = c) => j.mundo(q.f + 0.34, q.l + 0.05)
+  if (s.m === 'quieta') return { p: s.en, h: 0.8 }
   if (s.m === 'mano') return { p: mano(), h: 0.8 + h }
   if (s.m === 'pica') {
     const q = ((t - s.t0) / s.per) % 1,
       abre = Math.min(1, (t - s.t0) / 0.12)
-    return { p: j.mundo(c.f + 0.42, c.l + 0.05 + 0.5 * abre), h: Math.abs(Math.cos(q * Math.PI)) * 0.9 }
+    const lejos = j.desvio ? j.desvio[1] * limitar((t - j.desvio[0]) / 0.5, 0, 1) : 0
+    return { p: j.mundo(c.f + 0.42, c.l + (j.mano || 1) * (0.05 + 0.5 * abre + lejos)), h: Math.abs(Math.cos(q * Math.PI)) * 0.9 }
   }
-  const a = s.m === 'viene' ? s.de : mano(cuerpo(j, s.t0)),
+  const a = s.de ? s.de : mano(cuerpo(j, s.t0)),
     b = s.m === 'viene' ? mano() : s.a
   return { p: [mezcla(a[0], b[0], k), mezcla(a[1], b[1], k)], h: 0.8 + Math.sin(k * Math.PI) * 0.6 }
 }

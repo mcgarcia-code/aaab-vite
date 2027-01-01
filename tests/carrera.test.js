@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
-import { ACCIONES, DESEOS, DESTINOS, DEVOLUCIONES, EMOCIONES, EVENTOS, FAMILIAS, HISTORIAS, HOGARES, LUGARES, MOMENTOS, NOCHES, NOVEDADES, OBJETOS, PERSONAS, RASGOS, REGRESOS, SALIDAS, SUENIOS, TECNICOS, VIAJES } from '@/utils/carrera/datos'
+import { ACCIONES, DESEOS, DESTINOS, DEVOLUCIONES, EMOCIONES, EVENTOS, FAMILIAS, HISTORIAS, HOGARES, LUGARES, MOMENTOS, NOCHES, NOVEDADES, PAREJAS, OBJETOS, PERSONAS, RASGOS, REGRESOS, SALIDAS, SUENIOS, TECNICOS, VIAJES } from '@/utils/carrera/datos'
 import { MODELOS } from '@/utils/carrera/modelos'
 import { alLado, buscarCamino, carasDeCaja, desproyectar, encima, proyectar, sePuedePoner } from '@/utils/carrera/iso'
 import {
   DIA, HORA, SEMANA, TEMPORADA, aplicar, avanzar, cerrarFisico, cerrarPartido, cerrarTemporada, cerrarTeorico, cerrarTorneo, citaDeAhora, citasDe, completar,
   designar, efectosDe, elegirSolo, emocionActual, escenaDe, estaBien, faltarACita, irAReunion, monedasDe, notaFinal, objetosDe, partidaNueva,
-  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
+  calleDe, callesDe, contar, contestar, empezarDia, entreno, frenaLaLesion, justificar, notasDe, obrasDe, puertaDe, recuerdoDe, faltaFamilia, vaLaFamilia, revisarSuenio, sinContestar, textoDeseo, textoMensaje,
   porQueNo, porQueNoSalir, preparacion, proximaCita, regalar, salir, seConfirma, sentir, terminar, textoHora
 } from '@/utils/carrera/vida'
-import { JUGADAS, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
+import { JUGADAS, NOMBRES_JUGADAS, VERSIONES, crearJugada, pelota, pies } from '@/utils/carrera/jugadas'
 
 const nueva = () => partidaNueva({ nombre: 'Prueba' })
 const claves = new Set(['familia', 'con', 'pareja', 'todos', 'monedas', ...Object.keys(nueva().nec), ...Object.keys(nueva().hab), ...Object.keys(PERSONAS)])
@@ -260,6 +260,53 @@ describe('las monedas', () => {
 })
 
 describe('las jugadas', () => {
+  const recorrer = (j, hasta, cada) => { for (let t = 0; t < hasta; t += 0.01) cada(pelota(j, t).p, t) }
+  it('en la línea lateral, lo limpio nunca tiene la pelota afuera y lo que se cobra está afuera de verdad', () => {
+    for (let i = 0; i < 60; i++) {
+      for (const v of ['pieLinea', 'pelotaLinea', 'cerca']) {
+        const j = crearJugada('lateral', false, v)
+        recorrer(j, j.fin, ([x]) => expect(x, v).toBeLessThan(20.2))
+        for (const p of j.pies) expect(j.mundo(p.f, p.l)[0], v).toBeLessThan(20.01)
+      }
+      const pie = crearJugada('lateral', true, 'pie')
+      recorrer(pie, pie.fin, ([x]) => expect(x).toBeLessThan(20.2))
+      const sale = crearJugada('lateral', true, 'pelota')
+      recorrer(sale, sale.tf - 0.01, ([x]) => expect(x).toBeLessThan(20.31))
+      recorrer(sale, sale.fin, ([x], t) => { if (t > sale.tf + 0.01) expect(x).toBeGreaterThan(20.29) })
+      for (const p of sale.pies) expect(sale.mundo(p.f, p.l)[0]).toBeLessThan(20.01)
+    }
+  })
+  it('el pasivo se cobra al recibir el quinto pase después del aviso', () => {
+    for (let i = 0; i < 80; i++) {
+      const mal = crearJugada('pasivo', true)
+      const pases = mal.bola.filter(b => b.m === 'pase' && b.t0 > mal.aviso)
+      expect(pases.length).toBe(5)
+      expect(pases[4].t1).toBeCloseTo(mal.tf)
+      const limpia = crearJugada('pasivo', false)
+      const despues = limpia.bola.filter(b => b.m === 'pase' && b.t0 > limpia.aviso)
+      expect(despues.length - 1).toBeLessThanOrEqual(4) // el último es el lanzamiento
+      expect(despues.at(-1).a[1]).toBeLessThan(1)
+    }
+  })
+  it('hay para revisar y una devolución por cada tipo', () => {
+    for (const tipo of Object.keys(JUGADAS)) {
+      expect([true, false].map(mal => VERSIONES.some(v => v.tipo === tipo && v.mal === mal)), tipo).toEqual([true, true])
+      expect(DEVOLUCIONES[tipo] && NOMBRES_JUGADAS[tipo] && nueva().stats.jugadas[tipo], tipo).toBeTruthy()
+    }
+  })
+  it('la pareja es como la eligió', () => {
+    const e = { ...nueva(), min: 20 * HORA }
+    expect(faltaFamilia(e)).toBe(true)
+    e.familia = { con: 'pareja', pareja: '', vinculo: 50 }
+    expect(faltaFamilia(e)).toBe(true)
+    for (const p of Object.keys(PAREJAS)) {
+      e.familia.pareja = p
+      expect(faltaFamilia(e)).toBe(false)
+      expect(objetosDe(e, 'casa').find(o => o.id === 'fam-Ale').persona).toBe(PAREJAS[p].persona)
+    }
+    e.familia = { con: 'mama', pareja: '', vinculo: 50 }
+    expect(faltaFamilia(e)).toBe(false)
+  })
   it('se pueden dibujar de punta a punta y la falta cae adentro', () => {
     for (const tipo of Object.keys(JUGADAS)) {
       for (let i = 0; i < 100; i++) {

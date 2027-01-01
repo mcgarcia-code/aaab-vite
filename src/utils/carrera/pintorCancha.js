@@ -118,6 +118,20 @@ export const crearPintor = cv => {
     circ(x, y, 0.21 * z, o.pelo || '#3a2618')
     circ(x - 0.06 * z, y - 0.07 * z, 0.08 * z, '#ffffff30')
   }
+  // El brazo en alto del árbitro: desde acá se cuentan los pases
+  const aviso = () => {
+    const alto = 30,
+      ancho = 172
+    g.fillStyle = '#ffc93c'
+    g.beginPath()
+    g.roundRect(W / 2 - ancho / 2, 8, ancho, alto, 15)
+    g.fill()
+    g.fillStyle = '#26200c'
+    g.font = '700 15px system-ui, sans-serif'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText('✋ Aviso de pasivo', W / 2, 8 + alto / 2 + 1)
+  }
   const dibujar = (j, t, marca, cartel) => {
     espejo = j.espejo
     ;[CX, CY] = j.cam
@@ -156,8 +170,8 @@ export const crearPintor = cv => {
       }
     }
     for (const o of j.otros) {
-      const v = Math.sin(t * 3 + o.x) * 0.08
-      let [bx, by] = j.mundo(cuerpo(j, t).f, cuerpo(j, t).l)
+      let [bx, by] = j.sinPique ? pelota(j, t).p : j.mundo(cuerpo(j, t).f, cuerpo(j, t).l)
+      const v = Math.sin(t * 3 + o.x) * 0.08 + (o.sigue || 0) * (bx - 10)
       const a = Math.atan2((bx - o.x) * (j.espejo ? -1 : 1), -(by - o.y))
       jugador(X(o.x + v), Y(o.y), a, {
         col: o.arq ? '#1d8a4e' : o.r ? '#d6202b' : '#15171c',
@@ -203,10 +217,15 @@ export const crearPintor = cv => {
               [0.24, -0.36]
             ]
           : seg?.m === 'pica'
-            ? [
-                [-0.6, -0.2],
-                [0.55, -0.4]
-              ]
+            ? (j.mano || 1) * (j.espejo ? -1 : 1) > 0
+              ? [
+                  [-0.6, -0.2],
+                  [0.55, -0.4]
+                ]
+              : [
+                  [-0.55, -0.4],
+                  [0.6, -0.2]
+                ]
             : [
                 [-0.45, -0.5],
                 [0.45, -0.5]
@@ -241,6 +260,7 @@ export const crearPintor = cv => {
       g.arc(X(q[0]), Y(q[1]), 0.55 * E + 4, 0, TAU)
       g.stroke()
     }
+    if (j.aviso && t >= j.aviso) aviso()
   }
 
   return { medir, dibujar }

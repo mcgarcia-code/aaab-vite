@@ -56,6 +56,7 @@
                   <button type="button" class="btn btn-outline-secondary" @click="abrirCelular(mensajesNuevos ? 'mensajes' : 'designacion')"><i class="bi bi-phone me-1" aria-hidden="true"></i>Celular<span v-if="mensajesNuevos" class="badge text-bg-danger ms-1">{{ mensajesNuevos }}<span class="visually-hidden"> sin contestar</span></span></button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'tienda' }"><i class="bi bi-bag me-1" aria-hidden="true"></i>Tienda</button>
                   <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'carrera' }"><i class="bi bi-trophy me-1" aria-hidden="true"></i>Carrera</button>
+                  <button type="button" class="btn btn-outline-secondary" @click="pantalla = { tipo: 'estudio' }"><i class="bi bi-coin me-1" aria-hidden="true"></i>Responder y ganar {{ MONEDAS_ESTUDIO }}</button>
                 </div>
                 <div class="form-check form-switch">
                   <input id="soloCarrera" v-model="partida.solo" class="form-check-input" type="checkbox" role="switch">
@@ -65,7 +66,6 @@
                   <summary>Para probar</summary>
                   <div class="d-flex flex-wrap gap-2 mt-2">
                     <button type="button" class="btn btn-sm btn-outline-secondary" :disabled="!cita" @click="adelantar">Adelantar a lo próximo</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" @click="partida.monedas += 200">Sumar 200 monedas</button>
                     <button type="button" class="btn btn-sm btn-outline-danger" @click="confirmarReinicio">Empezar de cero</button>
                   </div>
                 </details>
@@ -94,10 +94,10 @@
         <form v-else-if="pantalla.tipo === 'personalidad'" @submit.prevent="guardarPersonalidad">
           <p>Hay novedades en la vida de {{ partida.yo.nombre }}. Lo que ya ganó sigue igual.</p>
           <ElegirPersonalidad v-if="!partida.suenio" v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-3" />
-          <ElegirFamilia v-if="!partida.familia.con" v-model="familia" class="mb-3" />
-          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="!partida.suenio && (rasgos.length < MAXIMO_RASGOS || !suenio)">Seguir</button>
+          <ElegirFamilia v-if="faltaFamilia(partida)" v-model="familia" v-model:pareja="pareja" :solo-pareja="!!partida.familia.con" class="mb-3" />
+          <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4" :disabled="(!partida.suenio && (rasgos.length < MAXIMO_RASGOS || !suenio)) || (tienePareja(familiaElegida) && !pareja)">Seguir</button>
         </form>
-        <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" :accesorios="partida.accesorios" @listo="cambiarLook" />
+        <CrearPersonaje v-else-if="pantalla.tipo === 'look'" :inicial="partida.yo" :hogar="partida.familia" :accesorios="partida.accesorios" @listo="cambiarLook" />
         <div v-else-if="pantalla.tipo === 'evento'">
           <p>{{ pantalla.evento.texto }}</p>
           <div class="d-grid gap-2">
@@ -114,7 +114,7 @@
         <ViajeCarrera v-else-if="pantalla.tipo === 'torneo'" v-model:partida="partida" @jugada="alJugar" @fin="terminarTorneo" />
         <PartidoCarrera v-else-if="previa && ['partido', 'practicar'].includes(pantalla.tipo)" :previa="previa" :practica="pantalla.tipo === 'practicar'" :cantidad="JUGADAS_POR_PARTIDO" :titulo="pantalla.cita?.partido?.equipos" :historia="pantalla.cita?.partido?.historia" :tecnico="pantalla.cita?.partido?.tecnico" :observado="!!pantalla.cita?.partido?.observador" @jugada="alJugar" @fin="terminarPartido" />
         <PruebaFisica v-else-if="pantalla.tipo === 'fisico'" :persona="partida.yo" :fisico="partida.hab.fisico" :energia="partida.nec.energia" @fin="terminarFisico" />
-        <PreguntasCarrera v-else-if="['pregunta', 'teorico'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
+        <PreguntasCarrera v-else-if="['pregunta', 'teorico', 'estudio'].includes(pantalla.tipo)" :examen="pantalla.tipo === 'teorico'" @fin="terminarPreguntas" />
         <NotasTemporada v-else-if="pantalla.tipo === 'carrera'" :partida="partida" />
         <div v-else-if="pantalla.tipo === 'balance'">
           <p>{{ pantalla.balance.asciende ? '¡Las notas alcanzaron!' : 'Así cerró la temporada.' }} Promedio: <strong>{{ textoNota(pantalla.balance.nota) }}</strong>.</p>
@@ -173,7 +173,7 @@ import { useCarrera } from '@/composables/useCarrera'
 import { ACCIONES, CATEGORIAS, DEVOLUCIONES, EMOCIONES, HISTORIAS, LUGARES, MAXIMO_RASGOS, OBJETOS, PERSONAS, REGALO_VECINO, SALIDAS, SALUDOS, TORNEOS } from '@/utils/carrera/datos'
 import {
   JUGADAS_POR_PARTIDO, anotarJugada, aplicar, callesDe, cerrarFisico, cerrarPartido, cerrarTeorico, cerrarTorneo, contar, diaDe, faltarACita, nombresFamilia, parejaDeHoy, preparacion,
-  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia
+  salir, seConfirma, semanaDe, sentir, sinContestar, textoDia, textoEfectos, textoHora, textoNota, vaLaFamilia, faltaFamilia, tienePareja
 } from '@/utils/carrera/vida'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
@@ -192,8 +192,8 @@ const VELOCIDADES = [
   { valor: 2, nombre: 'Rápido', icono: 'bi-fast-forward-fill' },
   { valor: 3, nombre: 'Muy rápido', icono: 'bi-skip-forward-fill' }
 ]
-const ICONOS = { look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
-const TITULOS = { look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
+const ICONOS = { estudio: 'bi-coin', look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
+const TITULOS = { estudio: 'Una pregunta del catálogo', look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
 const titulo = computed(() => {
   const p = pantalla.value
   if (!p) return ''
@@ -256,13 +256,16 @@ const textoCita = (c) => ({
 const rasgos = ref([])
 const suenio = ref('')
 const familia = ref('pareja')
+const pareja = ref('')
+const familiaElegida = computed(() => partida.value.familia.con || familia.value)
 const guardarPersonalidad = () => {
   if (!partida.value.suenio) Object.assign(partida.value, { rasgos: rasgos.value, suenio: suenio.value })
-  if (!partida.value.familia.con) partida.value.familia = { con: familia.value, vinculo: 50 }
+  if (faltaFamilia(partida.value)) Object.assign(partida.value.familia, { con: familiaElegida.value, pareja: pareja.value })
   alCerrar()
 }
 
 // ── Partido, preguntas y examen ──
+const MONEDAS_ESTUDIO = 200 // por una pregunta del catálogo con todas las correctas
 let fallas = {} // las del partido que está dirigiendo, por tipo de jugada
 const alJugar = ({ tipo, bien }) => {
   anotarJugada(partida.value, tipo, bien)
@@ -323,6 +326,14 @@ const terminarFisico = (vueltas) => {
 }
 const terminarPreguntas = (seguidas) => {
   const e = partida.value
+  if (pantalla.value.tipo === 'estudio') {
+    const ef = seguidas ? { monedas: MONEDAS_ESTUDIO, reglamento: 2 } : { reglamento: 1 }
+    aplicar(e, ef)
+    pantalla.value = null
+    flotarEfectos(ef)
+    guardar()
+    return
+  }
   if (pantalla.value.tipo === 'pregunta') {
     e.diaPregunta = diaDe(e.min)
     const ef = seguidas ? { reglamento: 6, confianza: 3, monedas: 15 } : { reglamento: 3 }
@@ -345,12 +356,13 @@ const alCerrar = () => {
   // Cerrar un hecho del día sin elegir es la última opción
   if (p?.evento) return decidirEvento(p.evento, p.evento.opciones.length - 1)
   if (p?.saludos) recibirSaludos(p.saludos)
-  pantalla.value = p?.tipo === 'bienvenida' && !(partida.value.suenio && partida.value.familia.con) ? { tipo: 'personalidad' } : null
+  pantalla.value = p?.tipo === 'bienvenida' && (!partida.value.suenio || faltaFamilia(partida.value)) ? { tipo: 'personalidad' } : null
   guardar()
 }
 
-const cambiarLook = ({ yo }) => {
+const cambiarLook = ({ yo, familia: hogar }) => {
   partida.value.yo = yo
+  partida.value.familia.pareja = hogar.pareja
   pantalla.value = null
   guardar()
 }

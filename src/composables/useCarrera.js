@@ -5,7 +5,7 @@ import { alLado, buscarCamino, encima, sePuedePoner } from '@/utils/carrera/iso'
 import {
   HORA, aplicar, avanzar, cerrarTemporada, citaDeAhora, completar, designar, diaDe, efectosDe, elegirSolo, emocionActual, escenaDe, estaAbierto,
   calleDe, callesDe, contar, empezarDia, entreno, faltarACita, frenaLaLesion, horaDe, irAReunion, justificar, lugarDe, objetosDe, partidaNueva, porQueNo, proximaCita, puertaDe, revisarSuenio, sentir, sinContestar,
-  terminar, trabajaHoy
+  terminar, trabajaHoy, faltaFamilia
 } from '@/utils/carrera/vida'
 
 // Mi carrera de árbitro: el reloj del juego, lo que hace el personaje y el guardado.
@@ -142,12 +142,12 @@ export function useCarrera() {
     partida.value = leida ? completar(leida) : null
     aLaPuerta('casa')
     if (leida && leida.version !== partida.value.version) partida.value.diaTrabajo = 0 // vuelve a empezar: también tiene libre el primer lunes
-    pantalla.value = !leida ? null : leida.version !== partida.value.version ? { tipo: 'bienvenida' } : partida.value.suenio && partida.value.familia.con ? null : { tipo: 'personalidad' }
+    pantalla.value = !leida ? null : leida.version !== partida.value.version ? { tipo: 'bienvenida' } : partida.value.suenio && !faltaFamilia(partida.value) ? null : { tipo: 'personalidad' }
     cargarBarrio()
   }
 
   const empezar = ({ yo, trabajo, rasgos, suenio, familia }) => {
-    partida.value = { ...partidaNueva(yo), trabajo, rasgos, suenio, familia: { con: familia, vinculo: 50 }, diaTrabajo: 0 } // el primer lunes lo tiene libre, para conocer el barrio
+    partida.value = { ...partidaNueva(yo), trabajo, rasgos, suenio, familia: { ...familia, vinculo: 50 }, diaTrabajo: 0 } // el primer lunes lo tiene libre, para conocer el barrio
     aLaPuerta('casa')
     pantalla.value = { tipo: 'bienvenida' }
     guardar()

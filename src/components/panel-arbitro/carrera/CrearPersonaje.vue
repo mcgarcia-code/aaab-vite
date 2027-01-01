@@ -37,7 +37,7 @@
       </div>
     </fieldset>
     <ElegirPersonalidad v-if="!inicial" v-model:rasgos="rasgos" v-model:suenio="suenio" class="mb-4" />
-    <ElegirFamilia v-if="!inicial" v-model="familia" class="mb-4" />
+    <ElegirFamilia v-if="!inicial || tienePareja(familia)" v-model="familia" v-model:pareja="pareja" :solo-pareja="!!inicial" class="mb-4" />
     <p v-if="faltaElegir" class="text-danger" role="alert">{{ faltaElegir }}</p>
     <button type="submit" class="btn btn-danger rounded-pill fw-bold px-4">{{ inicial ? 'Guardar' : 'Empezar la carrera' }}</button>
   </form>
@@ -49,9 +49,11 @@ import ElegirFamilia from './ElegirFamilia.vue'
 import ElegirPersonalidad from './ElegirPersonalidad.vue'
 import PersonaCarrera from './PersonaCarrera.vue'
 import { ACCESORIOS, CAMISAS, MAXIMO_RASGOS, PEINADOS, PELOS, PIELES, TRABAJOS } from '@/utils/carrera/datos'
+import { tienePareja } from '@/utils/carrera/vida'
 
 const props = defineProps({
   inicial: { type: Object, default: null }, // con esto solo cambia el look
+  hogar: { type: Object, default: () => ({ con: 'pareja', pareja: '' }) }, // con quién vive
   accesorios: { type: Array, default: () => [] } // los que compró
 })
 const emit = defineEmits(['listo'])
@@ -66,12 +68,13 @@ const trabajo = ref('docente')
 const falta = ref(false)
 const rasgos = ref([])
 const suenio = ref('juegos')
-const familia = ref('pareja')
+const familia = ref(props.hogar.con)
+const pareja = ref(props.hogar.pareja)
 const faltaElegir = ref('')
 const terminar = () => {
   falta.value = !yo.nombre
-  faltaElegir.value = falta.value ? 'Falta el nombre, arriba de todo.' : !props.inicial && rasgos.value.length < MAXIMO_RASGOS ? `Elegí ${MAXIMO_RASGOS} rasgos.` : ''
-  if (!faltaElegir.value) emit('listo', { yo: { ...yo }, trabajo: trabajo.value, rasgos: rasgos.value, suenio: suenio.value, familia: familia.value })
+  faltaElegir.value = falta.value ? 'Falta el nombre, arriba de todo.' : !props.inicial && rasgos.value.length < MAXIMO_RASGOS ? `Elegí ${MAXIMO_RASGOS} rasgos.` : tienePareja(familia.value) && !pareja.value ? 'Falta elegir cómo es su pareja.' : ''
+  if (!faltaElegir.value) emit('listo', { yo: { ...yo }, trabajo: trabajo.value, rasgos: rasgos.value, suenio: suenio.value, familia: { con: familia.value, pareja: pareja.value } })
 }
 </script>
 

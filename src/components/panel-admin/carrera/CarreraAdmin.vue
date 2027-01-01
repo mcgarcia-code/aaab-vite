@@ -3,13 +3,14 @@
     <div class="admin-panel animate__animated animate__fadeIn">
       <div class="card shadow border-0 w-100 mx-auto bg-white mb-4 radio-12 overflow-hidden">
         <div class="card-header bg-white py-3 d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom gap-3">
-          <p class="seccion-descripcion">{{ pestana === 'jugadores' ? 'Quiénes juegan y hasta dónde llegaron' : 'Cuánto se juega y qué jugadas se fallan más' }}</p>
+          <p class="seccion-descripcion">{{ PESTANAS.find(p => p.clave === pestana).que }}</p>
           <BotonHerramienta tipo="actualizar" class="align-self-center" :cargando="cargando" @click="cargar" />
         </div>
         <div class="card-body p-3 bg-white">
           <p class="alert alert-warning small py-2">En prueba: solo lo ven los árbitros de esta lista.</p>
           <PestanasSeccion v-model="pestana" :pestanas="PESTANAS" class="mb-3" aria-label="Mi carrera de árbitro" />
-          <EstadoCargando v-if="cargando" texto="Cargando las partidas" />
+          <JugadasCarrera v-if="pestana === 'jugadas'" />
+          <EstadoCargando v-else-if="cargando" texto="Cargando las partidas" />
           <EstadoError v-else-if="error" @reintentar="cargar" />
 
           <ul v-else-if="pestana === 'jugadores'" class="list-unstyled mb-0 d-grid gap-2">
@@ -56,17 +57,19 @@ import EstadoCargando from '@/components/comunes/EstadoCargando.vue'
 import EstadoError from '@/components/comunes/EstadoError.vue'
 import EstadoVacio from '@/components/comunes/EstadoVacio.vue'
 import PestanasSeccion from '@/components/comunes/PestanasSeccion.vue'
+import JugadasCarrera from './JugadasCarrera.vue'
 import { CATEGORIAS } from '@/utils/carrera/datos'
+import { NOMBRES_JUGADAS } from '@/utils/carrera/jugadas'
 
 useHead({ title: 'Mi carrera de árbitro | AAAB' })
 const notificar = inject('notificar')
 const toast = inject('toast')
 
 const PESTANAS = [
-  { clave: 'jugadores', etiqueta: 'Jugadores', icono: 'bi-people' },
-  { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity' }
+  { clave: 'jugadores', etiqueta: 'Jugadores', icono: 'bi-people', que: 'Quiénes juegan y hasta dónde llegaron' },
+  { clave: 'actividad', etiqueta: 'Actividad', icono: 'bi-activity', que: 'Cuánto se juega y qué jugadas se fallan más' },
+  { clave: 'jugadas', etiqueta: 'Jugadas', icono: 'bi-play-btn', que: 'Lo que se cobra en los partidos y lo que dice el observador' }
 ]
-const JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Pie afuera de la cancha' }
 
 const pestana = ref('jugadores')
 const jugadores = ref([])
@@ -82,7 +85,7 @@ const cargar = async () => {
 onMounted(cargar)
 
 const sumar = (lista, dato) => lista.reduce((n, x) => n + dato(x), 0)
-const porTipo = (lista) => Object.keys(JUGADAS).map(t => ({ nombre: JUGADAS[t], vistas: sumar(lista, j => j.jugadas[t].vistas), mal: sumar(lista, j => j.jugadas[t].mal) }))
+const porTipo = (lista) => Object.keys(NOMBRES_JUGADAS).map(t => ({ nombre: NOMBRES_JUGADAS[t], vistas: sumar(lista, j => j.jugadas[t].vistas), mal: sumar(lista, j => j.jugadas[t].mal) }))
 const fallas = computed(() => porTipo(jugadores.value).filter(f => f.vistas)
   .map(f => ({ ...f, porcentaje: Math.round(f.mal * 100 / f.vistas) }))
   .sort((a, b) => b.porcentaje - a.porcentaje))
