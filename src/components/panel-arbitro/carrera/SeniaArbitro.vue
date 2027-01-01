@@ -1,5 +1,5 @@
 <template>
-  <!-- Quien arbitra, de frente y de la cintura para arriba, haciendo una seña de SENIAS -->
+  <!-- Quien arbitra, de frente y de la cintura para arriba, haciendo una gestoforma de SENIAS -->
   <svg viewBox="-64 -122 128 100" aria-hidden="true">
     <path d="M-10-66H10Q16-65 15-57L13-24H-13L-15-57Q-16-65-10-66Z" fill="#22202b" />
     <path d="M-10-66H10Q16-65 15.400-58H-15.400Q-16-65-10-66Z" fill="#f4c430" />

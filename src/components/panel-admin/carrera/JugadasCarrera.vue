@@ -82,7 +82,7 @@ const SECCIONES = {
   dev: { nombre: 'Observador', uno: 'devolución', que: 'Lo que dice después de cada partido observado, según lo que más falló.' },
   sit: { nombre: 'Situaciones', uno: 'situación', alta: 'Situación nueva', que: 'Aparecen cada dos jugadas. Cada respuesta cambia el ritmo del partido y la nota del observador.' },
   san: { nombre: 'Sanciones', uno: 'caso', alta: 'Caso nuevo', que: 'Después de cobrar un siete metros, un golpe franco o un cambio, sale uno de estos casos al azar.' },
-  senia: { nombre: 'Señas', uno: 'seña', que: 'Las que se preguntan en los partidos y frente al espejo, según el reglamento de julio de 2025.' }
+  senia: { nombre: 'Gestoformas', uno: 'gestoforma', que: 'Las que se preguntan en los partidos y frente al espejo, según el reglamento de julio de 2025.' }
 }
 const TEMAS = { ...NOMBRES_JUGADAS, ...NOMBRES_PREGUNTAS, manejo: 'Se enganchó con las protestas', seguir: 'Sin errores' }
 const RESULTADOS = [{ texto: 'Le resta', color: 'text-danger' }, { texto: 'Ni suma ni resta', color: 'text-muted' }, { texto: 'Le suma', color: 'text-success' }]

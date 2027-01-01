@@ -307,6 +307,17 @@ describe('una situación que se sacó del juego', () => {
   })
 })
 
+describe('se dice gestoforma', () => {
+  it('también en lo que modificó el panel admin, sin tocar otras palabras', () => {
+    aplicarContenido([{ clave: 'dev:senia', datos: { texto: 'La seña no se vio. Señas claras: es una señal que enseña.', tarea: 'Practicar señas' } }])
+    expect(contenido.dev.senia).toEqual({ texto: 'La gestoforma no se vio. Gestoformas claras: es una señal que enseña.', tarea: 'Practicar gestoformas' })
+    aplicarContenido([])
+  })
+  it('en los textos originales no quedó ninguna seña', () => {
+    expect(JSON.stringify(original)).not.toMatch(/[^\p{L}]señas?(?!\p{L})/iu)
+  })
+})
+
 describe('el clima y la ropa', () => {
   it('cada temporada es una estación y vuelve a empezar', () => {
     expect([0, 2, 4, 6, 8].map(s => estacionDe(s * 7 * DIA).nombre)).toEqual(['otoño', 'invierno', 'primavera', 'verano', 'otoño'])
@@ -358,15 +369,15 @@ describe('el Tribunal de Ética', () => {
   })
 })
 
-describe('señas, sanciones y repaso', () => {
-  it('cada jugada que se cobra tiene su seña o su sanción', () => {
+describe('gestoformas, sanciones y repaso', () => {
+  it('cada jugada que se cobra tiene su gestoforma o su sanción', () => {
     for (const v of VERSIONES.filter(x => x.mal)) {
       const s = seniaDe(crearJugada(v.tipo, true, v.variante))
       expect(s ? SENIAS[s] : preguntaDeSancion(v.tipo), v.nombre).toBeTruthy()
     }
     for (const c of Object.values(CASOS)) expect(SANCIONES[c.correcta]).toBeTruthy()
   })
-  it('las opciones de señas son tres, distintas y sin parecidas a la correcta', () => {
+  it('las opciones de gestoformas son tres, distintas y sin parecidas a la correcta', () => {
     for (const s of Object.keys(SENIAS)) for (let i = 0; i < 20; i++) {
       const { opciones } = preguntaDeSenia(s)
       expect([new Set(opciones).size, opciones.includes(s), opciones.some(o => esParecida(o, s))]).toEqual([3, true, false])

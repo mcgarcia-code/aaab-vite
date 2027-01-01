@@ -197,7 +197,7 @@ const VELOCIDADES = [
   { valor: 3, nombre: 'Muy rápido', icono: 'bi-skip-forward-fill' }
 ]
 const ICONOS = { senias: 'bi-hand-index', repaso: 'bi-arrow-repeat', estudio: 'bi-coin', look: 'bi-person', evento: 'bi-lightning-charge', pregunta: 'bi-question-circle', teorico: 'bi-journal-check', fisico: 'bi-stopwatch', torneo: 'bi-airplane', celular: 'bi-phone', designacion: 'bi-phone', tienda: 'bi-bag', cita: 'bi-calendar-event', carrera: 'bi-trophy', balance: 'bi-trophy' }
-const TITULOS = { senias: 'Practicar señas', repaso: 'Repasar lo que falló', estudio: 'Una pregunta del catálogo', look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
+const TITULOS = { senias: 'Practicar gestoformas', repaso: 'Repasar lo que falló', estudio: 'Una pregunta del catálogo', look: 'Cambiar el look', pregunta: 'Pregunta del día', teorico: 'Examen teórico', fisico: 'Prueba física', partido: 'Partido', practicar: 'Práctica de silbato', celular: 'Celular', personalidad: '¿Cómo es tu personaje?', saludo: 'Dejar un saludo', saludos: 'Pasaron por tu casa', designacion: 'Llegó la designación', tienda: 'Tienda', carrera: 'Su carrera' }
 const titulo = computed(() => {
   const p = pantalla.value
   if (!p) return ''

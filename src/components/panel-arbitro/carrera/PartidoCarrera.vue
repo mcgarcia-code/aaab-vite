@@ -43,7 +43,7 @@
     </div>
     <div v-else class="mando">
       <button v-if="!veredicto" type="button" class="silbar" @pointerdown.prevent="silbar" @keydown.enter.prevent="silbar" @keydown.space.prevent="silbar">Silbar</button>
-      <button v-else ref="botonSeguir" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="seguir">{{ pendiente ? (pendiente.clase === 'senia' ? 'Hacer la seña' : 'Decidir la sanción') : indice + 1 < jugadas.length ? 'Siguiente jugada' : 'Terminar' }}</button>
+      <button v-else ref="botonSeguir" type="button" class="btn btn-danger rounded-pill fw-bold px-4" @click="seguir">{{ pendiente ? (pendiente.clase === 'senia' ? 'Hacer la gestoforma' : 'Decidir la sanción') : indice + 1 < jugadas.length ? 'Siguiente jugada' : 'Terminar' }}</button>
       <p v-if="previa.ayuda && !veredicto" class="mb-0">{{ PISTAS[jugadas[indice].tipo] || 'Mirá los pies' }}</p>
     </div>
     </template>
@@ -220,7 +220,7 @@ const cerrar = async (silbo) => {
   botonSeguir.value?.focus({ preventScroll: true })
 }
 let listo = false
-// ── Después de silbar bien ── La seña (hasta dos por partido) o la sanción
+// ── Después de silbar bien ── La gestoforma (hasta dos por partido) o la sanción
 const pendiente = ref(null)
 const pregunta = ref(null)
 let senias = 0

@@ -2,7 +2,7 @@
   <div>
     <p class="fw-bold mb-2">{{ pregunta.texto }}</p>
     <div :class="pregunta.clase === 'senia' ? 'senias' : 'd-grid gap-2'">
-      <button v-for="(o, i) in pregunta.opciones" :key="o" type="button" class="btn" :class="[clase(o), pregunta.clase === 'senia' ? 'p-1' : 'text-start']" :disabled="!!elegida" :aria-label="pregunta.clase === 'senia' ? `Seña ${i + 1}${elegida ? `: ${SENIAS[o].nombre}` : ''}` : undefined" @click="elegir(o)">
+      <button v-for="(o, i) in pregunta.opciones" :key="o" type="button" class="btn" :class="[clase(o), pregunta.clase === 'senia' ? 'p-1' : 'text-start']" :disabled="!!elegida" :aria-label="pregunta.clase === 'senia' ? `Gestoforma ${i + 1}${elegida ? `: ${SENIAS[o].nombre}` : ''}` : undefined" @click="elegir(o)">
         <template v-if="pregunta.clase === 'senia'"><SeniaArbitro :clave="o" /><small class="d-block mt-1">{{ elegida ? SENIAS[o].nombre : i + 1 }}</small></template>
         <template v-else>{{ SANCIONES[o] }}</template>
       </button>
@@ -19,7 +19,7 @@ import { ref, computed, nextTick } from 'vue'
 import SeniaArbitro from './SeniaArbitro.vue'
 import { SANCIONES, SENIAS } from '@/utils/carrera/preguntasPartido'
 
-// Después de silbar bien: qué seña va o qué sanción corresponde
+// Después de silbar bien: qué gestoforma va o qué sanción corresponde
 const props = defineProps({
   pregunta: { type: Object, required: true } // { clase: 'senia' | 'sancion', texto, opciones, correcta, porque }
 })

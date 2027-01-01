@@ -1,6 +1,6 @@
 <template>
   <div>
-    <p class="text-muted mb-2">Seña {{ indice + 1 }} de {{ CANTIDAD }}</p>
+    <p class="text-muted mb-2">Gestoforma {{ indice + 1 }} de {{ CANTIDAD }}</p>
     <PreguntaArbitral :key="indice" :pregunta="preguntas[indice]" @lista="seguir" />
   </div>
 </template>
@@ -10,7 +10,7 @@ import { ref } from 'vue'
 import PreguntaArbitral from './PreguntaArbitral.vue'
 import { SENIAS, preguntaDeSenia } from '@/utils/carrera/preguntasPartido'
 
-// Practicar señas frente al espejo
+// Practicar gestoformas frente al espejo
 const emit = defineEmits(['senia', 'fin']) // senia: si acertó cada una. fin: cuántas acertó
 
 const CANTIDAD = 5

@@ -368,7 +368,7 @@ export const enRuta = (o, t) => {
 }
 const AFUERA = 20.3 // desde acá la pelota, entera, está del otro lado de la línea
 export const NOMBRES_JUGADAS = { pasos: 'Pasos', pique: 'Doble pique', area: 'Invasión del área', lateral: 'Línea lateral', pasivo: 'Juego pasivo', ataque: 'Falta en ataque', siete: 'Siete metros', ventaja: 'Ventaja', cambio: 'Cambio antirreglamentario' }
-export const NOMBRES_PREGUNTAS = { sancion: 'Elegir la sanción', senia: 'Elegir la seña' }
+export const NOMBRES_PREGUNTAS = { sancion: 'Elegir la sanción', senia: 'Elegir la gestoforma' }
 // Todo lo que puede salir, para revisarlo en el panel admin
 export const VERSIONES = [
   ['pasos', true, 'Pasos'], ['pasos', false, 'Tres pasos y pase'],

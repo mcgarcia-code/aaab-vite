@@ -1,5 +1,5 @@
-// Mi carrera de árbitro: lo que se pregunta después de silbar bien, la seña o la sanción.
-// Señas según las gestoformas de las Reglas de Juego (julio de 2025); sanciones según la regla 8 y el catálogo de preguntas
+// Mi carrera de árbitro: lo que se pregunta después de silbar bien, la gestoforma o la sanción.
+// Gestoformas según las Reglas de Juego (julio de 2025); sanciones según la regla 8 y el catálogo de preguntas
 
 // Brazos de quien arbitra, visto de frente: [codo, mano] en las medidas de PersonaCarrera (hombros en ±13, -60). izq y der son los lados de la pantalla.
 // mano: forma que se dibuja (abierta, punio, dedos, palma, caida). flechas: el movimiento. tarjeta: color. parecidas: no van juntas como opciones
@@ -21,7 +21,7 @@ export const SENIAS = {
   tiempo: { nombre: 'Tiempo muerto', izq: [[-18, -42], [25, -48]], der: [[36, -50], [26, -64]], manos: ['', ''], te: true, parecidas: ['ataque'] },
   aviso: { nombre: 'Advertencia de pasivo', izq: [[-32, -62], [-32, -90]], manos: ['palma', ''], parecidas: ['gol'] }
 }
-// Qué seña va con cada jugada que se cobra. Las que no están preguntan la sanción
+// Qué gestoforma va con cada jugada que se cobra. Las que no están preguntan la sanción
 export const SENIA_DE = { pasos: 'pasos', pique: 'dobles', area: 'area', pasivo: 'pasivo', ataque: 'ataque' }
 export const seniaDe = (jugada) => jugada.tipo === 'lateral' ? (jugada.variante === 'pelota' ? 'lateral' : 'franco') : SENIA_DE[jugada.tipo]
 
@@ -45,5 +45,5 @@ const mezclar = (lista) => lista.map(x => [Math.random(), x]).sort((a, b) => a[0
 export const preguntaDeSenia = (correcta) => {
   const otras = mezclar(Object.keys(SENIAS).filter(s => s !== correcta && !esParecida(s, correcta)))
   const elegidas = otras.slice(0, 2)
-  return { clase: 'senia', texto: `¿Cuál es la seña de ${SENIAS[correcta].nombre.toLowerCase()}?`, opciones: mezclar([correcta, ...elegidas]), correcta, porque: '' }
+  return { clase: 'senia', texto: `¿Cuál es la gestoforma de ${SENIAS[correcta].nombre.toLowerCase()}?`, opciones: mezclar([correcta, ...elegidas]), correcta, porque: '' }
 }

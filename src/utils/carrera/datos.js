@@ -257,7 +257,7 @@ export const ACCIONES = {
   cantarDucha: { nombre: 'Cantar en la ducha', min: 35, ef: { higiene: 90, diversion: 18 }, emo: ['alegria', 'Cantó a los gritos en la ducha', 3, 2], pose: 'ducha', dice: ['♪ Dale campeón… ♪', '♪ La, la, laaa ♪'] },
   dientes: { nombre: 'Lavarse los dientes', min: 6, ef: { higiene: 14 } },
   animo: { nombre: 'Darse ánimo', min: 15, ef: { confianza: 3 }, emo: ['seguridad', 'Se dio ánimo frente al espejo', 4, 3], dice: ['Hoy la rompo.', 'Nadie me mueve.'] },
-  seniasEspejo: { nombre: 'Practicar señas', min: 25, ef: {}, emo: ['foco', 'Tiene las señas afiladas', 3, 1], abre: 'senias', dice: ['Pasos. Saca blanco.', 'Dos minutos, siete.'] },
+  seniasEspejo: { nombre: 'Practicar gestoformas', min: 25, ef: {}, emo: ['foco', 'Tiene las gestoformas afiladas', 3, 1], abre: 'senias', dice: ['Pasos. Saca blanco.', 'Dos minutos, siete.'] },
   inodoro: { nombre: 'Ir al baño', min: 8, ef: { higiene: 4, diversion: 3 } },
   dormir: { nombre: 'Dormir', min: 480, ef: { energia: 100 }, emo: ['calma', 'Durmió bien', 4, 2], pose: 'cama' },
   siesta: { nombre: 'Siesta', min: 90, ef: { energia: 28 }, pose: 'cama' },
@@ -393,7 +393,7 @@ export const MOMENTOS = [
   { texto: 'Un técnico protesta parado, con los brazos abiertos.', opciones: [['Acercarse y hablarle tranqui', 0.95, 1, 'Se sienta. Por ahora.'], ['Marcarle el límite con una sanción', 0.98, 1, 'El banco entendió el mensaje.'], ['Hacer como que no escucha', 1.08, 0, 'Sigue protestando toda la jugada.']] },
   { texto: 'Dos jugadores se empujan lejos de la pelota.', opciones: [['Parar y separarlos', 0.95, 1, 'Se dan la mano y el partido se enfría.'], ['Avisarle a su pareja para que los mire', 0.96, 1, 'Los tienen controlados.'], ['Dejar que se arreglen', 1.12, -1, 'El partido se puso áspero.']] },
   { texto: 'Se da cuenta de que en la jugada anterior dudó.', opciones: [['Soltarla: la próxima es otra', 0.94, 1, 'La cabeza ya está en la que viene.'], ['Darle vueltas', 1.1, 0, 'Mientras piensa, el juego sigue.']] },
-  { texto: 'Una nena de la platea le copia todas las señas.', opciones: [['Guiñarle un ojo', 0.93, 1, 'Capaz algún día dirige.'], ['Seguir en lo suyo', 0.98, 1, 'Concentración total.']] }
+  { texto: 'Una nena de la platea le copia todas las gestoformas.', opciones: [['Guiñarle un ojo', 0.93, 1, 'Capaz algún día dirige.'], ['Seguir en lo suyo', 0.98, 1, 'Concentración total.']] }
 ]
 
 // Hechos del día. Opciones: [texto, ef, emo]. 'pareja' = el vínculo con su pareja arbitral
@@ -506,9 +506,9 @@ export const DEVOLUCIONES = {
   ventaja: { texto: 'Te apurás con el silbato. Si puede seguir, dale un segundo más.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
   cambio: { texto: 'En los cambios mirá primero quién sale y después quién entra.', tarea: 'Mirar sus partidos o practicar con el silbato', acciones: ['videos', 'practicar'] },
   sancion: { texto: 'Cobrás bien, pero dudás en la sanción. Repasá dónde fue el contacto y con qué fuerza.', tarea: 'Estudiar el reglamento o mirar sus partidos', acciones: ['estudiar', 'videos'] },
-  senia: { texto: 'El fallo estuvo bien, la seña no se entendió. Practicalas frente al espejo.', tarea: 'Practicar señas en el espejo', acciones: ['seniasEspejo'] },
+  senia: { texto: 'El fallo estuvo bien, la gestoforma no se entendió. Practicalas frente al espejo.', tarea: 'Practicar gestoformas en el espejo', acciones: ['seniasEspejo'] },
   manejo: { texto: 'Técnicamente bien, pero te enganchaste con las protestas.', tarea: 'Respirar hondo, hacer yoga o darse ánimo', acciones: ['respirar', 'yoga', 'animo'] },
-  seguir: { texto: 'Muy buen partido. Mantené la ubicación y la comunicación con tu pareja.', tarea: 'Hablar de handball o practicar señas', acciones: ['handball', 'seniasEspejo'] }
+  seguir: { texto: 'Muy buen partido. Mantené la ubicación y la comunicación con tu pareja.', tarea: 'Hablar de handball o practicar gestoformas', acciones: ['handball', 'seniasEspejo'] }
 }
 
 // ── Lesiones ── Entrenar sin descanso las provoca
@@ -538,7 +538,7 @@ export const PAREJAS = {
   hombre: { nombre: 'Hombre', persona: { piel: PIELES[2], pelo: PELOS[1], peinado: 'Corto', camisa: '#7bbf4a', lentes: true, barba: true } }
 }
 const ALE = { pareja: true, nombre: 'Ale', que: 'Tu pareja. No se pierde un partido por streaming.', horas: [[0, 8], [18, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: PAREJAS.mujer.persona }
-const NINA = { nombre: 'Nina', que: 'Tu hija. Ya sabe todas las señas.', horas: [[0, 8], [13, 24]], chica: true, acciones: ['jugarFamilia', 'charlarFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[2], peinado: 'Rodete', camisa: '#ff8a3d', prenda: 'Vestido' } }
+const NINA = { nombre: 'Nina', que: 'Tu hija. Ya sabe todas las gestoformas.', horas: [[0, 8], [13, 24]], chica: true, acciones: ['jugarFamilia', 'charlarFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[2], peinado: 'Rodete', camisa: '#ff8a3d', prenda: 'Vestido' } }
 const MABEL = { nombre: 'Mabel', que: 'Tu mamá. Le grita a la tele en todos los partidos.', horas: [[0, 24]], acciones: ['charlarFamilia', 'cenarFamilia', 'partidoFamilia', 'paseoFamilia'], persona: { piel: PIELES[1], pelo: PELOS[4], peinado: 'Largo', camisa: '#c23b6b', prenda: 'Camisa' } }
 export const FAMILIAS = {
   pareja: { nombre: 'Con su pareja', que: 'Ale: mates, series y paciencia con los fines de semana.', gente: [ALE] },

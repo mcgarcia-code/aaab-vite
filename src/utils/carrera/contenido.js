@@ -22,7 +22,9 @@ export const original = {
 export const contenido = reactive({ ...copiar(original), cambiadas: [] })
 
 const RITMOS = { '-1': 1.12, 0: 1.03, 1: 0.95 }
-const texto = (v, sino = '') => typeof v === 'string' && v.trim() ? v.trim() : sino
+// En la asociación se dice gestoforma: también en los textos que se guardaron con "seña". No toca señal ni enseña
+const conGestoforma = (t) => t.replace(/(^|[^\p{L}])(s)eña(s?)(?!\p{L})/giu, (_, antes, s, plural) => `${antes}${s === 'S' ? 'G' : 'g'}estoforma${plural}`)
+const texto = (v, sino = '') => typeof v === 'string' && v.trim() ? conGestoforma(v.trim()) : sino
 // Si cambió lo que suma o resta, cambian con eso el ritmo del partido y cómo queda el técnico
 const opcionFinal = (o, antes, conTecnico) => {
   const actitud = [-1, 0, 1].includes(o?.actitud) ? o.actitud : 0
